@@ -1,0 +1,36 @@
+name: learning-buddy
+
+# Postgres (accounts) and Redis (login sessions) for local development.
+# The api and web apps run on the host via `make dev`. Ports are bound to 127.0.0.1 only:
+# Redis has no password, so it must not be reachable from the local network.
+
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: buddy
+      POSTGRES_PASSWORD: buddy
+      POSTGRES_DB: buddy
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql # Postgres 18 path (17 and older used /var/lib/postgresql/data)
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U buddy -d buddy"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  redis:
+    image: redis:8-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"] # sessions only, kept in memory
+    ports:
+      - "127.0.0.1:6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+volumes:
+  pgdata:
