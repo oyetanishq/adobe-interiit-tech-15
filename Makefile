@@ -1,4 +1,4 @@
-.PHONY: dev web api up down crawl install
+.PHONY: dev web api up down migrate migration crawl install
 
 # Start Postgres + Redis, then web (:5173) and api (:8080) together; Ctrl+C stops web and api
 dev: up
@@ -18,6 +18,14 @@ up:
 # Stop all containers. Postgres data is kept; sessions are lost. `docker compose down -v` wipes everything.
 down:
 	docker compose down
+
+# Apply migrations (the api also does this on startup)
+migrate: up
+	cd apps/api && uv run alembic upgrade head
+
+# New empty migration: make migration m="add courses"
+migration:
+	cd apps/api && uv run alembic revision -m "$(m)" --rev-id $$(printf '%04d' $$(( $$(ls src/api/migrations/versions | grep -c '^[0-9]') + 1 )))
 
 # Build the open-resource knowledge base into data-crawl/out/
 #   make crawl                                  # every skill

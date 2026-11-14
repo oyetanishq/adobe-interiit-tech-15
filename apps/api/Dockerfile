@@ -10,7 +10,8 @@ COPY pyproject.toml uv.lock .python-version ./
 RUN uv sync --frozen --no-dev --no-install-project
 
 COPY src ./src
-COPY README.md ./
+COPY seed ./seed
+COPY README.md alembic.ini ./
 RUN uv sync --frozen --no-dev
 
 EXPOSE 8080

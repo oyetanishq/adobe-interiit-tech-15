@@ -43,20 +43,35 @@ all containers. Don't run `make dev` while the full Docker stack is up: both use
 Either way, open **http://localhost:5173** (use `localhost`, not `127.0.0.1`: the API only accepts that origin, and the
 login cookie is tied to the hostname):
 
-1. Create an admin account at `/register`. Sign-up is open to anyone for now.
-2. Add students on the Students page (`/admin`).
-3. Students log in at `/login` with the email and password the admin gave them.
+The database starts with these seeded accounts (synthetic people; change them in `apps/api/.env` and
+`apps/api/seed/students.csv`):
+
+| Role | Email | Password |
+|---|---|---|
+| Admin | `admin@example.com` | `admin12345` |
+| Students | the 6 in `apps/api/seed/students.csv`, e.g. `aarav.mehta@example.com` | `student123` |
+
+Admins can also create more admins at `/register` (open to anyone for now) and add or delete students on the
+Students page (`/admin`). Students log in at `/login`.
 
 ### Where the data lives
 
 | Data | Where |
 |---|---|
-| Accounts (admins and students) | Postgres, table `users` (schema: `apps/api/src/api/schema.sql`) |
+| Accounts (admins and students) | Postgres, table `users`. Schema and seed accounts are Alembic migrations in `apps/api/src/api/migrations/versions/`; seed files live in `apps/api/seed/`. |
 | Login sessions | Redis: `session:<sid>` (user id, login time, browser, IP) and `user_sessions:<user id>` (that user's sids), expiring after 7 days. `sid` is the SHA-256 of the cookie token. Kept in memory only, so restarting Redis logs everyone out. |
 | In the browser | Only the HttpOnly `lb_session` cookie holding the token |
 
-`docker compose down` keeps the accounts; `docker compose down -v` wipes everything (restart the API afterwards so
-it recreates the tables).
+The API applies any pending migrations when it starts. `docker compose down` keeps the accounts;
+`docker compose down -v` wipes everything, and the next API start recreates the tables and seed accounts.
+
+### Database migrations
+
+```bash
+make migration m="add courses"   # new numbered file in apps/api/src/api/migrations/versions/ (write raw SQL in it)
+make migrate                     # apply pending migrations (the API also does this on startup)
+cd apps/api && uv run alembic downgrade -1   # undo the last one; `uv run alembic history` lists them
+```
 
 Build the knowledge base (needs `data-crawl/.env`, see `data-crawl/README.md`):
 

@@ -17,6 +17,13 @@ class Settings(BaseSettings):
     session_ttl_seconds: int = 7 * 24 * 3600
     cookie_secure: bool = False  # true once served over https
 
+    # Seed accounts, created by migration 0002 (seed files are read relative to the working directory)
+    seed_dir: str = "seed"
+    seed_admin_name: str = "Admin"
+    seed_admin_email: str = "admin@example.com"
+    seed_admin_password: str = "admin12345"
+    seed_student_password: str = "student123"
+
 
 @lru_cache
 def get_settings() -> Settings:

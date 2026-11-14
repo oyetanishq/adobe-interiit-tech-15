@@ -3,7 +3,10 @@
 Learning Buddy backend (FastAPI, managed with uv) — :8080
 
 Needs Postgres and Redis: run `make up` at the repo root first (or just `make dev`, which does it for you).
-Tables are created at startup from `src/api/schema.sql`.
+On startup the API runs `alembic upgrade head` (`src/api/migrate.py`), which creates the tables and the seed
+accounts. Migrations are hand-written raw SQL in `src/api/migrations/versions/` (there are no ORM models, so no
+autogenerate). The seeded students are in `seed/students.csv`; the CLI uses `alembic.ini`, e.g.
+`uv run alembic history`.
 
 ```bash
 cp .env.example .env
@@ -25,6 +28,9 @@ Read from `.env` (see `.env.example`). The defaults match `docker-compose.yml`.
 | `REDIS_URL` | `redis://127.0.0.1:6379/0` | Redis (sessions) |
 | `SESSION_TTL_SECONDS` | `604800` | How long a login lasts (7 days, not extended by activity) |
 | `COOKIE_SECURE` | `false` | Set `true` once served over https |
+| `SEED_ADMIN_NAME` / `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` | `Admin` / `admin@example.com` / `admin12345` | The admin created by migration 0002 |
+| `SEED_STUDENT_PASSWORD` | `student123` | Password of every student in `seed/students.csv` |
+| `SEED_DIR` | `seed` | Folder with the seed files, relative to the working directory |
 
 ## Endpoints
 

@@ -5,14 +5,15 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from api.config import get_settings
-from api.db import init_db, redis_client
+from api.db import redis_client
+from api.migrate import run_migrations
 from api.routes import admin, auth, health, sessions
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
-    # Fail fast if Postgres or Redis is down (run `make up`): create the tables, then check Redis
-    init_db()
+    # Fail fast if Postgres or Redis is down (run `make up`): apply migrations (schema + seed), then check Redis
+    run_migrations()
     redis_client.ping()
     yield
     redis_client.close()
