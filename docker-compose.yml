@@ -1,8 +1,9 @@
 name: learning-buddy
 
-# Postgres (accounts) and Redis (login sessions) for local development.
-# The api and web apps run on the host via `make dev`. Ports are bound to 127.0.0.1 only:
-# Redis has no password, so it must not be reachable from the local network.
+# `docker compose up --build` runs the whole app: web on http://localhost:5173, api on :8080,
+# Postgres and Redis. For development with hot reload use `make dev` instead, which starts only
+# db and redis here and runs web and api on the host.
+# Ports are bound to 127.0.0.1 only: Redis has no password, and admin sign-up is open.
 
 services:
   db:
@@ -31,6 +32,36 @@ services:
       interval: 2s
       timeout: 3s
       retries: 15
+
+  api:
+    build: ./apps/api
+    environment:
+      DATABASE_URL: postgresql://buddy:buddy@db:5432/buddy
+      REDIS_URL: redis://redis:6379/0
+      CORS_ORIGINS: '["http://localhost:5173"]'
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health')"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  web:
+    build:
+      context: ./apps/web
+      args:
+        VITE_API_URL: http://localhost:8080 # the browser calls the api through its published port
+    ports:
+      - "127.0.0.1:5173:80"
+    depends_on:
+      api:
+        condition: service_healthy
 
 volumes:
   pgdata:

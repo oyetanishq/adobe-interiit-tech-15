@@ -10,11 +10,12 @@ web:
 api: up
 	cd apps/api && uv run fastapi dev src/api/main.py --port 8080
 
-# Postgres (127.0.0.1:5432) + Redis (127.0.0.1:6379) in Docker; returns once both are healthy
+# Postgres (127.0.0.1:5432) + Redis (127.0.0.1:6379) only, for `make dev`; returns once both are healthy.
+# (`docker compose up --build` runs the whole app in containers instead.)
 up:
-	docker compose up -d --wait
+	docker compose up -d --wait db redis
 
-# Stop the containers. Postgres data is kept; sessions are lost. `docker compose down -v` wipes everything.
+# Stop all containers. Postgres data is kept; sessions are lost. `docker compose down -v` wipes everything.
 down:
 	docker compose down
 
