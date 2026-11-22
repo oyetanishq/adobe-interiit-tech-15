@@ -1,0 +1,34 @@
+% Benchmark harness
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \node[detbox,minimum width=3.5cm,minimum height=1.7cm,text width=3.3cm] (gen) at (1.8,4.3)
+    {\textbf{Persona generator} (seeded)\\covering design over programme, year, goal, ability, time, preference + edge-case overlays};
+  \node[storebox,minimum width=3.5cm,minimum height=1.7cm,text width=3.3cm] (per) at (1.8,2.0)
+    {\textbf{150 personas}\\visible profile (what the buddy sees) + hidden truth (true skill, learning rate, forgetting, adherence, honesty)};
+  \node[warnbox,minimum width=3.6cm,minimum height=1.7cm,text width=3.4cm] (sim) at (6.5,4.3)
+    {\textbf{Simulator} (weekly tick)\\studies, answers items from the hidden truth, misses sessions, changes goal, rejects items};
+  \node[detbox,minimum width=3.6cm,minimum height=1.7cm,text width=3.4cm] (core) at (6.5,2.0)
+    {\textbf{Buddy core} (real API, LLM off)\\diagnose, plan, verify, grade, adapt, forecast};
+  \node[okbox,minimum width=4.4cm,minimum height=4.0cm,text width=4.2cm,align=left] (met) at (11.55,3.15)
+    {\textbf{Metric suites}\\[2pt]
+     Validity: rule violations, unknown ids\\
+     Personalisation: gap coverage, redundancy, twin sensitivity\\
+     Adaptation: response, stability, honesty when impossible\\
+     Mastery: calibration, false-mastery rate, test length\\
+     Outcome: readiness gain per hour vs baselines\\
+     Engineering: latency, tokens, re-run identity};
+  \node[uibox,minimum width=2.2cm,minimum height=1.7cm,text width=2.0cm] (rep) at (15.45,3.15)
+    {\textbf{Report}\\one command, one page, with ablations};
+  \node[llmbox,minimum width=7.2cm,minimum height=0.75cm,text width=7.0cm] (conv) at (3.65,0.2)
+    {\textbf{Conversation suite} (LLM on): about 40 scripted dialogues with checkable outcomes};
+  \node[warnbox,minimum width=7.2cm,minimum height=0.75cm,text width=7.0cm] (drill) at (11.3,0.2)
+    {\textbf{Judge drills}: admin injections, rule edits, reset, re-run, LLM brown-out};
+  \draw[flow] (gen) -- (per);
+  \draw[flow] (per.east) -- ++(0.4,0) |- ($(sim.west)+(0,-0.3)$);
+  \draw[flow] ($(sim.south)+(-0.5,0)$) -- node[lbl,left] {answers, activity} ($(core.north)+(-0.5,0)$);
+  \draw[flow] ($(core.north)+(0.5,0)$) -- node[lbl,right] {plan, items} ($(sim.south)+(0.5,0)$);
+  \draw[flow] (sim.east) -- ++(0.35,0) |- ($(met.west)+(0,0.5)$);
+  \draw[flow] (core.east) -- ++(0.35,0) |- ($(met.west)+(0,-0.5)$);
+  \draw[flow] (met) -- (rep);
+  \draw[dflow] (conv.east) -- (drill.west);
+  \draw[dflow] (drill.east) -| (rep.south);
+\end{tikzpicture}

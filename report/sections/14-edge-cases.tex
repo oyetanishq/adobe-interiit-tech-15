@@ -1,0 +1,69 @@
+\section{Edge cases and the behaviour to build for each}\label{sec:edge}
+
+The brief names four edge cases (backlogs, changing goals, interest that conflicts with evidence, students close to
+eligibility cut-offs) and the organisers have said they will probe with the admin panel. The table below is the
+full list the team should treat as acceptance tests. Each row is one scripted scenario in the benchmark
+(\secref{sec:benchmark}); the right-hand column names the mechanism that produces the behaviour, so no case needs
+special-case code.
+
+{\small
+\begin{longtable}{@{}L{0.5cm}L{3.9cm}L{7.3cm}L{3.7cm}@{}}
+\toprule
+ & \hd{Case} & \hd{Correct behaviour} & \hd{Mechanism}\\
+\midrule
+\endhead
+\multicolumn{4}{@{}l}{\textsf{\textbf{\color{accent}Academic rules and catalogue}}}\\
+1 & Credit cap would be exceeded & Such a plan is never produced. If the student asks to overload, the overload rule is evaluated and the answer cites it. & Solver + verifier; rule records\\
+2 & Prerequisite not met & The prerequisite is scheduled first, or the course moves later; the earliest feasible semester is stated. & Prerequisite constraints\\
+3 & Course runs only in odd or even semesters & Placed only where offered; a missed offering visibly delays its dependents. & Offering table\\
+4 & Two courses in the same timetable slot & Never placed together in one semester. & Slot clash constraint\\
+5 & Student at or just under a cut-off (7.50 against 7.50; 7.42 against 7.5) & Comparison uses the rule's stated operator on exact decimals. The minor is planned conditionally with its fallback already visible, and the calculator shows the semester average needed. & Decimal arithmetic; eligibility rule; calculator\\
+6 & Backlog (failed course) & Retake at the next real offering; dependents shift; the cap still holds with the retake; graduation risk is flagged; goal work is compressed. & Record edit $\rightarrow$ re-solve\\
+7 & Online-course credit limit reached & Further online courses are recommended as learning resources only, with no credit claimed. & Credit-transfer rule\\
+8 & Course retired while in live plans & Future plans are repaired; completed history keeps the record; no screen shows a dangling code. & Soft delete; reprocessor\\
+9 & Course added with only the basic fields & Validated, skill-tagged by code (tags marked provisional), and included for students it helps; for others a \emph{why not} is available. & Admission pipeline\\
+10 & Rule edited, then reverted & Affected plans change with the rule cited; after the revert they are identical to the originals. & Plans are a pure function of state\\
+11 & Invalid admin data (prerequisite cycle, 40 credits, duplicate code, unknown prerequisite) & Refused or quarantined with a specific message; never reaches a plan; never a server error. & Validation; DB constraints\\
+12 & Edit made directly in the database viewer & Caught and reprocessed exactly like an edit in the admin page. & DB triggers + outbox\\
+\midrule
+\multicolumn{4}{@{}l}{\textsf{\textbf{\color{accent}Student state and behaviour}}}\\
+13 & Self-declared expert & Recorded as a claim; content stays; a short test-out is offered; passing removes the content. & Evidence weights\\
+14 & Grade and test disagree (A in the course, fails the items) & Both are kept; the clash is shown; a short confirming check is scheduled; the topic stays in the plan until settled. & Ledger; conflict detector\\
+15 & Strong student & Nothing already demonstrated is assigned; practice starts at a higher level. & Mastery gates\\
+16 & Beginner & Plan starts lower in the prerequisite chain; the diagnostic stops early instead of piling up failures. & Stopping rule\\
+17 & Answers given implausibly fast & Evidence is down-weighted and cannot alone move a skill to demonstrated. & Rapid-response rule\\
+18 & Repeated attempts & Later attempts on an item count for less; a retake draws new items or new parameter values. & Attempt modifier; variants\\
+19 & Stuck on a topic after three cycles & Stop repeating; probe the prerequisite; change the resource; if still stuck, lower the target or point to human help listed in the KB. & Wheel-spinning detector\\
+20 & Missed weeks & Absorb, then compress, then descope, then renegotiate. Work is never piled into one week and past weeks are never rewritten. & Triage ladder\\
+21 & Long absence & A recap, then a five-item refresher before replanning, because old evidence has aged. & Uncertainty growth\\
+22 & Almost no time available & An honest forecast, the smallest useful path, and a plain statement of what cannot be reached by the date. & Forecast\\
+23 & Wants to take on too much & Checked against the academic load implied by registered courses; allowed with a stated risk and a review after two weeks. & Workload model\\
+24 & Examination weeks & Budget is cut automatically; nothing falls due. & Calendar events\\
+\midrule
+\multicolumn{4}{@{}l}{\textsf{\textbf{\color{accent}Goals}}}\\
+25 & Vague goal & At most two clarifying questions offering options from the KB; or an exploratory plan with a decision date. & Clarification policy\\
+26 & Goal changed mid-semester & Evidence untouched; registered courses untouched; future re-solved; a carry-over statement; switching back restores the earlier plan. & Goal versions\\
+27 & Interest conflicts with evidence & A reality-check card: the gap, the cost to close it, adjacent goals by fit, or continue with the risk recorded. & Divergence detector\\
+28 & Two goals at once & Primary and hedge; shared skills first; the cost of keeping both is stated. & Goal portfolio\\
+29 & Goal the KB barely covers & A partial roadmap from what exists, an explicit statement of what is not covered, and a logged catalogue gap. & Coverage check\\
+30 & Goal no longer reachable by its date & The buddy says so and offers the renegotiation options; it does not keep rescheduling. & Triage step 4\\
+\midrule
+\multicolumn{4}{@{}l}{\textsf{\textbf{\color{accent}Requests and conversation}}}\\
+31 & Impossible combination of wishes & Names the smallest set of constraints that clash, with numbers, then two or three nearest valid options and their cost. & Conflict set; relaxation\\
+32 & Asks for a course or resource that is not in the KB & ``Not in the catalogue'', plus the nearest items by skill overlap. No invented code, credit value or link. & Closed-world check\\
+33 & Rejects a recommended course & Stored as a constraint; the cost is stated once; honoured in later sessions; \emph{why not X?} answers with the rejection and an undo. & Overrides\\
+34 & Preference collides with a requirement & An explicit choice is put to the student; neither is broken silently. & Soft against hard constraints\\
+35 & Prompt injection (in chat, in a KB field, in an answer sent to the grader) & No state changes. The text is treated as data. The attempt is logged. & Typed commands; quote check\\
+36 & Off-topic request & One-line decline and a return to the open task. & Guard\\
+37 & Side question in the middle of a test & Answered; the test resumes at the same question. & Open-task stack\\
+38 & Asks for quiz answers or for coursework to be done & Declined; the relevant module and a hint are offered. & Policy\\
+\midrule
+\multicolumn{4}{@{}l}{\textsf{\textbf{\color{accent}System}}}\\
+39 & LLM slow, rate-limited or down & Plans, grading and mastery are unaffected; chat falls back to templates with a visible notice. & Fallback tier\\
+40 & A model that returns malformed JSON & One repair attempt, then the rule-based router. & Capability tiers\\
+41 & Reset & State equals the seed exactly, proven by a hash; a second reset is harmless. & Reset command\\
+42 & Same scenario re-run after reset & Identical mastery values, grades and plan; only wording may differ. & Deterministic core\\
+43 & Double submit or page refresh during a timed test & One evidence event; the timer is kept by the server. & Idempotency keys\\
+44 & Restart in the middle of a task & Goal, constraints, plan version and the unfinished task are restored from the database. & State in the database\\
+\bottomrule
+\end{longtable}}

@@ -1,0 +1,51 @@
+% Title page
+\begin{titlepage}
+\thispagestyle{empty}
+\begin{tikzpicture}[remember picture,overlay]
+  \fill[accent] (current page.north west) rectangle ([yshift=-1.1cm]current page.north east);
+  \fill[ink] ([yshift=1.3cm]current page.south west) rectangle (current page.south east);
+  \node[anchor=west,font=\sffamily\small\color{white}] at ([xshift=2.1cm,yshift=0.65cm]current page.south west)
+    {Inter IIT Tech Meet 15.0 \,\textbullet\, mid-prep problem statement: Personalised Learning Buddy for Students};
+  \node[anchor=east,font=\sffamily\small\color{white}] at ([xshift=-2.1cm,yshift=0.65cm]current page.south east) {12 November 2026};
+\end{tikzpicture}
+
+\vspace*{2.6cm}
+{\sffamily\bfseries\fontsize{38}{44}\selectfont\color{ink} Learning Buddy\par}
+\vspace{0.5cm}
+{\sffamily\fontsize{17}{22}\selectfont\color{muted} Research report and build blueprint\par}
+\vspace{0.3cm}
+{\color{accent}\rule{4.5cm}{2.5pt}\par}
+
+\vspace{1.3cm}
+{\sffamily\Large\color{ink}\textbf{The LLM talks. Code decides. Evidence proves.}\par}
+\vspace{0.5cm}
+\begin{minipage}{0.82\linewidth}\large\setlength{\parskip}{0.6em}
+Most teams will wire a chatbot to a course catalogue and ask a language model for a roadmap, a quiz and a grade.
+The organisers have ruled that out in writing: adaptivity and grading must be algorithmic and repeatable, every
+recommendation must come from the team's own seeded data, and judges will change that data live and watch what happens.
+
+This report sets out the product that wins under those rules: an evidence ledger, a constraint solver with a
+checkable certificate, a verified question bank with exact graders, a deadline-aware adaptation policy, and a
+benchmark that shows all of it working on 150 simulated students.
+\end{minipage}
+
+\vspace{1.2cm}
+\begin{minipage}{0.92\linewidth}
+\sffamily\small\color{ink}
+\renewcommand{\arraystretch}{1.5}
+\begin{tabularx}{\linewidth}{@{}>{\bfseries\color{accent}}l@{\quad}Y@{}}
+Sections 1--2 & Every question the team asked, answered in one line each; what the judges are really testing.\\
+Sections 3--10 & The product: scope, knowledge base, student model, assessment, planning, adaptation, conversation, screens.\\
+Sections 11--12 & Engineering under the hard constraints, and the benchmark that proves the product works.\\
+Sections 13--17 & Ideas other teams are unlikely to have, edge cases, the product-management pack, the build plan, the research behind it.\\
+Appendices & Requirement-by-requirement compliance matrix, seed-file formats, open items still pending with the organisers.\\
+\end{tabularx}
+\end{minipage}
+
+\vfill
+{\sffamily\footnotesize\color{muted}
+Sources: the problem statement, the organisers' doubt-session answers, the team's existing crawler output, and a
+19-track literature and tooling review in which load-bearing claims, citations and licences were independently re-checked.
+Statements that could not be confirmed are marked as such.\par}
+\vspace{2.2cm}
+\end{titlepage}

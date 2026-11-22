@@ -1,0 +1,292 @@
+\section{Assessment: producing evidence that can be trusted}\label{sec:assessment}
+
+Assessment has one purpose in this product: to write trustworthy rows into the evidence ledger. Three rubric
+questions sit here (is the diagnostic short and adaptive; are generated questions and grading reliable; is
+mastery based on tested evidence), and the organisers added a fourth: grading must be algorithmic.
+
+\subsection{Instruments}
+
+{\small
+\begin{tabularx}{\linewidth}{@{}L{2.9cm}L{3.2cm}YL{2.9cm}@{}}
+\toprule
+\hd{Instrument} & \hd{When} & \hd{What it is} & \hd{Graded by}\\
+\midrule
+Diagnostic & Onboarding; after a long absence & About ten adaptive questions (at most fourteen) across the goal's skills & Code\\
+Check & After each topic; weekly & 3--6 questions on one topic; also the remedy for a weak topic (practice first, resource second) & Code\\
+Review check & Spaced after mastery & 2--3 questions on a demonstrated skill & Code\\
+Coding problem & Inside checks and mocks & A function to write, run against hidden tests & Code (tests)\\
+Timed mock test & Goal gates & A fixed blueprint under a server-side timer & Code\\
+Project checkpoint & Milestones & Structure checks, behaviour checks, questions on the student's own work & Code, plus criteria\\
+Mock interview & Goal gates & Structured, typed, 6--8 questions from a blueprint & Code, plus criteria\\
+\bottomrule
+\end{tabularx}}
+
+\subsection{Never generate or grade a quiz live}
+\begin{decision}
+Ship a verified, versioned question bank as seed data, built by an offline \emph{question factory}. Grade at run
+time with code. \why unfiltered model-written questions are wrong often enough to matter, a static bank makes every
+quiz reproducible and free, and reset can restore it exactly.
+\end{decision}
+
+\begin{evidence}
+In published studies, a careful GPT-4 prompt still produced about one multiple-choice question in ten with a
+defective key (hand-written questions in the same study: about one in fifteen); only about three in ten
+generated programming exercises came with a reference solution that passed its own tests; and simple rule checks
+caught more item-writing flaws than GPT-4 did. Test suites generated from a
+statement \emph{and} a reference solution, by contrast, were almost always correct
+\cite{doughty2024comparative,sarsa2022automatic,moore2023assessing,alkafaween2025automating}. The lesson is to let
+the model draft and let code and a second solver decide.
+\end{evidence}
+
+\begin{figure}[H]
+\centering
+\input{figures/fig-factory}
+\caption{The offline question factory. Every item names the topic card it was written against and carries its checks in a provenance record.}
+\label{fig:factory}
+\end{figure}
+
+The gate, in order: about twenty rule validators (schema, one key, duplicate options, ``all of the above'',
+negative stems, longest-option cue, copied text); two independent blind solvers that must both pick the key; a
+``select every correct option'' pass that must return exactly the key; an options-only pass that must \emph{not}
+find the key (so the answer is not given away by the options); a check that the item is answerable from its
+topic card; one bounded repair; then a person. All coding items and all numeric templates are checked by a
+person; so is every other seed item, which for 300 items is roughly a day and a half of work.
+
+\textbf{Courses added at run time.} A course added in admin is matched to existing topics and inherits their
+verified questions. Only a genuinely new topic triggers the factory inside the container, restricted to
+selected-response and numeric types; such items are marked provisional and count at half weight until reviewed.
+
+\subsection{Item types and how each is graded}
+
+{\small
+\begin{tabularx}{\linewidth}{@{}L{3.6cm}YL{3.5cm}@{}}
+\toprule
+\hd{Type} & \hd{Grading} & \hd{Share of the bank}\\
+\midrule
+Single and multiple choice, true or false, ordering & Exact match against the key; distractors tagged with the misconception they represent & about 55\%\\
+Parameterised numeric & Value in canonical units within a relative tolerance (2\%); answer computed by a solver function & about 25\%\\
+Code & Hidden unit tests in the runner; all tests pass for full credit, share passed recorded & about 12\%\\
+SQL & Run read-only on seeded SQLite databases; compare result sets with the reference query's & included above\\
+Free text (explain, justify) & Binary criteria with quoted evidence (\secref{sec:freetext}); at most half the weight of an exact item & at most 8\%\\
+\bottomrule
+\end{tabularx}}
+
+At least 85\% of items are graded exactly by code. Free-text evidence can never, alone, move a skill to
+demonstrated, and a configuration switch disables free-text items entirely for a judge who regards any model
+involvement in grading as too much.
+
+\subsection{Where the questions come from}
+\begin{decision}
+Write about 80\% of the bank. Import only from sources whose licences permit bundling (public domain, MIT, BSD,
+Apache-2.0, CC BY), enforced by an allow-list in the build. Everything else stays a link in the catalogue.
+\end{decision}
+
+{\small
+\begin{tabularx}{\linewidth}{@{}L{4.5cm}L{1.4cm}Y@{}}
+\toprule
+\hd{Software case (about 280 drafted)} & \hd{Count} & \hd{Source}\\
+\midrule
+Coding problems with tests & 45 & Exercism problem specifications and Python track (MIT), with large-input tests added\\
+Warm-up coding tasks & 15 & MBPP (CC BY 4.0), with attribution\\
+Graph and dynamic-programming problems & 10 & Original\\
+Data-structure questions & 40 & Adapted from OpenDSA (MIT)\\
+Trace and complexity items & 20 & Original\\
+Operating systems, networks, databases, object-oriented design, discrete maths & 60 & Original parameterised templates (scheduling, paging, subnetting, closure, tree height, counting)\\
+Conceptual questions & 30 & Original, from topic cards\\
+SQL tasks & 30 & Original, on the Chinook sample database\\
+Aptitude & 30 & Original parameterised templates with a uniqueness check\\
+\midrule
+\hd{Core case (about 180 drafted)} & & \\
+\midrule
+Numeric problems & 112 & 28 original templates (four each for material and energy balances, thermodynamics, fluid mechanics, heat transfer, mass transfer, reaction engineering, process control), four frozen variants each\\
+Conceptual questions & 56 & Original, with misconception-tagged distractors\\
+Aptitude and others & 12 & Shared with the software case\\
+\bottomrule
+\end{tabularx}}
+
+Roughly 460 drafted items yield 350 or more verified ones in about 140 person-hours (five people, five days).
+The following are \emph{not} usable as seed data, whatever a dataset label says: LeetCode, HackerRank and
+Codeforces text; datasets scraped from such sites; past GATE papers; and most course problem sets, which are
+non-commercial, share-alike or all rights reserved. Use the public GATE syllabus as a blueprint and write
+original items in its style.
+
+\subsection{Parameterised numeric templates for the core case}
+A template is two functions and a stem: \code{generate(seed)} returns parameters; \code{solve(params)} returns
+the answer with units. The seed is a hash of student, item and attempt, so a retake gets fresh numbers and a
+replay gets the same ones. Verification is by execution: twenty seeds, a second independently written solver that
+must agree, a unit check, and a cross-check against open property and transport libraries where one applies
+(CoolProp, \code{thermo}, \code{fluids}, \code{ht}, Cantera). Distractors for the multiple-choice form are
+computed from explicit error models (wrong unit, sign error, wrong correlation) and each is tagged, so a wrong
+answer tells the adapter \emph{which} misconception to address. The generator rejects any seed for which an
+error model lands within the tolerance of the correct answer; with nearly equal end temperature differences, for
+instance, the arithmetic mean is within 2\% of the log mean and would be marked right.
+
+\begin{lstlisting}
+template: heat_exchanger_lmtd_v1      topic: HT-07 (log-mean temperature difference)   level: 2
+generate(seed) -> {Th_in: 150 C, Th_out: 60 C, Tc_in: 20 C, Tc_out: 50 C, U: 850 W/m2K, Q: 250 kW, flow: counter}
+solve(params)  -> LMTD = (100 - 40) / ln(100/40) = 65.5 K;  area = Q / (U * LMTD) = 4.49 m2   (tolerance 2%)
+error models   -> arithmetic mean used (4.20 m2) | co-current LMTD (6.29 m2) | kW not converted (0.00449 m2)
+\end{lstlisting}
+
+\subsection{The code runner}
+\begin{decision}
+Build one small runner service of your own (a few hundred lines of Python) for Python and SQL. Function-level
+problems, hidden tests, a server-side timer. \why it is the cheapest source of exact, repeatable evidence for the
+software goal. Do not adopt a ready-made online judge: the well-known ones need privileged containers to create
+their sandboxes inside Docker, the most popular also expects an older control-group layout and is several
+gigabytes, and the judges' host is unknown. The runner-up, running Python in the browser, lost because verdicts
+and timing would then be controlled by the client and the persona simulations could not use it.
+\end{decision}
+
+\textbf{Isolation.} The runner container has no network interface at all; it talks to the API over a socket on a
+shared volume. Its root file system is read-only with a small temporary area; capabilities are dropped to the few
+its supervisor needs to switch user; new privileges are disabled; process, memory and CPU limits are set in
+compose. The supervisor never executes student code itself. Each submission runs as a throw-away unprivileged
+user under per-process limits (CPU time, memory, file size, open files, process count), with a wall-clock kill,
+an output cap and a sweep that kills anything left behind. Add C++ only if a placement-style mock needs it.
+
+\textbf{Verdicts are computed outside the sandbox.} The runner receives code and test inputs and returns output,
+status and timings. Expected outputs stay in the API, which compares and scores with a pure function. Students
+see pass or fail per hidden group, never the tests. Every submission is stored, so an admin edit to a test
+triggers an automatic regrade.
+
+\textbf{Scoring a timed coding test.} Tests are grouped (basic, edge cases, large inputs); a group scores only if
+all its tests pass; the best submission inside the window counts; a mild penalty applies per wrong attempt, with
+a floor; there is no time decay. Time to best and attempt count are stored as separate signals. CPU limits are
+set at ten times the reference solution and scaled once at start-up by a measured host speed factor.
+
+\textbf{SQL} runs in the same service on a fresh in-memory SQLite database per dataset, restricted to a single
+read-only statement with a step budget; result sets are compared as multisets (ordered only when the question
+requires it) on three or four small datasets aimed at common mistakes.
+
+\textbf{Proving it.} Hidden tests are verified offline: the reference solution passes repeatedly; an independent
+second solution passes; each problem ships at least three known-bad variants (wrong answer, too slow, crash) that
+must each lose a hidden group. A sandbox attack suite (infinite loop, fork bomb, memory bomb, output flood,
+network call, reading the supervisor's environment, writing outside the run directory, runaway SQL) runs in
+continuous integration and from a self-test button in admin. Run it first on a real Linux host of the target
+architecture; limits tuned under emulation are wrong. Describe the result honestly in the README as isolation
+adequate for a judged demonstration with known users, not a hard security boundary.
+
+\subsection{The adaptive diagnostic}\label{sec:diagnostic}
+\begin{decision}
+A Bayesian diagnostic over the prerequisite graph: keep a probability for every combination of mastered skills
+that the graph allows, ask the question that most reduces uncertainty about the goal's skills, and stop as soon
+as they are classified. About ten questions, never more than fourteen. \why with some 25 skills and ten questions
+there is less than one question per skill, so the only way to place a student is to exploit structure
+(prerequisites) and what is already known (grades and claims). A classical adaptive test on an ability scale needs
+item parameters calibrated on hundreds of real responses per item, which a new bank does not have, and it returns
+one number per domain where the planner needs a map of skills.
+\end{decision}
+
+\begin{enumerate}[itemsep=0.15em]
+\item \textbf{State.} Mastered or not, per skill. Skills are grouped into clusters small enough to enumerate every prerequisite-consistent combination exactly, so there is no approximation and no training.
+\item \textbf{Priors.} Completed courses, grades and self-ratings enter as capped likelihood ratios, each one a ledger row with its source. A high claim that a test contradicts halves the weight of that student's later claims.
+\item \textbf{Next question.} The item with the largest expected reduction in uncertainty about goal-relevant skills, one step ahead, drawn from the best three with a seeded draw so that a retake differs but a replay does not. Because the model knows the graph, one answer informs several skills.
+\item \textbf{Three outcomes.} Correct, wrong, and ``I don't know yet'', which is strong evidence of non-mastery and removes lucky guesses. Slip and guess rates come from a small table by item format and difficulty tier; no per-item parameters are estimated until real responses accumulate.
+\item \textbf{Stop.} After at least six questions, stop when every goal-relevant skill is classified (probability at least 0.85 or at most 0.20), when no remaining question is informative, or at fourteen questions or thirteen minutes. A beginner who misses the first easy items is not marched through hard ones.
+\item \textbf{Output.} Per skill: a probability and a label (verified, presumed, uncertain, not yet), plus the \emph{frontier}: skills whose prerequisites are in place but which are not yet mastered. That is where the plan starts.
+\end{enumerate}
+
+\textbf{What the bank must hold.} At least four exactly graded items per skill for the diagnostic: an easy and a
+medium multiple-choice item, and a medium and a hard constructed-response item (numeric, predict-the-output or
+ordering). Multiple-choice items have four or five options; no true-or-false. Difficulty tiers are assigned
+offline by comparing each item with three hand-written anchor items per skill, and are recalibrated from real
+responses once about thirty have accumulated. The cognitive-level tag on an item records what it can certify,
+not how hard it is; the two are only loosely related.
+
+Every answer is also written to the ledger as ordinary evidence, and the student model of \secref{sec:student} is
+recomputed from it. The diagnostic's own posterior exists only to choose questions and to label what is merely
+presumed or still uncertain; those skills are given early checks in the weekly plan.
+
+\begin{evidence}[Measured for this report]
+A prototype was run on 2,000 synthetic students and 25 skills, with the simulated students deliberately not
+following the estimator's assumptions. Average length 9.5 questions and under ten minutes; skill-level accuracy
+0.94 against 0.86 from priors alone; 92\% of ``proficient'' labels correct; false mastery in 1.5\% of skill
+decisions; about 5\% of skills left uncertain. Ten adaptive questions matched an optimised fixed form of 19 to 20;
+the priors were worth about eight questions. Removing propagation along the graph cost three points of accuracy
+and tripled the share left uncertain; removing the ``I don't know'' button raised false mastery by half. The
+prototype is in \code{report/reference/diagnostic/}. This is synthetic evidence, to be repeated on the persona
+suite.
+\end{evidence}
+
+\subsection{Free-text answers: the grading contract}\label{sec:freetext}
+Where an answer must be prose (interviews, project write-ups), grading is still decided by code:
+
+\begin{enumerate}[itemsep=0.15em]
+\item Each question has three to six \textbf{binary criteria} and a reference answer, written with the question. A criterion is lexical (a set of terms), numeric (a value with tolerance) or semantic.
+\item Lexical and numeric criteria are checked by code. For a semantic criterion the model is asked one thing: \emph{met or not met, and quote the words that show it}. One criterion per call, because judging several together changes the verdicts.
+\item Code checks that the quote is a literal substring of the answer. No quote, no credit.
+\item Practice items use one judgement. Evidence for a gate uses three, and a split counts as not met and triggers a pre-written follow-up question.
+\item Every verdict is stored under a hash of question version, criterion, normalised answer, model and prompt version. Asking again returns the stored verdict, so the same answer always receives the same grade. Temperature and seed settings are sent where a model accepts them and relied on nowhere.
+\item Code applies weights, required criteria and the pass mark. The model never produces a number.
+\end{enumerate}
+
+\begin{evidence}
+Decomposing a rubric into yes-or-no questions is reported to raise agreement between judge models sharply compared
+with rating scales, and supplying the reference answer accounts for most of the reliability. Studies of
+``deterministic'' model settings find run-to-run variation even at temperature zero. Model judges have also been
+shown to mark hedged phrasing and Indian interview transcripts lower for the same content, so the criteria here
+never score fluency, accent, tone or confidence \cite{lee2025checkeval,hong2026rubrics,atil2024non,rao2025invisible,kharchenko2025think}.
+\end{evidence}
+
+\subsection{Mock interview}
+\begin{decision}
+Build a typed, structured mock interview. Add voice last, as optional dictation only. \why structure is where
+interview validity comes from \cite{sackett2022revisiting,conway1995meta}, a typed interview has no hardware,
+network or accent risk, and the organisers treat anything beyond the core as nice-to-have.
+\end{decision}
+
+\begin{itemize}[itemsep=0.15em]
+\item \textbf{Blueprint.} Code picks six to eight questions from a blueprint in the KB using a seed (student, blueprint version, attempt): unassessed and borderline skills first, one coding or numeric problem, two questions about the student's own passed project checkpoint, one behavioural prompt that is not scored. The model never chooses or orders questions.
+\item \textbf{Format.} Solve privately against a timer, then explain the approach, the result and how it was checked. No webcam and no live observation; being watched while solving has been shown to cut performance sharply \cite{behroozi2020stress}, and it measures nerves as much as skill.
+\item \textbf{Scoring.} The coding or numeric part by tests; the explanations by the contract above, on four dimensions (problem solving, technical correctness, structure of the explanation, verification). Bands at fixed cut-offs; \emph{demonstrated} only if the band is met and a lower confidence bound on criteria met clears its threshold, so one lucky sitting cannot certify a goal.
+\item \textbf{Voice, if time allows.} Push-to-talk; speech recognised inside a container by a small open model (a compact English Whisper model is 150--500\,MB and runs on CPU); the student confirms or edits the transcript before it is graded, so recognition errors never reach the score. Do not use the browser's built-in recogniser: in the common browsers it sends audio to the vendor by default, and on-device modes exist only in some desktop versions after a vendor download. Interviewer speech, if any, uses the browser's local voices; the question text is always on screen. Microphone access needs a secure context, so hide the control when the page is not served from \code{localhost} or HTTPS.
+\end{itemize}
+
+\subsection{Projects}
+Project templates live in the KB (about a dozen for the two deep cases), each with three or four checkpoints. A
+checkpoint is passed in three layers:
+
+\begin{enumerate}[itemsep=0.15em]
+\item \textbf{Structure}: the required files, functions and outputs exist.
+\item \textbf{Behaviour}: hidden tests pass in the runner; for a chemical-engineering design task, the submitted numbers match a reference solver within tolerance on a per-student instance.
+\item \textbf{A short viva on the student's own work}: four or five generated questions whose answers are computed from the artefact itself (``what does this function return for an empty list?''; ``if the feed rises by 10\%, what happens to the outlet temperature?''), one attempt, a short timer.
+\end{enumerate}
+
+The viva sets a multiplier on the evidence weight and can raise a ``works but not explained'' flag. In published
+classroom data nine in ten students solved a programming task while about a quarter failed a generated question
+about their own solution \cite{lehtinen2023automated}, so the check discriminates. It is not proof of authorship, and the report should not
+claim it is. Because the service cannot fetch a repository, artefacts are uploaded or pasted. Write the
+templates yourselves; open project-idea lists under permissive licences can seed the software briefs.
+
+\subsection{Goal-level mastery}
+\begin{decision}
+A goal is \emph{demonstrated} only through a conjunctive gate over evidence types, reported per stage of the real
+selection process and aggregated by the weakest stage. Nothing below ``shows how'' (a timed mock, a verified
+project checkpoint, a structured interview) can mark a goal demonstrated \cite{miller1990assessment}.
+\end{decision}
+
+{\small
+\begin{tabularx}{\linewidth}{@{}L{3.4cm}YY@{}}
+\toprule
+\hd{Goal} & \hd{Gate (starting values)} & \hd{Reported as}\\
+\midrule
+Software placement & MUST skills demonstrated at target level; two timed mocks on different forms at 70\% or more; one project with all checkpoints passed and explained; two mock interviews in the ready band & Online test stage, technical interview stage, each with its bottleneck\\
+Core chemical engineering & MUST skills demonstrated; one timed core test in the public GATE pattern at 65\% or more, on two forms; one design mini-project; one technical mock interview & Technical test, technical interview\\
+Higher studies & CGPA at or above the target band; research-methods and writing skills at level 2; a research project milestone logged; exam timeline milestones met & Academic record, research readiness, timeline\\
+Civil services, start-up & Elective mapping completed; graduation requirements protected & ``Competency coverage achieved'', never ``exam ready''\\
+\bottomrule
+\end{tabularx}}
+
+Set the cut-offs in a half-day session in which three or four people estimate, item by item, the chance that a
+just-ready candidate answers correctly; store the ratings as seed data; floor every cut at 60\%; and require a
+pass on two different forms. The hiring-stage composition and any CGPA cut-offs should come from the placement
+cell's public material or from seniors, stored with a source, before the product asserts them.
+
+\subsection{The quality card}
+Publish these in admin, with thresholds committed in advance: audited validity of seed items (target 95\% or
+more, with its interval); zero hard-rule flaws; flaw rate against the standard item-writing checklist; grading
+identity on repeat (100\% from the verdict store, and the uncached repeat agreement stated separately); agreement
+with two human markers on at least 150 criterion judgements (target kappa of 0.70); share of evidence quotes that
+verify; and the success rate of injection attempts against the grader. Consistency is not validity, so the human
+agreement number matters most.

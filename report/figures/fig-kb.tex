@@ -1,0 +1,43 @@
+% Knowledge-base spine: everything meets at Topic
+\begin{tikzpicture}[x=1cm,y=1cm,
+  ent/.style={base,minimum width=2.42cm,minimum height=1.12cm,text width=2.28cm}]
+  % institute row
+  \node[ent,storebox] (prog) at (1.42,6.0) {\textbf{Programme}\\degree + branch, credit requirements};
+  \node[ent,storebox] (rule) at (4.86,6.0) {\textbf{Rule}\\type, parameters, scope, source clause};
+  \node[ent,storebox] (course) at (8.3,6.0) {\textbf{Course}\\code, credits, L-T-P, type, prerequisites};
+  \node[ent,storebox] (off) at (11.74,6.0) {\textbf{Offering}\\semester, slot, mode};
+  \node[ent,storebox] (cal) at (15.18,6.0) {\textbf{Calendar event}\\exam weeks, deadlines, placement season};
+  % competency + learning row
+  \node[ent,detbox] (goal) at (1.42,3.55) {\textbf{Goal}\\family, variants, gates, deadline};
+  \node[ent,detbox] (skill) at (4.86,3.55) {\textbf{Skill} (20--30)\\levels 1--4, prerequisites};
+  \node[ent,detbox,line width=1.1pt] (topic) at (8.3,3.55) {\textbf{Topic} (100--150)\\topic card: scope, key facts};
+  \node[ent,okbox] (mod) at (11.74,3.55) {\textbf{Module} (100--300)\\hours, level, objectives, link};
+  \node[ent,okbox] (res) at (15.18,3.55) {\textbf{Resource}\\provider, licence, URL};
+  % student row
+  \node[ent,warnbox] (stu) at (1.42,1.1) {\textbf{Student}\\programme, year, records, constraints};
+  \node[ent,warnbox] (ev) at (4.86,1.1) {\textbf{Evidence event}\\source type, outcome, weight, time};
+  \node[ent,okbox] (item) at (8.3,1.1) {\textbf{Item} (300+)\\type, key or tests, difficulty, status};
+  \node[ent,warnbox] (pi) at (11.74,1.1) {\textbf{Plan item}\\course, module, item or milestone};
+  \node[ent,warnbox] (pv) at (15.18,1.1) {\textbf{Plan version}\\certificate, diff, reason codes};
+  % edges
+  \draw[flow] (prog) -- node[lbl,above] {has} (rule);
+  \draw[flow] (rule) -- node[lbl,above] {limits} (course);
+  \draw[flow] (course) -- node[lbl,above] {runs as} (off);
+  \draw[flow] (goal) -- node[lbl,above] {needs} node[lbl,below] {@ level} (skill);
+  \draw[flow] (skill) -- node[lbl,above] {has} (topic);
+  \draw[flow] (mod) -- node[lbl,above] {covers} (topic);
+  \draw[flow] (res) -- node[lbl,above] {has} (mod);
+  \draw[flow] (course) -- node[lbl,right] {teaches} (topic);
+  \draw[flow] (item) -- node[lbl,right] {assesses} (topic);
+  \draw[flow] (stu) -- node[lbl,above] {logs} (ev);
+  \draw[flow] (ev) -- node[lbl,above] {on} (item);
+  \draw[flow] (pv) -- node[lbl,above] {has} (pi);
+  \draw[dflow] (pi) -- node[lbl,above] {uses} (item);
+  \draw[dflow] (pi) -- node[lbl,right] {schedules} (mod);
+  \draw[dflow] (ev) -- node[lbl,right,align=left] {updates mastery\\(derived)} (skill);
+  \draw[dflow] (stu) -- node[lbl,right] {pursues} (goal);
+  % legend + provenance
+  \node[storebox,minimum width=16.55cm,minimum height=0.55cm,anchor=west] at (0.02,-0.2)
+    {\textbf{Provenance on every KB row}: source document or URL and clause, fetched date, licence, verified-by, needs-review flag, content hash};
+  \node[lbl,anchor=west] at (0.02,7.0) {grey: institute data \quad teal: competency model \quad green: learning and assessment catalogue \quad amber: per-student state (derived or logged)};
+\end{tikzpicture}

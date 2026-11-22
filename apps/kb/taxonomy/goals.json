@@ -1,0 +1,668 @@
+{
+	"version": "0.3.0",
+	"status": "draft",
+	"updated": "2026-11-22",
+	"fields": {
+		"kind_profiles": "How importance is scored for each kind. The engine reads these numbers from here and hard-codes none. method weighted: necessity (0 to 100) is the mean of the dimension scores, weighted as listed; a dimension with no data is dropped and the rest are rescaled; curves: a dimension's raw measure is mapped to its score through [raw, score] points, in a straight line between them; for market_prevalence the raw measure is the percentage of the variant's postings that list the skill, so 25% of postings scores 75. alone: the most a dimension can carry a skill to when the others are silent, as a percentage of its score; necessity is the higher of the weighted mean and the strongest dimension standing alone. floor sets a minimum necessity when the named dimension scores at_least; with_second_class: only if a second source class also requires or prefers the skill. method marks: skills are ranked by marks; MUST is the set that carries the first must_marks percent of marks, SHOULD the next should_marks percent, COULD the rest. Each dimension is defined in plan-full-pipeline.md, section 8.",
+		"necessity_cutoffs": "Lowest necessity for each label, for kinds scored by weights. Below COULD a skill is not published.",
+		"confidence": "How confidence (0 to 100) is computed, for the importance label and for the level alike. The engine reads these numbers from here and hard-codes none. weights: confidence is the mean of the four parts, each measured from 0 to 1, weighted as listed. caps: the highest confidence a row may have in that state. bands: lowest confidence for each reading; below weak the evidence is insufficient. Each part and cap is defined in plan-full-pipeline.md, section 10."
+	},
+	"enums": {
+		"kind": {
+			"role": "An employment role, including internships. Evidence comes from occupational frameworks, job postings and recruiter processes.",
+			"exam": "A competitive examination or credential with a published syllabus. Evidence comes from the official syllabus, past papers and cut-offs.",
+			"higher_studies": "Admission to a postgraduate degree programme. Evidence comes from admission requirements, entrance-test syllabi and admitted-student profiles.",
+			"research": "Original research in an area, or a research placement. Evidence comes from graduate curricula, research-group requirements and published work.",
+			"academic_track": "Depth in one area of a discipline through advanced coursework and projects. Evidence comes from curriculum frameworks and advanced-course syllabi.",
+			"competition": "A rated contest or competitive-entry programme with public rules. Evidence comes from its problem archive or selection criteria, ratings and published results.",
+			"venture": "Founding and running a venture. Evidence comes from founder studies, incubator and investor criteria."
+		}
+	},
+	"kind_profiles": {
+		"role": {
+			"method": "weighted",
+			"weights": {
+				"task_criticality": 30,
+				"explicit_requirement": 25,
+				"tested_in_selection": 20,
+				"market_prevalence": 15,
+				"expert_rating": 10
+			},
+			"curves": { "market_prevalence": [[0, 0], [3, 30], [10, 50], [25, 75], [60, 100]] },
+			"alone": { "tested_in_selection": 80, "market_prevalence": 70, "task_criticality": 70, "explicit_requirement": 45 },
+			"floor": { "dimension": "tested_in_selection", "at_least": 50, "necessity": 75, "with_second_class": true }
+		},
+		"exam": {
+			"method": "marks",
+			"must_marks": 70,
+			"should_marks": 20
+		},
+		"higher_studies": {
+			"method": "weighted",
+			"weights": {
+				"tested_at_entrance": 35,
+				"stated_requirement": 30,
+				"expected_prior_coursework": 25,
+				"expert_rating": 10
+			},
+			"floor": { "dimension": "tested_at_entrance", "at_least": 50, "necessity": 75 }
+		},
+		"research": {
+			"method": "weighted",
+			"weights": {
+				"core_in_graduate_syllabi": 40,
+				"asked_for_in_research_calls": 35,
+				"faculty_rating": 25
+			}
+		},
+		"academic_track": {
+			"method": "weighted",
+			"weights": {
+				"core_in_track_curriculum": 45,
+				"assumed_by_graduate_courses": 35,
+				"faculty_rating": 20
+			}
+		},
+		"competition": {
+			"method": "weighted",
+			"weights": {
+				"frequency_in_the_archive": 50,
+				"in_the_official_syllabus": 35,
+				"expert_rating": 15
+			}
+		},
+		"venture": {
+			"method": "weighted",
+			"weights": {
+				"selection_criteria": 40,
+				"competence_framework": 30,
+				"panel_rating": 30
+			}
+		}
+	},
+	"necessity_cutoffs": { "MUST": 75, "SHOULD": 50, "COULD": 30 },
+	"confidence": {
+		"weights": {
+			"stability": 40,
+			"coverage": 20,
+			"agreement": 20,
+			"directness": 20
+		},
+		"caps": {
+			"single_class": 49,
+			"not_checked_by_a_person": 69,
+			"estimated_level": 29
+		},
+		"bands": { "strong": 85, "good": 70, "moderate": 50, "weak": 30 }
+	},
+	"goals": [
+		{
+			"goal_id": "sde",
+			"name": "SDE",
+			"description": "Software engineering careers: industry roles and programming competitions.",
+			"variants": [
+				{
+					"variant_id": "sde_entry_level",
+					"name": "Entry-level SDE",
+					"kind": "role",
+					"description": "Generalist new-graduate software engineer hired through campus or off-campus placement, with no fixed stack."
+				},
+				{
+					"variant_id": "sde_backend",
+					"name": "Backend Engineer",
+					"kind": "role",
+					"description": "Builds and operates the server-side services, APIs and data stores behind a product."
+				},
+				{
+					"variant_id": "sde_frontend",
+					"name": "Frontend Engineer",
+					"kind": "role",
+					"description": "Builds the browser-based interface and client-side logic of a product."
+				},
+				{
+					"variant_id": "sde_full_stack",
+					"name": "Full-Stack Engineer",
+					"kind": "role",
+					"description": "Delivers product features end to end across client, server and database."
+				},
+				{
+					"variant_id": "sde_mobile",
+					"name": "Mobile Engineer",
+					"kind": "role",
+					"description": "Builds native or cross-platform Android and iOS applications."
+				},
+				{
+					"variant_id": "sde_ai_applications",
+					"name": "AI Application Engineer",
+					"kind": "role",
+					"description": "Builds product features on top of pre-trained AI models rather than training models from scratch."
+				},
+				{
+					"variant_id": "sde_game_graphics",
+					"name": "Game & Graphics Engineer",
+					"kind": "role",
+					"description": "Builds games, real-time graphics and interactive simulations."
+				},
+				{
+					"variant_id": "sde_blockchain",
+					"name": "Blockchain / Web3 Engineer",
+					"kind": "role",
+					"description": "Builds smart contracts and decentralised applications on blockchain platforms."
+				},
+				{
+					"variant_id": "sde_devops_sre",
+					"name": "DevOps / Site Reliability Engineer",
+					"kind": "role",
+					"description": "Owns the build, deployment, infrastructure and production reliability of software systems."
+				},
+				{
+					"variant_id": "sde_data_engineer",
+					"name": "Data Engineer",
+					"kind": "role",
+					"description": "Builds and maintains the pipelines, warehouses and platforms that make data usable."
+				},
+				{
+					"variant_id": "sde_systems_software",
+					"name": "Systems Software Engineer",
+					"kind": "role",
+					"description": "Builds performance-critical software such as databases, runtimes, operating-system components and infrastructure."
+				},
+				{
+					"variant_id": "sde_low_latency",
+					"name": "Low-Latency / Trading Systems Engineer",
+					"kind": "role",
+					"description": "Builds the latency-critical software behind electronic trading and other real-time systems."
+				},
+				{
+					"variant_id": "sde_embedded",
+					"name": "Embedded Software Engineer",
+					"kind": "role",
+					"description": "Writes firmware and software that runs on resource-constrained hardware devices."
+				},
+				{
+					"variant_id": "sde_robotics_software",
+					"name": "Robotics Software Engineer",
+					"kind": "role",
+					"description": "Writes the perception, planning and control software for robots and autonomous vehicles."
+				},
+				{
+					"variant_id": "sde_security",
+					"name": "Security Engineer",
+					"kind": "role",
+					"description": "Finds, fixes and prevents vulnerabilities in applications and infrastructure."
+				},
+				{
+					"variant_id": "sde_test_automation",
+					"name": "SDET / Test Automation Engineer",
+					"kind": "role",
+					"description": "Builds the automated tests, tooling and frameworks that verify a product before release."
+				},
+				{
+					"variant_id": "sde_research_engineer",
+					"name": "Research Software Engineer",
+					"kind": "role",
+					"description": "Builds the software, experiments and prototypes behind research at industrial and academic laboratories."
+				},
+				{
+					"variant_id": "sde_public_sector",
+					"name": "Government & PSU Technology Roles",
+					"kind": "role",
+					"description": "Software and IT officer roles in government bodies and public-sector undertakings, recruited through GATE or the organisation's own examination."
+				},
+				{
+					"variant_id": "sde_competitive_programming",
+					"name": "Competitive Programming",
+					"kind": "competition",
+					"description": "Solving algorithmic problems under time limits in rated online contests and team contests such as the ICPC."
+				},
+				{
+					"variant_id": "sde_open_source",
+					"name": "Open-Source Programmes (GSoC)",
+					"kind": "competition",
+					"description": "Selection for and completion of open-source mentorship programmes such as Google Summer of Code, built on sustained contributions to a project."
+				}
+			]
+		},
+		{
+			"goal_id": "ai_ml",
+			"name": "AI/ML",
+			"description": "Roles that build, analyse with, or research data-driven and machine-learning systems.",
+			"variants": [
+				{
+					"variant_id": "ai_ml_ml_engineer",
+					"name": "ML Engineer",
+					"kind": "role",
+					"description": "Trains, evaluates and ships machine-learning models as part of production software."
+				},
+				{
+					"variant_id": "ai_ml_data_scientist",
+					"name": "Data Scientist",
+					"kind": "role",
+					"description": "Answers product and business questions from data through statistics, experimentation and modelling."
+				},
+				{
+					"variant_id": "ai_ml_ai_researcher",
+					"name": "AI Researcher",
+					"kind": "research",
+					"description": "Advances machine-learning methods through original, publishable research, usually via a research lab or graduate study."
+				}
+			]
+		},
+		{
+			"goal_id": "business",
+			"name": "Business",
+			"description": "Business and management roles in companies, entered through campus placement or a management degree.",
+			"variants": [
+				{
+					"variant_id": "business_analyst",
+					"name": "Business Analyst",
+					"kind": "role",
+					"description": "Turns business problems into structured analysis, requirements and recommendations."
+				},
+				{
+					"variant_id": "business_product_manager",
+					"name": "Product Manager",
+					"kind": "role",
+					"description": "Decides what a product should build and why, and steers it from discovery to launch; includes associate product manager programmes."
+				},
+				{
+					"variant_id": "business_operations",
+					"name": "Business Operations",
+					"kind": "role",
+					"description": "Runs and improves day-to-day business processes, metrics and cross-functional execution."
+				}
+			]
+		},
+		{
+			"goal_id": "finance",
+			"name": "Finance",
+			"description": "Roles in corporate finance, banking, markets and investing.",
+			"variants": [
+				{
+					"variant_id": "finance_financial_analyst",
+					"name": "Financial Analyst",
+					"kind": "role",
+					"description": "Analyses financial statements, budgets and forecasts to support corporate or investment decisions."
+				},
+				{
+					"variant_id": "finance_investment_banking",
+					"name": "Investment Banking",
+					"kind": "role",
+					"description": "Analyst roles advising companies on mergers, acquisitions and capital raising."
+				},
+				{
+					"variant_id": "finance_quant",
+					"name": "Quantitative Finance",
+					"kind": "role",
+					"description": "Quantitative research and trading roles at trading firms, funds and banks."
+				}
+			]
+		},
+		{
+			"goal_id": "consulting",
+			"name": "Consulting",
+			"description": "Client-advisory roles at consulting and professional-services firms.",
+			"variants": [
+				{
+					"variant_id": "consulting_strategy",
+					"name": "Strategy Consulting",
+					"kind": "role",
+					"description": "Advises senior management on growth, market entry, organisation and performance."
+				},
+				{
+					"variant_id": "consulting_technology",
+					"name": "Technology Consulting",
+					"kind": "role",
+					"description": "Advises on and delivers technology strategy, system selection and digital transformation for clients."
+				},
+				{
+					"variant_id": "consulting_analytics",
+					"name": "Analytics Consulting",
+					"kind": "role",
+					"description": "Solves client problems through data analysis, modelling and decision-support tools."
+				}
+			]
+		},
+		{
+			"goal_id": "entrepreneurship",
+			"name": "Entrepreneurship",
+			"description": "Founding and running a venture.",
+			"variants": [
+				{
+					"variant_id": "entrepreneurship_tech_startup",
+					"name": "Tech Startup Founder",
+					"kind": "venture",
+					"description": "Founds a software- or technology-led venture aiming for venture-scale growth."
+				},
+				{
+					"variant_id": "entrepreneurship_business",
+					"name": "Business Founder",
+					"kind": "venture",
+					"description": "Founds a business that is not technology-led, such as services, retail, consumer brands or trading."
+				},
+				{
+					"variant_id": "entrepreneurship_deep_tech",
+					"name": "Deep-Tech / Hardware Founder",
+					"kind": "venture",
+					"description": "Commercialises research or builds physical products with long development cycles and intellectual property."
+				}
+			]
+		},
+		{
+			"goal_id": "upsc",
+			"name": "UPSC",
+			"description": "Examinations conducted by the Union Public Service Commission for central government services.",
+			"variants": [
+				{
+					"variant_id": "upsc_cse",
+					"name": "Civil Services Examination",
+					"kind": "exam",
+					"description": "Examination for the IAS, IPS, IFS and other central services, in three stages: Preliminary, Main and Personality Test."
+				},
+				{
+					"variant_id": "upsc_ese",
+					"name": "Engineering Services Examination",
+					"kind": "exam",
+					"description": "Examination recruiting civil, mechanical, electrical and electronics & telecommunication engineers to central government services."
+				},
+				{
+					"variant_id": "upsc_ifos",
+					"name": "Indian Forest Service Examination",
+					"kind": "exam",
+					"description": "Examination for the Indian Forest Service; shares its preliminary stage with the Civil Services Examination."
+				}
+			]
+		},
+		{
+			"goal_id": "chemical_core",
+			"name": "Chemical Core",
+			"description": "Careers that use the chemical engineering degree directly: industry and public-sector roles, higher studies and research.",
+			"variants": [
+				{
+					"variant_id": "chemical_core_graduate_trainee",
+					"name": "Graduate Engineer Trainee",
+					"kind": "role",
+					"description": "Generalist new-graduate chemical engineer hired through campus placement and rotated across functions before a fixed assignment."
+				},
+				{
+					"variant_id": "chemical_core_internship",
+					"name": "Core Internship",
+					"kind": "role",
+					"description": "Summer internship or in-plant training at a chemical, energy or process company."
+				},
+				{
+					"variant_id": "chemical_core_process_engineer",
+					"name": "Process Engineer",
+					"kind": "role",
+					"description": "Develops, simulates and optimises chemical processes and the performance of their unit operations."
+				},
+				{
+					"variant_id": "chemical_core_design_engineer",
+					"name": "Design Engineer",
+					"kind": "role",
+					"description": "Sizes and specifies process equipment and plant systems and produces the design deliverables for a project."
+				},
+				{
+					"variant_id": "chemical_core_operations_engineer",
+					"name": "Operations Engineer",
+					"kind": "role",
+					"description": "Runs and troubleshoots production units in a plant, owning throughput, quality and uptime."
+				},
+				{
+					"variant_id": "chemical_core_process_control",
+					"name": "Process Control & Automation Engineer",
+					"kind": "role",
+					"description": "Designs and tunes the instrumentation and control systems that keep a plant on specification."
+				},
+				{
+					"variant_id": "chemical_core_process_safety",
+					"name": "Process Safety Engineer",
+					"kind": "role",
+					"description": "Identifies and controls process hazards through hazard studies, risk assessment and safety systems."
+				},
+				{
+					"variant_id": "chemical_core_simulation",
+					"name": "Process Modelling & Simulation Engineer",
+					"kind": "role",
+					"description": "Builds and runs computer models of processes and equipment to predict performance before changes are made on the plant."
+				},
+				{
+					"variant_id": "chemical_core_project_engineer",
+					"name": "Project & Commissioning Engineer",
+					"kind": "role",
+					"description": "Takes a plant project from engineering through construction, commissioning and start-up."
+				},
+				{
+					"variant_id": "chemical_core_quality",
+					"name": "Quality Engineer (QA/QC)",
+					"kind": "role",
+					"description": "Ensures raw materials, processes and products meet specification and regulatory standards."
+				},
+				{
+					"variant_id": "chemical_core_environmental",
+					"name": "Environment & Sustainability Engineer",
+					"kind": "role",
+					"description": "Reduces a plant's emissions, effluents, waste and energy use and keeps it within environmental regulation."
+				},
+				{
+					"variant_id": "chemical_core_rnd",
+					"name": "R&D Engineer",
+					"kind": "role",
+					"description": "Develops new products, materials or processes from laboratory to pilot scale."
+				},
+				{
+					"variant_id": "chemical_core_technical_services",
+					"name": "Technical Services & Sales Engineer",
+					"kind": "role",
+					"description": "Helps customers select, apply and troubleshoot chemical products, catalysts or process equipment."
+				},
+				{
+					"variant_id": "chemical_core_oil_gas_petrochem",
+					"name": "Oil, Gas & Petrochemicals Engineer",
+					"kind": "role",
+					"description": "Process, operations or technology role in oil and gas production, refining and petrochemical plants."
+				},
+				{
+					"variant_id": "chemical_core_pharma",
+					"name": "Pharmaceutical Process Engineer",
+					"kind": "role",
+					"description": "Scales up and manufactures drug substances and products under good-manufacturing-practice regulation."
+				},
+				{
+					"variant_id": "chemical_core_bioprocess",
+					"name": "Bioprocess Engineer",
+					"kind": "role",
+					"description": "Develops and runs fermentation, cell-culture and downstream purification processes."
+				},
+				{
+					"variant_id": "chemical_core_polymers_materials",
+					"name": "Polymer & Materials Engineer",
+					"kind": "role",
+					"description": "Develops and processes polymers, coatings, composites and speciality materials."
+				},
+				{
+					"variant_id": "chemical_core_semiconductor",
+					"name": "Semiconductor Process Engineer",
+					"kind": "role",
+					"description": "Develops and controls wafer-fabrication steps such as deposition, etching and lithography."
+				},
+				{
+					"variant_id": "chemical_core_electrochemical",
+					"name": "Battery & Electrochemical Engineer",
+					"kind": "role",
+					"description": "Develops and manufactures batteries, fuel cells and electrolysers."
+				},
+				{
+					"variant_id": "chemical_core_consumer_goods",
+					"name": "Consumer Goods & Food Process Engineer",
+					"kind": "role",
+					"description": "Develops and runs manufacturing processes for food, personal-care and household products."
+				},
+				{
+					"variant_id": "chemical_core_psu",
+					"name": "PSU Engineer",
+					"kind": "role",
+					"description": "Engineer at a public-sector undertaking in oil, gas, fertilisers or power, recruited through a GATE score or the company's own examination."
+				},
+				{
+					"variant_id": "chemical_core_govt_research",
+					"name": "Government Research Organisation Scientist",
+					"kind": "role",
+					"description": "Scientist or engineer at a government research, atomic-energy or defence organisation, recruited through GATE or the organisation's own examination."
+				},
+				{
+					"variant_id": "chemical_core_gate",
+					"name": "GATE Chemical Engineering (CH)",
+					"kind": "exam",
+					"description": "Graduate Aptitude Test in Engineering, Chemical Engineering paper; used for PSU recruitment and M.Tech admission."
+				},
+				{
+					"variant_id": "chemical_core_mtech_india",
+					"name": "M.Tech / MS (Research) in India",
+					"kind": "higher_studies",
+					"description": "Master's study in chemical engineering at Indian institutes, usually admitted through GATE."
+				},
+				{
+					"variant_id": "chemical_core_ms_abroad",
+					"name": "MS Abroad",
+					"kind": "higher_studies",
+					"description": "Master's study in chemical engineering or an allied field at universities outside India."
+				},
+				{
+					"variant_id": "chemical_core_phd",
+					"name": "PhD",
+					"kind": "higher_studies",
+					"description": "Doctoral study in chemical engineering or an allied field, in India or abroad."
+				},
+				{
+					"variant_id": "chemical_core_research_internship",
+					"name": "Research Internship",
+					"kind": "research",
+					"description": "Summer or semester research placement in an academic or industrial chemical-engineering laboratory."
+				},
+				{
+					"variant_id": "chemical_core_research_catalysis",
+					"name": "Research: Catalysis & Reaction Engineering",
+					"kind": "research",
+					"description": "Research on catalysts, reaction kinetics and reactor design."
+				},
+				{
+					"variant_id": "chemical_core_research_process_systems",
+					"name": "Research: Process Systems Engineering",
+					"kind": "research",
+					"description": "Research on the modelling, optimisation and control of processes and supply chains."
+				},
+				{
+					"variant_id": "chemical_core_research_transport",
+					"name": "Research: Transport Phenomena & Fluid Mechanics",
+					"kind": "research",
+					"description": "Research on fluid flow and heat and mass transport, including multiphase flow and computational fluid dynamics."
+				},
+				{
+					"variant_id": "chemical_core_research_thermo_molecular",
+					"name": "Research: Thermodynamics & Molecular Simulation",
+					"kind": "research",
+					"description": "Research on thermodynamics, statistical mechanics and molecular simulation."
+				},
+				{
+					"variant_id": "chemical_core_research_materials",
+					"name": "Research: Polymers, Soft Matter & Materials",
+					"kind": "research",
+					"description": "Research on polymers, colloids, interfaces and soft or functional materials."
+				},
+				{
+					"variant_id": "chemical_core_research_bio",
+					"name": "Research: Biochemical & Biomolecular Engineering",
+					"kind": "research",
+					"description": "Research on biochemical, biomolecular and biomedical engineering."
+				},
+				{
+					"variant_id": "chemical_core_research_energy_environment",
+					"name": "Research: Energy & Environment",
+					"kind": "research",
+					"description": "Research on energy conversion and storage, carbon capture, water and environmental processes."
+				}
+			]
+		},
+		{
+			"goal_id": "mechanical_core",
+			"name": "Mechanical Core",
+			"description": "Careers that use the mechanical engineering degree directly in industry.",
+			"variants": [
+				{
+					"variant_id": "mechanical_core_design_engineer",
+					"name": "Design Engineer",
+					"kind": "role",
+					"description": "Designs mechanical components and assemblies from requirements to released drawings."
+				},
+				{
+					"variant_id": "mechanical_core_manufacturing_engineer",
+					"name": "Manufacturing Engineer",
+					"kind": "role",
+					"description": "Plans and improves production processes, tooling and shop-floor operations."
+				},
+				{
+					"variant_id": "mechanical_core_thermal_engineer",
+					"name": "Thermal Engineer",
+					"kind": "role",
+					"description": "Designs and analyses thermal and fluid systems such as engines, HVAC, heat exchangers and power plants."
+				}
+			]
+		},
+		{
+			"goal_id": "cse_core",
+			"name": "CSE Core",
+			"description": "Depth in computer science as a discipline: specialisation areas, research and higher studies.",
+			"variants": [
+				{
+					"variant_id": "cse_core_systems",
+					"name": "Systems",
+					"kind": "academic_track",
+					"description": "Depth in operating systems, concurrency, storage and low-level systems software."
+				},
+				{
+					"variant_id": "cse_core_algorithms",
+					"name": "Algorithms",
+					"kind": "academic_track",
+					"description": "Depth in algorithm design and analysis, complexity and the theory of computation."
+				},
+				{
+					"variant_id": "cse_core_architecture",
+					"name": "Computer Architecture",
+					"kind": "academic_track",
+					"description": "Depth in processor and memory design and the boundary between hardware and software."
+				},
+				{
+					"variant_id": "cse_core_research",
+					"name": "Research",
+					"kind": "research",
+					"description": "Preparation for original research in computer science, towards a PhD or a research laboratory."
+				},
+				{
+					"variant_id": "cse_core_research_internship",
+					"name": "Research Internship",
+					"kind": "research",
+					"description": "Summer or semester research placement in an academic or industrial computer-science laboratory."
+				},
+				{
+					"variant_id": "cse_core_gate",
+					"name": "GATE Computer Science & IT (CS)",
+					"kind": "exam",
+					"description": "Graduate Aptitude Test in Engineering, Computer Science and Information Technology paper; used for PSU recruitment and M.Tech admission."
+				},
+				{
+					"variant_id": "cse_core_mtech_india",
+					"name": "M.Tech / MS (Research) in India",
+					"kind": "higher_studies",
+					"description": "Master's study in computer science at Indian institutes, usually admitted through GATE."
+				},
+				{
+					"variant_id": "cse_core_ms_abroad",
+					"name": "MS in Computer Science Abroad",
+					"kind": "higher_studies",
+					"description": "Master's study in computer science or a related field at universities outside India."
+				}
+			]
+		}
+	]
+}

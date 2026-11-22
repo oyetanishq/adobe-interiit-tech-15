@@ -1,0 +1,211 @@
+/* The recommended-plan map. Colours and fonts are the --color-map-* and --font-map-* tokens in global.css. */
+
+.plan-map {
+	display: block;
+	width: 100%;
+	height: 100%;
+	background: var(--color-map-sea);
+	touch-action: none;
+	user-select: none;
+	cursor: grab;
+	font-family: var(--font-map-mono);
+}
+.plan-map:active {
+	cursor: grabbing;
+}
+/* A map that is only looked at: the sea behind the login card and the tour of islands on it */
+.plan-map.still {
+	pointer-events: none;
+}
+
+/*
+ * Semantic zoom. The svg carries data-level (goal | variant | skills | topics | modules), set as the
+ * zoom crosses each threshold. An element marked lv-<level> is shown only at the levels it names.
+ */
+.plan-map [class*="lv-"] {
+	opacity: 0;
+	visibility: hidden;
+	transition:
+		opacity 0.28s ease,
+		visibility 0s linear 0.28s;
+}
+.plan-map[data-level="goal"] .lv-goal,
+.plan-map[data-level="variant"] .lv-variant,
+.plan-map[data-level="skills"] .lv-skills,
+.plan-map[data-level="topics"] .lv-topics,
+.plan-map[data-level="modules"] .lv-modules {
+	opacity: 1;
+	visibility: visible;
+	transition: opacity 0.28s ease;
+}
+
+/* Labels and markers keep one size on screen: --k is the current zoom, set on every zoom event */
+.plan-map .fixed {
+	transform: scale(calc(1 / var(--k, 1)));
+}
+
+/* Land */
+.plan-map .beach {
+	fill: var(--color-map-paper);
+	stroke: var(--color-map-paper);
+	stroke-linejoin: round;
+}
+.plan-map .coast {
+	fill: none;
+	stroke: var(--color-map-water);
+	stroke-linejoin: round;
+	vector-effect: non-scaling-stroke;
+}
+.plan-map .block {
+	transition: fill 0.28s ease;
+	cursor: pointer;
+}
+.plan-map .block.MUST {
+	fill: var(--color-map-must);
+}
+.plan-map .block.SHOULD {
+	fill: var(--color-map-should);
+}
+.plan-map .block.COULD {
+	fill: var(--color-map-could);
+}
+/* Fully zoomed out, the land is one mass: the goal */
+.plan-map[data-level="goal"] .block {
+	fill: var(--color-map-land);
+	fill-opacity: 1;
+}
+.plan-map .street {
+	fill: none;
+	stroke: var(--color-map-paper);
+	stroke-linejoin: round;
+	pointer-events: none;
+}
+.plan-map .wave {
+	fill: none;
+	stroke: var(--color-map-water);
+	stroke-width: 2.2;
+	stroke-linecap: round;
+	opacity: 0.55;
+}
+
+/* Lettering */
+.plan-map text {
+	pointer-events: none;
+}
+.plan-map .display {
+	font-family: var(--font-map-display);
+}
+.plan-map .halo {
+	paint-order: stroke;
+	stroke: var(--color-map-paper);
+	stroke-width: 4px;
+	stroke-linejoin: round;
+}
+/* No fill here: LandName draws the lettering twice, once in the shadow colour and once in paper, and sets each fill itself */
+.plan-map .land-name {
+	font-family: var(--font-map-display);
+	paint-order: stroke;
+	stroke-linejoin: round;
+	text-anchor: middle;
+}
+.plan-map .region-name {
+	font-family: var(--font-map-display);
+	fill: var(--color-map-paper);
+	fill-opacity: 0.3;
+	text-anchor: middle;
+	text-transform: uppercase;
+}
+
+/* Route */
+.plan-map .route {
+	fill: none;
+	stroke: var(--color-map-route);
+	stroke-linecap: round;
+	stroke-linejoin: round;
+	vector-effect: non-scaling-stroke;
+	pointer-events: none;
+}
+.plan-map .route.done {
+	stroke-width: 4px;
+}
+.plan-map .route.upcoming {
+	stroke-width: 2.5px;
+	stroke-dasharray: 7 7;
+}
+
+/* Stops: one colour scheme at every level */
+.plan-map .stop .dot {
+	stroke-width: 2.5px;
+}
+.plan-map .stop.done .dot {
+	fill: var(--color-map-done);
+	stroke: var(--color-map-paper);
+}
+.plan-map .stop.current .dot {
+	fill: var(--color-map-here);
+	stroke: var(--color-map-paper);
+}
+.plan-map .stop.upcoming .dot {
+	fill: var(--color-map-paper);
+	stroke: var(--color-map-route);
+}
+.plan-map .stop .num {
+	text-anchor: middle;
+	font-weight: 700;
+}
+.plan-map .stop.done .num,
+.plan-map .stop.current .num {
+	fill: var(--color-map-paper);
+}
+.plan-map .stop.upcoming .num {
+	fill: var(--color-map-route);
+}
+/* Only module stops are clickable; a click on any other stop falls through to the block under it */
+.plan-map .stop:not(.module) {
+	pointer-events: none;
+}
+.plan-map .stop.module {
+	cursor: pointer;
+	outline: none;
+}
+.plan-map .stop.module .ring {
+	fill: none;
+	stroke: var(--color-map-ink);
+	stroke-width: 2.5px;
+	opacity: 0;
+}
+.plan-map .stop.module:hover .ring,
+.plan-map .stop.module:focus-visible .ring {
+	opacity: 0.45;
+}
+.plan-map .stop.module.selected .ring {
+	opacity: 1;
+}
+
+/* You are here */
+.plan-map .pulse {
+	fill: var(--color-map-here);
+	transform-box: fill-box;
+	transform-origin: center;
+	animation: plan-map-pulse 1.9s ease-out infinite;
+}
+@keyframes plan-map-pulse {
+	from {
+		transform: scale(0.6);
+		opacity: 0.55;
+	}
+	to {
+		transform: scale(2.3);
+		opacity: 0;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.plan-map .pulse {
+		animation: none;
+		opacity: 0.25;
+	}
+	.plan-map [class*="lv-"],
+	.plan-map .block {
+		transition: none !important;
+	}
+}

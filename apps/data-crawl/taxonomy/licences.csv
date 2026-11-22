@@ -1,0 +1,17 @@
+licence_id,name,url,quoted_wording,checked_on,usage_mode
+cc-by-4.0,Creative Commons Attribution 4.0,https://creativecommons.org/licenses/by/4.0/,"Attribution 4.0 International",2026-11-13,adapt
+cc-by-3.0,Creative Commons Attribution 3.0,https://creativecommons.org/licenses/by/3.0/,"Attribution 3.0 Unported",2026-11-13,adapt
+cc-by-sa-4.0,Creative Commons Attribution-ShareAlike 4.0,https://creativecommons.org/licenses/by-sa/4.0/,"Attribution-ShareAlike 4.0 International",2026-11-13,adapt
+cc-by-nc-4.0,Creative Commons Attribution-NonCommercial 4.0,https://creativecommons.org/licenses/by-nc/4.0/,"Attribution-NonCommercial 4.0 International",2026-11-13,describe
+cc-by-nc-sa-4.0,Creative Commons Attribution-NonCommercial-ShareAlike 4.0,https://creativecommons.org/licenses/by-nc-sa/4.0/,"Attribution-NonCommercial-ShareAlike 4.0 International",2026-11-13,describe
+cc-by-nc-sa-3.0,Creative Commons Attribution-NonCommercial-ShareAlike 3.0,https://creativecommons.org/licenses/by-nc-sa/3.0/,"Attribution-NonCommercial-ShareAlike 3.0 Unported",2026-11-13,describe
+cc-by-nc-nd-4.0,Creative Commons Attribution-NonCommercial-NoDerivatives 4.0,https://creativecommons.org/licenses/by-nc-nd/4.0/,"Attribution-NonCommercial-NoDerivatives 4.0 International",2026-11-13,link_only
+mit,MIT License,https://opensource.org/license/mit,"Permission is hereby granted, free of charge",2026-11-13,adapt
+bsd-3-clause,BSD 3-Clause License,https://opensource.org/license/bsd-3-clause,"Redistribution and use in source and binary forms",2026-11-13,adapt
+apache-2.0,Apache License 2.0,https://www.apache.org/licenses/LICENSE-2.0,"Licensed under the Apache License, Version 2.0",2026-11-13,adapt
+gpl-3.0,GNU General Public License 3.0,https://www.gnu.org/licenses/gpl-3.0.html,"GNU GENERAL PUBLIC LICENSE Version 3",2026-11-13,describe
+public-domain,Public domain / CC0,https://creativecommons.org/publicdomain/zero/1.0/,"CC0 1.0 Universal",2026-11-13,adapt
+openstax-cc-by-nc-sa,OpenStax CC BY-NC-SA with language-model restriction,https://openstax.org/license,"may not be used to train or prompt language models",2026-11-13,link_only
+free-to-read,"Free to read online, not openly licensed",,"free to read online",2026-11-13,link_only
+nptel-terms,NPTEL course material (footer wording inconsistent; treated as CC BY-NC-SA for video),https://nptel.ac.in/,"CC BY-NC-SA",2026-11-13,describe
+unknown,Licence not determined,,,2026-11-13,link_only

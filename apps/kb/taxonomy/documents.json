@@ -1,0 +1,64 @@
+{
+	"version": "0.1.0",
+	"status": "draft, not reviewed",
+	"updated": "2026-11-22",
+	"fields": {
+		"documents": "The documents that are read for a text source, pinned so that every batch reads the same ones. A source spread over many publishers gets at most five per goal.",
+		"direct_for": "The variants the document is about in particular. Its claims still hold for the whole goal, but count as direct evidence only for these.",
+		"level_scale": "The scale in level-crosswalks.json that turns the stance of the document's claims into a level signal.",
+		"variants": "Given only when the document's claims hold for these variants and no others."
+	},
+	"documents": [
+		{
+			"document_id": "gate_2027_ch_syllabus",
+			"source_id": "gate_syllabus",
+			"goal_id": "chemical_core",
+			"title": "GATE 2027 syllabus, Chemical Engineering (CH)",
+			"level_scale": "selection",
+			"url": "https://gate2027.iitm.ac.in/static/doc/GATE2027_Syllabus/CH_GATE2027_Syllabus.pdf",
+			"direct_for": ["chemical_core_gate", "chemical_core_psu", "chemical_core_mtech_india", "chemical_core_graduate_trainee"]
+		},
+		{
+			"document_id": "aicte_ug_chemical",
+			"source_id": "aicte_model_curriculum",
+			"goal_id": "chemical_core",
+			"title": "AICTE model curriculum, B.Tech Chemical Engineering",
+			"level_scale": "curriculum",
+			"url": "https://www.aicte.gov.in/downloads/msyllabus/UG/Draft%20Chemical%20Engineering%20Syllabus_latest.pdf"
+		},
+		{
+			"document_id": "aicte_ug_cse",
+			"source_id": "aicte_model_curriculum",
+			"goal_id": "sde",
+			"title": "AICTE model curriculum, B.Tech Computer Science and Engineering",
+			"level_scale": "curriculum",
+			"url": "https://www.aicte.gov.in/sites/default/files/Updated-AICTE%20-%20UG%20CSE.pdf"
+		},
+		{
+			"document_id": "amazon_sde_interview_topics",
+			"source_id": "employer_hiring_guides",
+			"goal_id": "sde",
+			"title": "Amazon, Software development interview topics",
+			"level_scale": "selection",
+			"url": "https://amazon.jobs/content/en/how-we-hire/interview-prep/software-development-topics",
+			"direct_for": ["sde_entry_level"]
+		},
+		{
+			"document_id": "microsoft_technical_interviewing",
+			"source_id": "employer_hiring_guides",
+			"goal_id": "sde",
+			"title": "Microsoft, Technical interviewing",
+			"level_scale": "selection",
+			"url": "https://careers.microsoft.com/v2/global/en/hiring-tips/technical-interviewing"
+		},
+		{
+			"document_id": "wipro_elite_nth",
+			"source_id": "employer_hiring_guides",
+			"goal_id": "sde",
+			"title": "Wipro, Elite National Talent Hunt",
+			"level_scale": "selection",
+			"url": "https://app.joinsuperset.com/company/wipro/nth.html",
+			"direct_for": ["sde_entry_level"]
+		}
+	]
+}

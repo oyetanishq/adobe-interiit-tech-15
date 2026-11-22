@@ -1,0 +1,149 @@
+\section{Conversation: what the LLM does, what it sees, what it remembers}\label{sec:conversation}
+
+\subsection{The split, stated once}
+The brief requires teams to ``justify which parts are handled by the LLM and which are computed
+deterministically, and how much context is passed to each call''. This table is that justification.
+
+{\small
+\begin{tabularx}{\linewidth}{@{}L{4.4cm}L{1.3cm}Y@{}}
+\toprule
+\hd{Task} & \hd{Done by} & \hd{Why}\\
+\midrule
+Understand a message: intent, entities, claims & \LLM & Language understanding is what the model is for. Output is a short list of typed commands, validated by code.\\
+Phrase a reply from facts & \LLM & Fluency and tone. Input is a fact pack; a linter rejects any code or number not in it.\\
+Judge one rubric criterion as met or not, with a quote & \LLM & Only for free-text answers in interviews and projects; the quote is verified and the verdict stored (\secref{sec:assessment}).\\
+Draft questions and tag courses, offline & \LLM & Proposals only; each passes code checks and a person before entering the KB.\\
+\midrule
+Mastery estimates, status, readiness & \DET & Must be repeatable and traceable to evidence.\\
+Plans, rule checks, conflict sets, alternatives & \DET & Constraint satisfaction is exact work; a model cannot prove validity.\\
+Grading of selected-response, numeric, code and SQL items & \DET & Exact by nature.\\
+Item selection in the diagnostic & \DET & An information criterion over the estimate.\\
+Detectors, forecast, ladder, diffs & \DET & Same evidence must give the same change.\\
+Credit totals, CGPA, eligibility & \DET & Arithmetic.\\
+Retrieval from the KB & \DET & By id and structured filter, with full-text search for names. No embeddings in the default build.\\
+Explanations (the content) & \DET & Rendered from stored reason codes; the model only rephrases.\\
+\bottomrule
+\end{tabularx}}
+
+\subsection{How one turn is handled}
+\begin{figure}[H]
+\centering
+\input{figures/fig-turn}
+\caption{One chat turn. At most two model calls, both small and of fixed size. A button click needs none.}
+\label{fig:turn}
+\end{figure}
+
+\begin{decision}
+Use an explicit state machine with a command language, not an agent loop with tools. One model call turns the
+message into one to three commands; code executes them; one model call phrases the result.
+\why the permitted models are unknown, so native tool-calling quality cannot be assumed; every extra model step
+adds variance, latency and cost; and a command the model proposes cannot change business logic, which removes
+most of the injection surface \cite{bocklisch2024task}.
+\end{decision}
+
+The command language is small and closed:
+
+{\small
+\begin{tabularx}{\linewidth}{@{}L{3.9cm}Y@{}}
+\toprule
+\hd{Command} & \hd{Effect (all executed by code, all logged)}\\
+\midrule
+\code{SET\_GOAL}, \code{SET\_CONSTRAINT}, \code{SET\_PREFERENCE} & Propose a change to the student's record. High-impact ones (goal, hours, rejection) wait for a confirmation chip.\\
+\code{ADD\_CLAIM} & Record a self-declared skill or interest as weak evidence; offer a test-out.\\
+\code{ENTER\_RECORD} & Open the grades table, or record a course and grade the student states.\\
+\code{LOG\_PROGRESS} & Mark a module complete (status \emph{completed}).\\
+\code{START}, \code{RESUME} & Begin or continue a diagnostic, check, mock test, interview or project checkpoint.\\
+\code{REJECT}, \code{PIN} & Add an override; re-solve; state the cost.\\
+\code{EXPLAIN}(type, target) & Type is one of: why, why not, what changed, what if, status, what next.\\
+\code{ASK\_KB} & Answer a side question from rule records, catalogue rows or topic cards.\\
+\code{CLARIFY} & Ask one question with options, when the policy below allows.\\
+\code{OUT\_OF\_SCOPE} & One-line decline and the way back to the open task.\\
+\bottomrule
+\end{tabularx}}
+
+\subsection{Memory}
+\begin{decision}
+Do not adopt a memory product. The database is the memory. \why facts of record (grades, results, plan,
+constraints) are already written there by deterministic handlers; a second store filled by model extraction would
+be a second, unreliable copy. Published comparisons do not show memory layers beating simple, small, structured
+context \cite{chhikara2025mem,rasmussen2025zep,wu2025longmemeval}.
+\end{decision}
+
+Memory has four parts, all in PostgreSQL, all wiped by reset:
+
+{\small
+\begin{tabularx}{\linewidth}{@{}L{3.1cm}YL{4.6cm}@{}}
+\toprule
+\hd{Part} & \hd{What it holds} & \hd{How it reaches the model}\\
+\midrule
+State card & Goal, deadline, constraints, preferences, top gaps, readiness, slack, current plan version, the last three evidence events, the open task & Rendered by code from the database on \emph{every} call, in a fixed order, at the top of the prompt, where models attend best \cite{liu2023lost}\\
+Decision log & Every decision with its reason codes: plan versions and diffs, overrides, goal changes, choices made at a reality check & Fetched by id when a question refers to it (``why did the plan change last week?'')\\
+Rolling summary & A short structured summary of chat-only context: open threads, tone, things mentioned but not confirmed & A few lines, refreshed in the background\\
+Records by id & Catalogue rows, rule records, topic cards, evidence rows & Only the rows a command needs\\
+\bottomrule
+\end{tabularx}}
+
+Models lose much of their reliability when a task is spread across turns, and recover it when the same
+information arrives in one consolidated turn \cite{laban2025llms}. Because the state card is rebuilt from the database each time, ``goal, constraints, current plan and recent
+evidence must never be lost'' is a property of the design and not a behaviour of the model. It also means an
+admin edit is reflected on the next message with no extra work. Things the student mentions in passing become
+\emph{candidate notes}; a note turns into a constraint or profile item only when the student confirms it, and is
+then stored as self-declared.
+
+\subsection{Context budget per call}
+
+{\small
+\begin{tabularx}{\linewidth}{@{}L{3.4cm}YL{2.2cm}L{2.0cm}@{}}
+\toprule
+\hd{Call} & \hd{Contents, in order} & \hd{Input budget} & \hd{Output}\\
+\midrule
+Command generator & Instructions and command schema; state card; reminder of the open task; last few turns; the message & 1,500 tokens & under 150\\
+Reply or explanation & Instructions; state card; fact pack with reason codes; rolling summary; last few turns; open-task reminder; the message & 3,200 tokens & under 350\\
+Side question from the KB & Instructions; mini state card; the retrieved rows; the question & 2,200 tokens & under 300\\
+Background summary & Previous summary; turns since & 2,000 tokens & under 200\\
+Criterion judge & Question, reference answer, one batch of criteria, the student's answer (as data) & 1,800 tokens & under 200\\
+\bottomrule
+\end{tabularx}}
+
+Budgets are constant in the length of the session, so token cost per turn is flat at turn 4 and turn 40; the
+trace viewer in admin shows the exact packet and token count for every call. These are starting budgets to be
+confirmed against real token counts on the judges' model.
+
+\subsection{Side questions, clarification, and returning to the plan}
+\textbf{Dialogue stack.} Open tasks (onboarding, a test in progress, a pending decision) sit on a small
+last-in-first-out stack stored in the database. A side question pushes a frame, is answered, and pops; code then
+appends a resume line with the pending question. Returning to the plan is therefore guaranteed by code, survives
+a page refresh and a restart, and can be tested.
+
+\textbf{Clarification policy.} A goal needs three slots: target area, horizon, weekly hours. The buddy asks only
+when the missing slot would change the top of the plan (it solves under two or three candidate values to find
+out); otherwise it assumes a default, records the assumption and says so \cite{aliannejadi2019asking}. One question per turn, with two to four
+options taken from the KB; at most two clarifying turns in a row.
+
+\subsection{Explanations that cannot drift from the truth}
+An explanation is built in three steps: the engine that made the decision writes reason codes; a template turns
+those codes into sentences with the real identifiers and numbers; the model may rephrase the result. Free-form
+model rationales are not reliable accounts of why a decision was made \cite{turpin2023language,lanham2023measuring}. A linter
+then extracts every course code, number, date and link from the reply and checks each against the fact pack. On
+any mismatch the template text is shown as it stands. Five kinds are supported: \emph{why}, \emph{why not},
+\emph{what changed}, \emph{what if} and \emph{where do I stand}.
+
+\subsection{Working with an unknown model}
+At start-up the gateway probes the configured model once (plain completion and latency, adherence to a JSON
+schema, usable context) and selects an operating tier, shown on an environment page next to the model the build
+was tuned on:
+
+{\small
+\begin{tabularx}{\linewidth}{@{}L{1.2cm}L{4.6cm}Y@{}}
+\toprule
+\hd{Tier} & \hd{Model can} & \hd{The product does}\\
+\midrule
+A & Follow a JSON schema natively & Commands through schema-constrained output\\
+B & Produce JSON in text & Tolerant parsing, validation, one repair retry\\
+C & Only write prose reliably & Intents from chips and a keyword router; the model only rephrases templates\\
+D & Nothing (down, throttled, no key) & Templates only; every screen, plan, grade and explanation still works\\
+\bottomrule
+\end{tabularx}}
+
+The reply is always delivered in two phases: the deterministic card with numbers and citations appears at once,
+and the model's wording streams in after it. A slow model therefore never blocks the screen.

@@ -1,0 +1,22 @@
+\section{Open items with the organisers, and how the design hedges each}\label{app:open}
+
+{\small
+\begin{longtable}{@{}L{4.4cm}L{4.2cm}L{7.3cm}@{}}
+\toprule
+\hd{Open item} & \hd{Status} & \hd{Hedge in this design}\\
+\midrule
+\endhead
+Permitted LLM models and providers; who supplies credits; the smallest model used in stress tests & Pending. A list is to be shared. & No vendor feature is required. A start-up probe picks an operating tier; the product is complete with the model switched off; the conversation suite runs on at least three models of different strength; token use per turn is logged and reported.\\
+Whether the system should still run if the LLM is down & Not answered directly. & It does (\secref{sec:conversation}, tier D). Demonstrate it.\\
+Judging hardware; what ``within a few minutes'' includes & Pending. A minimum specification is to be shared. & Target a two-core, four-gigabyte Linux machine in continuous integration; images about 1.5--2\,GB; no model downloads at start; seed load in seconds.\\
+How images reach the judges (built at judging, or supplied) & Not stated. Ask. & Support both: \code{docker compose up --build} from pinned sources, and a saved-image archive. Nothing is downloaded at container start.\\
+Whether course descriptions may also be hidden when anonymising & Pending in writing. & Reasoning uses structured tags, not description prose, so a switch in the anonymiser can mask descriptions without changing behaviour.\\
+How far anonymisation must go (credit scale, grade labels and slot names also identify an institute) & Partly answered: codes and identifiers are anonymised, real metadata is kept. & Deterministic code mapping at build time; sealed source tier for the organisers; disclose the residual in the datasheet. Ask whether sources may be cited as document type, section and hash.\\
+How sophisticated the adaptation simulation must be; its duration and metrics & Deferred; criteria to be shared in advance where possible. & The benchmark covers several semesters, twin tests, baselines and a held-out set (\secref{sec:benchmark}); the same harness can run any scenario the organisers specify.\\
+Whether derived artefacts may be precomputed and shipped & Left to the team; a firm requirement may follow. & Everything derived is rebuilt by code from seed files at start-up in seconds, and no step needs the LLM, so either answer is satisfied.\\
+Whether local embedding models are allowed & Not answered. & No embeddings in the default build. If \code{EMBEDDING\_MODEL} is set, embeddings go through LiteLLM and retrieval falls back to full-text search when it is not.\\
+Whether reset must also empty the stored grading verdicts & Reset ``returns the system to its initial state''. & Reset clears everything. The verdicts for the scripted scenarios may ship as seed data; if that is not acceptable, report the uncached repeat-agreement figure instead.\\
+Latency and token targets & None fixed: ``as fast as possible while delivering the best experience''. & The team's own budgets in \secref{sec:engineering}, measured and reported.\\
+The competition's terms on intellectual property and third-party licences & Not seen. Ask. & A licence allow-list in the build; non-commercial and share-alike material stays as links.\\
+\bottomrule
+\end{longtable}}

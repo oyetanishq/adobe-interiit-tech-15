@@ -1,0 +1,44 @@
+% Evidence sources -> ledger -> two readings -> status
+\begin{tikzpicture}[x=1cm,y=1cm,
+  src/.style={plain,minimum width=3.7cm,minimum height=0.54cm,text width=3.56cm,align=left},
+  wt/.style={base,minimum width=2.95cm,minimum height=0.54cm,text width=2.85cm,font=\sffamily\tiny}]
+  \node[lbl,anchor=west,font=\sffamily\scriptsize\bfseries,text=ink] at (0.0,6.2) {Evidence source};
+  \node[lbl,anchor=west,font=\sffamily\scriptsize\bfseries,text=ink] at (3.85,6.2) {Tier and default weight};
+  \node[src] (s0) at (1.85,5.66) {Self-declared skill level};
+  \node[wt,storebox] (w0) at (5.3,5.66) {claimed \,\textbullet\, 0.5, capped};
+  \node[src] (s1) at (1.85,5.02) {Course grade, entered each semester};
+  \node[wt,storebox] (w1) at (5.3,5.02) {completed \,\textbullet\, 2.0 $\times$ coverage};
+  \node[src] (s2) at (1.85,4.38) {Quiz or diagnostic item};
+  \node[wt,detbox] (w2) at (5.3,4.38) {assessed \,\textbullet\, 1.0};
+  \node[src] (s3) at (1.85,3.74) {Timed test item};
+  \node[wt,detbox] (w3) at (5.3,3.74) {assessed \,\textbullet\, 1.25};
+  \node[src] (s4) at (1.85,3.10) {Coding problem with hidden tests};
+  \node[wt,detbox] (w4) at (5.3,3.10) {assessed \,\textbullet\, 1.5};
+  \node[src] (s5) at (1.85,2.46) {Project checkpoint (with viva)};
+  \node[wt,detbox] (w5) at (5.3,2.46) {assessed \,\textbullet\, 3.0, capped};
+  \node[src] (s6) at (1.85,1.82) {Mock-interview criteria};
+  \node[wt,detbox] (w6) at (5.3,1.82) {assessed \,\textbullet\, 3.0, capped};
+  \node[src] (s7) at (1.85,1.18) {Module marked complete};
+  \node[wt,storebox] (w7) at (5.3,1.18) {exposure only \,\textbullet\, 0};
+  % ledger
+  \node[storebox,minimum width=3.05cm,minimum height=5.02cm,text width=2.9cm,align=left] (led) at (8.55,3.42)
+    {\textbf{Evidence ledger}\\[2pt] one row per observation:\\[1pt] student, topic or skill\\ source and tier\\ score from 0 to 1\\ difficulty and item level\\ attempts and hints\\ time against expected\\ timestamp, reference\\[3pt] \emph{append-only: a correction voids a row and adds a new one}};
+  \foreach \k in {0,1,2,3,4,5,6,7} { \draw[flow] (w\k.east) -- (w\k.east -| led.west); }
+  % readings
+  \node[detbox,minimum width=6.0cm,minimum height=2.42cm,text width=5.82cm,align=left] (flt) at (13.5,4.72)
+    {\textbf{Two readings per skill, recomputed from the ledger}\\[3pt]
+     each row adds weighted success and failure mass;\\ weight $=$ source $\times$ difficulty $\times$ age $\times$ effort checks\\[3pt]
+     \textbf{Belief}: all tiers $\rightarrow$ estimate with an 80\% band\\
+     \textbf{Tested}: assessed tier only $\rightarrow$ \emph{proven} (lower bound)};
+  \node[okbox,minimum width=6.0cm,minimum height=2.2cm,text width=5.82cm,align=left] (stat) at (13.5,2.02)
+    {\textbf{Status}\\[2pt]
+     unknown \,\textbullet\, claimed \,\textbullet\, completed, unverified\\
+     struggling \,\textbullet\, developing \,\textbullet\, proficient, unconfirmed\\
+     \textbf{demonstrated}: tested mass $\geq 3$, proven $\geq 0.70$, half the topics tested\\
+     stale: demonstrated once, proof has aged};
+  \draw[flow] (led.east |- flt.west) -- (flt.west);
+  \draw[flow] (flt) -- (stat);
+  % modifiers
+  \node[warnbox,minimum width=16.4cm,minimum height=0.55cm,anchor=west] at (0.0,0.32)
+    {\textbf{Effort checks}: implausibly fast answers ignored \,\textbullet\, guessing discount \,\textbullet\, partial credit falls with attempts and hints \,\textbullet\, provisional items at half weight};
+\end{tikzpicture}

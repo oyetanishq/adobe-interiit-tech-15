@@ -1,0 +1,22 @@
+{
+	"version": "0.1.0",
+	"status": "draft, not reviewed",
+	"updated": "2026-11-22",
+	"fields": {
+		"scales": "One table per source scale, mapping it to the five levels of plan-full-pipeline.md, section 9. identity: the source already uses the five levels. map: a word to a level. bands: [from, up to, level] for a numeric scale. A level signal in a scale that is not listed here is ignored."
+	},
+	"scales": {
+		"kb": { "identity": true },
+		"bloom": {
+			"map": { "remember": 1, "understand": 1, "apply": 2, "analyse": 3, "analyze": 3, "evaluate": 4, "create": 4 }
+		},
+		"selection": {
+			"note": "A claim from a document that says what a hiring test or exam covers. Level 3 is defined as solving unseen problems at the pace of the target, which is what a timed selection test checks; a topic that only may come up counts as level 2.",
+			"map": { "requires": 3, "prefers": 2 }
+		},
+		"curriculum": {
+			"note": "A claim from a curriculum. A course supports at most level 2, and an elective is taken as awareness.",
+			"map": { "requires": 2, "prefers": 1 }
+		}
+	}
+}

@@ -1,0 +1,165 @@
+\section{Adaptation: changing the plan for stated reasons, and knowing when to stop}\label{sec:adaptation}
+
+\subsection{Where the signals come from}
+Every signal the brief lists is captured inside the product or entered by the student, and all of it lands in the
+evidence ledger of \secref{sec:student}. Nothing depends on integration with institute systems.
+
+{\small
+\begin{tabularx}{\linewidth}{@{}L{3.6cm}Y@{}}
+\toprule
+\hd{Signal} & \hd{How it is captured}\\
+\midrule
+Assessment scores & Checks, timed mocks, coding problems and interviews taken in the product and graded by code. Also grades typed in on the Academics page each semester. Also any score an admin or the simulator injects.\\
+Exercise performance & Per-item outcome with the item's difficulty and topic.\\
+Number of attempts & Counted per item by the server; later attempts carry less weight.\\
+Time spent & Server timestamps per item and per module session; compared with the module's stated hours.\\
+Topics repeatedly missed & A running record per topic of the last few outcomes.\\
+Module completion & The student ticks a module off (or the session ends); recorded as \emph{completed}, never as \emph{demonstrated}.\\
+Missed work & Planned items not done when the clock passes the end of the week.\\
+\bottomrule
+\end{tabularx}}
+
+\subsection{Detectors and their fixed responses}
+Adaptation is a small set of named detectors, each with one response. There is no learned policy and no model
+call, so the same evidence always produces the same change, and each change has a reason code that the chat can
+put into words.
+
+{\small
+\begin{longtable}{@{}L{4.6cm}L{2.4cm}L{8.9cm}@{}}
+\toprule
+\hd{Pattern in the ledger} & \hd{Detector} & \hd{Response}\\
+\midrule
+\endhead
+A check below what the estimate predicted, first time on the topic & Weak result & Add one targeted practice set and one alternative module for that topic; recheck within the week.\\
+Two of the last three attempts on a topic missed & Repeated miss & Probe the topic's prerequisite with two items. If the prerequisite is weak, insert it before the topic; if not, switch resource and add worked examples.\\
+Three rounds on a topic with no gain & Stuck & Stop repeating the same thing. Step down a level, point to human help listed in the KB, or propose a lower target for that skill.\\
+Check passed at target level, quickly & Fast mastery & Mark demonstrated; remove the remaining introductory modules; pull the next topic forward; raise item level.\\
+Module completed, no check taken & Unverified completion & Schedule the check. Status stays \emph{completed}.\\
+Self-claim on a planned skill & Claim & Offer a short test-out; nothing is removed until it is passed.\\
+Many answers given implausibly fast & Rapid responding & Down-weight the evidence; no mastery change; ask whether to pause.\\
+Hours done under 60\% of plan in a week & Missed week & Enter the ladder of \secref{sec:ladder} at step one.\\
+Hours needed per planned hour above 1.3 for two weeks & Slow pace & Update the personal pace factor; re-forecast.\\
+Grade entered at semester end & Rollover & New evidence; re-solve the remaining semesters.\\
+Goal, constraint or preference changed & Hard event & Re-solve at once; show the diff and what carries over.\\
+Catalogue or rule edited & Hard event & Re-verify every affected plan; repair the ones that fail; adopt improvements where the goal coverage rises.\\
+\bottomrule
+\end{longtable}}
+
+Time spent is used in four ways and never as a measure of learning: to estimate the student's pace, to discount
+implausibly fast answers, to score timed tests, and to flag modules whose stated hours are consistently wrong so
+that the knowledge base can be corrected.
+
+\subsection{The weekly review}
+Once a week, and after any hard event, the system computes five numbers. All are deterministic; the forecast uses
+a seeded resampling, so re-runs are identical.
+
+{\small
+\begin{tabularx}{\linewidth}{@{}L{3.7cm}YL{4.6cm}@{}}
+\toprule
+\hd{Number} & \hd{How it is computed} & \hd{What it is for}\\
+\midrule
+Latest start per skill & Work backwards from the deadline through the prerequisite graph at the student's observed pace & Turns ``how long can this be postponed'' into a date for each skill\\
+Buffer used & Share of the reserved buffer consumed, against share of the plan completed & The traffic light of Figure~\ref{fig:fever}\\
+Pace index & Weeks of plan actually earned divided by weeks elapsed & A single figure for ``on pace or not'' that stays honest near the end\\
+Chance of finishing the MUST list & Resample the student's own recent weekly progress forward to the deadline, respecting examination weeks & The trigger for escalation, and an honest statement to the student\\
+Readiness at the deadline & Current mastery, planned gains, and expected fading of skills not reviewed & Whether finishing the list is enough\\
+\bottomrule
+\end{tabularx}}
+
+\subsection{How long can the plan keep adjusting?}\label{sec:ladder}
+\begin{decision}
+Fix what cannot move and let only one thing vary. The deadline is fixed. Weekly capacity is bounded by what the
+student declares. \textbf{Scope is the only free variable}, and it is finite and ranked in advance: every skill in
+a goal is tagged MUST, SHOULD or COULD in the seed data. Every adjustment draws on a finite budget (buffer weeks,
+a capped amount of extra load, the COULD and SHOULD pools), so adaptation always terminates. When the budgets are
+spent and the MUST list still does not fit, the buddy stops adjusting and puts a decision to the student.
+\end{decision}
+
+\begin{figure}[H]
+\centering
+\input{figures/fig-fever}
+\caption{Buffer use against progress, and the four-step ladder. The plan reserves a share of capacity as buffer; how fast it is being consumed decides which step applies.}
+\label{fig:fever}
+\end{figure}
+
+{\small
+\begin{tabularx}{\linewidth}{@{}L{2.2cm}L{5.4cm}Y@{}}
+\toprule
+\hd{Step} & \hd{Entered when (defaults)} & \hd{What may change, and its limit}\\
+\midrule
+1 Absorb & On track: buffer use in the green zone and at least an 80\% chance of finishing & Missed items move into buffer in the next two weeks. Scope and dates unchanged. Any single item may be deferred twice; a third deferral forces step 2.\\
+2 Compress & At risk at two reviews in a row, or the chance falls between 50\% and 80\% & Shorter equivalent modules; test-outs offered; COULD items parked; extra hours only if the student agrees, up to their declared maximum and for at most three weeks.\\
+3 Descope & Still at risk after compressing, or the chance falls below 50\% & SHOULD skills parked in order of least goal value per remaining hour, never one that a kept item depends on. Each parked item keeps a condition for coming back.\\
+4 Renegotiate & The MUST list alone, at maximum hours, has under a 50\% chance; or a MUST skill has passed its latest start; or mastery is flat across three checks & Nothing more is changed automatically. The student is shown the numbers and the options below.\\
+\bottomrule
+\end{tabularx}}
+
+\textbf{The options at step four} are computed, not improvised, and none is pre-selected: more hours per week
+(with the figure needed), a narrower variant of the goal taken from the KB (lower target levels), a later date,
+or switching to the hedge goal. Each is shown with its own chance of success; pairing an unattainable goal with a
+concrete alternative is what the goal-adjustment literature recommends \cite{wrosch2003adaptive}. The student's choice is logged as a
+decision and becomes part of memory.
+
+\textbf{Never dropped}: degree requirements and institute rules; MUST skills and their prerequisites; checks (without
+them the forecast is blind); spaced reviews of demonstrated MUST skills \cite{cepeda2008spacing}; the final window for timed mocks and
+interviews; the student's own hard limits.
+
+\textbf{Rules that prevent thrashing}: the current week is frozen to automatic changes (only mastered content is
+removed; freezing the front of a rolling plan costs little \cite{sridharan1987freezing}); soft triggers must hold at two consecutive reviews before a step up or down; at most one automatic plan
+version per week; repairs touch only what the trigger affects. Parked items return, highest value first, after two
+reviews on track, so the ladder works in both directions and the strong-quiz twin visibly gains scope.
+
+All thresholds above are defaults to calibrate on the persona suite. They are stored as data, so a judge can
+change them in admin and see the behaviour change.
+
+\begin{judgetest}
+Advance the clock three weeks with no activity for a student ten weeks from the deadline. A correct system
+absorbs, then compresses, then parks named items with reasons, and finally says the date cannot be met and
+offers alternatives. An incorrect system piles thirty hours into one week, or quietly runs past the deadline.
+\end{judgetest}
+
+\subsection{How a change is communicated}
+Each adaptation writes a structured record; the chat may only paraphrase it. The record leads with the verdict,
+then the diff, then what was protected, then the evidence:
+
+\begin{lstlisting}
+{ "plan_version": 8, "trigger": "REPEATED_MISS", "step": 1,
+  "verdict": {"zone": "green", "chance_must_by_deadline": 0.84, "slack_weeks": 2},
+  "evidence": ["EV-4411: Trees quiz 35%, attempt 2", "EV-4390: Trees quiz 40%"],
+  "reasons":  ["PREREQ_WEAK: Recursion estimated below level 2"],
+  "added":    [{"module": "M-217 Recursion refresher", "hours": 2, "week": 7}],
+  "moved":    [{"topic": "Dynamic programming", "from_week": 8, "to_week": 9}],
+  "parked":   [], "protected": ["week 10 timed mock", "DSA target level 3"] }
+\end{lstlisting}
+
+The same record feeds the diff view, the version history and the explanation, so the three can never disagree.
+
+\subsection{Goal changes, and interest against evidence}
+\textbf{Goal change.} Evidence and mastery are untouched; only their relevance changes. Past semesters and the
+courses registered this semester are not rewritten. Future semesters and the weekly plan are re-solved for the
+new goal. The student sees a carry-over statement: what still counts, what is now surplus, what is new, and the
+readiness for the new goal computed from existing evidence. Switching back restores the earlier plan.
+
+\textbf{Interest against evidence.} The policy the brief asks the team to define is this:
+
+\begin{decision}[Conflict policy]
+Interest sets the direction; evidence sets the starting point and the pace. Tested evidence outranks grades, and
+grades outrank claims. The buddy never overrides a stated goal on evidence alone. When they diverge it does
+three things in order: \emph{surface} the gap with numbers, \emph{adjust} the plan to close it and state what
+that costs, and \emph{offer} a reassessment with adjacent goals ranked by current fit. The student decides, and
+the decision is recorded.
+\end{decision}
+
+The reality check is triggered when a foundation skill of the goal is tested at least one level below what the
+goal's first milestone needs, when mastery on such a skill stays flat across three checks, or when the forecast
+falls to step four. In the brief's own example (a student targeting data science with a weak grade in linear
+algebra), the buddy schedules a short check to confirm the weakness, inserts the bridge modules, shows that the
+bridge costs a stated number of weeks, and lists nearby goals for which the student's current evidence is
+stronger.
+
+\subsection{Across semesters}
+The plan spans semesters, and three institutional events drive change there: \textbf{rollover} (grades in,
+re-solve), \textbf{registration windows} (the only time course choices can change; the buddy reminds the student
+before the window closes and locks choices after it), and \textbf{eligibility outcomes} (a minor granted or missed
+by a cut-off). A student near a cut-off is planned on both branches: the minor path is shown as conditional, the
+fallback path is already valid, and the calculator states the semester average that would secure eligibility.

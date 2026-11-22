@@ -1,0 +1,379 @@
+"""Load and validate the seed files, and derive the module-level prerequisite graph."""
+
+from __future__ import annotations
+
+import csv
+import json
+from dataclasses import dataclass, field
+from datetime import date
+from pathlib import Path
+
+from .policy import class_of, load_policy
+
+
+class KBError(ValueError):
+    def __init__(self, code: str, message: str):
+        super().__init__(f"{code}: {message}")
+        self.code = code
+
+
+@dataclass(frozen=True)
+class Topic:
+    topic_id: str
+    skill_id: str
+    name: str
+    level: int
+    order: int
+
+
+@dataclass(frozen=True)
+class Module:
+    module_id: str
+    topic_id: str
+    title: str
+    level: int
+    minutes: int
+    order: int
+    also_topics: tuple[str, ...] = ()
+    tags: tuple[str, ...] = ()
+    status: str = "draft"
+
+
+@dataclass(frozen=True)
+class TopicEdge:
+    """To start `dst` you need `src` up to `level`. These edges block."""
+
+    src: str
+    dst: str
+    level: int
+    status: str = "draft"
+
+
+@dataclass(frozen=True)
+class GoalSkill:
+    skill_id: str
+    importance: str
+    required_level: int
+    necessity: int
+
+
+@dataclass(frozen=True)
+class Variant:
+    variant_id: str
+    name: str
+    skills: dict[str, GoalSkill]
+    topic_levels: dict[str, int]
+
+
+@dataclass(frozen=True)
+class Course:
+    course_id: str
+    programme: str
+    semester: int
+    name: str
+    credits: int
+    ltp: str = ""  # lecture-tutorial-practical hours per week
+    # core: everyone takes it | slot: an elective slot | option: a course that can fill a slot
+    # honours, conditional: taken only when the profile says so | activity, summer: no self-study share
+    kind: str = "core"
+    slots: tuple[str, ...] = ()  # for an option: the slots it can fill
+    streams: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class Unit:
+    course_id: str
+    unit_id: str
+    title: str
+    minutes: int
+    order: int
+    before_midsem: bool
+
+
+@dataclass(frozen=True)
+class Term:
+    term_id: str
+    teaching_start: date
+    teaching_end: date
+    midsem: tuple[date, date]
+    endsem: tuple[date, date]
+    recess: tuple[tuple[date, date], ...]
+    no_class_days: frozenset[date]
+    season: str = "odd"  # odd or even: which semesters run in this term
+
+    @property
+    def end(self) -> date:
+        return self.endsem[1]
+
+
+@dataclass
+class KB:
+    skills: dict[str, str]
+    topics: dict[str, Topic]
+    modules: dict[str, Module]
+    edges: list[TopicEdge]
+    variants: dict[str, Variant]
+    courses: dict[str, Course]
+    course_topics: dict[str, dict[str, int]]
+    units: dict[str, list[Unit]]
+    terms: list[Term]
+    holidays: frozenset[date]
+    policy: dict
+    # derived
+    chain: dict[str, list[Module]] = field(default_factory=dict)
+    prereqs: dict[str, tuple[str, ...]] = field(default_factory=dict)
+    dependents: dict[str, tuple[str, ...]] = field(default_factory=dict)
+    # institute rules (seed/rules.json): the grade scale and credit limits. policy.json holds the engine's own numbers
+    rules: dict = field(default_factory=dict)
+
+    def last_module_up_to(self, topic_id: str, level: int) -> Module | None:
+        best = None
+        for m in self.chain.get(topic_id, []):
+            if m.level <= level:
+                best = m
+        return best
+
+
+def _rows(path: Path) -> list[dict[str, str]]:
+    if not path.exists():
+        return []
+    with path.open(newline="") as f:
+        reader = csv.reader(f, skipinitialspace=True)
+        header = [c.strip() for c in next(reader)]
+        return [dict(zip(header, [c.strip() for c in row])) for row in reader if any(c.strip() for c in row)]
+
+
+def _split(value: str) -> tuple[str, ...]:
+    return tuple(v.strip() for v in value.split(";") if v.strip())
+
+
+def _d(value: str) -> date:
+    return date.fromisoformat(value)
+
+
+def _span(pair) -> tuple[date, date]:
+    return (_d(pair[0]), _d(pair[1]))
+
+
+def load_kb(seed_dir: str | Path) -> KB:
+    seed = Path(seed_dir)
+    if not seed.is_dir():
+        raise KBError("NO_SEED", f"seed folder not found: {seed}")
+
+    skills = {r["skill_id"]: r["name"] for r in _rows(seed / "skills.csv")}
+    topics = {
+        r["topic_id"]: Topic(r["topic_id"], r["skill_id"], r["name"], int(r["level"]), int(r["order"]))
+        for r in _rows(seed / "topics.csv")
+    }
+    modules = {
+        r["module_id"]: Module(
+            r["module_id"],
+            r["topic_id"],
+            r["title"],
+            int(r["level"]),
+            int(r["minutes"]),
+            int(r["order"]),
+            _split(r.get("also_topics", "")),
+            _split(r.get("tags", "")),
+            r.get("status", "draft") or "draft",
+        )
+        for r in _rows(seed / "modules.csv")
+    }
+    edges = [
+        TopicEdge(r["from_topic"], r["to_topic"], int(r.get("level") or 2), r.get("status", "draft") or "draft")
+        for r in _rows(seed / "prerequisites.csv")
+    ]
+
+    variants: dict[str, Variant] = {}
+    goals_path = seed / "goals.json"
+    for v in json.loads(goals_path.read_text())["variants"] if goals_path.exists() else []:
+        gs = {
+            s["skill_id"]: GoalSkill(s["skill_id"], s["importance"], int(s["required_level"]), int(s["necessity"]))
+            for s in v["skills"]
+        }
+        variants[v["variant_id"]] = Variant(
+            v["variant_id"], v.get("name", v["variant_id"]), gs, {k: int(x) for k, x in v.get("topic_levels", {}).items()}
+        )
+
+    courses = {
+        r["course_id"]: Course(
+            r["course_id"],
+            r["programme"],
+            int(r["semester"]),
+            r["name"],
+            int(r["credits"]),
+            r.get("ltp", ""),
+            r.get("kind") or "core",
+            _split(r.get("slots", "")),
+            _split(r.get("streams", "")),
+        )
+        for r in _rows(seed / "courses.csv")
+    }
+    course_topics: dict[str, dict[str, int]] = {}
+    for r in _rows(seed / "course_topics.csv"):
+        course_topics.setdefault(r["course_id"], {})[r["topic_id"]] = int(r["level"])
+    units: dict[str, list[Unit]] = {}
+    for r in _rows(seed / "syllabus.csv"):
+        units.setdefault(r["course_id"], []).append(
+            Unit(
+                r["course_id"],
+                r["unit_id"],
+                r["title"],
+                int(r["minutes"]),
+                int(r["order"]),
+                r["before_midsem"].lower() in ("1", "true", "yes"),
+            )
+        )
+    for course_units in units.values():
+        course_units.sort(key=lambda u: (u.order, u.unit_id))
+
+    terms: list[Term] = []
+    holidays: frozenset[date] = frozenset()
+    cal_path = seed / "calendar.json"
+    if cal_path.exists():
+        cal = json.loads(cal_path.read_text())
+        holidays = frozenset(_d(x) for x in cal.get("holidays", []))
+        for t in cal["terms"]:
+            terms.append(
+                Term(
+                    t["term_id"],
+                    _d(t["teaching_start"]),
+                    _d(t["teaching_end"]),
+                    _span(t["midsem"]),
+                    _span(t["endsem"]),
+                    tuple(_span(p) for p in t.get("recess", [])),
+                    frozenset(_d(x) for x in t.get("no_class_days", [])),
+                    t.get("season", "odd"),
+                )
+            )
+        terms.sort(key=lambda t: t.teaching_start)
+
+    kb = KB(
+        skills,
+        topics,
+        modules,
+        edges,
+        variants,
+        courses,
+        course_topics,
+        units,
+        terms,
+        holidays,
+        load_policy(seed / "policy.json"),
+    )
+    rules_path = seed / "rules.json"
+    if rules_path.exists():
+        kb.rules = json.loads(rules_path.read_text())
+    _validate(kb)
+    _derive(kb)
+    return kb
+
+
+def _validate(kb: KB) -> None:
+    for t in kb.topics.values():
+        if t.skill_id not in kb.skills:
+            raise KBError("UNKNOWN_SKILL", f"topic {t.topic_id} names skill {t.skill_id}")
+        if not 1 <= t.level <= 5:
+            raise KBError("BAD_LEVEL", f"topic {t.topic_id} has level {t.level}")
+    for m in kb.modules.values():
+        for tid in (m.topic_id, *m.also_topics):
+            if tid not in kb.topics:
+                raise KBError("UNKNOWN_TOPIC", f"module {m.module_id} names topic {tid}")
+        if not 1 <= m.level <= 5:
+            raise KBError("BAD_LEVEL", f"module {m.module_id} has level {m.level}")
+        if m.minutes <= 0:
+            raise KBError("BAD_MINUTES", f"module {m.module_id} has {m.minutes} minutes")
+    for e in kb.edges:
+        for tid in (e.src, e.dst):
+            if tid not in kb.topics:
+                raise KBError("UNKNOWN_TOPIC", f"prerequisite edge names topic {tid}")
+        if e.src == e.dst:
+            raise KBError("PREREQ_CYCLE", f"topic {e.src} is its own prerequisite")
+    for v in kb.variants.values():
+        for s in v.skills.values():
+            if s.skill_id not in kb.skills:
+                raise KBError("UNKNOWN_SKILL", f"variant {v.variant_id} names skill {s.skill_id}")
+            if not 1 <= s.required_level <= 5:
+                raise KBError("BAD_LEVEL", f"variant {v.variant_id} skill {s.skill_id} level {s.required_level}")
+            if not 0 <= s.necessity <= 100:
+                raise KBError("BAD_NECESSITY", f"variant {v.variant_id} skill {s.skill_id} necessity {s.necessity}")
+            if class_of(s.necessity, kb.policy) != s.importance:
+                raise KBError(
+                    "IMPORTANCE_MISMATCH",
+                    f"variant {v.variant_id} skill {s.skill_id}: {s.importance} does not match necessity {s.necessity}",
+                )
+        for tid in v.topic_levels:
+            if tid not in kb.topics:
+                raise KBError("UNKNOWN_TOPIC", f"variant {v.variant_id} overrides topic {tid}")
+    for cid, covered in kb.course_topics.items():
+        if cid not in kb.courses:
+            raise KBError("UNKNOWN_COURSE", f"course_topics names course {cid}")
+        for tid in covered:
+            if tid not in kb.topics:
+                raise KBError("UNKNOWN_TOPIC", f"course {cid} covers unknown topic {tid}")
+    for cid in kb.units:
+        if cid not in kb.courses:
+            raise KBError("UNKNOWN_COURSE", f"syllabus names course {cid}")
+    kinds = ("core", "slot", "option", "honours", "conditional", "activity", "summer")
+    for c in kb.courses.values():
+        if c.kind not in kinds:
+            raise KBError("BAD_COURSE_KIND", f"course {c.course_id} has kind {c.kind}")
+        if c.kind == "option" and not c.slots:
+            raise KBError("BAD_ELECTIVE", f"option {c.course_id} names no slot")
+        for slot in c.slots:
+            target = kb.courses.get(slot)
+            if target is None or target.kind != "slot" or target.programme != c.programme:
+                raise KBError("BAD_ELECTIVE", f"option {c.course_id} names {slot}, which is not a slot of its programme")
+    for t in kb.terms:
+        if not (t.teaching_start <= t.midsem[0] <= t.midsem[1] <= t.teaching_end < t.endsem[0] <= t.endsem[1]):
+            raise KBError("BAD_CALENDAR", f"term {t.term_id} dates are out of order")
+    for t in kb.terms:
+        if t.season not in ("odd", "even"):
+            raise KBError("BAD_CALENDAR", f"term {t.term_id} has season {t.season}")
+    for a, b in zip(kb.terms, kb.terms[1:]):
+        if b.teaching_start <= a.end:
+            raise KBError("BAD_CALENDAR", f"terms {a.term_id} and {b.term_id} overlap")
+        if a.season == b.season:
+            raise KBError("BAD_CALENDAR", f"terms {a.term_id} and {b.term_id} are both {a.season}: a term is missing")
+
+
+def _derive(kb: KB) -> None:
+    chain: dict[str, list[Module]] = {}
+    for m in kb.modules.values():
+        chain.setdefault(m.topic_id, []).append(m)
+    for mods in chain.values():
+        mods.sort(key=lambda m: (m.level, m.order, m.module_id))
+    kb.chain = chain
+
+    prereqs: dict[str, set[str]] = {mid: set() for mid in kb.modules}
+    for mods in chain.values():
+        for prev, cur in zip(mods, mods[1:]):
+            prereqs[cur.module_id].add(prev.module_id)
+    for e in kb.edges:
+        dst_chain = chain.get(e.dst, [])
+        src_last = kb.last_module_up_to(e.src, e.level)
+        if dst_chain and src_last is not None:
+            prereqs[dst_chain[0].module_id].add(src_last.module_id)
+
+    # the module graph must have no cycle
+    state: dict[str, int] = {}
+
+    def visit(mid: str, trail: list[str]) -> None:
+        if state.get(mid) == 2:
+            return
+        if state.get(mid) == 1:
+            raise KBError("PREREQ_CYCLE", " -> ".join(trail + [mid]))
+        state[mid] = 1
+        for p in sorted(prereqs[mid]):
+            visit(p, trail + [mid])
+        state[mid] = 2
+
+    for mid in sorted(kb.modules):
+        visit(mid, [])
+
+    kb.prereqs = {mid: tuple(sorted(ps)) for mid, ps in prereqs.items()}
+    dependents: dict[str, set[str]] = {mid: set() for mid in kb.modules}
+    for mid, ps in prereqs.items():
+        for p in ps:
+            dependents[p].add(mid)
+    kb.dependents = {mid: tuple(sorted(ds)) for mid, ds in dependents.items()}

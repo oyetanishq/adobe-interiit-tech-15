@@ -1,0 +1,86 @@
+﻿Adobe Doubt Session: Questions and Answers
+
+Q. What does "programme" mean in "one or two programmes in depth"? Is it a degree level, a branch, a full parent degree, or goal-based pathways? Are branches within one degree and entirely different programmes both acceptable? Are 20-40 courses, 100-300 modules, 20-30 skills and 100+ exercises hard minimums?
+Answer: A programme is a degree level combined with a branch, for example B.Tech Chemical Engineering. It can be a full parent degree, a branch, or a combination of both. Teams should cover at least two to three programmes, and more is welcome; sticking to one or two is not mandatory. Seed data for other programmes can also be included, so the buddy can guide goals that sit outside a single programme. The "2 to 3 programmes" requirement applies to the data and the prototype, not to who is surveyed.
+
+Q. How specific should career goals be (broad groups like SDE and AI/ML, or roles like DevOps, ML Engineer)? May we define sub-goals and our own personas, and remove or replace Appendix A examples? Must all Appendix A personas be served, must the branch match the example, and is there a limit on the number of goals?
+Answer: Goals can be broad or specific. The level of granularity should come from the team's own user survey and product thinking, based on what real students ask and need. Teams should list the personas and goal types their data covers, and evaluation will be carried out within those boundaries. Surveys are independent of the 2-3 shortlisted programmes and can be as wide as needed to uncover real student problems.
+
+Q. For goals largely outside the curriculum (UPSC, GATE, GRE, startups), how deeply must external syllabi be integrated? When the knowledge base does not cover a goal, should the buddy give a partial roadmap, suggest alternatives, or state that resources are insufficient?
+Answer: Broad competency mapping to electives is enough; goals outside the curriculum do not need topic-by-topic integration of external syllabi. When the knowledge base does not fully cover a goal, the buddy should still return a partial roadmap from whatever data it has.
+UPSC is the reference example. For a chemical engineering student who wants to clear UPSC, the buddy should help choose mandatory courses and electives that support the preparation, for instance by using strengths visible after first year to point to relevant electives, or by suggesting research in a topic that fits an optional subject. It must not turn into a generic UPSC preparation app, because a general-purpose chatbot already does that and it would stop being a buddy.
+Missing data (for example, a student wants higher studies in mathematics and the team has no data for it) is exactly why many AI products fail. Collecting data, including manual tagging, is part of the work and part of the entrepreneurship teams are expected to show. Teams can approach a department head or a research student for data. This is deliberately not made easy.
+
+Q. Is the target user only the student, or also faculty and advisors? Is the chatbot the only interface? Is a responsive web app enough or is a mobile app expected? Should the product be standalone or assume integration with university systems?
+Answer:
+• Target user: Primarily the student. Faculty and advisors can use it as learners with their own ambitions, but the product is personalised for the student.
+• Interface: The chatbot is the interface. A mobile app is not required; a responsive web app is enough.
+• Standalone or integrated: The product can be standalone, with no university system integration. There must, however, be a way to enter each semester's courses, credits and scores for every subject; manual entry is acceptable for this challenge.
+
+Q. Should the buddy focus more on teaching and assessing skills or on career planning and roadmaps, and should it favour internal resources over external ones? Do multi-goal balancing (any bonus?), peer mentorship or study groups, student-uploaded notes and books, and in-app quizzes fall in scope?
+Answer:
+• Teaching versus planning: This is not a learning app and holds no content of its own. It recommends content, and can advise a student to take one course alongside another. Learning features are a nice-to-have only once the core is done. Content is a separate industry (for example Pearson, LinkedIn Learning), and the core should not be diluted, especially with limited time left.
+• Internal versus external resources: If the institute offers few electives in an area, external resources can be recommended and given more weight. They must exist in the system's own catalogue with full metadata; the buddy must not recommend random items found through web search.
+• Tests and quizzes: Test questions should ideally come from course content in the knowledge base, even when a student crosses domains, such as a chemical engineering student who wants software and data structures tests.
+• Clubs and life paths: The buddy may recommend clubs and wider life paths, including start-up goals, as long as the data is in the knowledge base and is not institute-identifying (for example, anonymised clubs).
+
+Q. The PS requires institute-specific data traceable to its source, but course names, credit limits, academic rules, clubs, URLs and survey details can reveal our institute. Should these be redacted, replaced with generic labels, or mapped to sources in a private file for judges? How will accuracy and completeness be scored if judges cannot verify against a named institute?
+Answer: Institute-specific data can be replaced with generic names so that the institute cannot be identified. Under the Inter IIT rules, companies cannot know which IIT a submission came from, which keeps evaluation fair and anonymous. Fully hiding identity is hard, though: unusual offerings, faculty names and club names reveal more than common course names do.
+Options considered: replacing course names with placeholders such as "Course 1" while keeping descriptions; covering only departments common to every IIT; hiding course codes; and keeping in mind that teams may hold peers' data from other IITs, so a unique course does not clearly identify a team.
+Decision: Teams anonymise course codes and similar identifiers but retain the real metadata (as in a master data record), so that the real datasets can be checked at the end, once the top teams are known.
+How accuracy is checked: The check will not be whether the data matches the real institute. It will be whether the buddy's responses are grounded in the data sources the team provided, such as its database and rules.
+Pending: Adobe to confirm in writing whether course descriptions may also be hidden. Descriptions are needed to validate recommended courses and credits, so this is still open.
+
+Q. What counts as "publicly available institute information"? Does content behind institute login (LMS or Moodle, academic portal, timetables, circulars) count, can anonymised ERP data be used, and what consent must be documented? Are documented assumptions acceptable for unpublished rules, and whose academic rules are authoritative?
+Answer: Public data means data reachable without logging in, and anything public can be used. Non-public or internal data, such as content behind a login, needs the data owner's permission and consent before use, because no data should be used without its owner's knowledge. On rules, accuracy is judged against the data sources and rules the team itself provided.
+
+Q. Does "within the institute's academic rules" apply only to credit-bearing items, or must the whole plan stay inside the curriculum, including skills learned from outside resources? Does "recommend only courses in the knowledge base" also apply to resources, faculty, internships and clubs?
+Answer: The rules apply to credit-bearing items, but the grounding rule is wider. Whatever the buddy recommends (courses, resources, faculty, internships, clubs) must come from the seed data on the platform and not from an internet search. External resources are allowed only if they exist in the team's own catalogue with full metadata.
+
+Q. What exactly does "no outbound calls except to the configured model provider" allow? Please clarify the egress allowlist (chat only, or also embeddings, health checks, DNS, CDN fonts and scripts), hosted databases, multi-device sync, clickable or embedded links to NPTEL, YouTube and OCW, and speech-to-text and text-to-speech calls to the same provider.
+Answer: There is no runtime internet access and no web search tool may be used. The only outside call allowed is to the LLM hosted with a cloud provider. External databases are not allowed; data must ship with the submission, in the databases the team provides.
+On links to open resources: resource metadata must live in the team's own data source. Showing a YouTube link is fine, and it is acceptable if it opens when the user clicks it. The service itself must not call YouTube.
+
+Q. May we scrape or collect public external data (including LeetCode, Codeforces, Kaggle) during development and bundle it as static seed data? Can the knowledge base go beyond institute information and the OER named in the PS? Can the buddy recommend specific problems, copyrighted books or proprietary platforms by reference, and how should later course updates be handled under the network restriction?
+Answer: Collecting public external data during development and bundling it as seed data is fine, and publicly available information can be scraped and used. Copyrighted content, such as specific problem sets, should not be used. Collected resources must be loaded into the system's own catalogue with full metadata, and the buddy must not recommend random items found through web search. Course data can be added or edited through the admin panel.
+Q. Which models and providers will the panel use, and who supplies API credits? Can teams choose any LiteLLM-supported model or self-host? What capability floor should we design for, what is the smallest model in stress tests, is token cost scored in absolute or relative terms, and should the system still run if the LLM is down?
+Pending: Adobe will share the list of permitted LLM models and providers.
+
+Q. Does the LiteLLM setup support native tool calling and web search? Are there configuration or network constraints for proxy mode, how do LLM_MODEL, LLM_API_KEY and LLM_API_BASE map into the proxy model_list, which variables carry embeddings if they use a different provider, are local CPU embedding models allowed, and does the embedding model rotate?
+Answer: LiteLLM only routes the call to the model and returns the response; native tool calling does not depend on it. Web search tools must still not be used.
+
+Q. May derived artefacts (embeddings, vector indexes, knowledge graph, skill tags, prerequisites or question banks generated offline) be precomputed and shipped with the seed data, or must they be rebuilt at startup or on admin edits? Does "do not hard-code model names" forbid an .env.example with defaults? Is a relational database mandatory, or may we use a graph or vector store?
+Answer: Whether artefacts such as the skill stack or prerequisite graph are precomputed and shipped with the seed data, or rebuilt, is left to the team. Adobe will confirm if there is a firm requirement. Data must be part of the submission, in the databases the team provides.
+
+Q. Does the "under 5 GB" limit cover all images in the compose project and is it measured compressed or uncompressed? Are seed data and volumes excluded, and may the database be hosted externally?
+Answer: The 5 GB limit applies to the Docker image, and the data volume can come in addition to it. External databases are not allowed; data ships with the submission.
+
+Q. What hardware will judging use, and does "within a few minutes" include image pull, build, migrations, seeding and first-boot processing?
+Pending: Adobe will share the hardware specification. The solution must not be tied to one specification, but the minimum requirement will be shared. It was meant to be part of the problem statement document and will be added.
+
+Q. What are the targets for chat and plan-generation latency and the token budget per student session, and which wins when quality and latency conflict? Does scalability mean concurrent users or more programmes, and is it tested? Does "consistent results on re-runs" mean identical outputs, identical decisions, or stable behaviour within a tolerance?
+Answer: No fixed targets were given. This is product thinking: responses should be as fast as possible while delivering the best experience, and teams should work around technical limits with creative workflows.
+On consistency: personalisation and adaptivity must be algorithmic, and the method should be consistent and, to a reasonable extent, deterministic. Grading the same thing ten times should not give ten different results.
+
+Q. Is an "admin page or documented API" enough for data control, or is a polished UI expected? Is admin meant only for testing and demo, or must edits reach all users through a central server? Can we add a course or change a rule live in the demo, what must re-processing do after an edit, must it finish before the HTTP response, and what counts as "immediately"?
+Answer: A polished admin UI is not required; a rough UI or an API is enough. The admin panel is part of a real product: it is used to organise and govern data, add or remove courses in the catalogue, edit profiles and add data. It will also be used in evaluation, for example by adding a new course or signal and checking whether the plan picks it up. The data and knowledge base is an evaluation point, covering how data can be added and how consistent it is.
+If sessions are running while the admin makes changes, the changes should be reflected. A response already in progress may finish with the old data, but changes should show from the next question onwards. Some changes can be synchronous and others asynchronous or batch, depending on the system design and the type of data.
+
+Q. What does the reset command wipe: seed data only, or also profiles, evidence history, plan versions, conversations and admin edits? What is the prompt-injection threat model, and are seeded OER texts and admin-edited course data treated as untrusted?
+Answer: A reset returns the system to its initial state. Admin changes, user history and conversation history are all cleared. This lets evaluators run independent test cases without one affecting another.
+
+Q. Must a plan be a semester-by-semester schedule with prerequisite ordering or just a valid course set, and what is the minimum credible number of semesters for the demo? Should plans use the institute's real calendar? Are student preferences hard constraints or soft objectives, how is weekly workload modelled, may students add non-academic commitments, and how long should long-term memory run?
+Answer: It depends on the goal and its duration. A short-term goal, such as preparing for one semester's end-sem exams, gives a single-semester plan. A longer goal, such as a research or civil services path, gives a multi-semester plan.
+
+Q. What evidence counts toward mastery, and is it tracked per skill, course or goal, with our own thresholds or a jury standard? What rubric, grader and evidence standard apply to projects, mock tests and mock interviews (is LLM-as-judge acceptable)? Is a grade typed in by the student weak evidence? Is simulated data fine, and are proficiency levels set by industry standards, faculty or our own rubric?
+Answer: What counts as mastery, the thresholds, and how evidence is tracked and evaluated are for the team to define as product managers.
+On grading: personalisation and adaptivity must be algorithmic, and evaluators will check how the buddy grades and personalises. Simply passing the data to an LLM and asking it to grade is not acceptable. The method should be consistent and, to a reasonable extent, deterministic.
+
+Q. How sophisticated must the simulation be to score well on Adaptation (15%): duration, behavioural evolution, and evaluation metrics? Is it tested through team-scripted runs or will judges inject their own signals and goal changes, and is learning-gain validation required? If a student changes goal mid-journey, should the plan be rebuilt fully or weighted by the earlier goal? If stated interests conflict with evidence, should the buddy recommend a path or surface the trade-offs?
+Pending: How sophisticated the simulation should be, its duration and the evaluation metrics were deferred. The evaluation section of the problem statement covers this, and Adobe will share the criteria offline and in advance where possible.
+Judges may inject their own signals during evaluation (for example, adding a new course or signal through the admin panel and checking whether the plan picks it up), and evaluation will test planning for beginner, intermediate and strong students within the personas and goals the team lists.
+
+
+
+
+	

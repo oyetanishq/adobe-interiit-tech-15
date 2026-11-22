@@ -1,0 +1,180 @@
+\section{Product-management pack}\label{sec:pm}
+
+Product thinking is 15\% of the mark, and the brief lists what it expects: a survey and interviews, personas, a
+prioritised requirements list with acceptance criteria, learning objectives, the journey, the personalisation
+strategy with a rule for conflicting signals, mastery criteria, success metrics, an evaluation process and the
+trade-offs. This section gives the method for each and points to where the content lives.
+
+\subsection{Discovery in one week}
+\begin{decision}
+Run one anonymous survey of fifteen questions (aim for about 150 valid responses, sampled by quota across year,
+programme group and CGPA band) and twelve half-hour interviews with deliberately different students. \why the
+survey sizes the personas and sets several defaults; the interviews explain why. Twelve interviews are usually
+enough to surface the main themes \cite{guest2006many}.
+\end{decision}
+
+\textbf{Rules for the questions.} Ask about the last real instance, never a hypothetical (``the last time you
+chose an elective\ldots'', ``last week, how many hours\ldots''). Use forced choices in place of agree--disagree
+grids. Pilot on five students before freezing the wording. Show the product concept only in the last two
+questions. Collect no identifiers: no name, roll number or e-mail; CGPA in bands; a separate form for interview
+volunteers; suppress any reported cell with fewer than five respondents. Ask the institute whether a student
+survey needs clearance.
+
+{\small
+\begin{tabularx}{\linewidth}{@{}L{2.6cm}Y@{}}
+\toprule
+\hd{Block} & \hd{Questions (outline)}\\
+\midrule
+About you & 1 programme group; 2 year; 3 CGPA band; 4 any backlog\\
+Ambition & 5 primary ambition today, from a list; 6 was it the same a year ago; 7 how settled it is\\
+Last decision & 8 the last time you chose an elective or minor, what decided it (seniors, friends, timetable, grading reputation, interest, career); 9 how long before the deadline you learned the option existed; 10 one thing you found out too late\\
+Time & 11 hours of goal-related self-study last week, outside classes; 12 hours you had planned\\
+Evidence & 13 how you currently know whether you are ready (mock tests, seniors, grades, nothing)\\
+Obstacle & 14 the biggest obstacle in the last month, forced choice\\
+Concept & 15 after a one-paragraph description: the one thing that would make you use it weekly, and the one that would make you stop\\
+\bottomrule
+\end{tabularx}}
+
+\textbf{Interview guide.} Walk through the timeline of the last real planning decision; what they used and what
+they gave up on; who they asked and why; what ``ready'' means to them and how they would know; the moment they
+last felt behind and what they did; then a reaction to a mock plan diff and a mock reality-check card. Ask to see
+their actual artefact (a spreadsheet, a notes file, a chat with a senior).
+
+\subsection{Personas in two layers}
+\textbf{Research personas} (five or six) come from the interviews and are sized by a simple clustering of six to
+eight behavioural survey answers. \textbf{Simulation personas} (the 150 of \secref{sec:benchmark}) are generated
+from a grid whose level weights are the survey's marginal distributions. Every persona attribute carries a tag
+for where it came from: a survey question with its percentage and count, an interview, a regulation, or an
+assumption. A persona with more than a third of its lines tagged as assumptions may not drive a requirement.
+Keep one table from insight to persona attribute to requirement id; it is the traceability the brief asks for.
+For each research persona, also fill in the brief's own seven-row table (persona, survey insight, learning
+objective, mastery criteria, success metrics, evaluation process, key trade-off); the judges have told you the
+shape they expect.
+
+\subsection{Requirements with acceptance criteria}
+Prioritise in two steps. First a gate: anything in the hard constraints or the organisers' clarifications is
+MUST. Then order within each bucket by a rubric-weighted score: rubric points touched, times impact, times
+confidence, divided by effort in person-days. Lay the result on a story map whose backbone is the six-stage loop,
+in three slices: a walking skeleton, a judge-proof build, and delight. Write acceptance criteria so that they are
+executable against the simulation personas. A sample:
+
+{\small
+\begin{longtable}{@{}L{0.7cm}L{3.1cm}L{1.3cm}L{10.3cm}@{}}
+\toprule
+\hd{Id} & \hd{Requirement} & \hd{Priority} & \hd{Acceptance criterion}\\
+\midrule
+\endhead
+R1 & Plans are valid & \MUST & \emph{Given} any development persona, \emph{when} a plan is generated, \emph{then} the independent verifier reports zero violations and every referenced id is an active KB row.\\
+R2 & Evidence is weighed by source & \MUST & \emph{Given} a persona who declares expertise in a skill and then misses its diagnostic items, \emph{then} the skill is not demonstrated and its modules stay in the plan.\\
+R3 & Admin changes are picked up & \MUST & \emph{Given} a course added with only basic fields, \emph{when} an affected student sends the next message, \emph{then} the plan and the reply reflect it and name the admin change as the cause.\\
+R4 & Adaptation points the right way & \MUST & \emph{Given} one persona with a quiz of 9 out of 10 and its twin with 3 out of 10, \emph{then} the plans differ only in items tied to that topic and its dependents, and the weaker twin gets more support, not less.\\
+R5 & Impossible requests are refused well & \MUST & \emph{Given} a request that no valid plan satisfies, \emph{then} the reply names the conflicting constraints with numbers and offers at least two valid alternatives; no invalid plan is displayed.\\
+R6 & Nothing important is forgotten & \MUST & \emph{Given} constraints stated in turn 2, \emph{when} 40 turns and a restart have passed, \emph{then} they are restated correctly and still applied.\\
+R7 & Grading repeats exactly & \MUST & \emph{Given} one answer graded ten times, \emph{then} all ten grades are identical.\\
+R8 & The deadline is respected & \MUST & \emph{Given} a persona who misses three weeks ten weeks before the date, \emph{then} no week exceeds the hour budget, no plan runs past the date, and the fourth step offers computed alternatives.\\
+R9 & Reality check & \SHOULD & \emph{Given} a goal whose foundation skill tests a level below need, \emph{then} a card shows the gap, its cost in weeks and at least two adjacent goals, and the choice is logged.\\
+R10 & What-if & \SHOULD & \emph{Given} ``what if I drop the minor'', \emph{then} a second valid plan is shown beside the first with the differences in load, readiness and slack, and nothing is saved until accepted.\\
+R11 & Voice in the interview & \COULD & \emph{Given} a browser on \code{localhost}, \emph{then} dictation produces a transcript the student confirms before grading; typed input always works.\\
+\bottomrule
+\end{longtable}}
+
+\subsection{Learning objectives, journey, mastery criteria}
+Learning objectives are the goal profiles of \secref{sec:kb}: for each goal, the skills with target levels and
+priorities, each row citing its sources. The journey is the table in \secref{sec:product}. Mastery criteria are the
+level definitions in \secref{sec:kb} and the goal gates in \secref{sec:assessment}. In the brief's own format, the
+one-line versions for the two deep cases are in \secref{sec:product}.
+
+\subsection{Personalisation strategy}
+\begin{itemize}[itemsep=0.15em]
+\item \textbf{What is personalised}: the starting point (from tested evidence), the route (courses and modules chosen under the student's own constraints), the pace (from observed adherence), the level of practice, and the wording.
+\item \textbf{What is not}: the standard. Target levels and gates are the same for everyone with the same goal.
+\item \textbf{Evidence hierarchy}: an unassisted test in the product; a verified project checkpoint; an institute grade; a self-declared skill; a stated interest. Each is stored with its source and weighed accordingly (\secref{sec:student}).
+\item \textbf{Two ledgers}: interest decides the goal; proficiency decides the starting point, the timeline and the feasibility. Neither overwrites the other.
+\item \textbf{Conflict rule}: stated in \secref{sec:adaptation}. When the two diverge, the message follows a fixed pattern: the evidence, the standard the goal requires, the projection, an assurance tied to a concrete action, three or four options, the student's choice, and the decision recorded as a plan version. No ability labels, and no consolation that lowers the bar.
+\item \textbf{Preferences} (``short videos'', ``hands-on'') break ties among resources of equal coverage and set session length. They are not used to claim better learning; the evidence for matching instruction to a learning style is essentially absent \cite{pashler2008learning}.
+\end{itemize}
+
+\subsection{Success metrics}
+\begin{decision}[North-star metric]
+\textbf{Verified readiness gained per active student per four weeks}: the change in the weighted share of the
+goal's required skills that are backed by tested evidence. \why it counts only what the product exists to produce,
+and it cannot be inflated by activity alone.
+\end{decision}
+
+{\small
+\begin{tabularx}{\linewidth}{@{}L{3.0cm}Y@{}}
+\toprule
+\hd{Branch} & \hd{Measures}\\
+\midrule
+Activation & Time to a first verified plan; share completing the diagnostic\\
+Plan quality & Rule violations (zero); gap coverage; share of plan items accepted without override\\
+Adherence & Hours done against hours planned; share following the plan for four or more weeks (a leading input, not the goal)\\
+Evidence & Checks taken per week; share of goal skills with tested evidence; improvement on re-test\\
+Adaptation & Time from signal to change; direction correct; churn per change\\
+Experience & Usefulness rating per recommendation; ``I would follow this plan''; usability score\\
+\midrule
+Guardrails & Planned load within stated hours; credits within the cap; no fall in core-course performance; overrides honoured; no discouraging language; tokens and latency within budget\\
+\bottomrule
+\end{tabularx}}
+
+Adherence is deliberately not the north star: a five-year study of coaching messages to nearly 25,000 students
+raised study time without changing academic outcomes \cite{oreopoulos2019remarkable}. One guardrail deserves a note: a field experiment with a
+course-planning tool that exposed grade information found lower grade averages among students encouraged to use
+it \cite{chaturapruek2018data}, so the buddy does not present grade distributions as a reason to choose a course.
+
+\subsection{Evaluation process}
+Three layers, in decreasing volume and increasing realism: the automated persona benchmark and judge drills of
+\secref{sec:benchmark}; a blind rating of twenty plans and twenty explanations by people outside the team; and two
+rounds of five think-aloud sessions with real students (at least three beginners and three strong students in
+all), measuring task success, time to first plan, a standard usability score and whether they would follow the
+plan. State openly which metrics have measured values and which have only simulated ones.
+
+\subsection{Trade-offs, and the side the product takes}
+
+{\small
+\begin{tabularx}{\linewidth}{@{}L{5.3cm}Y@{}}
+\toprule
+\hd{Tension} & \hd{Position}\\
+\midrule
+Extra electives for the goal against CGPA and load in core courses & Goal coverage first, then the lightest heavy semester; the cost is shown before the student accepts; core performance is a guardrail\\
+A short diagnostic against a precise one & About ten questions, capped at fourteen and thirteen minutes; skills left uncertain are probed in the first week\\
+Responsiveness against stability & Soft signals must persist for two reviews; the current week is frozen; hard events act at once\\
+Honest forecasts against motivation & Say the truth with options and a concrete next step; never soften a verdict or label ability\\
+Depth against breadth of goals & Two goals in depth, two with the full loop, two by elective mapping; say so\\
+Rich content against the ``no content'' rule & Descriptors and topic cards only; link out\\
+Model fluency against repeatability & The model writes sentences; code decides everything else\\
+\bottomrule
+\end{tabularx}}
+
+\subsection{Fourteen rules taken from the evidence}
+
+{\small
+\begin{longtable}{@{}L{0.6cm}L{8.2cm}L{7.1cm}@{}}
+\toprule
+ & \hd{The buddy does this} & \hd{Because}\\
+\midrule
+\endhead
+1 & Counts a skill as demonstrated only on unassisted, tested evidence, confirmed on a later day & Performance during practice is a poor guide to durable learning; mastery-based programmes show consistent gains\\
+2 & Treats a self-declared skill as a starting assumption only & Self-assessed and measured ability correlate at about .29 across 22 meta-analyses\\
+3 & Remedies a weak topic with practice questions first and a resource second & Practice testing and spaced practice are the two techniques rated highest in utility \cite{dunlosky2013improving}\\
+4 & Schedules reviews at a gap proportional to the time left before the deadline & The best review gap grows with the retention interval\\
+5 & Personalises on starting point and adherence, never on a ``fast'' or ``slow'' label & Across 27 datasets students differed far more in starting knowledge than in learning rate \cite{koedinger2023astonishing}\\
+6 & Discounts declared study hours by observed adherence & Students study five to eight hours a week less than they plan\\
+7 & Uses preferences as tie-breakers & No good evidence supports matching instruction to learning styles\\
+8 & Gives feedback that names the error and the next step, and no points or badges & High-information feedback is several times as effective as rewards \cite{wisniewski2020power}\\
+9 & Gives no help on an item being graded; hints before answers in practice & Unguarded model help raised practice scores and lowered later unaided scores; a hint-giving design avoided the harm \cite{bastani2025generative}\\
+10 & Has no streaks, leaderboards or reminder campaigns & Effects are small and unstable; large nudging trials did not move outcomes\\
+11 & Stores the goal and turns weekly tasks into ``if it is Tuesday evening, then\ldots'' slots & Goal-setting training and if-then plans both show sizeable effects \cite{theobald2021self,gollwitzer2006implementation}\\
+12 & Runs interviews from a fixed structure and combines ratings by formula & Structure is where interview validity and reliability come from\\
+13 & Pairs every infeasibility verdict with computed alternatives & Letting go of an unattainable goal and taking up an alternative both relate to better well-being\\
+14 & Scores no fluency, accent or tone & Model judges have penalised hedged phrasing and Indian transcripts for equal content\\
+\bottomrule
+\end{longtable}}
+
+\begin{note}[Claims the submission should not make]
+That the product improves grades or placement outcomes (the personas show how the algorithms behave, not what
+students learn). That tutoring yields ``two sigma''. That content is matched to learning styles. That a given
+number of hours produces readiness. That a student is ``exam ready'' for civil services or GATE. That the viva
+proves authorship. That model settings make grading deterministic. And do not cite the well-known 2002 study on
+self-imposed deadlines: it was retracted in 2026 after a failed replication.
+\end{note}

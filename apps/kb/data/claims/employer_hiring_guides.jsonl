@@ -1,0 +1,20 @@
+{"document_id": "amazon_sde_interview_topics", "phrase": "programming language", "stance": "requires", "quote": "- Programming language"}
+{"document_id": "amazon_sde_interview_topics", "phrase": "data structures", "stance": "requires", "quote": "- Data structures"}
+{"document_id": "amazon_sde_interview_topics", "phrase": "algorithms", "stance": "requires", "quote": "- Algorithms"}
+{"document_id": "amazon_sde_interview_topics", "phrase": "coding", "stance": "requires", "quote": "An important part of our hiring process for software development engineers (SDEs) is the completion of an online assessment, which includes a coding test."}
+{"document_id": "amazon_sde_interview_topics", "phrase": "object-oriented design", "stance": "requires", "quote": "- Object-oriented design"}
+{"document_id": "amazon_sde_interview_topics", "phrase": "databases", "stance": "requires", "quote": "- Databases"}
+{"document_id": "amazon_sde_interview_topics", "phrase": "distributed computing", "stance": "requires", "quote": "- Distributed computing"}
+{"document_id": "amazon_sde_interview_topics", "phrase": "operating systems", "stance": "requires", "quote": "- Operating systems"}
+{"document_id": "amazon_sde_interview_topics", "phrase": "internet topics", "stance": "requires", "quote": "- Internet topics"}
+{"document_id": "amazon_sde_interview_topics", "phrase": "general machine learning and artificial intelligence", "stance": "prefers", "quote": "- General machine learning and artificial intelligence"}
+{"document_id": "amazon_sde_interview_topics", "phrase": "system design", "stance": "requires", "quote": "Most technical interviews require you to perform coding and system design white boarding exercises."}
+{"document_id": "microsoft_technical_interviewing", "phrase": "coding", "stance": "requires", "quote": "Demonstrate best practices and ensure your code is clean, concise, and bug free."}
+{"document_id": "microsoft_technical_interviewing", "phrase": "testing", "stance": "requires", "quote": "It’s likely that your interviewers will expect you to do some testing or show you understand how to test your solutions."}
+{"document_id": "microsoft_technical_interviewing", "phrase": "algorithms", "stance": "requires", "quote": "Interviewers want to see what types of algorithms you use to implement your solutions."}
+{"document_id": "microsoft_technical_interviewing", "phrase": "data structures", "stance": "requires", "quote": "These are some common data structures that tend to come up often in questions: arrays and strings, queues and lists, linked lists, trees/tries, hash maps/hash sets, graphs."}
+{"document_id": "microsoft_technical_interviewing", "phrase": "system design", "stance": "requires", "quote": "Knowledge of distributed systems, SOA, and n-tiered software architecture is very important in answering system design questions."}
+{"document_id": "microsoft_technical_interviewing", "phrase": "distributed systems", "stance": "requires", "quote": "Knowledge of distributed systems, SOA, and n-tiered software architecture is very important in answering system design questions."}
+{"document_id": "wipro_elite_nth", "phrase": "aptitude", "stance": "requires", "quote": "online assessment that will test your verbal, analytical, quantitative and written communication skills followed by coding."}
+{"document_id": "wipro_elite_nth", "phrase": "written communication", "stance": "requires", "quote": "online assessment that will test your verbal, analytical, quantitative and written communication skills followed by coding."}
+{"document_id": "wipro_elite_nth", "phrase": "coding", "stance": "requires", "quote": "online assessment that will test your verbal, analytical, quantitative and written communication skills followed by coding."}

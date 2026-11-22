@@ -1,0 +1,28 @@
+% Two-level planner with verification and the infeasible branch
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \foreach \k/\txt in {0/{Mastery state and gaps},1/{Goal, deadline, priorities},2/{Constraints and overrides},3/{Courses, offerings, calendar},4/{Academic rules (as data)}} {
+    \node[storebox,minimum width=3.25cm,minimum height=0.58cm,text width=3.05cm] (i\k) at (1.65,{5.62-\k*0.76}) {\txt};
+    \draw[draw=muted,line width=0.5pt] (i\k.east) -- (3.7,{5.62-\k*0.76});
+  }
+  \draw[draw=muted,line width=0.5pt] (3.7,5.62) -- (3.7,2.58);
+  \node[detbox,minimum width=3.35cm,minimum height=1.45cm,text width=3.15cm] (sem) at (6.1,4.85) {\textbf{1. Semester solver}\\constraint optimisation: which course in which semester, minor or not};
+  \node[detbox,minimum width=3.35cm,minimum height=1.45cm,text width=3.15cm] (wk) at (6.1,2.75) {\textbf{2. Weekly scheduler}\\modules, practice and checks into weeks under the hour budget};
+  \node[detbox,minimum width=3.2cm,minimum height=1.45cm,text width=3.0cm] (ver) at (10.35,3.8) {\textbf{3. Independent verifier}\\separate code re-checks every rule and every id};
+  \node[okbox,minimum width=3.1cm,minimum height=1.45cm,text width=2.9cm] (pv) at (14.65,4.85) {\textbf{Plan version $n$}\\certificate, diff from $n{-}1$, reason codes};
+  \node[llmbox,minimum width=3.1cm,minimum height=1.15cm,text width=2.9cm] (ex) at (14.65,2.75) {\textbf{Explainer}\\verbalises reason codes, cites course codes};
+  \node[badbox,minimum width=3.35cm,minimum height=1.2cm,text width=3.15cm] (inf) at (6.1,0.55) {\textbf{No valid plan}\\smallest set of constraints that cannot hold together};
+  \node[warnbox,minimum width=3.2cm,minimum height=1.2cm,text width=3.0cm] (rel) at (10.35,0.55) {\textbf{Relaxation search}\\loosen soft preferences in a fixed order};
+  \node[okbox,minimum width=3.1cm,minimum height=1.2cm,text width=2.9cm] (opt) at (14.65,0.55) {\textbf{Best valid options}\\two or three, each with its trade-off};
+  \draw[flow] (3.7,4.85) -- (sem.west);
+  \draw[flow] (3.7,2.75) -- (wk.west);
+  \draw[flow] (sem) -- (wk);
+  \draw[flow] (sem.east) -- ++(0.35,0) |- ($(ver.west)+(0,0.25)$);
+  \draw[flow] (wk.east) -- ++(0.35,0) |- ($(ver.west)+(0,-0.25)$);
+  \draw[flow] (ver.east) -- ++(0.4,0) |- (pv.west);
+  \node[lbl,anchor=west] at (12.42,3.55) {all checks pass};
+  \draw[flow] (pv) -- (ex);
+  \draw[flow,draw=bad] (wk.south) -- node[lbl,right,text=bad] {solver or verifier says no} (inf.north);
+  \draw[flow] (inf) -- (rel);
+  \draw[flow] (rel) -- (opt);
+  \draw[flow] (opt) -- node[lbl,right] {student picks} (ex);
+\end{tikzpicture}

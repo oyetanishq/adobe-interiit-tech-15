@@ -73,9 +73,9 @@ make migrate                     # apply pending migrations (the API also does t
 cd apps/api && uv run alembic downgrade -1   # undo the last one; `uv run alembic history` lists them
 ```
 
-Build the knowledge base (needs `data-crawl/.env`, see `data-crawl/README.md`):
+Collect links to learning resources per skill (no model calls; see `apps/data-crawl/README.md`):
 
 ```bash
-make crawl GOAL=software_placement                 # one goal profile; omit GOAL for every skill
-make crawl GOAL=core_chemical_career ARGS="--no-llm"
+make crawl ARGS="--skill dsa --per-skill 10"       # one skill, 10 links
+make crawl GOAL=mechanical_core                    # only the skills one goal uses; omit GOAL for every skill
 ```

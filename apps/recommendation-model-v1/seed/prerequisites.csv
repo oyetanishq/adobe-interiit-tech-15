@@ -1,0 +1,14 @@
+from_topic                         , to_topic                                , level, status, note
+programming.collections_strings    , dsa.arrays_linked_lists                 ,     2, draft , arrays and lists are used from the first problem
+programming.collections_strings    , dsa.hashing                             ,     2, draft , dictionaries come before hash maps
+programming.functions_recursion    , dsa.sorting_searching                   ,     2, draft , merge sort and binary search are recursive
+programming.functions_recursion    , dsa.trees_bst                           ,     2, draft , tree traversals are recursive
+programming.functions_recursion    , dsa.graphs                              ,     2, draft , depth-first search is recursive
+programming.functions_recursion    , dsa.dynamic_programming                 ,     2, draft , memoisation starts from a recursive solution
+programming.functions_recursion    , ood.classes_objects                     ,     2, draft , methods are functions on objects
+programming.testing_debugging      , version_control_tooling.build_test_tools,     2, draft , test tools assume tests can be written
+databases_sql.sql_queries          , web_backend.persistence_orm             ,     2, draft , an ORM hides SQL that has to be understood first
+networks.application_http_dns      , web_backend.http_rest                   ,     2, draft , REST is built on HTTP
+ood.classes_objects                , web_backend.server_frameworks           ,     1, draft , frameworks are organised as classes
+databases_sql.sql_queries          , system_design.data_partitioning         ,     2, draft , partitioning splits tables that are queried with SQL
+operating_systems.processes_threads, system_design.scalability_basics        ,     2, draft , scaling starts from processes and threads

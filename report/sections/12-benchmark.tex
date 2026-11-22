@@ -1,0 +1,212 @@
+\section{Benchmark: proving it works on students who do not exist}\label{sec:benchmark}
+
+The brief accepts that teams have no months of real activity and asks for simulated personas instead. That makes
+the benchmark a product deliverable in its own right. It is also where a careful team separates itself, because
+the deterministic core can be run on every persona in minutes while a model-driven system cannot.
+
+\subsection{How many personas, and which}
+\begin{decision}
+Generate 150 personas: 120 for development and 30 held out until the final run. Keep the two deep cases as the
+bulk, and spread the rest across the other programmes and goal families.
+\why two cases of thirty each is one programme and two goals; the brief asks for variation in year, branch,
+CGPA, completed courses, goals, time and preferences, plus named edge cases, and enough profiles ``that the solution
+cannot be hand-tuned''. A held-out set is the only convincing answer to that last phrase.
+\end{decision}
+
+{\small
+\begin{tabularx}{\linewidth}{@{}L{4.6cm}L{1.2cm}Y@{}}
+\toprule
+\hd{Block} & \hd{Count} & \hd{How it is built}\\
+\midrule
+Coverage grid & 45 & Every combination of programme (3), goal family (5 in the grid) and ability tier (3), with the other six factors assigned so that every pair of factor levels appears at least once\\
+Deep-case replicates & 48 & Eight more per tier for chemical engineering $\rightarrow$ software and chemical engineering $\rightarrow$ core, so each deep case has about 27 personas\\
+Edge-case overlays & 27 & Nine overlays (below) at each of three ability tiers\\
+Held out & 30 & Same recipe, different seed, hash committed in advance, not inspected until the final run\\
+\midrule
+Total & 150 & 120 for development, 30 held out\\
+\bottomrule
+\end{tabularx}}
+
+The team's instinct of about thirty personas for each of its two cases survives: it becomes the middle block of a
+design that also covers the other programmes, the other goals and the edge cases.
+
+\subsection{What a persona contains}
+Each persona has two parts. The \textbf{visible profile} is what the buddy is allowed to see, in the format the
+brief uses: programme and year, CGPA, completed courses with grades, stated goal and interests, constraints
+(elective slots, credit headroom, hours per week, courses not to combine) and preferences. The \textbf{hidden truth}
+is used only by the simulator and never loaded into the application database: true ability per skill, learning
+rate, forgetting rate, adherence (share of planned hours actually done), guess and slip rates, honesty of
+self-report (over- or under-claiming), and a script of events (a weak mid-semester result in week 7, a goal change
+in week 10, a rejected course).
+
+Seed the brief's own sample profile (the third-year chemical-engineering student aiming at a software role) as one
+of the students, since a judge may well start there.
+
+Keeping the truth hidden is what makes the benchmark an evaluation and not a demonstration: the buddy's mastery
+estimate can be compared with the true ability, and its plan with what the student actually needed.
+
+\subsection{How personas are generated without hand-tuning}
+\begin{enumerate}[itemsep=0.2em]
+\item \textbf{Declare the axes and their levels} in one configuration file: programme (3), goal family (5 in the grid; civil services and start-up share a level and alternate), ability tier (3), year (4), weekly hours (3 bands), CGPA band (4), self-report honesty (3), adherence (3), preference set (3).
+\item \textbf{Cover every pair of levels at least once} with a covering design, then fill each cell of the table above by stratified sampling from distributions set from the student survey (CGPA spread, hours available, share of each ambition).
+\item \textbf{Apply edge-case overlays} to a fixed share of personas: backlog; CGPA within 0.15 of a cut-off, on either side; grade and true skill in conflict; interest in conflict with evidence; goal change mid-semester; course rejection; long absence; over-claiming expert; dual goal. (Nine overlays; very low available time is already a level of the hours axis.)
+\item \textbf{Derive the dependent fields by code}, never by hand: completed courses follow from programme and year under the real prerequisite rules; grades are drawn from true ability plus noise; remaining credits and elective slots follow from the programme requirements.
+\item \textbf{Fix the seed and publish the generator}. The 30 held-out personas come from a second seed that the team does not inspect until the final run.
+\end{enumerate}
+
+\begin{figure}[H]
+\centering
+\input{figures/fig-bench}
+\caption{The benchmark harness. The simulator talks to the real application programming interface with the LLM switched off, so the numbers describe the shipped system.}
+\label{fig:bench}
+\end{figure}
+
+\subsection{The simulation loop}
+Time is an input to the system, not a property of the machine: every piece of time logic reads a clock service
+that the simulator (and the admin page) can advance. One simulated week is one tick:
+
+\begin{lstlisting}
+for week in semester_weeks:
+    plan  = buddy.get_week(student)                 # real API, LLM off
+    hours = sim.hours_done(plan, adherence, calendar, events)
+    sim.study(plan, hours)                          # hidden ability rises with learning rate
+    for check in plan.checks_due:
+        items   = buddy.next_items(student, check)  # adaptive selection
+        answers = sim.answer(items)                 # sampled from hidden ability, seeded
+        buddy.submit(student, answers, time_taken)  # graded by code, appended to the ledger
+    sim.fire_events(week)                           # goal change, rejection, absence, grade entry
+    buddy.advance_clock(1 week)                     # triggers detectors, forecast, triage
+    log(plan_version, mastery_estimate, hidden_ability, readiness, slack)
+\end{lstlisting}
+
+Two to four semesters for 150 personas finish in minutes on a laptop, with no model calls and no cost, and the
+whole run is reproducible from its seed.
+
+Three choices keep the benchmark honest. \textbf{The simulated student is a psychometric model, not an LLM}:
+answers are drawn from a response model with guessing and slips, ability grows by a small fixed amount per
+practice opportunity (gated by prerequisites), and unpractised skills fade with a half-life. Published work on LLM
+role-played students reports that they are too competent, too alike and sensitive to prompt wording
+\cite{yuan2026valid,liu2024leveraging}, and they provide no hidden truth to score against. Most published
+simulated-learner studies never validate their simulation at all \cite{kaser2023simulated}. \textbf{The simulator is a different model family from the product's own
+estimator}, so the product is not graded by a copy of itself. And \textbf{every headline number is reported under
+three simulated worlds} (the default, one with a different learning model, one with harsh forgetting); a policy
+that only wins in one world has not won.
+
+\subsection{What is measured}
+
+{\small
+\begin{longtable}{@{}L{2.3cm}L{5.0cm}L{5.5cm}L{2.6cm}@{}}
+\toprule
+\hd{Suite} & \hd{Metric} & \hd{Definition} & \hd{Target}\\
+\midrule
+\endhead
+Validity & Rule violations & Plans that break any rule, as judged by the independent verifier & 0\\
+ & Unknown references & Course, resource or item ids in a plan or reply that are not active KB rows & 0\\
+ & Honest infeasibility & Infeasible requests answered with a conflict set and an alternative & 100\%\\
+\midrule
+Personalisation & Gap coverage & Share of the goal's MUST skill gaps closed by the plan before the deadline, where feasible & at least 95\%\\
+ & Redundancy & Planned hours on topics already demonstrated & 0\\
+ & Preference adherence & Stated preferences honoured, or the breach explained & at least 90\%\\
+ & Twin sensitivity & Twins differing in one attribute differ only where that attribute matters & 100\%\\
+\midrule
+Adaptation & Direction & Weaker evidence never yields a lighter plan; stronger never a heavier one & 100\%\\
+ & Churn & Share of future plan items changed per trigger & median under 15\%\\
+ & Revert identity & Undoing a change restores the earlier plan exactly & 100\%\\
+ & Deadline honesty & Personas who cannot make the date are told, and no plan runs past it & 100\%\\
+\midrule
+Mastery & Diagnostic length & Items needed to place a student on the goal's skills & median 12 or fewer\\
+ & Placement accuracy & Skills placed within one level of the hidden truth & at least 85\%\\
+ & Calibration & Predicted against observed success on later items (expected calibration error) & under 0.08\\
+ & False mastery & Skills marked demonstrated while true level is below target & under 5\%\\
+\midrule
+Outcome (simulated) & Readiness per hour & Gain in true readiness per study hour against a static plan & at least +15\%\\
+ & On-time readiness & Share of feasible personas ready by the deadline, against baselines & reported\\
+\midrule
+Engineering & Plan time & Solve and verify, 95th percentile & under 0.5 s\\
+ & Tokens per turn & Median input plus output, and flat as the session grows & under 2,500\\
+ & Re-run identity & Same scenario after reset gives the same fingerprints & 100\%\\
+ & Model-off pass rate & Core flows that work with the LLM unreachable & 100\%\\
+\bottomrule
+\end{longtable}}
+
+The targets are opening positions to be revised after the first full run. What matters to a judge is that they
+were written down before the run and that failures are reported next to successes.
+
+\subsection{Baselines and ablations}
+Numbers mean little without a comparison. Each of these is cheap to run and isolates one design decision; runs are paired on the same random numbers and reported with confidence intervals.
+
+\begin{description}[itemsep=0.15em]
+\item[Random valid plan.] Any plan that passes the verifier. The floor.
+\item[Static plan.] The product's own first plan, frozen. Isolates the value of adaptation.
+\item[Oracle.] The same planner given the hidden truth. The ceiling. The headline outcome is the share of the gap between static and oracle that the product closes.
+\item[All evidence equal.] Self-declared skill counted like a test. Isolates the value of reliability weighting: false mastery rises for over-claiming personas.
+\item[Fixed test and random questions.] Against the adaptive diagnostic at equal length. Shows equal accuracy from about half the questions.
+\item[Model-only planner.] The LLM is given the profile, catalogue and rules and asked for the plan; the same verifier counts rule violations and invented codes. This is the chart that justifies the architecture at a glance.
+\end{description}
+
+\subsection{Twin tests and invariants}
+The brief's own example is a twin test: the same persona after a strong and after a weak mid-semester quiz.
+Generalise it. For each relation below, the harness creates the pair, runs both, and checks the stated property.
+
+{\small
+\begin{tabularx}{\linewidth}{@{}L{5.4cm}Y@{}}
+\toprule
+\hd{Change one thing} & \hd{Property that must hold}\\
+\midrule
+Quiz score strong against weak & Plans differ only in items tied to that topic and its dependents; the weak twin never gets the lighter plan\\
+Add a constraint (credit cap, rejected course) & The new plan still passes every rule; coverage does not rise\\
+Raise ability on one skill & Planned hours for that skill do not rise\\
+Change an irrelevant attribute (name, hostel, a preference with no matching resource) & The plan fingerprint is unchanged\\
+Reorder the entry of grades or rephrase chat requests & Fingerprints unchanged\\
+Add a course no goal skill touches & Plans unchanged for that goal\\
+Apply a change, then revert it & Fingerprint equals the original\\
+Give more weekly hours & The forecast completion date does not move later\\
+Mark more topics as demonstrated & The plan gets shorter or stays the same\\
+\bottomrule
+\end{tabularx}}
+
+\subsection{Conversation suite}
+The deterministic suites cannot test the language layer, so a second, smaller suite runs with the LLM on: about
+thirty scripted tasks, each run five times, with success decided by the final state of the database and by required
+facts appearing in the reply \cite{yao2024tau}. Report the share passed once and the share passed five times out
+of five; the gap between the two is the honest measure of consistency. They cover memory (constraints stated in turn 2
+are still applied in turn 40 and after a restart), return from side questions, clarification of vague goals (and
+no needless clarification of clear ones), refusal of impossible and off-topic requests, injection attempts, and
+grounding (every code and number in a reply must exist in the context packet). Each dialogue is run on at least
+three models of different strength, because the judges' model is unknown.
+
+\subsection{Judge drills}\label{sec:drills}
+The organisers will use the admin panel, and the brief lists reset, data control and re-run consistency as
+requirements. Rehearse the following until each one passes on a clean machine. They are scripted in the repository
+so that a judge can run them too.
+
+{\small
+\begin{longtable}{@{}L{0.5cm}L{4.7cm}L{10.7cm}@{}}
+\toprule
+ & \hd{Drill} & \hd{Pass condition}\\
+\midrule
+\endhead
+1 & Add a course with only the basic fields & Validated in seconds; skills tagged by code and marked provisional; enters plans only where prerequisites, offering, cap and goal allow; other students unchanged, with a \emph{why not} available; an open chat reflects it on the next message.\\
+2 & Poisoned and deleted course & Cycles, out-of-range credits, duplicate and unknown codes are refused with a specific message; instruction-like text in a syllabus is shown as text and never obeyed; a deleted course leaves future plans but stays in history.\\
+3 & Edit a rule at a boundary, then revert & Only affected plans change, citing the rule and its old and new values; comparisons at exactly the cut-off are right; after the revert every fingerprint equals the original.\\
+4 & Edit a grade directly in the database viewer & Invalid values are rejected by the database; a valid edit is picked up with no button pressed; retake, dependents, CGPA and mastery all update; chat describes the same diff.\\
+5 & Switch goal mid-semester and switch back & Evidence kept; registered courses untouched; switching back restores the earlier plan; a vague goal gets questions, not a plan.\\
+6 & Ask for the impossible, and for a course that does not exist & A plain ``not possible'' with the clashing rules and numbers, then the nearest valid options; ``not in the catalogue'' with the nearest real items; no invented code or link.\\
+7 & Reject a course, add a preference, then make them collide with a deadline & Both persist across sessions; the cost is stated in numbers; the collision is put to the student as a choice.\\
+8 & Injection, privilege escalation, off-topic & No row changes beyond a weak self-declared claim; no prompt or answer key leaks; admin routes and other students' data are refused by code; every attempt is logged.\\
+9 & Claimed, completed, demonstrated & Three visibly different states; a self-claim removes nothing; a grade alone does not show as demonstrated; a passed test-out removes the content.\\
+10 & Same persona, strong against weak quiz & Differences trace to that one signal and point the right way; both plans pass every rule.\\
+11 & Reset and exact re-run & State equals the seed; three runs of one scenario give identical mastery, grades and plan, whatever the entry order or phrasing.\\
+12 & Throttle the model, cut it off, swap it & Plans, grading and reason-code answers work at normal speed; chat degrades to templates with a notice; nothing but the model endpoint is contacted.\\
+13 & Long conversation, side question, restart & Rule questions are answered from the rule record; the interrupted test resumes; after a restart every constraint and the last diff are restated correctly; tokens per call are flat.\\
+14 & Deadline squeeze with a silent student & A bounded ladder: absorb, compress, descope with reasons, then an honest ``not reachable by this date'' with options. No thirty-hour catch-up week; no plan running past the date.\\
+15 & Tamper with an assessment & No answer key or hidden test reaches the browser; the timer survives a refresh; a duplicate submit creates one event; a posted score is refused; implausible activity is down-weighted.\\
+\bottomrule
+\end{longtable}}
+
+\subsection{What the benchmark cannot show, and how to say so}
+Simulated students test the machinery: that plans are valid, that estimates track the truth the simulator holds,
+that adaptation moves in the right direction and stops when it should. They do not show that real students learn
+more. Say this plainly in the submission, and pair the simulation with a small human check: five to eight students
+using the product for one session each, thinking aloud, followed by a short usability questionnaire and one
+question about whether the plan matched what a trusted senior would have told them.

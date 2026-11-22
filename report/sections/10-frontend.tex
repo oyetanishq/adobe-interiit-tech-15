@@ -1,0 +1,105 @@
+\section{Screens: what the frontend shows and what the chat does}\label{sec:frontend}
+
+\subsection{Interaction model: chat steers, canvas shows}
+\begin{decision}
+One layout everywhere: a chat rail that is always present, and a canvas beside it that shows structured views
+(plan, skills, practice, evidence). The chat can do everything; the canvas makes the results readable.
+\why the organisers said the chatbot is the interface, but a rule check, a plan diff or a mastery map read aloud
+as prose is unusable, and the brief separately asks for a plan interface and a mastery visualisation.
+\end{decision}
+
+The two halves are linked in both directions. Any object on the canvas has an ``ask about this'' affordance that
+sends its id into the chat context. Any chat turn that changes state updates the canvas and ends with quick-reply
+chips for the obvious next steps (\emph{Why this change}, \emph{Show the diff}, \emph{Undo}). On a phone the chat is
+the screen and the canvas opens as a sheet.
+
+\begin{figure}[H]
+\centering
+\input{figures/fig-ui}
+\caption{Wireframe of the main layout with the Plan page open. The top bar pins the three things that must never be lost: the goal, readiness, and slack to the deadline.}
+\label{fig:ui}
+\end{figure}
+
+\subsection{The goal is a stored object, not a chat message}\label{sec:goalobject}
+\begin{decision}
+Store the goal as a first-class, versioned record, set and edited \emph{through} chat and always visible in the top
+bar. \why the planner needs structured input; the brief requires that the goal ``must never be lost'' as a session
+grows; a goal change must be explainable later (``how the plan has changed''); and the admin page must be able to
+show and edit it.
+\end{decision}
+
+A goal record holds: goal family and variant (both chosen from the KB, never free text), target date (defaulted
+from the academic calendar, editable), role (primary or hedge), status, the chat turn that set it, and whether the
+student confirmed it. The flow is always the same: the student writes freely; the router proposes a mapping to a KB
+goal; a confirmation card shows what will be stored; the student accepts or corrects. Constraints and preferences
+(hours per week, credit cap, ``not these two together'', courses rejected) are stored the same way.
+
+When the goal is vague (``a good job'', ``something in tech''), the buddy asks at most two clarifying questions,
+each offering three or four options drawn from the KB's goal families. ``Not sure yet'' is a valid answer: the
+buddy then plans the skills common to the candidate goals and sets a \emph{decision date} (for example the minor
+application window) by which the choice starts to matter (\secref{sec:differentiators}).
+
+\subsection{Pages}
+
+{\small
+\begin{longtable}{@{}L{2.4cm}L{5.3cm}L{8.2cm}@{}}
+\toprule
+\hd{Page} & \hd{Its one job} & \hd{What is on it}\\
+\midrule
+\endhead
+Onboarding & Turn a new student into a structured profile in under ten minutes. & Chat-led steps with inline cards: programme and year; a table to enter each semester's courses, credits and grades; goal with confirmation; weekly hours; preferences and hard limits. Every item shows its source (\emph{you told us}, \emph{from grades}).\\
+Diagnostic & Place the student on the goal's skills quickly. & An opening card says the test adapts, that misses are expected and that nothing is graded (telling students a test is adaptive matters \cite{ortner2011consequences}). One question at a time; an ``I don't know yet'' button (scored as incorrect, with no guessing credit); progress shown as ``at most $N$ more'' against a hard cap, never a percentage bar; untimed. Then a result page: level and uncertainty per skill, and where the test disagreed with claims or grades.\\
+Today & Say what to do next. & One next action, this week's items with hours, readiness and slack, the last plan change in one line, any open decision.\\
+Plan & Show the plan and prove it is valid. & Tabs: \emph{Semesters} (courses per semester with credits against the cap), \emph{Weeks} (modules, practice, checks; detail for two weeks, targets beyond), \emph{Versions} (history with diffs and causes), \emph{What-if} (re-solve under a changed assumption and compare), \emph{Rule check} (every constraint, its numbers, pass or fail).\\
+Skills & Show what is known and how we know. & Skill map along the prerequisite graph. Each skill shows two separate things: \emph{completed} (courses and modules done) and \emph{demonstrated} (tested level with an uncertainty band). Clicking opens the evidence drawer: every event behind the number, with its source and weight.\\
+Practice & Produce evidence. & Quiz player; code workspace with run and submit against hidden tests; timed mock tests; mock interview; project checkpoints. Every result says what it changed.\\
+Evidence & Answer ``am I ready, and says who?'' & Gates for the goal with status, the evidence ledger in readable form, and an exportable readiness report listing each claim with the evidence behind it.\\
+Academics & Keep the institute record current. & Per-semester courses, credits and grades (manual entry and edit), CGPA, remaining requirements, elective slots left, and calculators (``the semester grade average needed to reach the minor cut-off'').\\
+Admin & Let the team and the judges change the world. & Editors for courses, offerings, rules, calendar, resources, modules, items; student profiles and evidence; a form to inject a signal; simulation runner; trace viewer with context and token cost per call; data-quality dashboard; reset. Adminer is linked for direct table access.\\
+\bottomrule
+\end{longtable}}
+
+\subsection{What the chatbot does}
+The chat has six jobs, and tutoring is not one of them.
+
+\begin{enumerate}[itemsep=0.2em]
+\item \textbf{Elicit}: turn free text into goals, constraints, preferences and claims, each confirmed before it is stored.
+\item \textbf{Operate}: run any product action from language (``replan without the minor'', ``start the trees quiz'', ``I did the DBMS module'', ``add my semester 3 grades'').
+\item \textbf{Explain}: what the student knows, what to improve, why an item was recommended, how and why the plan changed, whether a skill is achieved, what to do next. Each answer is generated from stored reason codes and cites course codes and evidence.
+\item \textbf{Decide with the student}: surface conflicts (interest against evidence, request against rules, goal against time) as a card with options and trade-offs; record the choice.
+\item \textbf{Handle side questions}: answer a short conceptual or procedural question from the KB (topic cards, rules, catalogue), point to the module that covers it, then offer the way back (``Back to this week's plan'').
+\item \textbf{Check in}: a weekly review, and a recap at the start of each session (last decision, what changed since, next action).
+\end{enumerate}
+
+It refuses politely and briefly when asked for things outside its remit (writing an assignment, general chit-chat,
+content not in the KB) and always offers the nearest thing it can do.
+
+\subsection{Eight interactions to get exactly right}
+These are the moments a judge will remember, and each maps to a line of the rubric.
+
+{\small
+\begin{tabularx}{\linewidth}{@{}L{3.6cm}Y@{}}
+\toprule
+\hd{Interaction} & \hd{What the student sees}\\
+\midrule
+\emph{Why?} on anything & A short explanation with chips that open the evidence and the rule behind each clause. Nothing is asserted without a link.\\
+Plan diff & Version $n$ against $n{-}1$: items added, removed, moved; the triggering event; the effect on slack and readiness.\\
+Rule check & A table of every constraint with the numbers (``credits 21 of 24'', ``minor cut-off 7.5, yours 7.8'') and a pass mark. The judge can change a rule in admin and watch a row turn red, then the plan repair itself.\\
+Claimed versus demonstrated & A self-declared skill shows a \emph{claimed} badge. One tap starts a short test-out; passing it removes the content from the plan and turns the badge into \emph{demonstrated}.\\
+Impossible request & A card that names the constraints in conflict in plain words and offers two or three valid alternatives, each with its cost.\\
+What-if & ``What if I drop the minor?'' shows the alternative plan beside the current one with the difference in load, readiness and slack; nothing changes until the student accepts.\\
+Reality check & When evidence and stated interest diverge: the gap in numbers, the cost of closing it in hours and weeks, adjacent goals ranked by current fit, and the choice to continue anyway.\\
+Return from a side question & After any digression, a one-line reminder of where the plan stands and a chip to resume.\\
+\bottomrule
+\end{tabularx}}
+
+\subsection{Principles}
+\textbf{Show the evidence.} Every number opens to the events behind it. Explanations make people more likely to
+accept advice whether or not it is right \cite{bansal2021whole}, so each one comes with a rule check that can
+actually fail.
+\textbf{One next action.} The home page never presents a list of equal options.
+\textbf{No dead ends.} ``Not possible'' always arrives with the best valid alternative.
+\textbf{The student is in charge.} Overrides are honoured, logged and reversible; the buddy states the trade-off once and does not nag.
+\textbf{Calm.} A weekly rhythm, no streak counters, no guilt; missed work is rescheduled without commentary until it threatens a promise.
+All fonts, icons and scripts are served from the application's own container, because the browser must not fetch
+anything from a third party.

@@ -1,0 +1,40 @@
+% Hero figure: the core loop with the code / LLM split per stage
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \def\cw{2.42}\def\gap{0.22}\def\xo{1.25}
+  \newcommand{\colx}[1]{\xo+#1*\cw+#1*\gap+0.5*\cw}
+  % row labels
+  \node[anchor=east,font=\sffamily\scriptsize\bfseries,text=accent,align=right] at (\xo-0.15,0) {Stage};
+  \node[anchor=east,font=\sffamily\scriptsize\bfseries,text=det,align=right] at (\xo-0.15,-1.45) {Code\\decides};
+  \node[anchor=east,font=\sffamily\scriptsize\bfseries,text=llm,align=right] at (\xo-0.15,-3.05) {LLM\\talks};
+  % stages
+  \foreach \i/\name in {0/Assess,1/Personalise,2/Learn,3/Practise,4/Adapt,5/{Demonstrate\\[-1pt]mastery}} {
+    \node[uibox,minimum width=\cw cm,minimum height=0.9cm,font=\sffamily\small\bfseries] (s\i) at ({\colx{\i}},0) {\name};
+  }
+  \foreach \a/\b in {0/1,1/2,2/3,3/4,4/5} { \draw[flow,draw=accent] (s\a.east) -- (s\b.west); }
+  % deterministic row
+  \foreach \i/\txt in {
+    0/{Diagnostic test\\Evidence ledger\\Mastery estimator},
+    1/{Constraint solver\\Rule verifier\\Plan certificate},
+    2/{Resource selector\\(KB items only)\\Test-out skips},
+    3/{Verified item bank\\Code runner\\Exact graders},
+    4/{Signal detectors\\Readiness forecast\\Stable replanner},
+    5/{Mastery gates\\Goal readiness\\Evidence report}} {
+    \node[detbox,minimum width=\cw cm,minimum height=1.45cm,text width=\cw cm-6pt] (d\i) at ({\colx{\i}},-1.45) {\txt};
+  }
+  % llm row
+  \foreach \i/\txt in {
+    0/{Turns chat into a structured goal, constraints and claims},
+    1/{Explains the plan from the solver trace},
+    2/{Answers side questions, cites the KB, returns to plan},
+    3/{Matches rubric criteria to quoted evidence},
+    4/{Explains the diff and the trade-offs},
+    5/{Summarises evidence in plain language}} {
+    \node[llmbox,minimum width=\cw cm,minimum height=1.25cm,text width=\cw cm-6pt] (l\i) at ({\colx{\i}},-3.05) {\txt};
+  }
+  % stores
+  \node[storebox,minimum width=6*\cw cm+5*\gap cm,minimum height=0.62cm,anchor=west] (led) at (\xo,-4.25)
+    {\textbf{Evidence ledger}: append-only events typed by source and reliability; mastery, plans and explanations derive from it};
+  \node[storebox,minimum width=6*\cw cm+5*\gap cm,minimum height=0.62cm,anchor=west] (kb) at (\xo,-5.02)
+    {\textbf{Knowledge base}: courses, rules, calendar, skills, topics, resources, modules, questions; seeded, admin-editable, traceable};
+  \node[anchor=east,font=\sffamily\scriptsize\bfseries,text=store,align=right] at (\xo-0.15,-4.63) {State};
+\end{tikzpicture}

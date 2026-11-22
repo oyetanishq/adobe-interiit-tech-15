@@ -1,0 +1,52 @@
+== A. Rasch-consistency of difficulty weights (20000 items, no decay, open response)
+true_m  easy_only  medium_only  hard_only  mixed
+ 0.20      0.199      0.204      0.190      0.202
+ 0.30      0.304      0.301      0.294      0.299
+ 0.50      0.499      0.499      0.503      0.501
+ 0.60      0.600      0.597      0.600      0.601
+ 0.70      0.696      0.700      0.701      0.699
+ 0.80      0.798      0.803      0.806      0.804
+ 0.90      0.900      0.900      0.900      0.899
+== C. 4-option MCQ: asymptotic estimate with the (1 - 1/k) discount (20000 medium items)
+true_m=0.001  estimate=0.198
+true_m=0.200  estimate=0.334
+true_m=0.500  estimate=0.547
+true_m=0.700  estimate=0.731
+true_m=0.800  estimate=0.817
+true_m=0.900  estimate=0.900
+== B. Mastery decisions within 30 items (stationary learner, 2000 learners per row)
+   P(declared) and median items-to-declare. Mixed difficulty = medium,hard alternating, open response.
+true_m | advance rule    | MASTERED z=.84  | MASTERED z=1.28 | BKT>=.95        | 3-in-a-row      | 5-in-a-row
+ 0.40  |  0.05 med=  5   |  0.00 med=  8   |  0.00 med= 10   |  0.41 med= 15   |  0.39 med= 15   |  0.03 med= 17  
+ 0.50  |  0.15 med=  5   |  0.01 med=  8   |  0.00 med= 13   |  0.68 med= 13   |  0.65 med= 13   |  0.11 med= 17  
+ 0.60  |  0.36 med=  5   |  0.06 med= 11   |  0.01 med= 14   |  0.89 med=  9   |  0.87 med= 10   |  0.30 med= 15  
+ 0.70  |  0.69 med=  5   |  0.26 med= 14   |  0.11 med= 16   |  0.98 med=  7   |  0.98 med=  7   |  0.59 med= 14  
+ 0.80  |  0.95 med=  5   |  0.72 med= 14   |  0.49 med= 16   |  1.00 med=  5   |  1.00 med=  5   |  0.88 med= 11  
+ 0.90  |  1.00 med=  3   |  0.99 med=  8   |  0.96 med= 13   |  1.00 med=  3   |  1.00 med=  3   |  0.99 med=  7  
+ 0.95  |  1.00 med=  3   |  1.00 med=  6   |  1.00 med= 10   |  1.00 med=  3   |  1.00 med=  3   |  1.00 med=  5  
+== B2. Chance-level guesser on 4-option MCQs (knows nothing): P(mastery declared within 30 items)
+{'ours': 0.0, 'bkt': 0.311, 'n3': 0.289}
+== D. Decay: typical mastered profile = grade 9 + 4/5 medium quiz + 5/5 hard timed, then no practice
+hl_item=90: 0d est=0.86(100%) proven=0.78 M | 90d est=0.81(94%) proven=0.68 - | 180d est=0.74(86%) proven=0.54 - | 365d est=0.59(69%) proven=0.28 - | 730d est=0.42(49%) proven=0.12 - | 1095d est=0.36(42%) proven=0.11 -
+hl_item=120: 0d est=0.86(100%) proven=0.78 M | 90d est=0.82(96%) proven=0.71 M | 180d est=0.78(90%) proven=0.61 - | 365d est=0.66(76%) proven=0.40 - | 730d est=0.45(53%) proven=0.16 - | 1095d est=0.37(43%) proven=0.12 -
+hl_item=150: 0d est=0.86(100%) proven=0.78 M | 90d est=0.83(97%) proven=0.72 M | 180d est=0.80(93%) proven=0.65 - | 365d est=0.70(82%) proven=0.48 - | 730d est=0.50(58%) proven=0.21 - | 1095d est=0.38(45%) proven=0.13 -
+hl_item=180: 0d est=0.86(100%) proven=0.78 M | 90d est=0.84(97%) proven=0.73 M | 180d est=0.81(94%) proven=0.68 - | 365d est=0.73(85%) proven=0.54 - | 730d est=0.55(64%) proven=0.28 - | 1095d est=0.41(48%) proven=0.16 -
+== F. Fusion walk-through for one skill ('dsa'), day numbers are days since profile creation
+d0 self-declared 'advanced' only                           est=0.38 [0.12,0.74] conf=0.20 tested_mass=0.0 proven=0.11 status=CLAIMED flags=[]
+d0 + course grade 7/10 (entered manually)                  est=0.50 [0.24,0.76] conf=0.56 tested_mass=0.0 proven=0.11 status=COMPLETED_UNVERIFIED flags=[]
+d1 + diagnostic 2/5 (4-option MCQ, medium)                 est=0.42 [0.24,0.62] conf=0.78 tested_mass=4.5 proven=0.19 status=STRUGGLING flags=['claim_vs_tested', 'grade_vs_tested']
+d45 WEAK mid-sem quiz 2/6 medium                           est=0.38 [0.24,0.55] conf=0.85 tested_mass=9.5 proven=0.22 status=STRUGGLING flags=['claim_vs_tested', 'grade_vs_tested', 'repeated_miss']
+d45 STRONG mid-sem quiz 5/6 hard                           est=0.69 [0.54,0.81] conf=0.88 tested_mass=12.3 proven=0.59 status=DEVELOPING flags=[]
+d90 strong path + 3/3 hard timed coding problems           est=0.79 [0.66,0.88] conf=0.90 tested_mass=16.9 proven=0.72 status=MASTERED flags=[]
+d120 + project rubric 0.8                                  est=0.78 [0.65,0.88] conf=0.91 tested_mass=17.2 proven=0.71 status=MASTERED flags=[]
+d485 same ledger one year later, no new evidence           est=0.63 [0.38,0.83] conf=0.67 tested_mass=3.2 proven=0.45 status=STALE flags=[]
+d45 alt: 6/6 correct MCQ but each answered in 2 s          est=0.42 [0.23,0.64] conf=0.74 tested_mass=3.5 proven=0.18 status=STRUGGLING flags=['claim_vs_tested', 'grade_vs_tested']
+== G. Prerequisite propagation and topic shrinkage
+3/3 hard coding on graphs -> dsa     est=0.77 proven=0.60 tested_mass=4.0 status=PROFICIENT_UNCONFIRMED coverage=0.25
+3/3 hard coding on graphs -> graphs  est=0.85 proven=0.73 tested_mass=7.4 status=MASTERED
+3/3 hard coding on graphs -> trees   est=0.88 proven=0.11 tested_mass=0.0 status=INFERRED
+3/3 hard coding on graphs -> arrays  est=0.77 proven=0.11 tested_mass=0.0 status=UNKNOWN
+3/3 hard coding on graphs -> dp      est=0.77 proven=0.11 tested_mass=0.0 status=UNKNOWN
+0/4 on arrays            -> arrays  est=0.10 status=STRUGGLING
+0/4 on arrays            -> trees   est=0.05 status=INFERRED
+0/4 on arrays            -> graphs  est=0.10 status=UNKNOWN

@@ -1,0 +1,180 @@
+\section{Planning: a plan that is valid by construction}\label{sec:planning}
+
+\subsection{How deep the roadmap goes}
+\begin{decision}
+Five levels, with one rule for each: \textbf{promise} in milestones, \textbf{target and report} in skills,
+\textbf{measure} in topics, \textbf{schedule} in modules, and treat lectures as links inside a module.
+Show module-level detail for the next two weeks only. \why this matches the scale the brief suggests
+(20--30 skills, 100--300 modules), it is the level at which ``topics repeatedly missed'' can be detected, and
+detail further out is false precision that the next replan would discard.
+\end{decision}
+
+\begin{figure}[H]
+\centering
+\input{figures/fig-depth}
+\caption{Roadmap depth and the rolling horizon. For a software goal the plan does not subdivide down to lectures; a module of one to three hours is the smallest thing scheduled, and its lectures are links.}
+\label{fig:depth}
+\end{figure}
+
+\subsection{Two planners and one verifier}
+A learning plan has two different shapes, and one algorithm should not be forced to produce both.
+
+\begin{description}[itemsep=0.2em]
+\item[Semester plan.] Which course in which future semester, and whether to take a minor. This is a small combinatorial problem with hard institutional rules, and it is solved exactly by a constraint solver.
+\item[Weekly plan.] Which modules, practice sets and checks in which week of the current semester, under an hour budget. This is a scheduling problem with a deadline, solved by a deterministic priority scheduler that is easy to explain and stable under small changes.
+\item[Verifier.] A separate piece of code that takes any plan and re-checks every rule, every reference and every budget. A plan is stored only if the verifier passes it. Because it shares no code with the planners, a bug in one is caught by the other.
+\end{description}
+
+\begin{figure}[H]
+\centering
+\input{figures/fig-planner}
+\caption{Plan generation. The LLM appears only at the end, to put reason codes into words.}
+\label{fig:planner}
+\end{figure}
+
+\subsection{Semester planner}
+Decision variables: $x_{c,t}\in\{0,1\}$ for each candidate course $c$ and each remaining semester $t$, plus one
+variable per optional structure (take minor $m$ or not). Every hard constraint is generated from a rule record or
+a student record and carries that record's id, so the certificate and any conflict can name its source.
+
+{\small
+\begin{tabularx}{\linewidth}{@{}L{3.5cm}Y@{}}
+\toprule
+\hd{Hard constraint} & \hd{Form}\\
+\midrule
+Take a course at most once & $\sum_t x_{c,t}\le 1$; zero if already passed\\
+Offered only in some terms & $x_{c,t}=0$ where $c$ does not run in $t$\\
+Prerequisites and co-requisites & $x_{c,t}\le \mathrm{passed}_p+\sum_{t'<t}x_{p,t'}$ for each required $p$ (sum over the group for either-or prerequisites)\\
+Credit bounds per semester & $\mathrm{min}_t\le\sum_c \mathrm{credits}_c\,x_{c,t}\le\mathrm{max}_t$; the maximum is the rule's value, raised if an overload rule applies, lowered by the student's own cap\\
+Programme requirements & Every remaining core course is placed; each elective category reaches its minimum credits by graduation\\
+Timetable slots & $x_{c,t}+x_{d,t}\le 1$ when $c$ and $d$ share a slot\\
+Minor & Allowed only if the eligibility rule holds at the application date; if taken, its course set must be completed\\
+Online-course credit & Total credit claimed through online courses is at most the rule's cap\\
+Backlog & A failed required course is retaken at its next offering\\
+Student constraints & Rejected courses are fixed to zero; ``not together'' pairs share no semester\\
+\bottomrule
+\end{tabularx}}
+
+Soft goals are applied in a fixed order of priority, each solved to proven optimality before the next is
+considered, so no weight has to be tuned and the order itself is the explanation:
+
+\begin{enumerate}[itemsep=0.15em]
+\item Cover the goal's MUST skills to their target level before the deadline semester; then SHOULD; then COULD.
+\item Keep the student's commitments: courses already registered, items they pinned or accepted.
+\item Keep the heaviest semester light (credits weighted by course difficulty), which protects CGPA.
+\item Honour preferences (interests, mode, instructor-independent tastes such as project-based courses).
+\item Break remaining ties by a fixed rule (earlier semester for goal courses, then course id), so the optimum is unique.
+\end{enumerate}
+
+\begin{note}[Stability comes from an accepted baseline, not from the solver's last output]
+It is tempting to penalise any difference from the previous plan. That makes the plan depend on its own history: a
+judge who edits a rule and then reverts it would get a third plan, and a re-run after reset could differ from the
+first run. The plan must instead be a pure function of the knowledge base, the rules, the student's inputs, their
+commitments and the clock. Commitments are stored facts: past semesters, registered courses, the frozen week, pins,
+and the \emph{accepted baseline} (the last plan version the student acknowledged). Change is penalised against that
+baseline, most heavily in the near term, and a repair is tried first \cite{fox2006plan,bartak2004new}: if the
+baseline is still valid and close to the optimum it is kept. A system-initiated replan does not move the baseline, so undoing an edit restores the
+original plan exactly, while a student who has accepted a new plan keeps it.
+\end{note}
+
+\begin{evidence}[Measured for this report]
+A synthetic model of 40 courses over 8 semesters, built with OR-Tools CP-SAT, solved to proven optimality in
+10--33 milliseconds. With the solver's default parallel search, six runs returned five \emph{different} optimal
+plans; with one worker, ten runs returned one. So: one worker, a fixed seed, a deterministic work limit in place of
+a wall-clock limit, a fixed model-building order, a final tie-break pass that makes the optimum unique, and a
+cache keyed by a hash of the inputs. Treat any run that does not prove optimality as an error. (Measured on a
+laptop; repeat on the target Linux image, and run the persona suite inside it.)
+\end{evidence}
+
+Two graph measures computed once at seed load make the objective and the explanations sharper: how many later
+courses a course blocks, and the longest prerequisite chain through it \cite{heileman2018curricular}. A backlog in a course that blocks many
+others is cleared first, and a chain that cannot fit in the remaining semesters is detected before solving.
+
+\subsection{Weekly scheduler}
+The inputs are the skill gaps (target level minus demonstrated level, by topic), the modules that cover each
+topic, practice sets and checks from the item bank, milestones and gates from the goal, the weekly hour budget,
+and the calendar.
+
+\begin{enumerate}[itemsep=0.15em]
+\item \textbf{Build the task list.} For each gap topic in prerequisite order: the shortest set of modules that reaches the needed level (respecting preferences such as short videos), one practice set, one check. Topics already demonstrated produce no tasks. Add spaced review checks for demonstrated skills, and place gates (timed mocks, project checkpoints, interviews) backwards from the deadline.
+\item \textbf{Compute capacity per week.} Stated hours, scaled by the calendar (examination weeks cut to a quarter, nothing due) and by the student's observed pace (hours actually completed against hours planned, smoothed).
+\item \textbf{Reserve buffer.} A fifth of capacity is left unallocated: one buffer week before each gate, the rest spread through the semester.
+\item \textbf{Place tasks} in order of priority class (MUST, SHOULD, COULD), then least slack (latest possible start minus today), then prerequisite order, then id.
+\item \textbf{Report slack and latest start dates} for every skill. These drive the adaptation policy in \secref{sec:adaptation}.
+\end{enumerate}
+
+When capacity cannot hold all MUST work before the deadline, the scheduler does not stretch the plan past the
+date. It returns the shortfall in hours, and the adaptation policy takes over.
+
+The runner-up for this level was a second constraint model. In the same benchmark, 100 modules over 18 weeks took
+three to five seconds to solve, which would have to run in the background, and the gain over a priority rule is
+small at this size. A priority rule is instant, changes locally when inputs change locally, and can be read aloud
+(``Trees comes before Graphs because Graphs has two weeks less slack''). Keep the solver for what needs it.
+
+\subsection{The certificate}
+Every stored plan carries the verifier's output, shown in the \emph{Rule check} tab and available to the chat as
+facts. An illustrative extract:
+
+{\small
+\begin{tabularx}{\linewidth}{@{}L{3.0cm}L{3.2cm}YL{1.0cm}@{}}
+\toprule
+\hd{Check} & \hd{Source} & \hd{Evaluated as} & \hd{Result}\\
+\midrule
+Credit maximum & rule record, manual clause & Semester 5: 22 of 24 credits & pass\\
+Prerequisite & catalogue & Databases needs Programming: passed, grade B & pass\\
+Offering & offerings table & Operating systems runs in odd semesters; placed in semester 5 & pass\\
+Minor eligibility & rule record & CGPA 7.8 against cut-off 7.5 at application & pass\\
+Online-course credit & rule record & 2 of 6 credits used & pass\\
+Student preference & student, week 2 & Data structures and Discrete maths not in the same semester & pass\\
+Weekly budget & student & Week 7: 6.5 of 8 hours & pass\\
+No mastered content & evidence ledger & 0 modules on demonstrated topics & pass\\
+Closed world & knowledge base & 37 of 37 referenced ids exist and are active & pass\\
+\bottomrule
+\end{tabularx}}
+
+\begin{judgetest}
+Change the credit maximum from 24 to 21 in admin. Only plans that used more than 21 change, each showing the rule
+id with old and new values; the others keep the same fingerprint. Revert, and every plan returns to its original
+fingerprint. A team whose plan is stored as generated text cannot pass this.
+\end{judgetest}
+
+\subsection{When no valid plan exists}
+``Say clearly when a request is not possible and offer the best valid option'' is a line of the rubric, and it is
+solved mechanically, in the way solver-backed planners repair infeasible requests \cite{hao2025large}.
+
+\begin{enumerate}[itemsep=0.15em]
+\item \textbf{Find the conflict.} A feasibility-only copy of the model gives each rule group and each student constraint a switch. The solver reports a set of switches that cannot all be on; code shrinks it by removing one at a time and re-solving until every remaining member is needed. Run this copy with one worker and with presolve switched off, and always confirm the reduced set by re-solving: the solver's conflict sets are not guaranteed minimal, and a reported defect can return wrong members when presolve is on. That smallest set is the explanation: ``the minor needs five more courses; you asked to graduate a semester early; the cap is 24 credits''.
+\item \textbf{Search for the nearest valid plan} by relaxing in a fixed order: the student's soft preferences, then the student's own hard limits (with their consent), then the deadline, then the goal variant. Institute rules are never relaxed.
+\item \textbf{Offer two or three options}, each with its cost in credits, weeks, readiness or CGPA risk, and wait for the student to choose. The choice is logged as a decision.
+\end{enumerate}
+
+The same machinery answers \emph{why not?} for any item: either a rule blocks it (named, with numbers and the
+earliest semester in which it becomes possible), or it is allowed and the answer is the price of forcing it in.
+
+\subsection{Overrides and what-if}
+An override is a new constraint from the student: reject a course, pin a course, cap credits, never combine two
+courses, change weekly hours. It is stored with its date, applied on the next solve, and its cost is stated once.
+A what-if is the same solve on a copy of the inputs, shown side by side with the live plan and saved only if
+accepted. Both are cheap because solving is cheap.
+
+\subsection{The semester timetable}\label{sec:timetable}
+\begin{decision}
+Model the timetable at three granularities and no finer. (1) The \textbf{academic calendar}: semester dates,
+examination windows, registration and add-drop deadlines, the minor application window, the start of the
+placement season. (2) \textbf{Slots}: each offering's slot code, so that clashing courses are never placed
+together. (3) \textbf{Weekly load}: contact hours from each registered course's lecture--tutorial--practical
+structure, used to sanity-check the hours a student says they have. Do not build an hour-by-hour calendar.
+\why the rubric asks for plans ``realistic for the semester calendar and weekly time''; a day planner adds
+interface work and no rubric points.
+\end{decision}
+
+The calendar does four jobs: it sets deadlines and decision dates; it cuts the weekly budget in examination weeks;
+it locks the current semester's courses once add-drop closes, so replanning never rewrites what is registered;
+and it drives the semester rollover, when the buddy asks for grades and re-solves the semesters that remain.
+
+\subsection{Plans across several semesters}
+A long goal produces a plan with a different level of commitment per semester: the current semester is locked
+(courses) and detailed (weeks); the next is a firm proposal with a registration deadline; later ones are
+provisional and say so. At each rollover three things happen in order: grades entered become evidence; mastery is
+re-estimated; the remaining semesters are re-solved. A short goal, such as end-semester preparation, produces a
+single-semester plan from the same machinery with the semester planner skipped.

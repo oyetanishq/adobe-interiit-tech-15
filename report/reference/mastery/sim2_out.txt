@@ -1,0 +1,28 @@
+== H. Clean successes needed for MASTERED from a cold start (tested-only posterior, z=0.8416, T_m=0.70)
+medium quiz item (open response)     all-correct:   7   with one miss: 10
+medium quiz item (4-option MCQ)      all-correct:   9   with one miss: 13
+hard quiz item (open response)       all-correct:   4   with one miss: 6
+hard timed item                      all-correct:   4   with one miss: 5
+hard coding item                     all-correct:   3   with one miss: 4
+easy quiz item (open response)       all-correct:  11   with one miss: 19
+== I. Days until MASTERED lapses with no new evidence (item half-life 120 d)
+just mastered: 4 hard coding   lapses after 76 days
+6 hard coding                  lapses after 146 days
+10 hard coding                 lapses after 235 days
+20 hard coding                 lapses after 355 days
+== J. Calibration of next-item prediction after n items (5000 learners, true m ~ Uniform(0.15,0.95))
+n= 3: Brier=0.2376 (constant 0.55 baseline 0.2482)  ECE=0.098
+n= 5: Brier=0.2293 (constant 0.55 baseline 0.2470)  ECE=0.083
+n=10: Brier=0.2122 (constant 0.55 baseline 0.2485)  ECE=0.040
+n=20: Brier=0.2028 (constant 0.55 baseline 0.2472)  ECE=0.026
+== K. Width of the 80% band and |estimate - truth| after n medium/hard items (2000 learners per n)
+n= 0: mean band width=0.64  mean abs error=0.273
+n= 3: mean band width=0.46  mean abs error=0.170
+n= 5: mean band width=0.40  mean abs error=0.142
+n= 8: mean band width=0.34  mean abs error=0.120
+n=12: mean band width=0.29  mean abs error=0.096
+n=20: mean band width=0.23  mean abs error=0.076
+== L. Source weights from validity coefficients: n_eq = r^2 (1-rho1) / (rho1 (1-r^2))
+rho1=0.10: r=0.29->0.83  r=0.34->1.18  r=0.39->1.61  r=0.50->3.00  r=0.60->5.06
+rho1=0.15: r=0.29->0.52  r=0.34->0.74  r=0.39->1.02  r=0.50->1.89  r=0.60->3.19
+rho1=0.20: r=0.29->0.37  r=0.34->0.52  r=0.39->0.72  r=0.50->1.33  r=0.60->2.25

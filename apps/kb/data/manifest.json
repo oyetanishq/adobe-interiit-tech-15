@@ -1,0 +1,86 @@
+[
+	{
+		"source_id": "naukri_jobs_dataset",
+		"file": "naukri_jobs_dataset/naukri_software_engineer.jsonl",
+		"url": "https://huggingface.co/datasets/muhammetakkurt/naukri-jobs-dataset/resolve/main/naukri_software_engineer.jsonl",
+		"bytes": 164070951,
+		"sha256": "2be601ede449d0dc55b7fe947ecd3b1b318d877cb6e815e3f9ce13e055e089cb",
+		"fetched_at": "2026-11-22"
+	},
+	{
+		"source_id": "it_job_roles_dataset",
+		"file": "it_job_roles_dataset/Top_207_IT_Job_Roles_Skills_Dataset.csv",
+		"url": "https://huggingface.co/datasets/NxtGenIntern/IT_Job_Roles_Skills_Certifications_Dataset/resolve/main/Top_207_IT_Job_Roles_Skills_Dataset.csv",
+		"bytes": 65596,
+		"sha256": "0d0b8b1ec36e06486dca0318ae182a672c7617370ce4f6e572d24fb222ba396e",
+		"fetched_at": "2026-11-22"
+	},
+	{
+		"source_id": "linkedin_jobs_skills_dataset",
+		"file": "linkedin_jobs_skills_dataset/job_skills.csv.zip",
+		"url": "https://www.kaggle.com/api/v1/datasets/download/asaniczka/1-3m-linkedin-jobs-and-skills-2024/job_skills.csv",
+		"bytes": 206149348,
+		"sha256": "c28378f3a7aae58dcfccef8caae16a5bac234fef7f50a0babad16ab28ea12c96",
+		"fetched_at": "2026-11-22"
+	},
+	{
+		"document_id": "gate_2027_ch_syllabus",
+		"source_id": "gate_syllabus",
+		"url": "https://gate2027.iitm.ac.in/static/doc/GATE2027_Syllabus/CH_GATE2027_Syllabus.pdf",
+		"file": "documents/gate_2027_ch_syllabus.txt",
+		"how": "fetched",
+		"characters": 5714,
+		"sha256": "b0c425239fbc494bebf182d980cb5a8fc24b2cc3afd12ea6fced000762f8be0d",
+		"fetched_at": "2026-11-22"
+	},
+	{
+		"document_id": "aicte_ug_chemical",
+		"source_id": "aicte_model_curriculum",
+		"url": "https://www.aicte.gov.in/downloads/msyllabus/UG/Draft%20Chemical%20Engineering%20Syllabus_latest.pdf",
+		"file": "documents/aicte_ug_chemical.txt",
+		"how": "fetched",
+		"characters": 284405,
+		"sha256": "01d031d22d6816143593d3ba503658e75a0fc41b60fa26cde34e1ada5229b773",
+		"fetched_at": "2026-11-22"
+	},
+	{
+		"document_id": "aicte_ug_cse",
+		"source_id": "aicte_model_curriculum",
+		"url": "https://www.aicte.gov.in/sites/default/files/Updated-AICTE%20-%20UG%20CSE.pdf",
+		"file": "documents/aicte_ug_cse.txt",
+		"how": "fetched",
+		"characters": 349863,
+		"sha256": "f53d31b125ca61f93425dbd14800410f000d71d660a52a58cbbc8402e0fa5ca7",
+		"fetched_at": "2026-11-22"
+	},
+	{
+		"document_id": "amazon_sde_interview_topics",
+		"source_id": "employer_hiring_guides",
+		"url": "https://amazon.jobs/content/en/how-we-hire/interview-prep/software-development-topics",
+		"file": "documents/amazon_sde_interview_topics.txt",
+		"how": "supplied",
+		"characters": 2526,
+		"sha256": "53e89478b2c925b840e918aae10d5b216550afd89bae934e4cfb6f84050da8b5",
+		"fetched_at": "2026-11-22"
+	},
+	{
+		"document_id": "microsoft_technical_interviewing",
+		"source_id": "employer_hiring_guides",
+		"url": "https://careers.microsoft.com/v2/global/en/hiring-tips/technical-interviewing",
+		"file": "documents/microsoft_technical_interviewing.txt",
+		"how": "fetched",
+		"characters": 5769,
+		"sha256": "e46c0ba8fee7510960c20c8e1d6305e3388a7aea8c1329e8759bfee212b8596c",
+		"fetched_at": "2026-11-22"
+	},
+	{
+		"document_id": "wipro_elite_nth",
+		"source_id": "employer_hiring_guides",
+		"url": "https://app.joinsuperset.com/company/wipro/nth.html",
+		"file": "documents/wipro_elite_nth.txt",
+		"how": "fetched",
+		"characters": 6798,
+		"sha256": "c72038cc7e1643bef6aa28173940ce755f0aa08c4a6ad6ea167d0d4af11fff04",
+		"fetched_at": "2026-11-22"
+	}
+]

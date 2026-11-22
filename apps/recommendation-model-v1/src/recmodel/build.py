@@ -1,0 +1,554 @@
+"""Build one roadmap: which modules are needed, in what order, on which day.
+
+Pure function of the knowledge base, the profile, the event log and today's date.
+No model call and no clock read, so the same inputs always give the same roadmap.
+"""
+
+from __future__ import annotations
+
+import heapq
+import math
+from dataclasses import dataclass
+from datetime import date, timedelta
+
+from .canon import fingerprint
+from .daycap import Day, days_between, term_for
+from .enrol import Enrolment, credit_checks, enrolment
+from .kb import KB, Variant
+from .policy import class_of, r5
+from .state import State, build_state
+
+
+@dataclass
+class Item:
+    module_id: str
+    topic_id: str
+    title: str
+    level: int
+    minutes: int  # planned, pace applied
+    own: int  # 0-100: necessity of the module's own skill for this goal
+    weight: int  # own, raised to the highest weight among the dependents still in the roadmap
+    cls: str  # MUST | SHOULD | COULD
+    kind: str  # goal | prerequisite | review | repeat
+    reason: str
+    one_shot_minutes: int  # 0 when the module cannot be shortened
+    form: str = "full"  # full | one_shot | dropped
+
+
+def _grade(it: "Item", weight: int, policy: dict) -> None:
+    """Set an item's weight and what follows from it: its class and its one-shot length."""
+    it.weight = weight
+    it.cls = class_of(weight, policy)
+    floor = -(-int(it.minutes * policy["one_shot_floor"]) // 5) * 5
+    short = max(r5(it.minutes * weight / 100), floor)
+    it.one_shot_minutes = 0 if it.cls == "MUST" or short > it.minutes - 5 else short
+
+
+def reweigh(items: list["Item"], edges: list[tuple[str, str]], policy: dict, alive: set[str]) -> bool:
+    """Recompute weights counting only dependents that are still in the roadmap. A prerequisite
+    is only as important as what still needs it. Returns True when any weight changed."""
+    by_id = {it.module_id: it for it in items}
+    deps: dict[str, list[str]] = {}
+    for p, d in edges:
+        deps.setdefault(p, []).append(d)
+    changed = False
+    for it in reversed(items):  # items are in study order, so dependents are handled first
+        weight = max([it.own] + [by_id[d].weight for d in deps.get(it.module_id, []) if d in alive])
+        if weight != it.weight:
+            changed = True
+            _grade(it, weight, policy)
+    return changed
+
+
+def covered_now(kb: KB, profile: dict, today: date) -> dict[str, int]:
+    """Topics this term's courses already teach, so the goal side does not schedule them again."""
+    term = term_for(kb, today)
+    covered: dict[str, int] = {}
+    if term is None:
+        return covered
+    for cid, _, _ in enrolment(kb, profile, today).get(term.term_id) or []:
+        for topic, level in kb.course_topics.get(cid, {}).items():
+            covered[topic] = max(covered.get(topic, 0), level)
+    return covered
+
+
+def goal_items(kb: KB, variant: Variant, state: State, covered: dict[str, int]) -> tuple[list[Item], list[tuple[str, str]]]:
+    """The goal modules still to do, in study order, and the blocking edges among them."""
+    policy = kb.policy
+    required: dict[str, int] = {}
+    necessity: dict[str, int] = {}
+    for t in kb.topics.values():
+        gs = variant.skills.get(t.skill_id)
+        if gs is not None:
+            required[t.topic_id] = variant.topic_levels.get(t.topic_id, gs.required_level)
+            necessity[t.topic_id] = gs.necessity
+
+    def satisfied(m) -> bool:
+        return (
+            m.module_id in state.finished_at
+            or m.module_id in state.claimed
+            or state.level(m.topic_id) >= m.level
+            or covered.get(m.topic_id, 0) >= m.level
+        )
+
+    needed: dict[str, tuple[str, str]] = {}
+    for m in kb.modules.values():
+        if m.topic_id in required and m.level <= required[m.topic_id] and not satisfied(m):
+            needed[m.module_id] = ("goal", "")
+
+    # a weak score puts the topic's prerequisite (or a repeat) back in front of the topic
+    extra_edges: set[tuple[str, str]] = set()
+    floor_weight: dict[str, int] = {}
+    for topic, (level, at) in sorted(state.weak.items()):
+        targets = []
+        for e in sorted((e for e in kb.edges if e.dst == topic), key=lambda e: e.src):
+            m = kb.last_module_up_to(e.src, e.level)
+            if m is not None:
+                targets.append((m, "review", f"weak score on {topic}: review its prerequisite"))
+        if not targets:
+            for m in kb.chain.get(topic, []):
+                if m.level == level and m.module_id in state.finished_at:
+                    targets.append((m, "repeat", f"weak score on {topic}: repeat"))
+        for m, kind, reason in targets:
+            done = state.finished_at.get(m.module_id)
+            if done is not None and done > at:
+                continue  # already redone since the weak score
+            if m.module_id not in needed:
+                needed[m.module_id] = (kind, reason)
+            floor_weight[m.module_id] = necessity.get(topic, 0)
+            # it must come before whatever is still to do in the weak topic
+            chain = kb.chain.get(topic, [])
+            after = chain[chain.index(m) + 1 :] if m in chain else chain
+            for later in after:
+                if later.module_id in needed:
+                    extra_edges.add((m.module_id, later.module_id))
+                    break
+
+    # pull in prerequisites that are not yet satisfied, also from skills outside the goal
+    stack = sorted(needed)
+    while stack:
+        mid = stack.pop()
+        for p in kb.prereqs[mid]:
+            if p in needed or satisfied(kb.modules[p]):
+                continue
+            needed[p] = ("prerequisite", "")
+            stack.append(p)
+
+    edges = sorted(
+        {(p, d) for d in needed for p in kb.prereqs[d] if p in needed} | {e for e in extra_edges if e[0] != e[1]}
+    )
+    deps: dict[str, list[str]] = {mid: [] for mid in needed}
+    indeg: dict[str, int] = {mid: 0 for mid in needed}
+    for p, d in edges:
+        deps[p].append(d)
+        indeg[d] += 1
+
+    # weight = necessity of the module's skill, raised to the highest weight among its dependents
+    own: dict[str, int] = {}
+    for mid in needed:
+        m = kb.modules[mid]
+        own[mid] = max([necessity.get(t, 0) for t in (m.topic_id, *m.also_topics)] + [floor_weight.get(mid, 0)])
+    weight = dict(own)
+    plain_order = _topological(sorted(needed), deps, dict(indeg), key=lambda mid: mid)
+    for mid in reversed(plain_order):
+        for d in deps[mid]:
+            weight[mid] = max(weight[mid], weight[d])
+
+    # most necessary skill first; ties keep the order the goal profile lists them in
+    listed = list(variant.skills)
+    skill_rank = {
+        sid: i for i, sid in enumerate(sorted(listed, key=lambda s: (-variant.skills[s].necessity, listed.index(s))))
+    }
+
+    def in_progress(mid: str) -> bool:
+        started = state.started_at.get(mid)
+        done = state.finished_at.get(mid)
+        return started is not None and (done is None or started > done)
+
+    def key(mid: str):
+        m = kb.modules[mid]
+        t = kb.topics[m.topic_id]
+        return (0 if in_progress(mid) else 1, -weight[mid], skill_rank.get(t.skill_id, 999), t.order, m.level, m.order, mid)
+
+    order = _topological(sorted(needed), deps, dict(indeg), key=key)
+
+    items: list[Item] = []
+    for mid in order:
+        m = kb.modules[mid]
+        kind, reason = needed[mid]
+        if kind == "prerequisite":
+            reason = "needed before " + min(deps[mid])
+        minutes = max(5, r5(m.minutes * state.pace / 1000))
+        item = Item(mid, m.topic_id, m.title, m.level, minutes, own[mid], 0, "", kind, reason, 0)
+        _grade(item, weight[mid], policy)
+        items.append(item)
+    return items, edges
+
+
+def _topological(nodes: list[str], deps: dict[str, list[str]], indeg: dict[str, int], key) -> list[str]:
+    heap = [(key(n), n) for n in nodes if indeg[n] == 0]
+    heapq.heapify(heap)
+    out = []
+    while heap:
+        _, n = heapq.heappop(heap)
+        out.append(n)
+        for d in deps[n]:
+            indeg[d] -= 1
+            if indeg[d] == 0:
+                heapq.heappush(heap, (key(d), d))
+    if len(out) != len(nodes):
+        raise ValueError("prerequisite cycle among the needed modules")
+    return out
+
+
+def to_entries(kb: KB, items: list[Item]) -> list[dict]:
+    """Roadmap entries in order. Shortened neighbours of one topic are merged into a one-shot."""
+    entries: list[dict] = []
+    for it in items:
+        if it.form == "dropped":
+            continue
+        if it.form == "one_shot":
+            last = entries[-1] if entries else None
+            if last is not None and last["kind"] == "one_shot" and last["topic_id"] == it.topic_id:
+                last["modules"].append(it.module_id)
+                last["titles"].append(it.title)
+                last["minutes"] += it.one_shot_minutes
+                last["class"] = min(last["class"], it.cls, key=("MUST", "SHOULD", "COULD").index)
+            else:
+                entries.append(
+                    {
+                        "kind": "one_shot",
+                        "topic_id": it.topic_id,
+                        "modules": [it.module_id],
+                        "titles": [it.title],
+                        "minutes": it.one_shot_minutes,
+                        "class": it.cls,
+                    }
+                )
+        else:
+            entry = {
+                "kind": "goal",
+                "topic_id": it.topic_id,
+                "module_id": it.module_id,
+                "title": it.title,
+                "minutes": it.minutes,
+                "class": it.cls,
+            }
+            if it.kind != "goal":
+                entry["why"] = it.reason
+            entries.append(entry)
+    for e in entries:
+        if e["kind"] == "one_shot":
+            titles = e.pop("titles")
+            if len(titles) == 1:
+                e["title"] = f"One-shot: {titles[0]}"
+            else:
+                e["title"] = f"One-shot: {kb.topics[e['topic_id']].name} ({'; '.join(titles)})"
+    return entries
+
+
+def _take(left: int, cap: int, min_part: int) -> int:
+    """Minutes of a piece of work to put into `cap` free minutes. 0 means try the next day."""
+    if cap >= left:
+        return left
+    if cap < min_part:
+        return 0
+    if left - cap >= min_part:
+        return cap
+    part = left - min_part
+    return part if part >= min_part else 0
+
+
+def _semester(kb: KB, enrolled: Enrolment, state: State, days: list[Day]):
+    """Place semester self-study. Returns entries per day, goal minutes taken per day, and what cannot be met."""
+    policy = kb.policy
+    min_part, block = policy["min_part_minutes"], policy["semester_block_minutes"]
+    entries: dict[date, list[dict]] = {d.date: [] for d in days}
+    spill: dict[date, int] = {d.date: 0 for d in days}
+    shortfall: list[dict] = []
+
+    for term in kb.terms:
+        tdays = [d for d in days if d.term_id == term.term_id]
+        if not tdays:
+            continue
+        courses = enrolled.get(term.term_id)
+        if courses == []:
+            continue
+        if courses is None:
+            courses = [("", "Semester courses (not in the catalogue)", 1)]
+        courses = [(cid, name, max(1, credits)) for cid, name, credits in courses]
+        course_ids = [c[0] for c in courses if c[0]]
+        total_credits = sum(c[2] for c in courses)
+
+        one = timedelta(days=1)
+        work: list[dict] = []
+        for ci, cid in enumerate(course_ids):
+            course_units = kb.units.get(cid, [])
+            windows = (
+                ([u for u in course_units if u.before_midsem], term.teaching_start, term.midsem[0] - one, term.midsem[0] - one),
+                ([u for u in course_units if not u.before_midsem], term.midsem[1] + one, term.teaching_end, term.endsem[0] - one),
+            )
+            for group, start, window_end, due in windows:
+                span = max(1, (window_end - start).days + 1)
+                for k, u in enumerate(group):
+                    if u.unit_id in state.finished_at:
+                        continue
+                    release = start + timedelta(days=(k * span) // len(group))
+                    work.append({"unit": u, "release": release, "due": due, "left": u.minutes, "ci": ci})
+        work.sort(key=lambda w: (w["due"], w["release"], w["ci"], w["unit"].order, w["unit"].unit_id))
+        for w in work:
+            if w["due"] < tdays[0].date:
+                shortfall.append({"unit_id": w["unit"].unit_id, "course_id": w["unit"].course_id, "minutes": w["left"], "reason": "its exam has passed"})
+                w["left"] = 0
+
+        def place_units(day: Day, cap: int, released_only: bool) -> int:
+            used = 0
+            for w in work:
+                if w["left"] <= 0 or w["due"] < day.date or (released_only and w["release"] > day.date):
+                    continue
+                take = _take(w["left"], cap - used, min_part)
+                if take <= 0:
+                    break
+                u = w["unit"]
+                entries[day.date].append(
+                    {"kind": "semester", "course_id": u.course_id, "unit_id": u.unit_id, "title": u.title, "minutes": take}
+                )
+                w["left"] -= take
+                used += take
+            return used
+
+        dues = sorted({w["due"] for w in work})
+        deficit = {c[0]: 0 for c in courses}
+        for i, day in enumerate(tdays):
+            used = place_units(day, day.semester, True)
+            # units that cannot be finished in the semester minutes left before their exam take goal minutes now
+            gap = 0
+            for due in dues:
+                if due < day.date:
+                    continue
+                demand = sum(w["left"] for w in work if day.date <= w["due"] <= due)
+                supply = sum(d.semester for d in tdays[i + 1 :] if d.date <= due)
+                gap = max(gap, demand - supply)
+            if gap > 0 and day.goal > 0:
+                rest_sem = day.semester - used
+                extra = place_units(day, rest_sem + min(gap, day.goal), False)
+                over = max(0, extra - rest_sem)
+                spill[day.date] += over
+                used += extra - over
+            rest = day.semester - used
+            while rest >= min_part:
+                size = min(block, rest)
+                if rest - size < min_part:
+                    size = rest
+                for c in courses:
+                    deficit[c[0]] += c[2] * size
+                cid, name, _ = max(courses, key=lambda c: (deficit[c[0]], -courses.index(c)))
+                deficit[cid] -= total_credits * size
+                label = "revision" if kb.units.get(cid) else "self-study"
+                entry = {"kind": "semester", "title": f"{name}: {label}", "minutes": size}
+                if cid:
+                    entry["course_id"] = cid
+                entries[day.date].append(entry)
+                rest -= size
+        for w in work:
+            if w["left"] > 0:
+                shortfall.append({"unit_id": w["unit"].unit_id, "course_id": w["unit"].course_id, "minutes": w["left"], "reason": "does not fit before its exam"})
+    return entries, spill, shortfall
+
+
+def schedule(kb: KB, profile: dict, state: State, today: date, hard_date: date, goal_entries: list[dict], extra: int = 0) -> dict:
+    policy = kb.policy
+    min_part = policy["min_part_minutes"]
+    enrolled = enrolment(kb, profile, today)
+    days = days_between(kb, profile, today, hard_date, extra, enrolled)
+    sem_entries, spill, sem_shortfall = _semester(kb, enrolled, state, days)
+
+    free = {d.date: d.goal - spill[d.date] for d in days}
+    capacity = sum(free.values())
+    placed: dict[date, list[dict]] = {d.date: [] for d in days}
+    unplaced: list[dict] = []
+    finish: date | None = None
+    di = 0
+    for entry in goal_entries:
+        if unplaced:  # keep the order: nothing is placed after something that did not fit
+            unplaced.append(dict(entry))
+            continue
+        left = entry["minutes"]
+        pieces: list[tuple[date, int]] = []
+        j = di
+        while left > 0 and j < len(days):
+            take = _take(left, free[days[j].date], min_part)
+            if take > 0:
+                pieces.append((days[j].date, take))
+                left -= take
+            if left > 0:
+                j += 1
+        if left > 0:
+            unplaced.append(dict(entry))
+            continue
+        for n, (day, minutes) in enumerate(pieces, 1):
+            piece = dict(entry, minutes=minutes)
+            if len(pieces) > 1:
+                piece["part"] = f"{n}/{len(pieces)}"
+            placed[day].append(piece)
+            free[day] -= minutes
+        di, finish = j, pieces[-1][0]
+
+    needed = sum(e["minutes"] for e in goal_entries)
+    spread = state.spread / 1000
+    variance = sum((spread * e["minutes"]) ** 2 for e in goal_entries)
+    buffer = max(policy["buffer_z"] * math.sqrt(variance), policy["buffer_min_share"] * needed)
+    buffer = -(-int(math.ceil(buffer)) // 5) * 5 if needed else 0
+    slack = sum(free[d.date] for d in days if finish is None or d.date >= finish)
+    missing = sum(e["minutes"] for e in unplaced)
+    fits = not unplaced and slack >= buffer
+
+    out_days = []
+    for d in days:
+        day_entries = sem_entries[d.date] + placed[d.date]
+        if day_entries:
+            out_days.append(
+                {
+                    "date": d.date.isoformat(),
+                    "kind": d.kind,
+                    "minutes": {"available": d.base, "semester": d.semester + spill[d.date], "goal": d.goal - spill[d.date]},
+                    "entries": day_entries,
+                }
+            )
+    return {
+        "days": out_days,
+        "unplaced": unplaced,
+        "semester_shortfall": sem_shortfall,
+        "fits": fits,
+        "summary": {
+            "goal_minutes": needed,
+            "goal_capacity_minutes": capacity,
+            "buffer_minutes": buffer,
+            "slack_minutes": slack,
+            "shortfall_minutes": 0 if fits else missing + max(0, buffer - slack),
+            "finish_date": finish.isoformat() if finish else None,
+        },
+    }
+
+
+def build_plan(
+    kb: KB,
+    profile: dict,
+    events: list[dict],
+    today: date,
+    mode: str = "full",
+    version: int = 1,
+    extra_minutes: int = 0,
+    hard_date: date | None = None,
+    finish_by: date | None = None,
+) -> dict:
+    """mode "full" keeps every needed module. mode "compress" shortens and drops until the goal
+    work fits before the hard date and, when `finish_by` is given, also ends on or before it."""
+    if mode not in ("full", "compress"):
+        raise ValueError(f"unknown mode: {mode}")
+    goal = profile["goal"]
+    variant = kb.variants[goal["variant_id"]]
+    hard = hard_date or date.fromisoformat(goal["hard_date"])
+    state = build_state(kb, profile, events)
+    items, edges = goal_items(kb, variant, state, covered_now(kb, profile, today))
+
+    def run() -> dict:
+        return schedule(kb, profile, state, today, hard, to_entries(kb, items), extra_minutes)
+
+    def over(s: dict) -> int:
+        """Goal minutes that break the target: past the hard date (buffer included) or past finish_by."""
+        late = 0
+        if finish_by is not None:
+            limit = finish_by.isoformat()
+            late = sum(e["minutes"] for day in s["days"] if day["date"] > limit for e in day["entries"] if e["kind"] != "semester")
+        return s["summary"]["shortfall_minutes"] + late
+
+    note = None
+    sched = run()
+    if mode == "compress" and over(sched) > 0:
+        from .compress import select  # imported here so a full build never loads the solver
+
+        budget = sched["summary"]["goal_minutes"] - over(sched)
+        forced: set[str] = set()  # dropped for good, so weights only ever go down and this settles
+        for _ in range(400):
+            forms = select(items, edges, budget, kb.policy, forced)
+            if forms is None:
+                # nothing is left to cut: only MUST remains
+                forms = {it.module_id: "full" if it.cls == "MUST" else "dropped" for it in items}
+            alive = {mid for mid, form in forms.items() if form != "dropped"}
+            # a module that is only there as a prerequisite goes when nothing left needs it
+            idle = {
+                it.module_id
+                for it in items
+                if it.kind == "prerequisite" and it.module_id in alive and not any(d in alive for p, d in edges if p == it.module_id)
+            }
+            if reweigh(items, edges, kb.policy, alive - idle) or idle:
+                forced |= (set(forms) - alive) | idle
+                continue
+            for it in items:
+                it.form = forms[it.module_id]
+            sched = run()
+            if all(it.form != "one_shot" and (it.cls == "MUST" or it.form == "dropped") for it in items):
+                if over(sched) > 0:
+                    target = f"by {finish_by.isoformat()}" if finish_by is not None else "before the hard date"
+                    note = f"MUST modules alone do not fit {target}"
+                break
+            if over(sched) == 0:
+                break
+            budget = min(budget, sched["summary"]["goal_minutes"]) - max(5, over(sched))
+        else:
+            raise RuntimeError("compress did not settle")
+    fits = sched["fits"] and over(sched) == 0
+
+    cuts = [
+        {
+            "module_id": it.module_id,
+            "title": it.title,
+            "action": "shortened" if it.form == "one_shot" else "dropped",
+            "class": it.cls,
+            "weight": it.weight / 100,
+            "minutes_before": it.minutes,
+            "minutes_after": it.one_shot_minutes if it.form == "one_shot" else 0,
+        }
+        for it in items
+        if it.form != "full"
+    ]
+    first_last: dict[str, list[str]] = {}
+    for day in sched["days"]:
+        for e in day["entries"]:
+            for mid in e.get("modules", [e["module_id"]] if "module_id" in e else []):
+                first_last.setdefault(mid, [day["date"], day["date"]])[1] = day["date"]
+    modules = {
+        it.module_id: {
+            "form": it.form,
+            "minutes": it.one_shot_minutes if it.form == "one_shot" else it.minutes,
+            "class": it.cls,
+            "weight": it.weight / 100,
+            "kind": it.kind,
+            "reason": it.reason,
+            "first_day": first_last.get(it.module_id, [None, None])[0],
+            "last_day": first_last.get(it.module_id, [None, None])[1],
+        }
+        for it in items
+        if it.form != "dropped"
+    }
+    plan = {
+        "version": version,
+        "mode": mode,
+        "student_id": profile.get("student_id"),
+        "variant_id": variant.variant_id,
+        "today": today.isoformat(),
+        "hard_date": hard.isoformat(),
+        "finish_by": finish_by.isoformat() if finish_by is not None else None,
+        "status": "fits" if fits else "does_not_fit",
+        "note": note,
+        "summary": dict(sched["summary"], pace=state.pace / 1000, spread=state.spread / 1000, extra_minutes_per_day=extra_minutes),
+        "days": sched["days"],
+        "modules": modules,
+        "cuts": cuts,
+        "unplaced": sched["unplaced"],
+        "semester_shortfall": sched["semester_shortfall"],
+        "rule_checks": credit_checks(kb, profile, today),
+    }
+    plan["fingerprint"] = fingerprint(plan)
+    return plan

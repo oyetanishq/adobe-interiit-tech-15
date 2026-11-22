@@ -27,16 +27,16 @@ migrate: up
 migration:
 	cd apps/api && uv run alembic revision -m "$(m)" --rev-id $$(printf '%04d' $$(( $$(ls src/api/migrations/versions | grep -c '^[0-9]') + 1 )))
 
-# Build the open-resource knowledge base into data-crawl/out/
-#   make crawl                                  # every skill
-#   make crawl GOAL=software_placement          # one goal profile
-#   make crawl GOAL=core_chemical_career ARGS="--no-llm --per-skill 5"
+# Collect links per skill into apps/data-crawl/out/links/ (no model calls)
+#   make crawl                                  # every skill in taxonomy/new-goals.json, 50 links each
+#   make crawl GOAL=mechanical_core             # only the skills one goal uses
+#   make crawl ARGS="--skill dsa --per-skill 10"
 GOAL ?=
 ARGS ?=
 crawl:
-	cd data-crawl && uv run datacrawl $(if $(GOAL),--goal $(GOAL)) $(ARGS)
+	cd apps/data-crawl && uv run datacrawl $(if $(GOAL),--goal $(GOAL)) $(ARGS)
 
 install:
 	cd apps/web && pnpm install
 	cd apps/api && uv sync
-	cd data-crawl && uv sync
+	cd apps/data-crawl && uv sync

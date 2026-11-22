@@ -1,0 +1,69 @@
+% Wireframe: chat rail + canvas (Plan page shown)
+\begin{tikzpicture}[x=1cm,y=1cm,
+  chip/.style={base,draw=rule,fill=storebg,inner sep=2.2pt,font=\sffamily\tiny,rounded corners=4pt},
+  t/.style={font=\sffamily\tiny,text=ink,anchor=west,inner sep=1pt},
+  card/.style={base,draw=rule,fill=white,align=left,inner sep=2.5pt,font=\sffamily\tiny,rounded corners=1.5pt},
+  bub/.style={base,align=left,inner sep=3.5pt,font=\sffamily\tiny,rounded corners=4pt}]
+  \draw[draw=store,line width=0.8pt,rounded corners=4pt,fill=white] (0,0) rectangle (16.5,8.3);
+  % top bar
+  \fill[storebg,rounded corners=3pt] (0.03,7.55) rectangle (16.47,8.27);
+  \node[t,font=\sffamily\scriptsize\bfseries] at (0.25,7.91) {Buddy};
+  \node[chip,draw=accent,fill=accentbg,anchor=west] at (1.75,7.91) {\textbf{Goal}: software role, placements Aug 2027 \,\textbullet\, v3 \,\textbullet\, edit};
+  \node[chip,draw=det,fill=detbg,anchor=west] at (7.05,7.91) {\textbf{Readiness} 54\% $\pm$ 6 \,\textbullet\, gates 1 of 3};
+  \node[chip,draw=warn,fill=warnbg,anchor=west] at (10.75,7.91) {\textbf{Slack} 2 weeks \,\textbullet\, at risk};
+  \node[chip,anchor=east] at (16.25,7.91) {this week 5.5 of 8 h};
+  % nav rail
+  \draw[draw=rule] (1.55,0.03) -- (1.55,7.55);
+  \fill[accentbg] (0.06,6.33) rectangle (1.5,6.77);
+  \foreach \k/\n in {0/Today,2/Skills,3/Practice,4/Evidence,5/Academics} { \node[t] at (0.22,{7.1-\k*0.55}) {\n}; }
+  \node[t,text=accent,font=\sffamily\tiny\bfseries] at (0.22,6.55) {Plan};
+  \node[t,text=muted] at (0.22,0.4) {Admin};
+  % canvas: tabs
+  \node[t,font=\sffamily\tiny\bfseries,text=accent] at (1.75,7.25) {Semesters};
+  \node[t,text=muted] at (3.05,7.25) {Weeks \quad Versions \quad What-if \quad Rule check (14 of 14 pass)};
+  \draw[draw=accent,line width=0.8pt] (1.75,7.08) -- (2.85,7.08);
+  % diff banner
+  \node[base,draw=warn,fill=warnbg,align=left,minimum width=9.0cm,text width=8.8cm,inner sep=3pt,font=\sffamily\tiny,anchor=west] at (1.75,6.62)
+    {\textbf{Plan v3: 2 changes since Monday.} Added \emph{Recursion refresher} (2 h) before Trees; moved Dynamic programming to week 9. \textbf{Why?} \quad \textbf{Undo}};
+  % semester columns
+  \foreach \k/\h in {0/{Semester 4 (now)},1/{Semester 5},2/{Semester 6},3/{Semester 7}} {
+    \draw[draw=rule,fill=codebg,rounded corners=2pt] ({1.75+\k*2.27},3.55) rectangle ({1.75+\k*2.27+2.17},6.2);
+    \node[t,font=\sffamily\tiny\bfseries] at ({1.82+\k*2.27},6.02) {\h};
+  }
+  \node[card,text width=1.9cm,anchor=north west] at (1.84,5.82) {CL 204 Heat transfer\\core \,\textbullet\, 4 cr};
+  \node[card,text width=1.9cm,anchor=north west] at (1.84,5.12) {CS 201 Data structures\\open elective \,\textbullet\, 3 cr};
+  \node[t,text=muted] at (1.84,3.75) {21 of 24 credits};
+  \node[card,text width=1.9cm,anchor=north west] at (4.11,5.82) {CL 301 Reaction engg.\\core \,\textbullet\, 4 cr};
+  \node[card,text width=1.9cm,anchor=north west,draw=det] at (4.11,5.12) {CS 220 Databases\\minor \,\textbullet\, 3 cr};
+  \node[t,text=muted] at (4.11,3.75) {22 of 24 credits};
+  \node[card,text width=1.9cm,anchor=north west,draw=det] at (6.38,5.82) {CS 310 Operating sys.\\minor \,\textbullet\, 3 cr};
+  \node[card,text width=1.9cm,anchor=north west,draw=ok] at (6.38,5.12) {NPTEL Software engg.\\online \,\textbullet\, 2 cr};
+  \node[t,text=muted] at (6.38,3.75) {20 of 24 credits};
+  \node[card,text width=1.9cm,anchor=north west,draw=accent] at (8.65,5.82) {Milestone: mock tests\\2 of 2 at 70\%+};
+  \node[card,text width=1.9cm,anchor=north west,draw=accent] at (8.65,5.12) {Milestone: project\\3 checkpoints};
+  \node[t,text=muted] at (8.65,3.75) {placement season};
+  % week board
+  \node[t,font=\sffamily\tiny\bfseries] at (1.75,3.25) {This week (7 of 16) \,\textbullet\, budget 8 h};
+  \node[card,text width=2.65cm,anchor=north west] at (1.75,3.02) {\textbf{Learn} \,\textbullet\, 2 h\\Recursion refresher\\NPTEL module, link opens in new tab};
+  \node[card,text width=2.65cm,anchor=north west] at (4.8,3.02) {\textbf{Practise} \,\textbullet\, 2.5 h\\6 tree problems\\code runner, hidden tests};
+  \node[card,text width=2.65cm,anchor=north west,draw=det] at (7.85,3.02) {\textbf{Check} \,\textbullet\, 20 min\\Trees quiz (retake)\\due Sunday};
+  \node[t,font=\sffamily\tiny\bfseries,text=muted] at (1.75,1.55) {Next week \,\textbullet\, topic targets only};
+  \node[card,text width=2.65cm,anchor=north west,text=muted] at (1.75,1.32) {Trees to level 2\\Heaps: start};
+  \node[card,text width=2.65cm,anchor=north west,text=muted] at (4.8,1.32) {Mid-semester exams:\\budget cut to 2 h};
+  % chat rail
+  \draw[draw=rule] (11.0,0.03) -- (11.0,7.55);
+  \node[t,font=\sffamily\tiny\bfseries] at (11.15,7.25) {Chat};
+  \node[bub,fill=storebg,draw=rule,text width=3.3cm,anchor=north east] at (16.3,6.95) {I got 35\% on the trees quiz again};
+  \node[bub,fill=white,draw=accent,text width=4.55cm,anchor=north west] at (11.15,6.35)
+    {Second miss on Trees, and both errors were recursion steps. I added a 2 h recursion refresher before Trees and moved Dynamic programming to week 9. Your target is still reachable: slack is now 2 weeks.};
+  \node[chip,anchor=west] at (11.15,4.62) {Why this change};
+  \node[chip,anchor=west] at (13.0,4.62) {Show the diff};
+  \node[chip,anchor=west] at (14.6,4.62) {Undo};
+  \node[bub,fill=storebg,draw=rule,text width=3.3cm,anchor=north east] at (16.3,4.25) {can I skip OS? I already know it};
+  \node[bub,fill=white,draw=accent,text width=4.55cm,anchor=north west] at (11.15,3.65)
+    {Noted as your claim (not yet evidence). A 6-question check, about 8 minutes, lets me remove the 11 h OS block if you pass.};
+  \node[chip,draw=det,fill=detbg,anchor=west] at (11.15,2.42) {Take the check};
+  \node[chip,anchor=west] at (13.1,2.42) {Keep OS in the plan};
+  \draw[draw=rule,rounded corners=3pt] (11.15,0.25) rectangle (16.3,0.85);
+  \node[t,text=muted] at (11.3,0.55) {Ask or tell the buddy anything};
+\end{tikzpicture}

@@ -1,0 +1,92 @@
+\section{The product: who it serves and how far it goes}\label{sec:product}
+
+\subsection{User and problem}
+The user is one student at the institute whose ambition does not match the default path of their branch, and who
+today plans by asking seniors. The buddy replaces word of mouth with three things the student cannot get elsewhere:
+a plan that is \emph{valid under the institute's own rules}, an honest reading of \emph{where they stand against the goal},
+and a plan that \emph{changes for stated reasons} when reality intrudes. A general chatbot can talk about careers;
+it cannot know the credit cap, the minor cut-off, which semester a course runs in, or what this student has
+actually demonstrated. That is the product's reason to exist, and the survey (\secref{sec:pm}) should test it.
+
+\subsection{Scope: three programmes, six goal families, three depth tiers}
+\begin{decision}
+Cover three programmes and six goal families, at three explicit depths. State the boundary in the README, because
+the organisers will evaluate ``within those boundaries''. \why two cases alone (chemical engineering to software,
+chemical engineering to core) is one programme, which is below the stated minimum of two to three, and misses three
+of the four Appendix~A personas.
+\end{decision}
+
+{\small
+\begin{tabularx}{\linewidth}{@{}L{4.3cm}Y@{}}
+\toprule
+\hd{Programme} & \hd{Why it is in}\\
+\midrule
+B.Tech Chemical Engineering & The home programme of both deep cases. Full core, electives, rules and calendar.\\
+B.Tech Computer Science & Its courses must be in the KB anyway, as the open electives and minor that the software path draws on. It also supplies strong-student personas, which test that mastered content is never assigned.\\
+B.Tech Mechanical Engineering (or the team's third choice) & The brief's own worked example is a mechanical student aiming at data analytics. Shares the humanities and management elective pool that civil-services and start-up personas need.\\
+\bottomrule
+\end{tabularx}}
+
+\vspace{0.4em}
+{\small
+\begin{tabularx}{\linewidth}{@{}L{3.6cm}L{1.1cm}Y@{}}
+\toprule
+\hd{Goal family} & \hd{Tier} & \hd{What that depth means}\\
+\midrule
+Software-engineering placement & A & Full loop. 12 skills, about 150 items including 45 coding problems with hidden tests, timed mocks, mock interview, project checkpoints.\\
+Core chemical-engineering career (placement or GATE route) & A & Full loop. 12 skills, about 150 items, most of them parameterised numeric problems with computed answers; timed core test; design mini-project.\\
+Higher studies and research & B & Full loop with a different shape: CGPA protection, research-oriented electives, a research project milestone, faculty matching from the (anonymised) faculty table, exam timelines as milestones.\\
+Data or analytics role & B & Full loop reusing the software skills plus statistics and SQL; lighter item bank.\\
+Civil services alongside the degree & C & Elective mapping to a likely optional subject, CGPA and graduation protection, a weekly preparation slot treated as a commitment. A partial roadmap by design; never an exam-prep app.\\
+Start-up & C & Entrepreneurship, product and business electives; pointers to the incubation cell and clubs listed in the KB, flagged as outside what the buddy tracks.\\
+\bottomrule
+\end{tabularx}}
+
+Tiers A and B give the three dissimilar goals that the prototype must take through the complete journey. Tier C
+shows the buddy behaving correctly at the edge of its data, which the organisers called out explicitly: return a
+partial roadmap from what the KB has and say what it does not cover.
+
+\subsection{The two deep cases}
+
+{\small
+\begin{tabularx}{\linewidth}{@{}L{2.6cm}YY@{}}
+\toprule
+ & \hd{Chemical engineering $\rightarrow$ software role} & \hd{Chemical engineering $\rightarrow$ core career}\\
+\midrule
+Learning objective & Ready for software placements by the start of the placement season. & Ready for core-company technical tests and interviews (or the GATE route) by the same date.\\
+Required skills (target level) & Programming (3), data structures and algorithms (3), discrete maths and complexity (2), object-oriented design (2), databases and SQL (2), operating systems (2), networks (1), version control and tooling (2), web or backend basics (2), system design basics (1), aptitude (2), interview communication (2). &
+Material and energy balances (3), thermodynamics (3), fluid mechanics (3), heat transfer (3), mass transfer and separations (3), reaction engineering (3), process control (2), process design and economics (2), numerical methods and simulation (2), safety and environment (1), aptitude (2), interview communication (2).\\
+Where the skills come from & Mostly outside the home curriculum: open electives, a computer-science minor if eligible, credit-eligible online courses, self-study modules. & Mostly inside the home curriculum: the core courses themselves. The buddy converts ``took the course'' into ``can solve the problems''.\\
+Mastery gates & Two timed mock tests at 70\% or more; one project with three verified checkpoints; two mock interviews above the rubric bar. & One timed core test at 65\% or more; one design mini-project with numeric deliverables checked; one technical mock interview above the bar.\\
+Key trade-off & Extra electives and self-study versus CGPA and load in core courses. & Depth in core versus keeping a second option open.\\
+\bottomrule
+\end{tabularx}}
+
+The two cases stress different parts of the system, which is why both are worth building deeply. The software case
+is a planning problem: elective slots, minor eligibility, credit headroom, and a large amount of self-study to
+schedule. The core case is a mastery problem: the plan is largely fixed by the curriculum, and the value lies in
+finding which topics the student passed but cannot do. The thresholds above are starting values to be confirmed
+by the survey and the benchmark.
+
+\subsection{What the student experiences}
+
+{\small
+\begin{tabularx}{\linewidth}{@{}L{2.6cm}Y@{}}
+\toprule
+\hd{When} & \hd{What happens}\\
+\midrule
+First 10 minutes & Chat-led onboarding: programme and year, courses and grades so far (table entry), goal (clarified until it maps to a goal family and variant), hours per week, preferences and hard limits. Each answer becomes a structured field the student can see and edit.\\
+Next 12 minutes & A short adaptive diagnostic on the goal's skills, starting from what grades and claims suggest.\\
+Immediately after & A first plan: this semester's weeks, later semesters' courses, milestones and gates, with a rule check that shows every constraint and its numbers. Readiness, slack to the deadline and the largest gaps are stated.\\
+Every week & A small set of modules and practice with an hour budget, one check, and a Sunday review in chat: what was done, what moved, what is next.\\
+When something happens & A weak or strong result, missed weeks, an override, a goal change, a rule or catalogue change: the plan is repaired with the smallest change that restores validity, and the diff is explained.\\
+End of semester & Grades are entered; they become evidence; the next semester's courses are re-solved.\\
+Before the deadline & Goal-level gates: timed mocks, project checkpoints, mock interviews. A readiness report lists each claim with the evidence behind it.\\
+\bottomrule
+\end{tabularx}}
+
+\subsection{Deliberately out of scope}
+Hosting or generating learning content; step-by-step tutoring; exam-preparation content for civil services, GATE
+or GRE beyond milestones and elective mapping; peer or social features; a native mobile app; integration with
+institute systems; anything fetched from the internet at run time. Each of these is either ruled out by the
+organisers or dilutes the core they said not to dilute.

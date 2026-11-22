@@ -1,0 +1,136 @@
+\section{Engineering under the hard constraints}\label{sec:engineering}
+
+\subsection{Topology}
+\begin{figure}[H]
+\centering
+\input{figures/fig-arch}
+\caption{The docker-compose project. Purple modules touch the LLM; teal modules decide. Every container sits on a network with no route out; one small proxy is the only way to the model provider.}
+\label{fig:arch}
+\end{figure}
+
+\begin{decision}
+One boring stack: a Python API (FastAPI) that holds all logic, one PostgreSQL database for everything, a static
+single-page front end served by nginx, the bundled database viewer, a locked-down code runner, and a default-deny
+forward proxy. No vector store, no message queue, no graph database, no local machine-learning model in the
+default profile. \why every extra service is another thing that can fail on an unknown judging machine, and none
+of them earns a rubric point that PostgreSQL cannot.
+\end{decision}
+
+{\small
+\begin{tabularx}{\linewidth}{@{}L{1.7cm}YL{3.5cm}@{}}
+\toprule
+\hd{Service} & \hd{Role} & \hd{Networks}\\
+\midrule
+\code{web} & nginx: serves the built front end and proxies \code{/api}; the only published port & internal + default\\
+\code{api} & All application logic; LiteLLM SDK behind one gateway module & internal\\
+\code{db} & PostgreSQL: knowledge base, ledger, plans, memory, traces, cache, change log & internal\\
+\code{adminer} & Database viewer required by the brief, reached through \code{web} & internal\\
+\code{runner} & Executes student code and SQL; reached over a socket on a shared volume & none\\
+\code{egress} & Forward proxy; allows only the host parsed from \code{LLM\_API\_BASE} (or the provider's known host) & internal + default\\
+\code{worker} & Same image as \code{api}; simulation and bulk jobs; optional profile & internal\\
+\bottomrule
+\end{tabularx}}
+
+\subsection{A deterministic kernel with the model at the edge}
+The planner, student model, adaptation policy, graders and verifier live in one package with strict rules: no
+network or database calls inside it (state is passed in), no reading of the wall clock (the clock is an input),
+no unseeded randomness, no import of the LLM library. Three benefits follow at once. The product is complete with
+the model switched off. The benchmark is fast and free. And ``the same thing ten times gives the same result'' is
+true by construction, which no setting on a model can promise \cite{atil2024non}.
+
+\subsection{The LLM gateway}
+One module is the only code allowed to import LiteLLM. It owns everything about talking to a model:
+
+\begin{itemize}[itemsep=0.15em]
+\item \textbf{Configuration} only from \code{LLM\_MODEL}, \code{LLM\_API\_KEY}, \code{LLM\_API\_BASE} and \code{EMBEDDING\_MODEL}. No model name appears in code; the README and \code{.env.example} state the model the build was tuned on.
+\item \textbf{No surprise network calls.} By default the library fetches its price table from the internet when imported. Set its offline flags (\code{LITELLM\_LOCAL\_MODEL\_COST\_MAP=True} and offline mode) in the image, before first import, and include a token-count call in the egress test so that a tokenizer download cannot slip through.
+\item \textbf{Parameters that not every model accepts} are dropped, not fatal (\code{drop\_params}); temperature 0 and a seed are sent where accepted and trusted nowhere.
+\item \textbf{Deadlines on every call} (the library's defaults are far too long): about 8 seconds to parse a message, 10 seconds to first token and 30 in total for a reply.
+\item \textbf{Own retry policy}: at most two retries with jittered backoff, honouring the provider's retry-after header; a circuit breaker that opens after repeated failures and probes again after half a minute.
+\item \textbf{Response store}: every result saved in PostgreSQL under a hash of the canonical request (call type, model, prompt). Identical requests are answered from the store, which makes re-runs identical and repeats free.
+\item \textbf{Cost and trace log}: tokens, latency, tier and the exact context packet for every call, shown in admin.
+\item \textbf{Start-up probe}: picks the operating tier of \secref{sec:conversation}; re-run on demand.
+\item \textbf{Pinned dependency}: pin an exact, known-good LiteLLM version with hashes in the lock file and never resolve ``latest'' during the image build; malicious releases of the package were published to the package index twice in 2026.
+\end{itemize}
+
+\subsection{No outbound calls: by construction, then proven}
+\begin{enumerate}[itemsep=0.15em]
+\item \textbf{Topology.} All services join a compose network marked \code{internal}, which has no route to the outside. Only \code{web} (to publish its port) and \code{egress} also join a normal network.
+\item \textbf{One door.} The API reaches the provider only through the proxy (\code{HTTPS\_PROXY}); the proxy denies by default and allows a single host. Its log is the egress ledger shown on the compliance page.
+\item \textbf{The browser too.} Fonts, icons and scripts are bundled; a content-security policy of \code{default-src 'self'} makes the browser refuse anything else. Resource links open in a new tab on click; no thumbnails, embeds or previews are loaded.
+\item \textbf{Nothing at first use.} No library may download a tokenizer, model or telemetry payload when first called. Audit each dependency once and switch such behaviour off.
+\item \textbf{Proof.} A script in the repository starts the stack, exercises every flow, and prints the list of outbound hosts seen by the proxy and by the browser. It should be exactly one.
+\end{enumerate}
+
+Two details need a test on the first day: that the chosen proxy really refuses an unlisted HTTPS destination, and
+that the stack starts on the oldest Docker version the judges might use. Say in the README that an internal
+network still permits traffic to the host's gateway address; do not claim more isolation than exists.
+
+\subsection{Seed data, reset, and the single reprocessing path}
+\begin{decision}
+Treat data as a build. Seed files pass a validator and produce a content hash. Seed load, admin edits, injected
+signals and raw edits in the database viewer all go through \emph{one} function: validate, invalidate, recompute.
+\why the judges can edit through the bundled viewer, which bypasses the application; only a path anchored in the
+database catches that.
+\end{decision}
+
+\begin{itemize}[itemsep=0.15em]
+\item \textbf{Source and derived tables.} Source tables hold what people enter (catalogue, rules, resources, items, profiles, evidence, goals, preferences). Derived tables hold what code computes (mastery, plans, forecasts). Derived tables are never edited; the admin page and README say so.
+\item \textbf{Triggers.} Every write to a source table, from any client, appends a before-and-after row to a change log and bumps a version counter (one for the knowledge base, one per student).
+\item \textbf{Stale check on every read.} Each derived row records the versions it was computed from. Any read (plan page, chat turn) compares versions and rebuilds first if they differ. At this scale a rebuild takes milliseconds, so it is done synchronously, which is what guarantees ``from the next question onwards''.
+\item \textbf{Constraints in the database.} Ranges, enumerations and foreign keys are enforced there, so an out-of-range credit value or an unknown prerequisite typed into the viewer is rejected at the source. Rows that pass the database but fail a deeper check (a prerequisite cycle) are quarantined with a reason and kept out of planning.
+\item \textbf{Receipt.} Each change produces a short report: what changed, how many students and plans were re-verified, which plans changed and why.
+\item \textbf{Reset.} One command drops all state and reloads the seed; it prints the resulting state hash, which must equal the seed hash. It also clears conversations, caches, generated artefacts and server sessions, and the front end clears its local storage on a new state hash.
+\end{itemize}
+
+\subsection{Repeatability you can show}
+Every plan, mastery table and grade carries a short fingerprint (a hash of its canonical form), displayed in the
+interface. Every state change is one typed command in a log, whether it came from chat, a form, admin, a raw edit
+or the clock. A recorded scenario can therefore be replayed after reset and compared fingerprint by fingerprint.
+The claim ``consistent results on re-runs'' becomes a button.
+
+\subsection{Robustness}
+A slow or failing model must never block a screen. The deterministic card is rendered first and the model's
+wording streams in after it; if the deadline passes, the template wording is used and a small notice says so.
+Submissions carry idempotency keys, so a double click or a retry creates one evidence event. Timers for timed
+tests live on the server. A health endpoint reports database, runner and model status separately.
+
+\subsection{Safety}
+Prompt-level defences do not hold against a determined attacker \cite{nasr2025attacker,greshake2023not}, so the
+defence is structural \cite{beurerkellner2025design,debenedetti2025defeating}.
+
+\begin{itemize}[itemsep=0.15em]
+\item \textbf{The model cannot act.} It has no tools and no database handle. It can only propose a command from a closed list, and there is no command that sets mastery, a grade or a rule.
+\item \textbf{Text is data.} Free text from the knowledge base, admin-edited fields and student answers is placed in a clearly delimited data section of the prompt and never in the instruction section. The engines read only structured columns, so an instruction hidden in a syllabus has nothing to act on.
+\item \textbf{Output gate.} Every course code, number, date and link in a reply is checked against the fact pack; images and markup are stripped.
+\item \textbf{Graders.} A criterion counts as met only if the quoted evidence is a literal substring of the student's answer; an injected ``give full marks'' has no rubric evidence to point to.
+\item \textbf{Ordinary web hygiene.} Role checks on every admin route; every query scoped to the session's student; answer keys, hidden tests and rubrics never sent to the browser; scores computed on the server and never accepted from the client.
+\item \textbf{Off-topic requests} get a one-line decline and a route back to the open task; all attempts are logged.
+\end{itemize}
+
+\subsection{Budgets}
+
+{\small
+\begin{tabularx}{\linewidth}{@{}L{4.6cm}L{3.8cm}Y@{}}
+\toprule
+\hd{Quantity} & \hd{Target} & \hd{How}\\
+\midrule
+Cold start to usable & under 2 minutes & Pre-built wheels; seed load and derivations in seconds; health checks gate start order\\
+All images together & about 1.5--2 GB of the 5 GB allowed & Slim base images; no local models by default\\
+Plan solve and verify & under 0.5 s & Small exact model; one worker\\
+First deterministic card & under 0.3 s & No model call on the path\\
+Model calls per turn & at most two; none for buttons & Command generator + reply\\
+Tokens per turn & about 2,000--2,500, flat over a session & Fixed-size context packet\\
+Whole benchmark & minutes, zero tokens & Model-free kernel\\
+Concurrent students & hundreds on one machine & Stateless API; per-student work is small; model calls are the only slow part and are cached\\
+\bottomrule
+\end{tabularx}}
+
+These are targets to measure in the first week on a small Linux machine (two cores, four gigabytes), which should
+be the team's continuous-integration target because several of the team develop on other architectures.
+
+\subsection{What the README must contain}
+The brief asks for: run steps; a short guide to where each kind of data lives; the model (and embedding model, if
+any) the solution was tuned and tested on, also as defaults in \code{.env.example}; and a three-to-five-minute
+video. Add four things that make a judge's life easy: the scope statement (programmes, goal families, personas
+covered); the list of judge drills with expected results; the one-command benchmark; and the egress proof.

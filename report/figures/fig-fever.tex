@@ -1,0 +1,40 @@
+% Buffer fever chart and the escalation ladder
+\begin{tikzpicture}[x=1cm,y=1cm]
+  % chart frame: origin (1.0,0.9), 5.6 wide, 4.2 tall
+  \def\ox{1.0}\def\oy{0.9}\def\cwid{5.6}\def\chei{4.2}
+  \newcommand{\pt}[2]{({\ox+#1*\cwid},{\oy+#2*\chei})}
+  \fill[okbg] \pt{0}{0} -- \pt{1}{0} -- \pt{1}{0.67} -- \pt{0}{0.10} -- cycle;
+  \fill[warnbg] \pt{0}{0.10} -- \pt{1}{0.67} -- \pt{1}{1} -- \pt{0}{0.32} -- cycle;
+  \fill[badbg] \pt{0}{0.32} -- \pt{1}{1} -- \pt{0}{1} -- cycle;
+  \draw[draw=ok,line width=0.6pt] \pt{0}{0.10} -- \pt{1}{0.67};
+  \draw[draw=bad,line width=0.6pt] \pt{0}{0.32} -- \pt{1}{1};
+  \draw[draw=ink,line width=0.6pt] \pt{0}{1} -- \pt{0}{0} -- \pt{1}{0};
+  \draw[draw=rule,line width=0.4pt] \pt{1}{0} -- \pt{1}{1} -- \pt{0}{1};
+  \foreach \v/\l in {0/0,0.5/50,1/100} {
+    \node[lbl,anchor=north] at ({\ox+\v*\cwid},{\oy-0.05}) {\l\%};
+    \node[lbl,anchor=east] at ({\ox-0.05},{\oy+\v*\chei}) {\l\%};
+  }
+  \node[lbl,anchor=north] at ({\ox+0.5*\cwid},{\oy-0.38}) {share of the time to the deadline already used};
+  \node[lbl,rotate=90,anchor=south] at ({\ox-0.55},{\oy+0.5*\chei}) {share of the buffer consumed};
+  \node[font=\sffamily\scriptsize\bfseries,text=ok] at \pt{0.72}{0.2} {on track};
+  \node[font=\sffamily\scriptsize\bfseries,text=warn] at \pt{0.5}{0.56} {at risk};
+  \node[font=\sffamily\scriptsize\bfseries,text=bad] at \pt{0.24}{0.82} {off track};
+  % trajectory
+  \draw[draw=ink,line width=0.7pt] \pt{0.05}{0.02} -- \pt{0.13}{0.05} -- \pt{0.21}{0.07} -- \pt{0.29}{0.16} -- \pt{0.37}{0.33} -- \pt{0.45}{0.36} -- \pt{0.53}{0.42} -- \pt{0.61}{0.66};
+  \foreach \x/\y in {0.05/0.02,0.13/0.05,0.21/0.07,0.29/0.16,0.37/0.33,0.45/0.36,0.53/0.42,0.61/0.66} { \fill[ink] \pt{\x}{\y} circle (1.3pt); }
+  \node[lbl,anchor=north west,text=ink] at \pt{0.39}{0.305} {weak quiz, two missed weeks};
+  \node[lbl,anchor=west,text=ink] at \pt{0.63}{0.665} {exam fortnight};
+  % ladder
+  \def\lx{7.6}
+  \node[okbox,minimum width=8.9cm,minimum height=0.95cm,text width=8.65cm,align=left,anchor=west] (a) at (\lx,4.6)
+    {\textbf{1 Absorb} (on track): move missed work into the buffer of the next two weeks. Scope and promises unchanged. At most two weeks in a row.};
+  \node[warnbox,minimum width=8.9cm,minimum height=0.95cm,text width=8.65cm,align=left,anchor=west] (b) at (\lx,3.45)
+    {\textbf{2 Compress} (at risk): swap to shorter equivalent modules, offer test-outs, drop COULD items, ask for more hours (only with consent).};
+  \node[warnbox,minimum width=8.9cm,minimum height=0.95cm,text width=8.65cm,align=left,anchor=west] (c) at (\lx,2.3)
+    {\textbf{3 Descope} (still at risk): drop SHOULD skills in value-per-hour order and say what was dropped. MUST skills are never dropped silently.};
+  \node[badbox,minimum width=8.9cm,minimum height=1.15cm,text width=8.65cm,align=left,anchor=west] (d) at (\lx,1.05)
+    {\textbf{4 Renegotiate} (off track): the MUST set no longer fits. Stop adjusting. Show the numbers and offer: more hours, a narrower goal variant, a later deadline, or the hedge goal. The student decides; the decision is logged.};
+  \draw[flow] ($(a.south west)+(0.4,0)$) -- ($(b.north west)+(0.4,0)$);
+  \draw[flow] ($(b.south west)+(0.4,0)$) -- ($(c.north west)+(0.4,0)$);
+  \draw[flow] ($(c.south west)+(0.4,0)$) -- ($(d.north west)+(0.4,0)$);
+\end{tikzpicture}

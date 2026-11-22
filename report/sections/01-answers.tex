@@ -1,0 +1,83 @@
+\section{Your questions, answered}\label{sec:answers}
+
+Each row is a decision with its reason in one line. The section on the right holds the detail and the evidence.
+
+{\small
+\begin{longtable}{@{}L{4.1cm}L{10.7cm}L{1.0cm}@{}}
+\toprule
+\hd{You asked} & \hd{Decision} & \hd{See}\\
+\midrule
+\endhead
+What is the best we can build? &
+An academic adviser, not a tutor: an evidence ledger that says what the student has demonstrated, a constraint solver that produces only valid plans with a visible rule check, a verified question bank with exact grading, and an adaptation policy that knows when to stop adjusting. The LLM only translates between language and these engines. &
+\secref{sec:brief}, \secref{sec:product}\\
+How do we benchmark on synthetic personas? &
+Generate 150 personas with a hidden ground truth, run them through the real system on a virtual clock with the LLM switched off, and report six metric suites against four baselines, one of which is ``ask the LLM for the plan''. &
+\secref{sec:benchmark}\\
+How do we collect data, and what? &
+Three layers. Institute: catalogue, offerings, rules, calendar, from public documents, each row with its source clause. Competency: skills, topics, prerequisite edges, goal profiles. Catalogue of learning and assessment: resources, modules, questions. Extract with a script plus LLM tagging, then verify by hand against the source. &
+\secref{sec:kb}\\
+Do we need content? What would we do with it? &
+No lesson content; the organisers said the product holds none. Store module outlines with links, and your own short \emph{topic cards} (scope, key facts, common errors) for about 140 topics. They are used to match modules to gaps, to ground questions, and to answer side questions with a pointer. &
+\secref{sec:kb}\\
+With no content, how are quizzes generated? &
+Offline, not live. Questions are drafted from topic cards, checked by code and independent solvers, spot-checked by a person, and shipped as seed data. Each question belongs to a topic, so a course added later inherits questions through its topics. &
+\secref{sec:assessment}\\
+What does the frontend show? Which pages? &
+One layout: a chat rail that is always present and a canvas beside it. Nine pages: Onboarding, Diagnostic, Today, Plan, Skills, Practice, Evidence, Academics, Admin. &
+\secref{sec:frontend}\\
+What does the chatbot do? &
+Six jobs: elicit, operate, explain, decide with the student, handle side questions and return, check in weekly. It does not tutor. &
+\secref{sec:frontend}\\
+Is the goal a separate field or only in chat? &
+A separate, versioned record chosen from the KB's goal list, set through chat with a confirmation card and pinned in the top bar. The planner, memory, admin page and plan history all need it structured. &
+\secref{sec:goalobject}\\
+How deep should the roadmap go? Down to lectures? &
+No. A module of one to three hours is the smallest scheduled unit; lectures are links inside it. Measure at topic level, report at skill level, promise at milestone level. Show module detail for two weeks only. &
+\secref{sec:planning}\\
+Where does the semester timetable fit? &
+Model the academic calendar, timetable slots and weekly contact hours. They set deadlines, block clashing courses, cut the budget in examination weeks and lock registered courses. Do not build an hour-by-hour planner. &
+\secref{sec:timetable}\\
+Assessment scores: where do they come from? &
+Three sources into one ledger: checks taken in the product (the main one), grades the student enters each semester, and signals injected through admin or the simulator. Each row records its source and weight. &
+\secref{sec:student}\\
+How do we adapt on scores, repeated misses and time spent? &
+Named detectors over the ledger (weak result, repeated miss, stuck, fast mastery, slow pace, missed weeks), each with one fixed response, and a weekly forecast of readiness at the deadline. &
+\secref{sec:adaptation}\\
+Do we need a code compiler with timed tests? &
+Yes, a small one for the software goal: Python only, in a locked-down container, hidden tests, a timer. It is the cheapest source of exact, repeatable grading. The core chemical-engineering goal needs none; it uses numeric problems with computed answers. &
+\secref{sec:assessment}\\
+Where do open questions with test cases come from? &
+Mostly write them: about 80\% original, with answers computed by code. Three sets may lawfully be bundled with attribution: Exercism (MIT; coding problems with tests), MBPP (CC BY 4.0) and OpenDSA (MIT; data-structures questions). LeetCode, HackerRank, Codeforces, GATE papers and datasets that repackage them are off limits. &
+\secref{sec:assessment}\\
+How much depth is needed? &
+Enough that every MUST skill of the two deep goals has at least twelve verified questions across three levels, and each deep goal has its gates (timed mock, project, interview). About 450 items in all. &
+\secref{sec:assessment}\\
+We cannot keep adjusting for ever. For how long? &
+Until the buffer is spent. The plan reserves a fifth of capacity; a four-step ladder (absorb, compress, descope, renegotiate) is keyed to how much buffer remains. MUST skills are never dropped quietly. When they no longer fit before the date, the buddy stops adjusting and asks the student to choose. &
+\secref{sec:adaptation}\\
+Mock interviews: do we build speech? &
+Build a typed, structured interview scored on binary criteria with quoted evidence. Add voice last and only as dictation, with speech recognition running inside a container. Never rely on the browser's recogniser, which sends audio to the vendor. &
+\secref{sec:assessment}\\
+How are projects evaluated? Where do project ideas come from? &
+Project templates live in the KB, each with three or four checkpoints. A checkpoint is passed by automatic checks, questions about the student's own code with answers computed from that code, and a few rubric criteria. Write the templates yourselves. &
+\secref{sec:assessment}\\
+Is ``two cases, thirty personas each'' the right evaluation? &
+Too narrow: it is one programme, and the brief asks for the Appendix~A personas and for profiles that cannot be hand-tuned. Use 150 across three programmes and six goal families, built by a covering design: your two cases keep about 27 personas each, 27 more are edge cases, and 30 are held out. &
+\secref{sec:benchmark}\\
+Which research backs this? &
+About forty sources, each tied to a design decision, with citations and claims re-checked. &
+\secref{sec:research}\\
+What will other teams not have? &
+Eighteen ideas in three groups, led by change receipts that catch even raw database edits, plan fingerprints with exact replay, a twin lab on a virtual clock, a \emph{why not} probe, and a tour that runs each rubric line as a test. &
+\secref{sec:differentiators}\\
+\bottomrule
+\end{longtable}}
+
+\begin{note}[Three things to do this week, before any more code]
+\textbf{1.} Send the survey and book eight interviews (\secref{sec:pm}); persona distributions and several
+thresholds depend on it. \textbf{2.} Fix the scope statement of \secref{sec:product} and start the institute data
+entry for three programmes, because data collection is the slowest part and the organisers have said it is
+deliberately not easy. \textbf{3.} Put the clock, the evidence ledger and the verifier in the first commit; every
+other component depends on them.
+\end{note}

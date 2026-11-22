@@ -1,0 +1,26 @@
+% How one chat turn is handled
+\begin{tikzpicture}[x=1cm,y=1cm,
+  st/.style={base,minimum width=2.9cm,minimum height=1.35cm,text width=2.72cm}]
+  \node[st,uibox] (msg) at (1.5,3.6) {\textbf{Student message}\\plus the page they are on};
+  \node[st,detbox] (guard) at (4.85,3.6) {\textbf{Guard}\\length, rate, injection and off-topic screen};
+  \node[st,llmbox] (router) at (8.2,3.6) {\textbf{Router} (LLM call 1)\\intent + slots as JSON; small fixed context};
+  \node[st,detbox] (valid) at (11.55,3.6) {\textbf{Validator}\\schema, ids exist, allowed action for this intent};
+  \node[st,detbox] (tools) at (14.9,3.6) {\textbf{Tools}\\read state, replan, what-if, start test, log claim or decision};
+  \node[st,detbox] (ctx) at (14.9,1.25) {\textbf{Context packet}\\state card + tool result + reason codes + recent turns};
+  \node[st,llmbox] (writer) at (11.55,1.25) {\textbf{Writer} (LLM call 2)\\streamed reply that cites ids from the packet};
+  \node[st,detbox] (post) at (8.2,1.25) {\textbf{Post-check}\\every code and number in the reply exists in the packet};
+  \node[st,uibox] (reply) at (4.85,1.25) {\textbf{Reply + cards}\\text, quick replies, canvas update};
+  \node[st,storebox] (mem) at (1.5,1.25) {\textbf{Memory write}\\decision log, rolling summary, trace};
+  \draw[flow] (msg) -- (guard);
+  \draw[flow] (guard) -- (router);
+  \draw[flow] (router) -- (valid);
+  \draw[flow] (valid) -- (tools);
+  \draw[flow] (tools) -- (ctx);
+  \draw[flow] (ctx) -- (writer);
+  \draw[flow] (writer) -- (post);
+  \draw[flow] (post) -- (reply);
+  \draw[flow] (reply) -- (mem);
+  \node[warnbox,minimum width=6.05cm,minimum height=0.5cm,inner sep=2pt] (fb) at (9.875,2.425) {\textbf{Fallback} when the LLM is slow or down: keyword router, template reply};
+  \draw[dflow] (router.south) -- (router.south |- fb.north);
+  \draw[dflow] (writer.north) -- (writer.north |- fb.south);
+\end{tikzpicture}

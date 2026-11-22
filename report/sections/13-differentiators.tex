@@ -1,0 +1,85 @@
+\section{Ideas other teams are unlikely to have}\label{sec:differentiators}
+
+These came out of an ideation round run for this report: six reviewers with different viewpoints (a sponsor-side
+product lead, a learning scientist, a hostile technical evaluator, a senior student, a systems engineer and a
+competition strategist) each criticised the baseline design and proposed additions. Several ideas were proposed
+independently by more than one reviewer, which is the best available signal that they matter. They are ordered by
+what they buy per day of work, in three groups. None needs anything the hard constraints forbid.
+
+\subsection{Build first: they make the judges' own tests pass on screen}
+
+{\small
+\begin{longtable}{@{}L{0.5cm}L{3.3cm}L{7.9cm}L{1.1cm}L{2.2cm}@{}}
+\toprule
+ & \hd{Idea} & \hd{What it is} & \hd{Days} & \hd{Rubric line}\\
+\midrule
+\endhead
+1 & Change-impact receipts & Every edit, including one typed straight into the database viewer, is caught by a database trigger, pushed through everything derived from it, and answered with a receipt: which plans were re-verified, which changed, and why. Proposed by three reviewers. & 4 & Data control; adaptation\\
+2 & Zero-touch course admission & A course entered with only code, credits, term, prerequisite and three lines of syllabus becomes plannable in seconds with no model call: validated, prerequisite cycles detected, skills tagged by matching the syllabus against each skill's phrase list (matches shown, marked provisional), or refused with exact reasons. & 4--5 & Data and KB; ``plan picks it up''\\
+3 & Fingerprints, replay and a proof panel & Every plan, mastery table and grade shows a short hash. A recorded scenario replays after reset and matches hash for hash. One admin page shows the three proofs judges would otherwise have to take on trust: reset equals seed, ten re-runs are identical, and one outbound host was ever contacted. & 5--7 & Consistency; reset; no other network calls\\
+4 & Closed-world replies & The engine answers first with facts; the model refers to them by handle and never retypes a code or a number; a linter checks every code, number, date and link in the final text against the fact pack and falls back to the template on any miss. & 3 & ``Only courses in the KB''; safety\\
+5 & Model handshake & A one-minute conformance run at start-up measures what the configured model can do and selects one of four tested operating modes, shown on an environment page. Nothing depends on embeddings. & 4--5 & Robustness; unknown model list\\
+\bottomrule
+\end{longtable}}
+
+\subsection{Most visible: the moments a judge remembers}
+
+{\small
+\begin{longtable}{@{}L{0.5cm}L{3.3cm}L{7.9cm}L{1.1cm}L{2.2cm}@{}}
+\toprule
+ & \hd{Idea} & \hd{What it is} & \hd{Days} & \hd{Rubric line}\\
+\midrule
+\endhead
+6 & Twin lab on a virtual clock & Fork any student into twins, give each a different signal (a 9 and a 3 on the same quiz), advance the clock, and watch two plans diverge side by side in the real product. The brief's own example, made into a screen. Proposed by three reviewers. & 6 & Adaptation, demonstrated\\
+7 & \emph{Why not?} probe & For any catalogue item and any student, one click answers why it is not in the plan: the blocking rule with numbers and the earliest semester it becomes possible, or, if it is allowed, the exact price of forcing it in. & 2--3 & Explain; trade-offs\\
+8 & Goal gates with a named bottleneck & Readiness is not one percentage. Each goal is the ordered gates a student will really face (eligibility screen, timed test, technical interview, project), each gate accepts only its own kind of evidence, and the buddy always says which gate is binding, so the next hour goes where it changes the outcome. Proposed by two reviewers. & 4 & Mastery; product thinking\\
+9 & Miss-cause triage & The same low score leads to a different plan change depending on why it happened: too little time, low-effort answering, forgetting, a prerequisite gap, a specific misconception (from the tagged wrong answer), or a resource that is not working. Each cause is detected from the ledger and has its own remedy. & 4 & Adaptation on the listed signals\\
+10 & Rubric tour & A page where each sentence of the judging rubric has a \emph{Run} button that plays a scripted, assertion-checked scenario in the real product on a seeded student, including the brief's own sample profile. It turns the judges' checklist into the product's test suite. & 5 & Every line, directly\\
+\bottomrule
+\end{longtable}}
+
+\subsection{Product depth: evidence of thinking about real students}
+
+{\small
+\begin{longtable}{@{}L{0.5cm}L{3.3cm}L{7.9cm}L{1.1cm}L{2.2cm}@{}}
+\toprule
+ & \hd{Idea} & \hd{What it is} & \hd{Days} & \hd{Rubric line}\\
+\midrule
+\endhead
+11 & Senior notes as data & The survey's own headline (students learn about useful electives too late, from seniors) becomes a feature: aggregated answers from seniors (real weekly hours per course, pairs that are brutal together, when they wish they had taken it) are stored as low-weight rows with respondent counts, kept visibly separate from official rules, and used only as soft signals and in explanations. Proposed by three reviewers. & 3--5 & Product thinking; data\\
+12 & Pre-agreed backups and a registration-day playbook & Courses can change only at registration. Course-level adaptations queue until the window and are resolved into one card; every elective comes with two ranked, pre-verified backups and their price, so a full course or a clash becomes an instant swap, not a replan. & 4--5 & Realistic for the calendar\\
+13 & Lift over the default path & Every plan is reported against what the student would have done anyway (the standard curriculum plus the most common elective choices from the survey), and the personas for whom personalisation adds nothing are published too. & 4 & Success measurement\\
+14 & Exposure-aware evidence and a personal trust factor & A correct answer on a question already seen counts for a fraction of a fresh one, and mastery is certified only on unseen items. Separately, each student's past claims are scored against the evidence that followed, so over-claimers get a quick check and accurate self-raters are spared one. & 5 & Reliable mastery\\
+15 & Decision dates and no-regret sequencing & For a student who is undecided between goals, the plan front-loads skills common to the candidates and names the date by which the choice starts to cost something (the minor application window, for instance). Keeping options open becomes a number. & 3 & Goals can change\\
+16 & Claim, then prove & The product hosts no content, so it cannot see study happen. A one-tap ``done'' is a claim; a 60--90 second exit ticket of two questions turns it into evidence. & 4 & Completed against demonstrated\\
+17 & Readiness report with an evidence manifest & An exportable document listing each claim with the ledger rows behind it and a hash chain over plan versions, so a reader can check that nothing was edited after the fact. & 3 & Demonstrate mastery\\
+18 & Damage-control desk & Two deterministic advisers for the calls juniors actually make to a senior: ``should I drop this course?'' after mid-semester results, and ``what does this failed course do to my next two years?'' & 4 & Backlogs; trade-offs\\
+\bottomrule
+\end{longtable}}
+
+\subsection{Framing for a sponsor judge}
+Several parts of this design have direct counterparts in products an Adobe judge knows. Use them as analogies in
+the write-up and the pitch. Do not name features after the sponsor's products or claim compliance with any
+standard.
+
+{\small
+\begin{tabularx}{\linewidth}{@{}L{5.6cm}Y@{}}
+\toprule
+\hd{In this design} & \hd{The familiar idea it echoes}\\
+\midrule
+A learner profile computed from evidence fragments by a visible merge policy (source precedence, then recency) & A real-time customer profile assembled from per-source fragments under merge policies\\
+Every recommendation and statement carries an id that resolves to a KB row, a rule or an evidence row & An AI document assistant that attributes its answers to passages in the source\\
+Plan versions and readiness reports with a hash-chained manifest of what they were built from & Provenance credentials attached to creative content\\
+Named events (a result graded, a week missed, a rule edited) each triggering a fixed policy & Event-triggered journey orchestration\\
+Twin tests and lift over a default path & Controlled experiments on personalisation\\
+\bottomrule
+\end{tabularx}}
+
+\subsection{Five traps that the ideation round exposed}
+\begin{enumerate}[itemsep=0.15em]
+\item \textbf{Anchoring stability on the previous plan} makes a rule edit followed by a revert produce a third plan. Anchor on stored commitments and the accepted baseline (\secref{sec:planning}).
+\item \textbf{A grading cache keyed by content hash can hide instability}: change one character and the grade may flip. Report the uncached repeat agreement next to the cached one.
+\item \textbf{Live question generation makes a scenario unrepeatable}. Pre-generate and seed.
+\item \textbf{The database viewer bypasses application validation}, so constraints must live in the database.
+\item \textbf{Source links and code prefixes in seed files can reveal the institute}. Use opaque source references and a sealed code book.
+\end{enumerate}

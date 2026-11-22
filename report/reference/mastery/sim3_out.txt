@@ -1,0 +1,15 @@
+== M. Mis-specified difficulty tags: model assumes hard = +1 logit, truth is +0.5 / +1 / +2 (hard-only stream, 20000 items)
+true_m  true_gap=0.5  true_gap=1.0  true_gap=2.0
+ 0.30        0.420        0.302        0.141
+ 0.50        0.627        0.507        0.264
+ 0.70        0.792        0.701        0.461
+ 0.80        0.870        0.797        0.593
+ 0.90        0.938        0.898        0.767
+== N. Same, but a balanced easy/medium/hard mix (errors partly cancel)
+ 0.30        0.294        0.300        0.337
+ 0.50        0.500        0.498        0.500
+ 0.70        0.708        0.699        0.661
+ 0.80        0.807        0.801        0.753
+ 0.90        0.903        0.901        0.860
+== O. Learner who improves: true m 0.35 for 10 items, then 0.85 (after study). Estimate after each block of 5 items
+weekly blocks: 0.32 0.33 0.51 0.60 0.65 0.69 0.71 0.73 (truth: 0.35 0.35 then 0.85)

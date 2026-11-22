@@ -2,6 +2,23 @@
 
 @theme {
 	/* design tokens go here, e.g. --color-primary: #006782; */
+
+	/* Recommended-plan map: an illustrated poster palette */
+	--font-map-display: "Londrina Solid", "Arial Narrow", system-ui, sans-serif;
+	--font-map-mono: "Space Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+	--color-map-sea: #e2ebe2;
+	--color-map-paper: #f8f3e2; /* streets, beach, panels */
+	--color-map-land: #9db1a5; /* the whole landmass, before it splits into skills */
+	--color-map-shade: #6d877c; /* drop shadow under lettering on the land */
+	--color-map-must: #879f95;
+	--color-map-should: #a9bcae;
+	--color-map-could: #c8d4c4;
+	--color-map-ink: #26332f;
+	--color-map-muted: #5d6b65;
+	--color-map-route: #c5412f;
+	--color-map-here: #e8703f; /* you are here */
+	--color-map-done: #2c7a70;
+	--color-map-water: #6fa8a0; /* wave and coast lines */
 }
 
 @layer base {

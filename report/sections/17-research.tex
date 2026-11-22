@@ -1,0 +1,53 @@
+\section{The research behind the decisions}\label{sec:research}
+
+Nineteen research tracks were run for this report. Each track's load-bearing claims, citations and licence
+statements were then re-checked by two independent reviewers who opened the primary sources; corrections were
+applied and nothing that failed a check is cited here. Several of the most relevant papers are 2026 preprints
+and are marked as such in the reference list; lead with the peer-reviewed ones when presenting. Full notes for
+every track, with all links, are in \code{report/research-notes/}.
+
+{\small
+\begin{longtable}{@{}L{3.9cm}L{8.2cm}L{3.3cm}@{}}
+\toprule
+\hd{Decision} & \hd{What the sources show} & \hd{Sources}\\
+\midrule
+\endhead
+\multicolumn{3}{@{}l}{\textsf{\textbf{\color{accent}Code decides; the LLM translates}}}\\
+Plans come from a solver, not from the model & On a travel-planning benchmark the best model alone succeeded on 0.6\% of tasks; on another, about a third; a critical study found about 12\% for autonomous plan generation. A model that translates to constraints for a formal solver reached 93.9\% and repaired most infeasible requests from the solver's conflict set. & \cite{xie2024travelplanner,zheng2024natural,valmeekam2023planning,hao2025large,kambhampati2024position}\\
+The same holds for advising and learning paths & A rule engine with model narration raised agreement with expert advisers from 0.68 to 0.93 at sub-second latency; a constraint-solver degree planner reports full hard feasibility; the best model passed 29.5\% of a persona learning-path benchmark; model-written schedules change when the same problem is reworded. & \cite{lugones2026aurora,cao2026knowplan,liu2026personapath,sharma2026schedbench}\\
+Mastery is not tracked by the model & Language models used as learner models were inconsistent over time and sometimes moved in the wrong direction; a small dedicated model did better. & \cite{hooshyar2025problems}\\
+Change is measured and kept small & Repairing a plan gives more stable results than replanning from scratch; minimal-perturbation rescheduling is an established formulation; curricular structure can be quantified. & \cite{fox2006plan,bartak2004new,heileman2018curricular,hahn2024reasoning}\\
+\midrule
+\multicolumn{3}{@{}l}{\textsf{\textbf{\color{accent}Student model}}}\\
+A transparent count model, not deep knowledge tracing & Simple logistic models lead on the smallest datasets; item-response models match deep models; data and thresholds matter more than the modelling technique; a single mastery threshold confuses level with certainty. & \cite{gervet2020deep,wilson2016back,pelanek2018analysis,pelanek2018conceptual,corbett1994knowledge}\\
+Self-report weak, grades moderate & Self-evaluation correlates about .29 with measured ability; school grades about .5 with tested achievement (an extrapolation when applied to university courses). & \cite{zell2014people,brookhart2016century}\\
+Attempts, hints, pace & Partial credit by attempts and hints predicted about as well as knowledge tracing on one large dataset; students differ mainly in starting knowledge, not learning rate. & \cite{ostrow2015improving,koedinger2023astonishing}\\
+Forgetting and review & Roughly two-thirds to three-quarters of knowledge is retained after a year; half-life models predict recall well; the best review gap scales with the retention interval. & \cite{custers2010long,settles2016trainable,cepeda2008spacing}\\
+Show the model to the learner & Open learner models support reflection; showing self-confidence beside the system's view improves monitoring, most for weaker students. & \cite{bull2016smili,alshanfari2020visualising,abdi2020complementing}\\
+\midrule
+\multicolumn{3}{@{}l}{\textsf{\textbf{\color{accent}Assessment}}}\\
+An offline, verified question bank & Model-written questions carry key defects and structural flaws; rule checks find more flaws than a model reviewer; generated exercises often fail their own tests, while tests built from statement and reference solution are almost always right. & \cite{doughty2024comparative,moore2023assessing,sarsa2022automatic,alkafaween2025automating}\\
+Binary criteria, quoted evidence, stored verdicts & Checklists raise agreement between judges; evidence-anchored rubric scoring is more accurate and more stable; ``deterministic'' settings still vary between runs; rubric-based graders can be attacked through the answer. & \cite{lee2025checkeval,hong2026rubrics,atil2024non,li2026important,shi2024optimization}\\
+Structured, typed interviews & Structured interviews are the most valid selection method in the latest re-analysis (.42 against .19 unstructured); reliability comes from standardised questions and mechanical combination; being observed halved performance in a trial. & \cite{sackett2022revisiting,conway1995meta,behroozi2020stress}\\
+No scoring of style; voice optional & Model judges marked Indian transcripts and hedged phrasing lower for equal content; small speech models make noticeably more errors on Indian-accented English. & \cite{rao2025invisible,kharchenko2025think,javed2023svarah}\\
+Questions about the student's own code & Most students solved a task, yet about a quarter failed a generated question about their own solution. & \cite{lehtinen2023automated,lehtinen2021students}\\
+Goal gates & Competence is shown at the ``shows how'' level and above; cut scores can be set by a structured judgement method. & \cite{miller1990assessment,george2006standard}\\
+\midrule
+\multicolumn{3}{@{}l}{\textsf{\textbf{\color{accent}Adaptation and conversation}}}\\
+Bounded adaptation with honest verdicts & Freezing the near part of a rolling plan costs little; letting go of an unattainable goal and taking up an alternative both relate to better well-being; the classic deadline study did not replicate. & \cite{sridharan1987freezing,wrosch2003adaptive,hyndman2026replication}\\
+Small, structured, pinned context & Performance fell 39\% on average when a task was spread over turns; long inputs degrade accuracy and the middle is used worst; in a memory product's own paper the full-context baseline scored higher, and a small retrieved context beat a very long history. & \cite{laban2025llms,wu2025longmemeval,modarressi2025nolima,liu2023lost,chhikara2025mem,rasmussen2025zep}\\
+Commands, not an agent loop & A model limited to emitting commands, with flows executed deterministically on a dialogue stack, works without tool calling; strict output formats can impair reasoning, so only classification is constrained. & \cite{bocklisch2024task,tam2024let}\\
+Explanations from traces & Model-written rationales can systematically misstate the real reason. & \cite{turpin2023language,lanham2023measuring}\\
+Clarify only when it matters & One good clarifying question can improve results substantially. & \cite{aliannejadi2019asking}\\
+Injection is handled by design & Indirect injection through retrieved content is a demonstrated attack; published prompt-level defences were bypassed by adaptive attacks; removing the model's ability to act holds regardless of model. & \cite{greshake2023not,nasr2025attacker,beurerkellner2025design,debenedetti2025defeating,hines2024defending}\\
+\midrule
+\multicolumn{3}{@{}l}{\textsf{\textbf{\color{accent}Benchmark, product and interface}}}\\
+Psychometric simulated students & Most simulated-learner studies never validate the simulation; model-played students are too able and too alike. & \cite{kaser2023simulated,yuan2026valid,liu2024leveraging}\\
+Conversation tests judged by end state & Agents that pass a task once often fail it on repetition. & \cite{yao2024tau,ribeiro2020beyond,pelanek2015metrics}\\
+What the buddy does and does not do & Practice testing and spacing are the best-supported techniques; learning-style matching is unsupported; informative feedback beats rewards; unguarded model help can harm later performance; large nudging programmes did not move outcomes; goal setting and if-then plans help. & \cite{dunlosky2013improving,pashler2008learning,wisniewski2020power,bastani2025generative,kestin2025ai,oreopoulos2019remarkable,theobald2021self,gollwitzer2006implementation}\\
+Honest claims & Tutoring effects are well below ``two sigma''; mastery programmes show consistent gains; gamification effects are unstable; a course-planning tool that exposed grade data lowered grades. & \cite{vanlehn2011relative,kulik1990effectiveness,sailer2020gamification,chaturapruek2018data}\\
+Discovery and metrics & Twelve interviews usually reach saturation; a goals-signals-metrics process structures product metrics. & \cite{guest2006many,rodden2010measuring}\\
+Interface & Established guidelines for human--AI interaction; explanations raise acceptance even of wrong advice, hence the verified-rule badge; transparency restores trust when expectations are violated; telling students a test is adaptive matters; formative feedback should be specific and non-evaluative. & \cite{amershi2019guidelines,bansal2021whole,kizilcec2016much,ortner2011consequences,shute2008focus}\\
+Data quality & Datasets should ship with a datasheet; unreviewed model tagging of knowledge components matched experts for only about half or fewer of items; course-to-skill and prerequisite mapping are studied problems. & \cite{gebru2021datasheets,moore2024automated,sabet2024course,pan2017prerequisite}\\
+\bottomrule
+\end{longtable}}

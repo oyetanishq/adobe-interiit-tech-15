@@ -1,0 +1,34 @@
+{"document_id": "aicte_ug_cse", "phrase": "data structure and algorithms", "stance": "requires", "quote": "PCC CS-301 Data Structure and Algorithms"}
+{"document_id": "aicte_ug_cse", "phrase": "design & analysis of algorithms", "stance": "requires", "quote": "PCC CS-404 Design & Analysis of Algorithms"}
+{"document_id": "aicte_ug_cse", "phrase": "operating systems", "stance": "requires", "quote": "PCC CS-403 Operating Systems"}
+{"document_id": "aicte_ug_cse", "phrase": "introduction to database systems", "stance": "requires", "quote": "PCC CS-505 Introduction to Database Systems"}
+{"document_id": "aicte_ug_cse", "phrase": "computer networks", "stance": "requires", "quote": "PCC CS-601 Computer Networks"}
+{"document_id": "aicte_ug_cse", "phrase": "discrete mathematics", "stance": "requires", "quote": "PCC CS-401 Discrete Mathematics"}
+{"document_id": "aicte_ug_cse", "phrase": "computer organization & architecture", "stance": "requires", "quote": "PCC CS-402 Computer Organization & Architecture"}
+{"document_id": "aicte_ug_cse", "phrase": "advanced programming", "stance": "requires", "quote": "PCC CS-405 Advanced Programming"}
+{"document_id": "aicte_ug_cse", "phrase": "programming for problem solving", "stance": "requires", "quote": "ESC-201 Programming for Problem Solving"}
+{"document_id": "aicte_ug_cse", "phrase": "machine learning", "stance": "requires", "quote": "PCC CS-603 Machine Learning"}
+{"document_id": "aicte_ug_cse", "phrase": "theory of computation", "stance": "requires", "quote": "PCC CS-504 Theory of Computation"}
+{"document_id": "aicte_ug_cse", "phrase": "compiler design", "stance": "requires", "quote": "PCC CS-602 Compiler Design"}
+{"document_id": "aicte_ug_cse", "phrase": "digital electronics", "stance": "requires", "quote": "ESC-302 Digital Electronics"}
+{"document_id": "aicte_ug_cse", "phrase": "introductory cyber security", "stance": "prefers", "quote": "PEC CS-601 Introductory Cyber Security"}
+{"document_id": "aicte_ug_chemical", "phrase": "material balance and energy balance", "stance": "requires", "quote": "CEP1152 Material Balance and Energy Balance"}
+{"document_id": "aicte_ug_chemical", "phrase": "fluid flow", "stance": "requires", "quote": "CET1154 Fluid Flow PCC"}
+{"document_id": "aicte_ug_chemical", "phrase": "heat transfer", "stance": "requires", "quote": "CET1155 Heat Transfer PCC"}
+{"document_id": "aicte_ug_chemical", "phrase": "engineering thermodynamics", "stance": "requires", "quote": "CET1156 Engineering Thermodynamics PCC"}
+{"document_id": "aicte_ug_chemical", "phrase": "process safety", "stance": "requires", "quote": "CET1157 Process Safety PCC"}
+{"document_id": "aicte_ug_chemical", "phrase": "chemical engineering operations", "stance": "requires", "quote": "CET1160 Chemical Engineering Operations PCC"}
+{"document_id": "aicte_ug_chemical", "phrase": "chemical reaction engineering", "stance": "requires", "quote": "CET1165 Chemical Reaction Engineering PCC"}
+{"document_id": "aicte_ug_chemical", "phrase": "momentum transfer", "stance": "requires", "quote": "CET1166 Momentum Transfer PCC"}
+{"document_id": "aicte_ug_chemical", "phrase": "chemical engineering thermodynamics", "stance": "requires", "quote": "CET1167 Chemical Engineering Thermodynamics PCC"}
+{"document_id": "aicte_ug_chemical", "phrase": "process simulation laboratory", "stance": "requires", "quote": "CEP1169 Process Simulation Laboratory - I PCC"}
+{"document_id": "aicte_ug_chemical", "phrase": "multiphase reaction engineering", "stance": "requires", "quote": "CET1171 Multiphase Reaction Engineering PCC"}
+{"document_id": "aicte_ug_chemical", "phrase": "chemical process control", "stance": "requires", "quote": "CET1172 Chemical Process Control PCC"}
+{"document_id": "aicte_ug_chemical", "phrase": "material technology", "stance": "requires", "quote": "CET1173 Material Technology PCC"}
+{"document_id": "aicte_ug_chemical", "phrase": "separation processes", "stance": "requires", "quote": "CET1174 Separation Processes PCC"}
+{"document_id": "aicte_ug_chemical", "phrase": "heat transfer equipment design", "stance": "requires", "quote": "CET1175 Heat Transfer Equipment Design PCC"}
+{"document_id": "aicte_ug_chemical", "phrase": "chemical project economics", "stance": "requires", "quote": "CET1180 Chemical Project Economics PCC"}
+{"document_id": "aicte_ug_chemical", "phrase": "applied mathematics", "stance": "requires", "quote": "MAT1101 Applied Mathematics - I BSC"}
+{"document_id": "aicte_ug_cse", "phrase": "object-oriented programming", "stance": "requires", "quote": "Students are able to demonstrate proficiency in object-oriented programming."}
+{"document_id": "aicte_ug_cse", "phrase": "source code management", "stance": "requires", "quote": "Understanding the build system: IDE, tools for testing, debugging, profiling, and source code management."}
+{"document_id": "aicte_ug_cse", "phrase": "testing", "stance": "requires", "quote": "Understanding the build system: IDE, tools for testing, debugging, profiling, and source code management."}

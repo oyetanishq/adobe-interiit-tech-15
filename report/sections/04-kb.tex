@@ -1,0 +1,222 @@
+\section{Knowledge base: what to collect, how, and how to prove it is good}\label{sec:kb}
+
+The organisers were blunt: missing data ``is exactly why many AI products fail'', collecting it ``is deliberately
+not made easy'', and the buddy ``is only as good as its knowledge base''. This is 15 points directly and the
+foundation of the other 85.
+
+\subsection{Shape: everything meets at the topic}
+\begin{figure}[H]
+\centering
+\input{figures/fig-kb}
+\caption{The spine of the schema. A goal needs skills at a level; a skill has topics; courses teach topics, modules cover them, questions assess them, and evidence is recorded against them. A new course or a failed quiz therefore propagates everywhere through one join.}
+\label{fig:kb}
+\end{figure}
+
+{\small
+\begin{longtable}{@{}L{2.5cm}L{6.5cm}L{3.9cm}L{2.5cm}@{}}
+\toprule
+\hd{Entity} & \hd{Fields that matter} & \hd{Where it comes from} & \hd{Target size}\\
+\midrule
+\endhead
+\multicolumn{4}{@{}l}{\textsf{\textbf{\color{accent}Institute layer} (public documents only)}}\\
+Programme, requirements & Degree, branch, total credits, credits required per category (core, departmental elective, open elective, humanities) & Curriculum document & 3 programmes\\
+Course & Code (anonymised), title, department, credits, lecture--tutorial--practical hours, type, mode, level, outline, objectives & Courses of study & 60--70, of which 40 in depth\\
+Prerequisite & Course, group, required course, kind (before or together) & Courses of study & all\\
+Offering & Course, term (odd, even, both, summer), slot, year & Timetable, course schedule & one year\\
+Rule & Typed record (see below) with source clause & Rule book, senate circulars & 35--45\\
+Calendar event & Semester dates, examination windows, registration and drop deadlines, minor application window, placement season & Academic calendar & about 25 per semester\\
+People and places & Faculty with research areas, cells, clubs (all anonymised) & Public pages & about 30\\
+\midrule
+\multicolumn{4}{@{}l}{\textsf{\textbf{\color{accent}Competency layer} (authored by the team)}}\\
+Skill & Name, domain, level descriptors 0--4, external crosswalk ids & Syllabi + open frameworks & about 30 in 8 domains\\
+Topic and topic card & Skill, level, scope, key statements, formulas, common errors, sources & Team-written & 150--180\\
+Prerequisite edge & From, to, strength, source (catalogue, module order, reviewed proposal) & Three sources, reviewed & reviewed set\\
+Goal profile & Family, variant, gates, deadline rule; per skill: target level, MUST/SHOULD/COULD, weight, sources & Curriculum or exam framework, occupational data, posting sample & 6 families, about 10 variants\\
+\midrule
+\multicolumn{4}{@{}l}{\textsf{\textbf{\color{accent}Learning and assessment catalogue}}}\\
+Resource & Provider, title, link, kind, language, licence record, usage mode, credit-eligible & Crawler + manual & 40--50\\
+Module & Resource, order, title, hours, level, objectives, key terms, abstract, link & Crawler + team-written descriptors & 250--300\\
+Module--topic edge & Module, topic, level reached, quoted syllabus span & Proposed offline, verified by two people & about 600\\
+Item & Topic, type, level, difficulty, stem, key or tests, rationale, status, provenance & Question factory (\secref{sec:assessment}) & about 450\\
+Project template, interview blueprint, rubric & Checkpoints, checks, criteria & Team-written & 12, 4, as needed\\
+\bottomrule
+\end{longtable}}
+
+This comfortably exceeds the brief's indicative depth (20--40 courses, 100--300 modules, 20--30 skills, 100+
+questions) for the two deep cases while keeping the third programme and the lighter goals honest.
+
+\subsection{Content or no content}
+\begin{decision}
+Store descriptions of content, never the content. For each module: its facts (title, link, duration, order,
+level) and 150--300 words written by the team (two to four objectives, key terms, a short abstract). For each
+topic: a \emph{topic card} of atomic statements, formulas and common errors. No transcripts, no copied text.
+\why the organisers said the product ``holds no content of its own'', yet questions must ``come from course
+content in the knowledge base''. Own-words descriptors are the smallest thing that satisfies both. They also
+carry no licence obligations.
+\end{decision}
+
+The descriptors do three jobs. They let the planner choose \emph{this} module for \emph{that} gap at the right
+level. They ground the question factory, so every question can name the topic card and module it was written
+against. And they let the chat answer a side question in two sentences and point to the module that covers it.
+
+\subsection{Collection order and effort}
+Collect in this order, because the rules define the schema and entering courses first causes rework:
+
+\begin{enumerate}[itemsep=0.15em]
+\item The rule book and the institute's definition of a credit, grade scale and CGPA formula.
+\item The chemical-engineering curriculum, then the computing programme's courses and its minor definition, then the third programme.
+\item The slot grid and one year's offerings; the academic calendar.
+\item The approved list of credit-eligible online courses and the institute's own rule on them.
+\item Open resources for the gap skills, with module descriptors.
+\end{enumerate}
+
+Budget about eight person-days for the institute layer with a second person verifying, about a week for three
+people on the taxonomy, and treat the item bank as the largest single authoring job. Faculty and research
+students are legitimate sources, as the organisers suggested; anything behind a login needs the owner's consent.
+
+\subsection{Rules as data}
+\begin{decision}
+No threshold lives in code or in a prompt. Every academic rule is a typed JSON record evaluated by a small
+in-house interpreter. Three kinds cover what institutes actually publish: a \textbf{decision table} (credit cap by
+academic standing), a \textbf{predicate} (eligibility for a minor), and a \textbf{requirement tree} (degree and
+minor requirements, prerequisites). \why a judge can then change a number in admin and watch plans change, and
+every check in the plan's certificate can cite a rule id and a source clause.
+\end{decision}
+
+\begin{lstlisting}
+{ "rule_id": "R-LOAD-MAX", "kind": "decision_table", "category": "credit_limit",
+  "scope": {"programme": "*"}, "severity": "hard", "waivable_by": "dean_academics",
+  "table": [ {"if": {"cgpa_gte": "8.00", "backlogs": 0}, "max_credits": 28},
+             {"if": {"on_probation": true},             "max_credits": 18},
+             {"else": true,                             "max_credits": 24} ],
+  "source": {"source_id": "SRC-RULEBOOK-2026", "locator": "section 4.2"},
+  "effective_from": "2026-07-01",
+  "tests": [ {"given": {"cgpa": "8.00", "backlogs": 0}, "expect": 28},
+             {"given": {"cgpa": "7.99", "backlogs": 0}, "expect": 24} ] }
+
+{ "rule_id": "R-MINOR-CS-ELIG", "kind": "predicate", "category": "eligibility",
+  "scope": {"minor": "MIN-CS"}, "severity": "hard",
+  "when": {"all": [ {">=": ["cgpa", "7.50"]}, {">=": ["semesters_completed", 3]},
+                    {"==": ["backlogs", 0]} ]},
+  "window": "CAL-MINOR-APPLICATION", "source": {"source_id": "SRC-RULEBOOK-2026", "locator": "section 7.1"} }
+\end{lstlisting}
+
+(Values are illustrative; credit scales differ widely between institutes, so check your own credit definition
+first.) Requirement trees use a closed vocabulary of seven nodes: a course, all of, any of, $n$ of, minimum
+credits, minimum earned credits, and not together with. Each record embeds its own pass, fail and boundary tests,
+and a per-student exception table records approved waivers and substitutions. The grade-point formula, the
+weekly workload coefficients and the online-course credit policy are rule records too.
+
+\subsection{Skills, levels and goal profiles}
+\textbf{Author your own taxonomy} from the institute syllabi (about 30 skills, each with four to eight topics),
+and attach crosswalk ids to open frameworks so that every skill has an external anchor: the national
+computing-curricula knowledge areas for software skills, the sections of the public GATE chemical-engineering
+syllabus for core skills, and an open occupational database for role profiles. Ship only frameworks whose
+licences allow redistribution; cite the others by code and title.
+
+\textbf{One level scale, defined by the evidence that proves it:}
+
+{\small
+\begin{tabularx}{\linewidth}{@{}L{1.1cm}L{2.2cm}YY@{}}
+\toprule
+\hd{Level} & \hd{Name} & \hd{Means} & \hd{Evidence that can establish it}\\
+\midrule
+0 & None & No evidence & --\\
+1 & Aware & Recognises terms and ideas & Recall questions; a completed introductory module plus its check\\
+2 & Apply & Solves standard problems & Checks at level 2; a course grade can support at most this level\\
+3 & Analyse & Solves unfamiliar or combined problems under time & Timed tests, coding problems with hidden tests, multi-step numeric problems\\
+4 & Create & Designs and defends a solution & Project checkpoints with questions on the student's own work; mock interview\\
+\bottomrule
+\end{tabularx}}
+
+Two rules follow, and they implement the brief's central distinction without further machinery: a course grade
+alone never certifies above level 2, and a self-declared level never raises the certified level at all.
+
+\textbf{Goal profiles are rows, not prose.} Each goal--skill row holds a target level, a MUST/SHOULD/COULD tag, a
+weight, and the sources that justify it (curriculum or exam framework, occupational profile, a hand-coded sample
+of public job postings). MUST should be no more than about 60\% of planned effort, so that adaptation has room
+(\secref{sec:ladder}).
+
+\textbf{Tag one primitive and derive the rest.} Only module-to-topic and course-to-topic edges are tagged by hand;
+course-to-skill weights are computed from them. An LLM proposes tags offline, choosing from the closed topic list
+and quoting the syllabus span that justifies each (a substring check discards invented tags). Two people verify
+independently; report agreement per domain and adjudicate disagreements. Published studies put unreviewed LLM
+tags well short of expert agreement \cite{moore2024automated}, so the review is not optional.
+
+\textbf{Prerequisites from three sources}: catalogue prerequisites are hard and never softened; topic order
+within a module sequence is a strong soft signal; LLM-proposed topic pairs are accepted only by a person. A
+validator checks acyclicity, consistency with course prerequisites, coverage and reachability at every start-up
+and after every admin edit.
+
+\subsection{Open resources and their licences}
+Licences decide what may be done with each source, so each resource carries a licence record (identifier, link,
+the wording quoted, date checked) and a \emph{usage mode} enforced by a build check: link only; describe (link
+plus own-words descriptors); or adapt (exercises may be reworked with attribution).
+
+{\small
+\begin{tabularx}{\linewidth}{@{}L{4.4cm}L{3.3cm}Y@{}}
+\toprule
+\hd{Source} & \hd{Licence as read} & \hd{Use}\\
+\midrule
+NPTEL courses & Footer wording is inconsistent; none found for assignments & Link and describe. Credit-bearing layer, but only for courses on the institute's approved list\\
+MIT OpenCourseWare; CS50; Missing Semester; Odin Project & CC BY-NC-SA & Link and describe\\
+LearnChemE screencasts & CC BY-SA 4.0 & Module spine for chemical-engineering core (short videos per topic)\\
+Open Data Structures; Erickson, \emph{Algorithms}; OpenDSA & CC BY; CC BY 4.0; MIT & May be adapted with attribution: the lawful route to data-structures exercises\\
+\emph{Chemical Process Dynamics and Controls} (open text) & CC BY 3.0 & May be adapted with attribution\\
+OpenStax & CC BY-NC-SA, with a restriction on use with language models & Link only; do not pass its text to any model\\
+\emph{Operating Systems: Three Easy Pieces}; Lienhard, \emph{A Heat Transfer Textbook} & Free to read, not openly licensed & Link only\\
+\bottomrule
+\end{tabularx}}
+
+Share-alike licences of different kinds cannot be mixed in one derived question, which is one more reason to write
+original questions against your own topic cards. Links open in a new tab; nothing is embedded.
+
+\subsection{Quality: check it and document it}
+The brief's five words map onto five measurements, printed by one command into a quality report and shown on an
+admin dashboard:
+
+{\small
+\begin{tabularx}{\linewidth}{@{}L{2.2cm}YL{3.6cm}@{}}
+\toprule
+\hd{Word} & \hd{How it is checked} & \hd{Report}\\
+\midrule
+Accurate & A second person re-enters every rule and a quarter of the courses from the source, blind; mismatches are resolved & Error rate with its bound\\
+Complete & Required-field fill rate; every programme requirement resolves to courses; every goal skill has modules and at least twelve items & Coverage matrix\\
+Consistent & About ten cross-checks: no prerequisite cycles, credits agree with contact hours, prerequisites offered before dependents, no orphan topics, no duplicate codes & Violations (target zero)\\
+Current & Source version date and retrieval date on every row; rows older than the current academic year flagged & Age histogram\\
+Traceable & Share of plan-critical fields with a source locator; spot-check of thirty locators by opening the source & Percentage and spot-check result\\
+\bottomrule
+\end{tabularx}}
+
+Add rule tests (each record's embedded cases, plus a check that changing a threshold makes a test fail), ten
+hand-audited ``golden'' students whose correct plans are known, and a short datasheet describing how the data was
+collected, by whom, and its known gaps \cite{gebru2021datasheets}.
+
+\subsection{Anonymity with real metadata}
+The organisers decided that teams anonymise course codes and similar identifiers but keep real metadata, to be
+checked for the top teams at the end. Do it at build time: a mapping file, kept outside the image, replaces
+department prefixes and course codes deterministically; all numeric metadata stays real. Provenance is split into
+a public tier (document type, version date, section, hash) and a sealed tier (the real link and file) for the
+organisers. Paraphrase syllabus prose into topic lists. Be aware that credit scale, grade labels and slot names
+still fingerprint an institute; disclose that and do not distort the data to hide it. Anonymity covers the whole
+submission, not only the data: check the README, screenshots, the video (voices, logos, campus shots), image
+names and repository metadata for anything that identifies the institute.
+
+\subsection{What to fix in the existing crawler output}
+The team's crawler (\code{data-crawl}, 79 resources and 286 modules for software engineering) is a useful start
+for the open-resource layer. Reading its output shows ten things to change before it becomes seed data:
+
+\begin{enumerate}[itemsep=0.1em]
+\item \textbf{Two skill lists disagree}: 11 hand-written skills and 14 generated ones, with different ids for the same skill. Keep one canonical taxonomy; the tagger must choose from it and never invent.
+\item \textbf{38 of 79 resources have licence ``unknown''}, and one licence appears under four spellings. Add the licence record and make the build fail on unknown.
+\item \textbf{23 entries have no modules}, and several are paid specialisations that are not open. Drop them or mark them link-only.
+\item \textbf{Aggregator pages} found by web search (a ``31 free books'' page listed as 150 hours) are not resources. Remove the web source or review every row.
+\item \textbf{\code{needs\_review} is false on all 79 rows.} Default it to true until a named person signs off.
+\item \textbf{Off-goal picks} (cryptography, secure computation, real-time systems, a game-design course tagged as architecture). Check relevance against the goal profile and cap resources per skill.
+\item \textbf{One skill per module and one prerequisite per resource.} Tag module-to-topic edges and put prerequisites in the graph.
+\item \textbf{No descriptors}: descriptions are empty and there are no objectives or key terms. Add them.
+\item \textbf{Hours are model estimates.} Compute from lecture durations where the source gives them; mark the rest as estimated.
+\item \textbf{The file is organised by goal.} Resources should be goal-independent; goals point to skills.
+\end{enumerate}
+
+The institute layer, which is the harder and more valuable half, has not been started.

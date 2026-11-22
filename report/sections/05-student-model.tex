@@ -1,0 +1,185 @@
+\section{Student model: an evidence ledger, and two readings of every skill}\label{sec:student}
+
+The brief is specific: ``the system must record the source of each item and weigh it accordingly'', and it must
+distinguish ``completed the course'' from ``demonstrated the required level of proficiency''. The student model
+is built to do exactly those two things and nothing cleverer.
+
+\subsection{The ledger}
+\begin{decision}
+Keep no mastery state. Keep an append-only ledger of evidence and compute mastery as a pure function of the
+ledger, the skill graph, a configuration file and the clock. \why with no historical response data nothing can be
+fitted, so the only defensible model is a transparent one; a pure function is repeatable to the last digit, does
+not depend on the order in which evidence was entered, and reflects an admin edit simply by being recomputed.
+Every number decomposes into ledger rows and their weights, which is what explanation needs.
+\end{decision}
+
+A ledger row records: student, topic or skill, source, score between 0 and 1, item difficulty and level, attempts,
+hints, time taken against expected time, a timestamp, and a reference (item id, course code or rubric id). Rows
+are never edited. A correction voids the old row and appends a new one, so the history of what the system
+believed, and why, is always recoverable.
+
+Profile facts that are not skills (programme, year, hours, constraints, records) follow the same principle as a
+visible \emph{merge policy}: each fact is stored with its source, and the profile is computed by source
+precedence first (institute record, then student-entered record, then stated in chat, then inferred) and recency
+second. This mirrors how enterprise customer profiles are assembled from fragments, and it means an admin edit is
+simply a new fragment.
+
+\begin{figure}[H]
+\centering
+\input{figures/fig-evidence}
+\caption{From evidence to status. Claims and grades can move the estimate; only assessed evidence can move what is proven.}
+\label{fig:evidence}
+\end{figure}
+
+\subsection{Sources and weights}
+Weights are expressed in units of one medium quiz item. They live in one seed file that the admin page displays,
+and they are starting values to be confirmed on the personas.
+
+{\small
+\begin{tabularx}{\linewidth}{@{}L{3.5cm}L{1.9cm}L{2.5cm}L{1.6cm}Y@{}}
+\toprule
+\hd{Source} & \hd{Tier} & \hd{Weight} & \hd{Half-life} & \hd{Basis}\\
+\midrule
+Self-declared level & claimed & 0.5, capped at 0.5 & 180 days & Self-assessment correlates only about .29 with measured ability \cite{zell2014people}\\
+Course grade & completed & 2.0 $\times$ coverage, capped at 4 & 365 days & Grades are a moderate predictor of tested achievement (about .5 is reported for school grades \cite{brookhart2016century}; applying it to university courses is an extrapolation)\\
+Quiz or diagnostic item & assessed & 1.0 & 120 days & The unit\\
+Timed item & assessed & 1.25 & 120 days & Timing removes look-up\\
+Coding problem, hidden tests & assessed & 1.5 & 120 days & Guessing is negligible\\
+Project checkpoint; mock interview & assessed & 3.0, capped at 6 & 365 days & Judgement; multiplied by the viva result for projects\\
+Module completion & exposure & 0 & -- & Completion is exposure, not proof\\
+\bottomrule
+\end{tabularx}}
+
+The ratio between the grade weight and the self-declared weight follows from the two validity figures; the
+absolute values, and the weights for projects and interviews, are judgements. Caps stop repeated claims, or several rows from one course, from piling up.
+
+\subsection{From rows to numbers}
+Each row contributes a success mass and a failure mass:
+
+\begin{lstlisting}
+base         = source_weight × coverage × age_decay × effort_gate
+success mass = base × w_pos × score          w_pos = exp(+d/2), d = -1 (easy), 0 (medium), +1 (hard)
+failure mass = base × w_neg × (1 − score)    w_neg = exp(−d/2)
+age_decay    = 2 ^ (−days_since / half_life)
+\end{lstlisting}
+
+A hard item answered correctly counts for more than an easy one, and an easy item missed counts for more than a
+hard one; with these weights the estimate converges to the chance of success on a medium item whatever the mix of
+difficulties. Masses are summed per skill (a single topic is capped so it cannot stand in for a whole skill) and
+added to a deliberately pessimistic prior, so that nothing is assumed known.
+
+Two readings are then taken from the same ledger:
+
+\begin{description}[itemsep=0.2em]
+\item[Belief] uses all tiers. It gives the \emph{estimate} and an 80\% band, and it is what the planner and the diagnostic start from.
+\item[Tested] uses the assessed tier only. Its lower confidence bound is what the student has \emph{proven}.
+\end{description}
+
+A grade or a claim can move belief; neither can move proven. That single design choice is the whole of
+``completed'' against ``demonstrated''.
+
+\begin{decision}[Mastery rule]
+A skill is \textbf{demonstrated} when three things hold on tested evidence: at least three item-equivalents of
+evidence; a lower bound of at least 0.70; and at least half of the skill's topics tested. It is demonstrated
+\emph{at level $L$} when this holds on evidence from items of level $L$ or above, which is how the goal profile's
+target levels are checked. Goal-level readiness uses a stricter bound. A separate, cheaper rule (tested estimate
+of 0.70 with three item-equivalents) decides when to \emph{stop practising and move on}. \why separating how much
+is known from how sure we are is what a single threshold cannot do, and advancing is cheap to undo while a
+mastery claim is not.
+\end{decision}
+
+\subsection{Status, and what the planner does with it}
+
+{\small
+\begin{tabularx}{\linewidth}{@{}L{3.6cm}L{4.4cm}Y@{}}
+\toprule
+\hd{Status} & \hd{Condition} & \hd{Planner's response}\\
+\midrule
+Unknown & No direct evidence & Two or three diagnostic items, if the goal needs the skill\\
+Claimed & Self-rating only & Diagnose first, starting at the claimed level\\
+Completed, unverified & Grade, almost no tested evidence & A short verification check; no content yet\\
+Struggling & Tested estimate under 0.40 & Repair the weakest prerequisite; on a repeated miss, change resource and cut load\\
+Developing & 0.40 to 0.70 & Resources and practice at matched difficulty\\
+Proficient, unconfirmed & Tested estimate at 0.70, not yet proven & Move on; schedule a check with hard or timed items\\
+Demonstrated & The mastery rule holds & Never assign content; review before the proof expires if the goal needs it\\
+Stale & Would be demonstrated but for age & A three-item refresher, not a re-teach\\
+\bottomrule
+\end{tabularx}}
+
+Four flags are raised alongside: claim against tested and grade against tested (a gap of 0.25 or more), repeated
+miss, and narrow coverage. The first two are the interest-and-evidence mismatch triggers of
+\secref{sec:adaptation}; when a grade and a test disagree, the system schedules a short confirming check and does
+not average the two blindly.
+
+\subsection{Attempts, hints and time}
+These signals from the brief enter through fixed scoring rules, with no model involved:
+
+\begin{itemize}[itemsep=0.15em]
+\item \textbf{Multiple choice} counts only a correct first attempt without a hint, discounted for guessing by one over the number of options.
+\item \textbf{Open response} earns partial credit that falls with attempts and hints (full, then 0.8, 0.7, 0.3, nothing), and nothing once the solution has been revealed. The scale is adapted from a published partial-credit scheme that predicted about as well as knowledge tracing on one large dataset \cite{ostrow2015improving}.
+\item \textbf{An implausibly fast answer} (under ten seconds or a tenth of the expected time, a published threshold for rapid guessing) is ignored as evidence and logged as disengagement; giving it no weight is a design choice. Six correct answers entered in two seconds each change nothing.
+\item \textbf{A very slow correct answer} on an untimed item counts half.
+\item \textbf{Study since a test} halves the weight of older test rows on that topic, so that an old failure does not outweigh what was learned afterwards.
+\end{itemize}
+
+\subsection{Forgetting, and inference along prerequisites}
+Evidence loses weight with age, with half-lives chosen so that a typical demonstrated skill keeps roughly
+three-quarters of its estimate after a year, in line with reviews of long-term retention \cite{custers2010long}. The proof of mastery
+therefore expires after some months without new evidence, sooner when it rested on little; the plan knows each
+skill's lapse date and schedules a refresher before it for skills the goal depends on.
+
+Evidence also travels one step along the prerequisite graph, at half weight and in its own \emph{inferred} tier:
+success on a topic supports its direct prerequisites, and failure on a prerequisite counts against its direct
+dependents. Inferred evidence shortens the diagnostic and informs the plan, and it never counts towards proven.
+
+\subsection{One student, traced}
+This is the output of the reference implementation for one skill (data structures and algorithms) of one
+simulated student. The two rows for day 45 are the brief's own demonstration: the same persona after a weak and
+after a strong mid-semester quiz.
+
+{\small
+\begin{tabularx}{\linewidth}{@{}L{5.3cm}L{2.6cm}L{1.4cm}L{1.2cm}Y@{}}
+\toprule
+\hd{Day and event} & \hd{Estimate, 80\% band} & \hd{Tested mass} & \hd{Proven} & \hd{Status and flags}\\
+\midrule
+0: says ``advanced'' & 0.38 \,[0.12, 0.74] & 0 & -- & Claimed\\
+0: enters a grade of 7 out of 10 & 0.50 \,[0.24, 0.76] & 0 & -- & Completed, unverified\\
+1: diagnostic, 2 of 5 correct & 0.42 \,[0.24, 0.62] & 4.5 & 0.19 & Struggling; claim and grade both disagree with the test\\
+45: \emph{weak} quiz, 2 of 6 medium & 0.38 \,[0.24, 0.55] & 9.5 & 0.22 & Struggling; repeated miss\\
+45: \emph{strong} quiz, 5 of 6 hard & 0.69 \,[0.54, 0.81] & 12.3 & 0.59 & Developing; no flags\\
+90: strong path, then 3 of 3 hard timed coding problems & 0.79 \,[0.66, 0.88] & 16.9 & 0.72 & Demonstrated\\
+485: a year later, nothing new & 0.63 \,[0.38, 0.83] & 3.2 & 0.45 & Stale\\
+45, alternative: 6 of 6 correct, each in two seconds & 0.42 \,[0.23, 0.64] & 3.5 & 0.18 & Unchanged: all six ignored\\
+\bottomrule
+\end{tabularx}}
+
+\subsection{Why not a standard knowledge-tracing model}
+\begin{evidence}
+Every knowledge-tracing model that beats simple baselines in the literature is fitted to logs from hundreds to
+tens of thousands of learners; comparative studies find that simple logistic models lead on the smallest
+datasets \cite{gervet2020deep}, and that item-response models match deep models at fine granularity
+\cite{wilson2016back}. Work on mastery criteria finds that the choice of data and thresholds matters more than the
+choice of model \cite{pelanek2018analysis,pelanek2018conceptual}. In the simulations run for this
+report, a learner who succeeds only 60\% of the time was wrongly declared a master in 6\% of runs under the rule
+above, against 89\% for the classic Bayesian knowledge-tracing threshold of 0.95 with generic parameters and 87\%
+for a ``three in a row'' rule; a pure guesser on four-option questions never passed. (The simulated learners share
+the model's own assumptions, so read this as the failure mode of the alternatives, not as proof of accuracy.)
+\end{evidence}
+
+The runner-up was a rating-style model that updates an ability estimate after each answer. It lost for two
+reasons: sequential updates depend on the order of evidence, which breaks the requirement that a re-run with the
+same inputs in a different order gives the same result; and it needs calibrated item difficulties that a new
+question bank does not have.
+
+\subsection{How the student sees it}
+Each skill shows an estimate bar with its band, a tick when proven, a status chip, the age of the last test and
+the expiry of the proof. An alignment strip puts three things side by side (\emph{you said}, \emph{grades say},
+\emph{tests say}), which research on open learner models links to better self-monitoring, especially for weaker
+students \cite{alshanfari2020visualising,bull2016smili}. A \emph{Why?} drawer lists the ledger rows with their current weights. The model is persuadable, not
+editable: ``I know this'' starts a short check, and passing it changes the model.
+
+\subsection{Reference implementation}
+A working implementation of this model (266 lines, standard library only) with thirteen unit tests and the
+simulation scripts accompanies this report in \code{report/reference/}. The tests the team should keep include:
+identical output across runs and input orders; an admin edit equals a fresh replay; a rapid guesser is never
+demonstrated; module completion alone leaves a skill unknown; and proof lapses to stale with age.

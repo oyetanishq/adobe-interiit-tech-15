@@ -1,0 +1,1244 @@
+{
+	"version": 1,
+	"student_id": "S001",
+	"hard_date": "2026-03-31",
+	"goal": {
+		"goal_id": "sde",
+		"name": "SDE",
+		"description": "Software engineering careers: industry roles and programming competitions.",
+		"variant": {
+			"variant_id": "sde_entry_level",
+			"name": "Entry-level SDE",
+			"description": "Generalist new-graduate software engineer hired through campus or off-campus placement, with no fixed stack.",
+			"skills": [
+				{
+					"skill_id": "programming",
+					"name": "Programming fundamentals",
+					"importance": "MUST",
+					"required_level": 3,
+					"topics": [
+						{
+							"topic_id": "programming.testing_debugging",
+							"name": "Testing and debugging",
+							"level": 2,
+							"modules": [
+								{
+									"module_id": "programming.testing_debugging.reading_errors_debugging",
+									"title": "Reading errors and debugging",
+									"order": 1,
+									"status": "done",
+									"level": 2,
+									"minutes": 60,
+									"first_day": "2025-08-04",
+									"last_day": "2025-08-04"
+								},
+								{
+									"module_id": "programming.testing_debugging.writing_tests",
+									"title": "Writing tests",
+									"order": 2,
+									"status": "done",
+									"level": 2,
+									"minutes": 90,
+									"first_day": "2025-08-04",
+									"last_day": "2025-08-05"
+								}
+							]
+						},
+						{
+							"topic_id": "programming.problem_decomposition",
+							"name": "Problem decomposition and style",
+							"level": 3,
+							"modules": [
+								{
+									"module_id": "programming.problem_decomposition.breaking_into_functions",
+									"title": "Breaking a problem into functions",
+									"order": 3,
+									"status": "done",
+									"level": 3,
+									"minutes": 120,
+									"first_day": "2025-08-05",
+									"last_day": "2025-08-06"
+								},
+								{
+									"module_id": "programming.problem_decomposition.timed_mixed_problems",
+									"title": "Timed mixed problems",
+									"order": 4,
+									"status": "done",
+									"level": 3,
+									"minutes": 150,
+									"first_day": "2025-08-07",
+									"last_day": "2025-08-08"
+								}
+							]
+						}
+					]
+				},
+				{
+					"skill_id": "dsa",
+					"name": "Data structures and algorithms",
+					"importance": "MUST",
+					"required_level": 3,
+					"topics": [
+						{
+							"topic_id": "dsa.complexity",
+							"name": "Asymptotic complexity",
+							"level": 2,
+							"modules": [
+								{
+									"module_id": "dsa.complexity.big_o",
+									"title": "Big-O and counting steps",
+									"order": 5,
+									"status": "done",
+									"level": 2,
+									"minutes": 90,
+									"first_day": "2025-08-08",
+									"last_day": "2025-08-09"
+								},
+								{
+									"module_id": "dsa.complexity.recurrences_amortised",
+									"title": "Recurrences and amortised cost",
+									"order": 6,
+									"status": "done",
+									"level": 3,
+									"minutes": 90,
+									"first_day": "2025-08-09",
+									"last_day": "2025-08-09",
+									"also_topics": ["discrete_maths.recurrences"]
+								}
+							]
+						},
+						{
+							"topic_id": "dsa.arrays_linked_lists",
+							"name": "Arrays stacks queues and linked lists",
+							"level": 2,
+							"modules": [
+								{
+									"module_id": "dsa.arrays_linked_lists.two_pointers",
+									"title": "Arrays and two pointers",
+									"order": 7,
+									"status": "done",
+									"level": 2,
+									"minutes": 120,
+									"first_day": "2025-08-10",
+									"last_day": "2025-08-10"
+								},
+								{
+									"module_id": "dsa.arrays_linked_lists.prefix_sums_sliding_window",
+									"title": "Prefix sums and sliding window",
+									"order": 8,
+									"status": "done",
+									"level": 2,
+									"minutes": 120,
+									"first_day": "2025-08-10",
+									"last_day": "2025-08-11"
+								},
+								{
+									"module_id": "dsa.arrays_linked_lists.stacks_queues",
+									"title": "Stacks and queues",
+									"order": 9,
+									"status": "done",
+									"level": 2,
+									"minutes": 90,
+									"first_day": "2025-08-12",
+									"last_day": "2025-08-12"
+								},
+								{
+									"module_id": "dsa.arrays_linked_lists.linked_lists",
+									"title": "Linked lists",
+									"order": 10,
+									"status": "done",
+									"level": 2,
+									"minutes": 90,
+									"first_day": "2025-08-13",
+									"last_day": "2025-08-13"
+								},
+								{
+									"module_id": "dsa.arrays_linked_lists.monotonic_stack_deque",
+									"title": "Monotonic stack and deque problems",
+									"order": 11,
+									"status": "done",
+									"level": 3,
+									"minutes": 120,
+									"first_day": "2025-08-14",
+									"last_day": "2025-08-15"
+								}
+							]
+						},
+						{
+							"topic_id": "dsa.hashing",
+							"name": "Hashing and dictionaries",
+							"level": 2,
+							"modules": [
+								{
+									"module_id": "dsa.hashing.hash_maps_sets",
+									"title": "Hash maps and sets",
+									"order": 12,
+									"status": "done",
+									"level": 2,
+									"minutes": 90,
+									"first_day": "2025-08-15",
+									"last_day": "2025-08-16"
+								},
+								{
+									"module_id": "dsa.hashing.counting_lookup_patterns",
+									"title": "Hashing patterns: counting and lookup",
+									"order": 13,
+									"status": "done",
+									"level": 3,
+									"minutes": 120,
+									"first_day": "2025-08-16",
+									"last_day": "2025-08-16"
+								}
+							]
+						},
+						{
+							"topic_id": "dsa.trees_bst",
+							"name": "Trees and binary search trees",
+							"level": 2,
+							"modules": [
+								{
+									"module_id": "dsa.trees_bst.traversals",
+									"title": "Tree traversals",
+									"order": 14,
+									"status": "done",
+									"level": 2,
+									"minutes": 120,
+									"first_day": "2025-08-17",
+									"last_day": "2025-08-17"
+								},
+								{
+									"module_id": "dsa.trees_bst.binary_search_trees",
+									"title": "Binary search trees",
+									"order": 15,
+									"status": "done",
+									"level": 2,
+									"minutes": 90,
+									"first_day": "2025-08-17",
+									"last_day": "2025-08-18"
+								},
+								{
+									"module_id": "dsa.trees_bst.lca_path_problems",
+									"title": "Tree problems: lowest common ancestor and path sums",
+									"order": 16,
+									"status": "done",
+									"level": 3,
+									"minutes": 120,
+									"first_day": "2025-08-18",
+									"last_day": "2025-08-19"
+								}
+							]
+						},
+						{
+							"topic_id": "dsa.heaps_priority_queues",
+							"name": "Heaps and priority queues",
+							"level": 2,
+							"modules": [
+								{
+									"module_id": "dsa.heaps_priority_queues.heap_operations",
+									"title": "Heaps and heap operations",
+									"order": 17,
+									"status": "done",
+									"level": 2,
+									"minutes": 90,
+									"first_day": "2025-08-20",
+									"last_day": "2025-08-20"
+								},
+								{
+									"module_id": "dsa.heaps_priority_queues.top_k_merge",
+									"title": "Top-k and merge problems",
+									"order": 18,
+									"status": "done",
+									"level": 3,
+									"minutes": 90,
+									"first_day": "2025-08-21",
+									"last_day": "2025-08-21"
+								}
+							]
+						},
+						{
+							"topic_id": "dsa.sorting_searching",
+							"name": "Sorting and searching",
+							"level": 2,
+							"modules": [
+								{
+									"module_id": "dsa.sorting_searching.sorting_algorithms",
+									"title": "Sorting algorithms",
+									"order": 19,
+									"status": "done",
+									"level": 2,
+									"minutes": 120,
+									"first_day": "2025-08-22",
+									"last_day": "2025-08-23"
+								},
+								{
+									"module_id": "dsa.sorting_searching.binary_search",
+									"title": "Binary search",
+									"order": 20,
+									"status": "current",
+									"level": 2,
+									"minutes": 90,
+									"first_day": "2025-08-23",
+									"last_day": "2025-08-23"
+								},
+								{
+									"module_id": "dsa.sorting_searching.binary_search_on_answer",
+									"title": "Binary search on the answer",
+									"order": 21,
+									"status": "upcoming",
+									"level": 3,
+									"minutes": 120,
+									"first_day": "2025-08-23",
+									"last_day": "2025-08-24"
+								}
+							]
+						},
+						{
+							"topic_id": "dsa.graphs",
+							"name": "Graphs BFS DFS and shortest paths",
+							"level": 3,
+							"modules": [
+								{
+									"module_id": "dsa.graphs.representation_bfs_dfs",
+									"title": "Graph representation, BFS and DFS",
+									"order": 22,
+									"status": "upcoming",
+									"level": 2,
+									"minutes": 150,
+									"first_day": "2025-08-24",
+									"last_day": "2025-08-25"
+								},
+								{
+									"module_id": "dsa.graphs.shortest_paths",
+									"title": "Shortest paths: Dijkstra and Bellman-Ford",
+									"order": 23,
+									"status": "upcoming",
+									"level": 3,
+									"minutes": 150,
+									"first_day": "2025-08-26",
+									"last_day": "2025-08-27"
+								},
+								{
+									"module_id": "dsa.graphs.topological_sort_cycles",
+									"title": "Topological sort and cycle detection",
+									"order": 24,
+									"status": "upcoming",
+									"level": 3,
+									"minutes": 120,
+									"first_day": "2025-08-27",
+									"last_day": "2025-08-28"
+								},
+								{
+									"module_id": "dsa.graphs.union_find_mst",
+									"title": "Union-find and minimum spanning trees",
+									"order": 25,
+									"status": "upcoming",
+									"level": 3,
+									"minutes": 120,
+									"first_day": "2025-09-10",
+									"last_day": "2025-09-11"
+								}
+							]
+						},
+						{
+							"topic_id": "dsa.dynamic_programming",
+							"name": "Dynamic programming and greedy",
+							"level": 3,
+							"modules": [
+								{
+									"module_id": "dsa.dynamic_programming.memoisation",
+									"title": "Recursion with memoisation",
+									"order": 26,
+									"status": "upcoming",
+									"level": 3,
+									"minutes": 120,
+									"first_day": "2025-09-11",
+									"last_day": "2025-09-12"
+								},
+								{
+									"module_id": "dsa.dynamic_programming.one_two_dimensional",
+									"title": "1D and 2D dynamic programming",
+									"order": 27,
+									"status": "upcoming",
+									"level": 3,
+									"minutes": 150,
+									"first_day": "2025-09-12",
+									"last_day": "2025-09-13"
+								},
+								{
+									"module_id": "dsa.dynamic_programming.greedy_choices",
+									"title": "Greedy choices and why they work",
+									"order": 28,
+									"status": "upcoming",
+									"level": 3,
+									"minutes": 120,
+									"first_day": "2025-09-13",
+									"last_day": "2025-09-14"
+								},
+								{
+									"module_id": "dsa.dynamic_programming.knapsack_subsequences",
+									"title": "Knapsack and subsequence patterns",
+									"order": 29,
+									"status": "upcoming",
+									"level": 3,
+									"minutes": 150,
+									"first_day": "2025-09-14",
+									"last_day": "2025-09-15"
+								}
+							]
+						}
+					]
+				},
+				{
+					"skill_id": "ood",
+					"name": "Object-oriented design",
+					"importance": "MUST",
+					"required_level": 2,
+					"topics": [
+						{
+							"topic_id": "ood.classes_objects",
+							"name": "Classes objects and encapsulation",
+							"level": 1,
+							"modules": [
+								{
+									"module_id": "ood.classes_objects.learn",
+									"title": "Classes objects and encapsulation",
+									"order": 30,
+									"status": "upcoming",
+									"level": 1,
+									"minutes": 240,
+									"first_day": "2025-09-16",
+									"last_day": "2025-09-18"
+								},
+								{
+									"module_id": "ood.classes_objects.practise",
+									"title": "Classes objects and encapsulation: practice on unseen problems",
+									"order": 31,
+									"status": "upcoming",
+									"level": 2,
+									"minutes": 90,
+									"first_day": "2025-09-18",
+									"last_day": "2025-09-19"
+								}
+							]
+						},
+						{
+							"topic_id": "ood.inheritance_polymorphism",
+							"name": "Inheritance interfaces and polymorphism",
+							"level": 2,
+							"modules": [
+								{
+									"module_id": "ood.inheritance_polymorphism.learn",
+									"title": "Inheritance interfaces and polymorphism",
+									"order": 32,
+									"status": "upcoming",
+									"level": 2,
+									"minutes": 240,
+									"first_day": "2025-09-19",
+									"last_day": "2025-09-21"
+								}
+							]
+						},
+						{
+							"topic_id": "ood.design_patterns",
+							"name": "Common design patterns",
+							"level": 2,
+							"modules": [
+								{
+									"module_id": "ood.design_patterns.learn",
+									"title": "Common design patterns",
+									"order": 33,
+									"status": "upcoming",
+									"level": 2,
+									"minutes": 240,
+									"first_day": "2025-09-21",
+									"last_day": "2025-09-23"
+								}
+							]
+						},
+						{
+							"topic_id": "ood.uml_modelling",
+							"name": "Modelling with class and sequence diagrams",
+							"level": 2,
+							"modules": [
+								{
+									"module_id": "ood.uml_modelling.learn",
+									"title": "Modelling with class and sequence diagrams",
+									"order": 34,
+									"status": "upcoming",
+									"level": 2,
+									"minutes": 240,
+									"first_day": "2025-09-23",
+									"last_day": "2025-09-26"
+								}
+							]
+						}
+					]
+				},
+				{
+					"skill_id": "databases_sql",
+					"name": "Databases and SQL",
+					"importance": "MUST",
+					"required_level": 2,
+					"topics": [
+						{
+							"topic_id": "databases_sql.relational_model",
+							"name": "Relational model and keys",
+							"level": 1,
+							"modules": [
+								{
+									"module_id": "databases_sql.relational_model.learn",
+									"title": "Relational model and keys",
+									"order": 35,
+									"status": "upcoming",
+									"level": 1,
+									"minutes": 240,
+									"first_day": "2025-09-26",
+									"last_day": "2025-09-28"
+								},
+								{
+									"module_id": "databases_sql.relational_model.practise",
+									"title": "Relational model and keys: practice on unseen problems",
+									"order": 36,
+									"status": "upcoming",
+									"level": 2,
+									"minutes": 90,
+									"first_day": "2025-09-28",
+									"last_day": "2025-09-28"
+								}
+							]
+						},
+						{
+							"topic_id": "databases_sql.sql_queries",
+							"name": "SQL queries joins and aggregates",
+							"level": 2,
+							"modules": [
+								{
+									"module_id": "databases_sql.sql_queries.learn",
+									"title": "SQL queries joins and aggregates",
+									"order": 37,
+									"status": "upcoming",
+									"level": 2,
+									"minutes": 240,
+									"first_day": "2025-09-28",
+									"last_day": "2025-09-30"
+								}
+							]
+						},
+						{
+							"topic_id": "databases_sql.normalisation",
+							"name": "ER modelling and normalisation",
+							"level": 2,
+							"modules": [
+								{
+									"module_id": "databases_sql.normalisation.learn",
+									"title": "ER modelling and normalisation",
+									"order": 38,
+									"status": "upcoming",
+									"level": 2,
+									"minutes": 240,
+									"first_day": "2025-09-30",
+									"last_day": "2025-10-01"
+								}
+							]
+						},
+						{
+							"topic_id": "databases_sql.nosql_overview",
+							"name": "NoSQL overview",
+							"level": 1,
+							"modules": [
+								{
+									"module_id": "databases_sql.nosql_overview.learn",
+									"title": "NoSQL overview",
+									"order": 39,
+									"status": "upcoming",
+									"level": 1,
+									"minutes": 240,
+									"first_day": "2025-10-01",
+									"last_day": "2025-10-01"
+								},
+								{
+									"module_id": "databases_sql.nosql_overview.practise",
+									"title": "NoSQL overview: practice on unseen problems",
+									"order": 40,
+									"status": "upcoming",
+									"level": 2,
+									"minutes": 90,
+									"first_day": "2025-10-02",
+									"last_day": "2025-10-02"
+								}
+							]
+						}
+					]
+				},
+				{
+					"skill_id": "version_control_tooling",
+					"name": "Version control and developer tooling",
+					"importance": "MUST",
+					"required_level": 2,
+					"topics": [
+						{
+							"topic_id": "version_control_tooling.git_basics",
+							"name": "Git basics commits and history",
+							"level": 1,
+							"modules": [
+								{
+									"module_id": "version_control_tooling.git_basics.learn",
+									"title": "Git basics commits and history",
+									"order": 41,
+									"status": "upcoming",
+									"level": 1,
+									"minutes": 240,
+									"first_day": "2025-10-02",
+									"last_day": "2025-10-03"
+								},
+								{
+									"module_id": "version_control_tooling.git_basics.practise",
+									"title": "Git basics commits and history: practice on unseen problems",
+									"order": 42,
+									"status": "upcoming",
+									"level": 2,
+									"minutes": 90,
+									"first_day": "2025-10-03",
+									"last_day": "2025-10-03"
+								}
+							]
+						},
+						{
+							"topic_id": "version_control_tooling.branching_merging",
+							"name": "Branching merging and conflicts",
+							"level": 2,
+							"modules": [
+								{
+									"module_id": "version_control_tooling.branching_merging.learn",
+									"title": "Branching merging and conflicts",
+									"order": 43,
+									"status": "upcoming",
+									"level": 2,
+									"minutes": 240,
+									"first_day": "2025-10-03",
+									"last_day": "2025-10-04"
+								}
+							]
+						},
+						{
+							"topic_id": "version_control_tooling.shell",
+							"name": "Shell and command line",
+							"level": 2,
+							"modules": [
+								{
+									"module_id": "version_control_tooling.shell.learn",
+									"title": "Shell and command line",
+									"order": 44,
+									"status": "upcoming",
+									"level": 2,
+									"minutes": 120,
+									"first_day": "2025-10-04",
+									"last_day": "2025-10-04"
+								}
+							]
+						},
+						{
+							"topic_id": "version_control_tooling.build_test_tools",
+							"name": "Build test and packaging tools",
+							"level": 2,
+							"modules": [
+								{
+									"module_id": "version_control_tooling.build_test_tools.learn",
+									"title": "Build test and packaging tools",
+									"order": 45,
+									"status": "upcoming",
+									"level": 2,
+									"minutes": 120,
+									"first_day": "2025-10-04",
+									"last_day": "2025-10-04"
+								}
+							]
+						},
+						{
+							"topic_id": "version_control_tooling.debugging_profiling",
+							"name": "Debuggers and profilers",
+							"level": 2,
+							"modules": [
+								{
+									"module_id": "version_control_tooling.debugging_profiling.learn",
+									"title": "Debuggers and profilers",
+									"order": 46,
+									"status": "upcoming",
+									"level": 2,
+									"minutes": 120,
+									"first_day": "2025-10-05",
+									"last_day": "2025-10-05"
+								}
+							]
+						}
+					]
+				},
+				{
+					"skill_id": "discrete_maths",
+					"name": "Discrete mathematics and complexity",
+					"importance": "SHOULD",
+					"required_level": 2,
+					"topics": [
+						{
+							"topic_id": "discrete_maths.logic_proofs",
+							"name": "Propositional logic and proof techniques",
+							"level": 2,
+							"modules": [
+								{
+									"module_id": "discrete_maths.logic_proofs.learn",
+									"title": "Propositional logic and proof techniques",
+									"order": 47,
+									"status": "upcoming",
+									"level": 2,
+									"minutes": 240,
+									"first_day": "2025-10-05",
+									"last_day": "2025-10-06"
+								}
+							]
+						},
+						{
+							"topic_id": "discrete_maths.sets_relations_functions",
+							"name": "Sets relations and functions",
+							"level": 1,
+							"modules": [
+								{
+									"module_id": "discrete_maths.sets_relations_functions.learn",
+									"title": "Sets relations and functions",
+									"order": 48,
+									"status": "upcoming",
+									"level": 1,
+									"minutes": 240,
+									"first_day": "2025-10-06",
+									"last_day": "2025-10-09"
+								},
+								{
+									"module_id": "discrete_maths.sets_relations_functions.practise",
+									"title": "Sets relations and functions: practice on unseen problems",
+									"order": 49,
+									"status": "upcoming",
+									"level": 2,
+									"minutes": 90,
+									"first_day": "2025-10-09",
+									"last_day": "2025-10-10"
+								}
+							]
+						},
+						{
+							"topic_id": "discrete_maths.counting",
+							"name": "Counting and combinatorics",
+							"level": 2,
+							"modules": [
+								{
+									"module_id": "discrete_maths.counting.learn",
+									"title": "Counting and combinatorics",
+									"order": 50,
+									"status": "upcoming",
+									"level": 2,
+									"minutes": 240,
+									"first_day": "2025-10-10",
+									"last_day": "2025-10-11"
+								}
+							]
+						},
+						{
+							"topic_id": "discrete_maths.recurrences",
+							"name": "Recurrences and induction",
+							"level": 2,
+							"modules": [
+								{
+									"module_id": "discrete_maths.recurrences.learn",
+									"title": "Recurrences and induction",
+									"order": 51,
+									"status": "upcoming",
+									"level": 2,
+									"minutes": 240,
+									"first_day": "2025-10-11",
+									"last_day": "2025-10-13"
+								}
+							]
+						},
+						{
+							"topic_id": "discrete_maths.graph_theory",
+							"name": "Graph theory basics",
+							"level": 2,
+							"modules": [
+								{
+									"module_id": "discrete_maths.graph_theory.learn",
+									"title": "Graph theory basics",
+									"order": 52,
+									"status": "upcoming",
+									"level": 2,
+									"minutes": 240,
+									"first_day": "2025-10-13",
+									"last_day": "2025-10-16",
+									"also_topics": ["dsa.graphs"]
+								}
+							]
+						},
+						{
+							"topic_id": "discrete_maths.probability_basics",
+							"name": "Discrete probability",
+							"level": 2,
+							"modules": [
+								{
+									"module_id": "discrete_maths.probability_basics.learn",
+									"title": "Discrete probability",
+									"order": 53,
+									"status": "upcoming",
+									"level": 2,
+									"minutes": 240,
+									"first_day": "2025-10-16",
+									"last_day": "2025-10-18"
+								}
+							]
+						}
+					]
+				},
+				{
+					"skill_id": "operating_systems",
+					"name": "Operating systems",
+					"importance": "SHOULD",
+					"required_level": 2,
+					"topics": [
+						{
+							"topic_id": "operating_systems.processes_threads",
+							"name": "Processes and threads",
+							"level": 2,
+							"modules": [
+								{
+									"module_id": "operating_systems.processes_threads.learn",
+									"title": "Processes and threads",
+									"order": 54,
+									"status": "upcoming",
+									"level": 2,
+									"minutes": 240,
+									"first_day": "2025-10-18",
+									"last_day": "2025-10-20"
+								}
+							]
+						},
+						{
+							"topic_id": "operating_systems.scheduling",
+							"name": "CPU scheduling",
+							"level": 2,
+							"modules": [
+								{
+									"module_id": "operating_systems.scheduling.learn",
+									"title": "CPU scheduling",
+									"order": 55,
+									"status": "upcoming",
+									"level": 2,
+									"minutes": 240,
+									"first_day": "2025-10-20",
+									"last_day": "2025-10-22"
+								}
+							]
+						},
+						{
+							"topic_id": "operating_systems.memory_management",
+							"name": "Memory management and paging",
+							"level": 2,
+							"modules": [
+								{
+									"module_id": "operating_systems.memory_management.learn",
+									"title": "Memory management and paging",
+									"order": 56,
+									"status": "upcoming",
+									"level": 2,
+									"minutes": 240,
+									"first_day": "2025-10-23",
+									"last_day": "2025-10-25"
+								}
+							]
+						},
+						{
+							"topic_id": "operating_systems.file_systems",
+							"name": "File systems and I/O",
+							"level": 2,
+							"modules": [
+								{
+									"module_id": "operating_systems.file_systems.learn",
+									"title": "File systems and I/O",
+									"order": 57,
+									"status": "upcoming",
+									"level": 2,
+									"minutes": 180,
+									"first_day": "2025-10-25",
+									"last_day": "2025-10-26"
+								}
+							]
+						},
+						{
+							"topic_id": "operating_systems.virtualisation_containers",
+							"name": "Virtualisation and containers",
+							"level": 1,
+							"modules": [
+								{
+									"module_id": "operating_systems.virtualisation_containers.learn",
+									"title": "Virtualisation and containers",
+									"order": 58,
+									"status": "upcoming",
+									"level": 1,
+									"minutes": 240,
+									"first_day": "2025-10-26",
+									"last_day": "2025-10-28"
+								},
+								{
+									"module_id": "operating_systems.virtualisation_containers.practise",
+									"title": "Virtualisation and containers: practice on unseen problems",
+									"order": 59,
+									"status": "upcoming",
+									"level": 2,
+									"minutes": 90,
+									"first_day": "2025-10-29",
+									"last_day": "2025-10-29"
+								}
+							]
+						}
+					]
+				},
+				{
+					"skill_id": "web_backend",
+					"name": "Web and backend development",
+					"importance": "SHOULD",
+					"required_level": 2,
+					"topics": [
+						{
+							"topic_id": "web_backend.server_frameworks",
+							"name": "Server frameworks and routing",
+							"level": 2,
+							"modules": [
+								{
+									"module_id": "web_backend.server_frameworks.learn",
+									"title": "Server frameworks and routing",
+									"order": 60,
+									"status": "upcoming",
+									"level": 2,
+									"minutes": 120,
+									"first_day": "2025-10-30",
+									"last_day": "2025-10-31"
+								}
+							]
+						},
+						{
+							"topic_id": "web_backend.persistence_orm",
+							"name": "Persistence and ORMs",
+							"level": 2,
+							"modules": [
+								{
+									"module_id": "web_backend.persistence_orm.learn",
+									"title": "Persistence and ORMs",
+									"order": 61,
+									"status": "upcoming",
+									"level": 2,
+									"minutes": 120,
+									"first_day": "2025-10-31",
+									"last_day": "2025-11-01",
+									"also_topics": ["databases_sql.sql_queries"]
+								}
+							]
+						},
+						{
+							"topic_id": "web_backend.auth_sessions",
+							"name": "Authentication and sessions",
+							"level": 2,
+							"modules": [
+								{
+									"module_id": "web_backend.auth_sessions.learn",
+									"title": "Authentication and sessions",
+									"order": 62,
+									"status": "upcoming",
+									"level": 2,
+									"minutes": 120,
+									"first_day": "2025-11-01",
+									"last_day": "2025-11-02"
+								}
+							]
+						},
+						{
+							"topic_id": "web_backend.frontend_basics",
+							"name": "HTML CSS and JavaScript basics",
+							"level": 1,
+							"modules": [
+								{
+									"module_id": "web_backend.frontend_basics.learn",
+									"title": "HTML CSS and JavaScript basics",
+									"order": 63,
+									"status": "upcoming",
+									"level": 1,
+									"minutes": 240,
+									"first_day": "2025-11-02",
+									"last_day": "2025-11-04"
+								},
+								{
+									"module_id": "web_backend.frontend_basics.practise",
+									"title": "HTML CSS and JavaScript basics: practice on unseen problems",
+									"order": 64,
+									"status": "upcoming",
+									"level": 2,
+									"minutes": 90,
+									"first_day": "2025-11-04",
+									"last_day": "2025-11-26"
+								}
+							]
+						},
+						{
+							"topic_id": "web_backend.deployment",
+							"name": "Deployment and environments",
+							"level": 2,
+							"modules": [
+								{
+									"module_id": "web_backend.deployment.learn",
+									"title": "Deployment and environments",
+									"order": 65,
+									"status": "upcoming",
+									"level": 2,
+									"minutes": 120,
+									"first_day": "2025-11-26",
+									"last_day": "2025-11-26"
+								}
+							]
+						},
+						{
+							"topic_id": "web_backend.http_rest",
+							"name": "HTTP and REST API design",
+							"level": 2,
+							"modules": [
+								{
+									"module_id": "web_backend.http_rest.learn",
+									"title": "HTTP and REST API design",
+									"order": 67,
+									"status": "upcoming",
+									"level": 2,
+									"minutes": 120,
+									"first_day": "2025-11-27",
+									"last_day": "2025-11-27"
+								}
+							]
+						}
+					]
+				},
+				{
+					"skill_id": "networks",
+					"name": "Computer networks",
+					"importance": "COULD",
+					"required_level": 1,
+					"topics": [
+						{
+							"topic_id": "networks.application_http_dns",
+							"name": "HTTP DNS and application protocols",
+							"level": 2,
+							"modules": [
+								{
+									"module_id": "networks.application_http_dns.learn",
+									"title": "HTTP DNS and application protocols",
+									"order": 66,
+									"status": "upcoming",
+									"level": 2,
+									"minutes": 240,
+									"first_day": "2025-11-26",
+									"last_day": "2025-11-27",
+									"also_topics": ["web_backend.http_rest"]
+								}
+							]
+						},
+						{
+							"topic_id": "networks.layered_model",
+							"name": "Layered model and encapsulation",
+							"level": 1,
+							"modules": [
+								{
+									"module_id": "networks.layered_model.learn",
+									"title": "Layered model and encapsulation",
+									"order": 77,
+									"status": "upcoming",
+									"level": 1,
+									"minutes": 240,
+									"first_day": "2025-12-02",
+									"last_day": "2025-12-03"
+								}
+							]
+						}
+					]
+				},
+				{
+					"skill_id": "interview_communication",
+					"name": "Interview communication",
+					"importance": "SHOULD",
+					"required_level": 2,
+					"topics": [
+						{
+							"topic_id": "interview_communication.explaining_work",
+							"name": "Explaining own work and approach",
+							"level": 2,
+							"modules": [
+								{
+									"module_id": "interview_communication.explaining_work.learn",
+									"title": "Explaining own work and approach",
+									"order": 68,
+									"status": "upcoming",
+									"level": 2,
+									"minutes": 120,
+									"first_day": "2025-11-27",
+									"last_day": "2025-11-28"
+								}
+							]
+						},
+						{
+							"topic_id": "interview_communication.behavioural_structure",
+							"name": "Structured answers to behavioural prompts",
+							"level": 2,
+							"modules": [
+								{
+									"module_id": "interview_communication.behavioural_structure.learn",
+									"title": "Structured answers to behavioural prompts",
+									"order": 69,
+									"status": "upcoming",
+									"level": 2,
+									"minutes": 120,
+									"first_day": "2025-11-28",
+									"last_day": "2025-11-28"
+								}
+							]
+						}
+					]
+				},
+				{
+					"skill_id": "aptitude",
+					"name": "Quantitative and logical aptitude",
+					"importance": "SHOULD",
+					"required_level": 2,
+					"topics": [
+						{
+							"topic_id": "aptitude.quantitative",
+							"name": "Quantitative aptitude",
+							"level": 2,
+							"modules": [
+								{
+									"module_id": "aptitude.quantitative.learn",
+									"title": "Quantitative aptitude",
+									"order": 70,
+									"status": "upcoming",
+									"level": 2,
+									"minutes": 120,
+									"first_day": "2025-11-28",
+									"last_day": "2025-11-28"
+								}
+							]
+						},
+						{
+							"topic_id": "aptitude.logical_reasoning",
+							"name": "Logical reasoning",
+							"level": 2,
+							"modules": [
+								{
+									"module_id": "aptitude.logical_reasoning.learn",
+									"title": "Logical reasoning",
+									"order": 71,
+									"status": "upcoming",
+									"level": 2,
+									"minutes": 120,
+									"first_day": "2025-11-28",
+									"last_day": "2025-11-29"
+								}
+							]
+						},
+						{
+							"topic_id": "aptitude.verbal",
+							"name": "Verbal ability",
+							"level": 2,
+							"modules": [
+								{
+									"module_id": "aptitude.verbal.learn",
+									"title": "Verbal ability",
+									"order": 72,
+									"status": "upcoming",
+									"level": 2,
+									"minutes": 120,
+									"first_day": "2025-11-29",
+									"last_day": "2025-11-29"
+								}
+							]
+						}
+					]
+				},
+				{
+					"skill_id": "system_design",
+					"name": "System design basics",
+					"importance": "COULD",
+					"required_level": 2,
+					"topics": [
+						{
+							"topic_id": "system_design.scalability_basics",
+							"name": "Scalability load balancing and caching",
+							"level": 2,
+							"modules": [
+								{
+									"module_id": "system_design.scalability_basics.learn",
+									"title": "Scalability load balancing and caching",
+									"order": 73,
+									"status": "upcoming",
+									"level": 2,
+									"minutes": 240,
+									"first_day": "2025-11-29",
+									"last_day": "2025-11-30"
+								}
+							]
+						},
+						{
+							"topic_id": "system_design.data_partitioning",
+							"name": "Replication and partitioning",
+							"level": 2,
+							"modules": [
+								{
+									"module_id": "system_design.data_partitioning.learn",
+									"title": "Replication and partitioning",
+									"order": 74,
+									"status": "upcoming",
+									"level": 2,
+									"minutes": 240,
+									"first_day": "2025-11-30",
+									"last_day": "2025-12-01"
+								}
+							]
+						},
+						{
+							"topic_id": "system_design.messaging_queues",
+							"name": "Queues and asynchronous processing",
+							"level": 2,
+							"modules": [
+								{
+									"module_id": "system_design.messaging_queues.learn",
+									"title": "Queues and asynchronous processing",
+									"order": 75,
+									"status": "upcoming",
+									"level": 2,
+									"minutes": 120,
+									"first_day": "2025-12-01",
+									"last_day": "2025-12-01"
+								}
+							]
+						},
+						{
+							"topic_id": "system_design.design_walkthroughs",
+							"name": "Standard design walkthroughs",
+							"level": 2,
+							"modules": [
+								{
+									"module_id": "system_design.design_walkthroughs.learn",
+									"title": "Standard design walkthroughs",
+									"order": 76,
+									"status": "upcoming",
+									"level": 2,
+									"minutes": 240,
+									"first_day": "2025-12-01",
+									"last_day": "2025-12-02"
+								}
+							]
+						}
+					]
+				}
+			]
+		}
+	}
+}

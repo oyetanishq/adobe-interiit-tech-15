@@ -1,0 +1,103 @@
+\section{What is actually being judged}\label{sec:brief}
+
+\subsection{The brief in one paragraph}
+Build a buddy for students of your own institute that understands one student and their goal, finds the gap,
+builds a plan from the institute's curriculum and open resources \emph{inside the academic rules}, keeps adapting
+that plan as evidence arrives, and can show that the student has reached the goal. The loop is
+Assess $\rightarrow$ Personalise $\rightarrow$ Learn $\rightarrow$ Practise $\rightarrow$ Adapt $\rightarrow$ Demonstrate mastery.
+It is judged as a complete product on seven dimensions, six of them weighted equally.
+
+\subsection{The seven dimensions and what each one forces}
+
+{\small
+\begin{longtable}{@{}L{2.4cm}L{0.8cm}L{6.1cm}L{6.1cm}@{}}
+\toprule
+\hd{Dimension} & \hd{Wt} & \hd{What the rubric asks} & \hd{What it forces in the build}\\
+\midrule
+\endhead
+Data and knowledge base & 15 & Accurate, complete for the chosen programmes, consistent, current, traceable. Schema fit for reasoning about prerequisites, eligibility and skill coverage. &
+Provenance on every row; rules stored as data; automated integrity checks and a documented quality report (\secref{sec:kb}).\\
+Personalisation & 15 & Plan reflects skills, gaps, goal and preferences, weighing evidence by reliability. Valid against all constraints, realistic for the semester calendar and weekly time. Only courses that exist in the KB, citing codes. &
+Evidence ledger with source weights (\secref{sec:student}); constraint solver and an independent verifier (\secref{sec:planning}); calendar-aware weekly budget.\\
+Adaptation & 15 & Changes over several semesters on behaviour, goal changes, interest--evidence mismatch and overrides; explains trade-offs; says clearly when something is impossible and offers the best valid option; no redundant content. &
+Signal detectors, minimal-change replanning, infeasibility explanations, deadline-aware triage, test-outs (\secref{sec:adaptation}).\\
+Mastery evaluation & 15 & Can it tell whether the skill was acquired? Is the diagnostic short and adaptive? Are generated questions and grading reliable? Is mastery based on tested evidence? &
+Adaptive diagnostic, verified item bank, exact graders, evidence gates per goal (\secref{sec:assessment}).\\
+User experience & 15 & Intuitive and engaging; multi-turn; remembers across sessions; answers side questions and returns to the plan; asks clarifying questions when a goal is vague. &
+Chat rail plus canvas, structured memory, dialogue stack, clarification policy (\secref{sec:conversation}, \secref{sec:frontend}).\\
+Product thinking & 15 & A clear user problem, journey and success measurement. &
+Survey, personas, prioritised requirements with acceptance criteria, metric tree, benchmark results (\secref{sec:pm}, \secref{sec:benchmark}).\\
+Engineering & 10 & Latency, token cost, robustness to LLM timeouts and rate limits, consistent results on re-runs, memory and context management, a sound LLM-versus-deterministic split, safe handling of off-topic requests and prompt injection, scalability. &
+Decisions in code, two small LLM calls per turn, cache, fallbacks, no-egress topology (\secref{sec:engineering}).\\
+\bottomrule
+\end{longtable}}
+
+\subsection{Fourteen organiser clarifications that change the design}\label{sec:clarifications}
+These come from the doubt session. Several are stricter than the problem statement, and a team that has not read
+them closely will build the wrong product.
+
+\begin{enumerate}[leftmargin=1.7em,itemsep=0.25em]
+\item \textbf{Adaptivity and grading must be algorithmic.} ``Simply passing the data to an LLM and asking it to grade is not acceptable.'' ``Grading the same thing ten times should not give ten different results.'' \emph{Implication:} mastery, plans and grades are computed by code from stored evidence; the LLM never decides them.
+\item \textbf{It is not a learning app.} ``This is not a learning app and holds no content of its own. It recommends content.'' Learning features are ``a nice-to-have only once the core is done''. \emph{Implication:} no hosted lectures, no tutor mode in the first build.
+\item \textbf{The chatbot is the interface.} A responsive web app is enough; no mobile app; no integration with institute systems.
+\item \textbf{Everything recommended must be in the seed data}: courses, resources, faculty, internships, clubs. No web search. External resources count only if they are in the team's own catalogue ``with full metadata''.
+\item \textbf{Test questions should come from course content in the KB}, even when the student crosses domains (a chemical-engineering student taking data-structures tests).
+\item \textbf{Judges will use the admin panel during evaluation}, ``for example by adding a new course or signal and checking whether the plan picks it up''. Changes must show ``from the next question onwards''. They will test beginner, intermediate and strong students.
+\item \textbf{Reset means everything}: admin changes, user history and conversation history are all cleared.
+\item \textbf{At least two to three programmes} (a programme is a degree plus a branch). Goals may be broad or specific. The team lists the personas and goal types its data covers, ``and evaluation will be carried out within those boundaries''.
+\item \textbf{Goals outside the curriculum} (civil services, GATE, GRE, start-ups) need only ``broad competency mapping to electives''. The buddy must still return a partial roadmap, and it ``must not turn into a generic UPSC preparation app''.
+\item \textbf{Manual entry of each semester's courses, credits and scores} must exist.
+\item \textbf{Anonymise identifiers, keep real metadata.} Accuracy is checked as ``whether the buddy's responses are grounded in the data sources the team provided''.
+\item \textbf{No runtime internet.} The only outside call is to the LLM. A link may open when the user clicks it; the service itself must not fetch it. Data ships with the submission. The 5\,GB limit applies to the image; the data volume is extra. Copyrighted problem sets must not be used.
+\item \textbf{Plan length follows the goal}: a one-semester goal gets a one-semester plan; a research or civil-services path gets a multi-semester plan.
+\item \textbf{Mastery definitions are the team's product decision}: what counts, the thresholds, and how evidence is tracked.
+\end{enumerate}
+
+\begin{note}[Still pending with the organisers]
+The list of permitted LLM models and providers; the judging hardware; whether course descriptions may be hidden when
+anonymising; and how sophisticated the adaptation simulation must be. The design hedges each of these
+(Appendix~\ref{app:open}).
+\end{note}
+
+\subsection{What most teams will build, and where it loses}\label{sec:modal}
+The path of least resistance is a retrieval chatbot over a course PDF, one prompt that writes a roadmap, one prompt
+that writes a quiz, and the same model marking the answers. It demos well for ninety seconds. Against this rubric it
+fails in predictable places:
+
+{\small
+\begin{tabularx}{\linewidth}{@{}L{3.2cm}Y@{}}
+\toprule
+\hd{Where} & \hd{What goes wrong}\\
+\midrule
+Plan validity & A language model asked for a multi-semester plan will break a credit cap, a prerequisite or an offering pattern in a meaningful share of cases, and cannot prove that it did not \cite{xie2024travelplanner,liu2026personapath,sharma2026schedbench}. One invented course code in front of a judge is enough.\\
+Admin injection & A course added in the admin panel is not picked up because the plan was generated once and stored as text, or because the vector index was built at start-up.\\
+Grading & The same answer gets different marks on a re-run. The organisers have said this is unacceptable.\\
+Mastery & ``Completed'' and ``demonstrated'' are the same progress bar. Self-declared skill is trusted as much as a test, and a model asked to track mastery is inconsistent over time \cite{hooshyar2025problems}.\\
+Adaptation & A weak quiz produces a newly generated plan that differs everywhere, with no account of what changed or why.\\
+Impossible requests & The model agrees to them.\\
+Memory & The goal lives only in the chat history and is lost or contradicted once the session grows.\\
+Evidence of quality & Five hand-made personas and screenshots, where the brief asks for 50--100 profiles that cannot be hand-tuned.\\
+\bottomrule
+\end{tabularx}}
+
+\subsection{The thesis}
+\begin{decision}[The design in one sentence]
+The LLM turns language into structured requests and turns structured results back into language. Everything in
+between (what the student knows, which plan is valid, what a grade is, when the plan changes) is computed by code
+from an append-only evidence ledger and a rule base, and every result carries the evidence that produced it.
+\end{decision}
+
+Three consequences follow, and the rest of this report is their detail.
+
+\begin{description}[itemsep=0.2em]
+\item[Reliable by construction.] A plan that violates a rule cannot be emitted, because the solver cannot produce it and a second, independent checker would reject it. A grade cannot vary between runs, because no sampling is involved.
+\item[Explainable for free.] Every decision leaves a trace of reason codes (``quiz on Trees at 35\%, second miss; prerequisite Recursion below level 2''). The LLM verbalises that trace; it does not invent a rationale afterwards.
+\item[Measurable.] Because the core runs without the LLM, 150 simulated students can be taken through several semesters in minutes, and the team can publish numbers where other teams publish screenshots.
+\end{description}
+
+\begin{figure}[H]
+\centering
+\input{figures/fig-loop}
+\caption{The core loop. Each stage has a deterministic engine that decides and an LLM role that only translates. Both read and write the same two stores.}
+\label{fig:loop}
+\end{figure}

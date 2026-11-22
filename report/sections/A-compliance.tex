@@ -1,0 +1,80 @@
+\section{Compliance matrix}\label{app:compliance}
+
+The problem statement and the doubt-session answers were reduced to 214 atomic, testable statements by one
+reviewer and audited against the sources by a second. The full list, with the likely judge test for each row, is
+in \code{report/requirements-checklist.md}; use it as the team's tracking sheet. The table below condenses it to
+the rows that shape the design and shows where each is addressed.
+
+{\small
+\begin{longtable}{@{}L{1.9cm}L{10.4cm}L{3.6cm}@{}}
+\toprule
+\hd{Source} & \hd{Requirement} & \hd{Addressed in}\\
+\midrule
+\endhead
+\multicolumn{3}{@{}l}{\textsf{\textbf{\color{accent}Knowledge base}}}\\
+PS 2.1 & Collect the institute's curriculum, course data and open learning resources and load them into the platform & \secref{sec:kb}\\
+PS 2.1 & Catalogue: code, title, department, credits, semester offered, syllabus and objectives, prerequisites, skills, type, mode & \secref{sec:kb}, App.~\ref{app:data}\\
+PS 2.1 & Rules: credit limits, minor eligibility, prerequisite rules, credit through online courses & \secref{sec:kb} (rules as data)\\
+PS 2.1; Q\&A & Depth: 20--40 courses, 100--300 modules, 20--30 skills, 100+ questions; at least two to three programmes & \secref{sec:product}, \secref{sec:kb}\\
+PS 2.1 & Data is accurate, complete, consistent, current, traceable; quality is checked and documented & \secref{sec:kb} (quality)\\
+PS 2.1; Q\&A & Only public, openly licensed or consented data; no copyrighted problem sets; survey anonymised & \secref{sec:kb}, \secref{sec:assessment}, \secref{sec:pm}\\
+Q\&A & Identifiers anonymised, real metadata kept; anonymity extends to README, screenshots and video & \secref{sec:kb} (anonymity)\\
+Q\&A & Everything recommended (courses, resources, faculty, internships, clubs) comes from the seeded catalogue & \secref{sec:kb}, \secref{sec:conversation}\\
+\midrule
+\multicolumn{3}{@{}l}{\textsf{\textbf{\color{accent}Diagnose}}}\\
+PS 2.2 & Understand skills (assessed or self-declared), background, strengths and weaknesses, goals, pace, constraints & \secref{sec:student}, \secref{sec:frontend}\\
+PS 2.2 & Identify gaps between current capability and what the goal requires & \secref{sec:student}, \secref{sec:planning}\\
+PS 2.2 & Record the source of each profile item and weigh it by reliability & \secref{sec:student}\\
+Q\&A & Manual entry of each semester's courses, credits and scores & \secref{sec:frontend} (Academics)\\
+\midrule
+\multicolumn{3}{@{}l}{\textsf{\textbf{\color{accent}Personalise}}}\\
+PS 2.3 & Select courses, electives, minors, resources, exercises, assessments and milestones & \secref{sec:planning}\\
+PS 2.3 & Satisfy every constraint (credit limits, prerequisites, offerings, eligibility, preferences, time) and be verifiable against them & \secref{sec:planning} (certificate)\\
+PS 2.3 & Never assign content already mastered & \secref{sec:student}, \secref{sec:planning}\\
+PS 2.3 & Practice is active, not passive & \secref{sec:assessment}, \secref{sec:adaptation}\\
+PS 7 & Realistic for the semester calendar and weekly time; only KB courses, citing codes & \secref{sec:timetable}, \secref{sec:conversation}\\
+Q\&A & Plan length follows the goal (one semester or several) & \secref{sec:planning}\\
+\midrule
+\multicolumn{3}{@{}l}{\textsf{\textbf{\color{accent}Adapt and evaluate mastery}}}\\
+PS 2.4 & Continuous assessment through quizzes, exercises and project checkpoints & \secref{sec:assessment}\\
+PS 2.4 & Adapt on scores, exercise performance, attempts, time spent, topics repeatedly missed, module completion & \secref{sec:adaptation}, \secref{sec:student}\\
+PS 2.4 & Skip introductory material on mastery; add explanations, exercises and prerequisites when struggling & \secref{sec:adaptation}\\
+PS 2.4 & Plans span semesters; goals can change & \secref{sec:planning}, \secref{sec:adaptation}\\
+PS 2.4 & When interest and evidence diverge: surface the gap, adjust the plan, help reassess the goal & \secref{sec:adaptation} (conflict policy)\\
+PS 2.4 & Distinguish ``completed the course'' from ``demonstrated proficiency'' & \secref{sec:student}\\
+PS 2.4 & Goal-level mastery through projects, timed mock tests or mock interviews & \secref{sec:assessment}\\
+PS 7; Q\&A & Say clearly when a request is impossible and offer the best valid option; explain trade-offs; honour overrides & \secref{sec:planning}, \secref{sec:adaptation}\\
+Q\&A & Adaptivity and grading are algorithmic, consistent and largely deterministic & \secref{sec:student}, \secref{sec:assessment}, \secref{sec:adaptation}\\
+Q\&A & Test questions come from course content in the KB & \secref{sec:assessment}\\
+\midrule
+\multicolumn{3}{@{}l}{\textsf{\textbf{\color{accent}Explain and converse}}}\\
+PS 2.5 & Explain what is known, what to improve, why something was recommended, how the plan changed, whether the skill is achieved, what next & \secref{sec:conversation}, \secref{sec:frontend}\\
+PS 2.5 & Multi-turn; handle side questions and return to the plan & \secref{sec:conversation}\\
+PS 2.5 & Goal, constraints, current plan and recent evidence are never lost as a session grows & \secref{sec:conversation} (state card)\\
+PS 2.5 & Long-term memory across sessions: profile, evidence history, plan versions, past decisions & \secref{sec:conversation}\\
+PS 7 & Ask clarifying questions when a goal is vague & \secref{sec:conversation}, \secref{sec:goalobject}\\
+Q\&A & The chatbot is the interface; a responsive web app is enough; not a learning app & \secref{sec:frontend}, \secref{sec:product}\\
+\midrule
+\multicolumn{3}{@{}l}{\textsf{\textbf{\color{accent}Product and design}}}\\
+PS 3 & Survey and interviews; personas; prioritised requirements with acceptance criteria & \secref{sec:pm}\\
+PS 3 & Learning objectives, journey, personalisation strategy with a rule for conflicting signals, mastery criteria & \secref{sec:pm}, \secref{sec:product}\\
+PS 3 & Success metrics, evaluation process, trade-offs & \secref{sec:pm}, \secref{sec:benchmark}\\
+PS 3 & Design onboarding, diagnostic, plan interface, practice, progress and mastery views, feedback, explanations & \secref{sec:frontend}\\
+PS 4 & 50--100 or more profiles covering Appendix~A and the survey, varied, with the named edge cases & \secref{sec:benchmark}, \secref{sec:edge}\\
+Q\&A & List the personas and goal types the data covers; partial roadmap for goals outside the curriculum & \secref{sec:product}\\
+\midrule
+\multicolumn{3}{@{}l}{\textsf{\textbf{\color{accent}Technology and deliverables}}}\\
+PS 5 & All LLM and embedding calls through LiteLLM; model, key and endpoint from environment variables; nothing hard-coded; tuned model stated & \secref{sec:engineering}\\
+PS 5 & Justify the LLM-versus-deterministic split and the context passed to each call & \secref{sec:conversation}\\
+PS 6 & Complete journey for two or three dissimilar goals & \secref{sec:product}\\
+PS 6 & One command starts everything on linux/amd64, no GPU, images under 5\,GB, within minutes & \secref{sec:engineering}\\
+PS 6 & No secrets in the image; \code{.env.example} & \secref{sec:engineering}\\
+PS 6; Q\&A & Seed data as CSV or JSON loaded at start-up; reset restores the original state, clearing admin changes, history and conversations & \secref{sec:engineering}, App.~\ref{app:data}\\
+PS 6; Q\&A & Admin page or API plus a bundled database viewer; any edit triggers reprocessing, visible from the next question & \secref{sec:engineering}\\
+PS 6; Q\&A & No outbound calls except to the model provider; no web search; links open only on click & \secref{sec:engineering}\\
+PS 6 & README with run steps and a guide to where data lives; three-to-five-minute video & \secref{sec:build}\\
+PS 7 & Latency, token cost, robustness to timeouts and rate limits, consistent re-runs, safe handling of off-topic requests and injection, scalability & \secref{sec:engineering}\\
+PS 7 & Demonstrate adaptation with simulated personas: the same persona after a strong and a weak quiz & \secref{sec:benchmark}\\
+Q\&A & Judges inject courses and signals through admin and test beginner, intermediate and strong students & \secref{sec:drills}\\
+\bottomrule
+\end{longtable}}

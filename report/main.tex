@@ -1,0 +1,41 @@
+% Learning Buddy: research report and build blueprint
+% Build: ./build.sh   (XeLaTeX; see preamble.tex for fonts)
+\documentclass[10pt,a4paper]{article}
+\input{preamble}
+\begin{document}
+\input{sections/00-title}
+
+{\setlength{\parskip}{0.15em}\renewcommand{\contentsname}{Contents}
+\setcounter{tocdepth}{1}
+\tableofcontents}
+\clearpage
+
+\IfFileExists{sections/01-answers.tex}{\input{sections/01-answers}}{}
+\IfFileExists{sections/02-brief.tex}{\input{sections/02-brief}}{}
+\IfFileExists{sections/03-product.tex}{\input{sections/03-product}}{}
+\IfFileExists{sections/04-kb.tex}{\input{sections/04-kb}}{}
+\IfFileExists{sections/05-student-model.tex}{\input{sections/05-student-model}}{}
+\IfFileExists{sections/06-assessment.tex}{\input{sections/06-assessment}}{}
+\IfFileExists{sections/07-planning.tex}{\input{sections/07-planning}}{}
+\IfFileExists{sections/08-adaptation.tex}{\input{sections/08-adaptation}}{}
+\IfFileExists{sections/09-conversation.tex}{\input{sections/09-conversation}}{}
+\IfFileExists{sections/10-frontend.tex}{\input{sections/10-frontend}}{}
+\IfFileExists{sections/11-engineering.tex}{\input{sections/11-engineering}}{}
+\IfFileExists{sections/12-benchmark.tex}{\input{sections/12-benchmark}}{}
+\IfFileExists{sections/13-differentiators.tex}{\input{sections/13-differentiators}}{}
+\IfFileExists{sections/14-edge-cases.tex}{\input{sections/14-edge-cases}}{}
+\IfFileExists{sections/15-pm.tex}{\input{sections/15-pm}}{}
+\IfFileExists{sections/16-build-plan.tex}{\input{sections/16-build-plan}}{}
+\IfFileExists{sections/17-research.tex}{\input{sections/17-research}}{}
+
+\IfFileExists{refs.bib}{%
+  \clearpage
+  \bibliographystyle{unsrtnat}
+  {\small\setlength{\bibsep}{0.35em}\bibliography{refs}}
+}{}
+
+\appendix
+\IfFileExists{sections/A-compliance.tex}{\input{sections/A-compliance}}{}
+\IfFileExists{sections/B-data-formats.tex}{\input{sections/B-data-formats}}{}
+\IfFileExists{sections/C-open-items.tex}{\input{sections/C-open-items}}{}
+\end{document}

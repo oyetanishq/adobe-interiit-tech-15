@@ -1,0 +1,26 @@
+step 1 C1-2 M CR 0.0934
+step 2 A1-2 M CR 0.0882
+step 3 D1-2 M CR 0.0838
+step 4 C2-2 M CR 0.0794
+step 5 B2-2 M CR 0.0759
+step 6 A2-2 M CR 0.0726
+step 7 C3-2 M CR 0.0697
+step 8 B1-1 M MCQ 0.0669
+step 9 A3-2 M CR 0.0642
+step 10 D3-2 M CR 0.0621
+step 11 A4-2 M CR 0.0603
+step 12 B4-1 M MCQ 0.0586
+step 13 D4-2 M CR 0.0571
+step 14 B5-2 M CR 0.0556
+step 15 D2-1 M MCQ 0.0544
+step 16 B1-3 H CR 0.0531
+step 17 D1-0 E MCQ 0.0518
+step 18 C4-1 M MCQ 0.0506
+step 19 C5-2 M CR 0.0495
+step 20 B3-0 E MCQ 0.0484
+{"auc": 0.953, "acc": 0.902, "brier": 0.0704, "ece": 0.018, "frac_prof": 0.136, "prec_prof": 0.908, "frac_noty": 0.669, "true_in_noty": 0.027, "frac_unc": 0.196, "true_in_unc": 0.436, "false_mastery": 0.0124, "missed_mastery": 0.0183, "base_rate": 0.227, "mean_len": 6.0, "p95_len": 6.0, "mean_min": 6.18, "p95_min": 8.0, "prof_direct_share": 0.633, "prof_direct_prec": 0.909, "prof_desc_correct_share": 0.098, "prof_desc_correct_prec": 0.968, "prof_no_test_evidence_share": 0.27, "prof_no_test_evidence_prec": 0.885, "verified_rule_false_mastery": 0.0082, "verified_rule_frac_prof": 0.099, "initunc_share": 0.276, "initunc_auc": 0.848, "initunc_acc": 0.765, "initunc_still_unc": 0.58, "stops": {"max": 2000}, "name": "fixed_OPT_6"}
+{"auc": 0.957, "acc": 0.908, "brier": 0.0664, "ece": 0.013, "frac_prof": 0.141, "prec_prof": 0.913, "frac_noty": 0.683, "true_in_noty": 0.028, "frac_unc": 0.176, "true_in_unc": 0.449, "false_mastery": 0.0123, "missed_mastery": 0.0188, "base_rate": 0.227, "mean_len": 8.0, "p95_len": 8.0, "mean_min": 7.8, "p95_min": 10.08, "prof_direct_share": 0.801, "prof_direct_prec": 0.918, "prof_desc_correct_share": 0.0, "prof_desc_correct_prec": NaN, "prof_no_test_evidence_share": 0.199, "prof_no_test_evidence_prec": 0.89, "verified_rule_false_mastery": 0.0092, "verified_rule_frac_prof": 0.113, "initunc_share": 0.276, "initunc_auc": 0.865, "initunc_acc": 0.78, "initunc_still_unc": 0.508, "stops": {"max": 2000}, "name": "fixed_OPT_8"}
+{"auc": 0.962, "acc": 0.915, "brier": 0.0616, "ece": 0.013, "frac_prof": 0.151, "prec_prof": 0.918, "frac_noty": 0.692, "true_in_noty": 0.026, "frac_unc": 0.157, "true_in_unc": 0.449, "false_mastery": 0.0124, "missed_mastery": 0.0179, "base_rate": 0.227, "mean_len": 10.0, "p95_len": 10.0, "mean_min": 9.74, "p95_min": 12.75, "prof_direct_share": 0.854, "prof_direct_prec": 0.923, "prof_desc_correct_share": 0.0, "prof_desc_correct_prec": NaN, "prof_no_test_evidence_share": 0.146, "prof_no_test_evidence_prec": 0.891, "verified_rule_false_mastery": 0.01, "verified_rule_frac_prof": 0.129, "initunc_share": 0.276, "initunc_auc": 0.884, "initunc_acc": 0.802, "initunc_still_unc": 0.429, "stops": {"max": 2000}, "name": "fixed_OPT_10"}
+{"auc": 0.967, "acc": 0.921, "brier": 0.0579, "ece": 0.013, "frac_prof": 0.158, "prec_prof": 0.921, "frac_noty": 0.694, "true_in_noty": 0.023, "frac_unc": 0.147, "true_in_unc": 0.439, "false_mastery": 0.0125, "missed_mastery": 0.0161, "base_rate": 0.227, "mean_len": 12.0, "p95_len": 12.0, "mean_min": 11.26, "p95_min": 14.83, "prof_direct_share": 0.874, "prof_direct_prec": 0.924, "prof_desc_correct_share": 0.034, "prof_desc_correct_prec": 0.934, "prof_no_test_evidence_share": 0.091, "prof_no_test_evidence_prec": 0.889, "verified_rule_false_mastery": 0.0109, "verified_rule_frac_prof": 0.144, "initunc_share": 0.276, "initunc_auc": 0.897, "initunc_acc": 0.817, "initunc_still_unc": 0.393, "stops": {"max": 2000}, "name": "fixed_OPT_12"}
+{"auc": 0.969, "acc": 0.925, "brier": 0.0557, "ece": 0.016, "frac_prof": 0.169, "prec_prof": 0.919, "frac_noty": 0.698, "true_in_noty": 0.023, "frac_unc": 0.133, "true_in_unc": 0.417, "false_mastery": 0.0136, "missed_mastery": 0.0162, "base_rate": 0.227, "mean_len": 14.0, "p95_len": 14.0, "mean_min": 13.16, "p95_min": 17.5, "prof_direct_share": 0.879, "prof_direct_prec": 0.922, "prof_desc_correct_share": 0.072, "prof_desc_correct_prec": 0.92, "prof_no_test_evidence_share": 0.049, "prof_no_test_evidence_prec": 0.859, "verified_rule_false_mastery": 0.0125, "verified_rule_frac_prof": 0.161, "initunc_share": 0.276, "initunc_auc": 0.906, "initunc_acc": 0.83, "initunc_still_unc": 0.336, "stops": {"max": 2000}, "name": "fixed_OPT_14"}
+{"auc": 0.975, "acc": 0.934, "brier": 0.05, "ece": 0.016, "frac_prof": 0.184, "prec_prof": 0.921, "frac_noty": 0.71, "true_in_noty": 0.021, "frac_unc": 0.107, "true_in_unc": 0.399, "false_mastery": 0.0144, "missed_mastery": 0.015, "base_rate": 0.227, "mean_len": 20.0, "p95_len": 20.0, "mean_min": 17.55, "p95_min": 23.17, "prof_direct_share": 0.974, "prof_direct_prec": 0.923, "prof_desc_correct_share": 0.0, "prof_desc_correct_prec": NaN, "prof_no_test_evidence_share": 0.026, "prof_no_test_evidence_prec": 0.876, "verified_rule_false_mastery": 0.0138, "verified_rule_frac_prof": 0.179, "initunc_share": 0.276, "initunc_auc": 0.926, "initunc_acc": 0.853, "initunc_still_unc": 0.259, "stops": {"max": 2000}, "name": "fixed_OPT_20"}

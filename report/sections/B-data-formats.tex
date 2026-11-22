@@ -1,0 +1,76 @@
+\section{Seed files and where each kind of data lives}\label{app:data}
+
+The brief requires seed data ``as plain files (CSV / JSON) in a known folder, loaded at startup'' and a README
+that says where each kind of data lives. One layout satisfies both. Flat tables are CSV; nested records are JSON
+or JSON Lines. Field names for learning resources follow the schema.org \code{LearningResource} and
+\code{Course} vocabulary where one exists.
+
+\begin{lstlisting}
+seed/
+  institute/
+    programmes.csv            programme_id, degree, branch, total_credits, semesters
+    requirements.json         requirement trees per programme (core, electives by category, minors)
+    courses.csv               course_id, title, department, credits, l, t, p, type, mode, level,
+                              outline, objectives, source_id, verified_by, verified_on
+    prerequisites.csv         course_id, group_no, required_course_id, kind (before | together)
+    offerings.csv             course_id, year, term (odd | even | both | summer), slot, mode
+    slots.csv                 slot, day, start, end
+    rules.json                typed rule records with source locator and embedded tests
+    calendar.csv              year, semester, event_type, start_date, end_date, label
+    people_places.csv         kind (faculty | cell | club), anonymised name, areas, note
+  competency/
+    skills.csv                skill_id, domain, name, level descriptors, crosswalk ids, source_id
+    topics.csv                topic_id, skill_id, name, level, order
+    topic_cards.json          topic_id, scope, statements[], formulas[], common_errors[], sources[]
+    prerequisite_edges.csv    from_id, to_id, strength, source (catalogue | order | reviewed), reviewer
+    goals.json                goal_id, family, variant, deadline_rule, gates[],
+                              skills[{skill_id, target_level, priority, weight, sources[]}]
+    course_topics.csv         course_id, topic_id, level_reached, quoted_span, status, annotators
+  catalogue/
+    resources.csv             resource_id, title, provider, url, kind, language, licence_id,
+                              usage_mode (link_only | describe | adapt), credit_eligible, source_id
+    licences.csv              licence_id, name, url, quoted_wording, checked_on
+    modules.csv               module_id, resource_id, position, title, hours, hours_basis, level,
+                              objectives, key_terms, abstract, url
+    module_topics.csv         module_id, topic_id, level_reached, quoted_span, status, annotators
+  assessment/
+    items.jsonl               item_id, family_id, version, topic_id, type, level, difficulty,
+                              stem, options[{id, text, misconception_id}], answer, rationale,
+                              kb_links, status (verified | provisional), provenance{...}
+    templates/                one Python module per numeric template: generate(), solve(), errors()
+    coding/<problem>/         statement.md, starter.py, tests.json (hidden), reference.py, meta.json
+    sql/                      chinook.sqlite, tasks.jsonl (statement, reference query, result hash)
+    rubrics.json              criteria: id, text, kind (lexical | numeric | semantic), weight, required
+    blueprints.json           mock tests and interviews: slots, timing, cut scores, forms
+    projects.json             templates with checkpoints: structure, behaviour and viva checks
+  students/
+    profiles.jsonl            visible profile of each persona (no hidden truth)
+    records.csv               student_id, semester, course_id, credits, grade
+    evidence.jsonl            optional starting evidence
+  provenance/
+    sources.csv               source_id, document type, version date, section, sha256 (public tier)
+  policy/
+    thresholds.json           evidence weights, mastery thresholds, ladder triggers, budgets
+
+kept outside the image:  codebook.csv (real code <-> anonymised code), sealed sources (real links, files)
+kept outside the database: eval/personas_hidden.jsonl, eval/scenarios/*.yaml  (used only by the simulator)
+\end{lstlisting}
+
+{\small
+\begin{tabularx}{\linewidth}{@{}L{4.3cm}Y@{}}
+\toprule
+\hd{Kind of data at run time} & \hd{Where it lives}\\
+\midrule
+Knowledge base (source of truth) & Source tables loaded from \code{seed/}; edited through admin or the database viewer; every write logged by trigger\\
+Student profile and records & Source tables: students, goals (versioned), constraints, preferences, academic records\\
+Evidence & One append-only ledger table; corrections are new rows that supersede old ones\\
+Mastery, plans, forecasts & Derived tables, each row stamped with the versions it was computed from; never edited by hand\\
+Decisions and plan history & Decision log and plan-version tables with diffs and reason codes\\
+Conversation & Turns, rolling summary, open-task stack, candidate notes\\
+Model calls & Call log with context packet, tokens, latency and the cached response\\
+Changes & Change log (before and after) and version counters; the admin receipt is rendered from it\\
+\bottomrule
+\end{tabularx}}
+
+Start-up runs a validator over the seed files, loads them in one transaction, derives everything by code, and
+records a hash of the resulting state. Reset repeats exactly that and must reproduce the same hash.

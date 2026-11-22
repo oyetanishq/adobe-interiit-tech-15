@@ -1,0 +1,58 @@
+% Compose topology and module layout
+\begin{tikzpicture}[x=1cm,y=1cm]
+  % outside the compose networks
+  \node[uibox,minimum width=3.9cm,minimum height=1.2cm,text width=3.65cm] (br) at (1.95,9.25)
+    {\textbf{Browser}\\responsive SPA: chat rail + canvas\\all assets self-hosted, no CDN};
+  \node[badbox,minimum width=3.1cm,minimum height=1.2cm,text width=2.85cm] (prov) at (14.7,9.25)
+    {\textbf{Configured LLM provider}\\the only outbound destination};
+
+  % left column
+  \node[plain,minimum width=3.9cm,minimum height=0.95cm,text width=3.65cm] (web) at (1.95,6.75)
+    {\textbf{web} (nginx ingress)\\static build + reverse proxy};
+  \node[storebox,minimum width=3.9cm,minimum height=0.95cm,text width=3.65cm] (seed) at (1.95,3.3)
+    {\textbf{seed/} volume (CSV, JSON)\\loaded at start-up; reset reloads it};
+  \node[plain,minimum width=3.9cm,minimum height=0.95cm,text width=3.65cm] (adm) at (1.95,0.85)
+    {\textbf{adminer}\\bundled database viewer};
+
+  % api container
+  \node[draw=det,line width=0.8pt,rounded corners=3pt,minimum width=7.7cm,minimum height=5.55cm,anchor=south west] (api) at (4.75,2.3) {};
+  \node[anchor=north west,font=\sffamily\scriptsize\bfseries,text=det] at (4.85,7.8) {api (FastAPI, Python): decisions are made in code, never by the LLM};
+  \def\mx{6.68}\def\my{10.52}
+  \node[llmbox,minimum width=3.55cm,minimum height=0.95cm,text width=3.35cm] (orch) at (\mx,6.75) {\textbf{Conversation orchestrator}\\commands, context packet, replies};
+  \node[llmbox,minimum width=3.55cm,minimum height=0.95cm,text width=3.35cm] (gw) at (\my,6.75) {\textbf{LLM gateway} (LiteLLM SDK)\\deadline, cache, breaker, cost log};
+  \node[detbox,minimum width=3.55cm,minimum height=0.95cm,text width=3.35cm] (sm) at (\mx,5.6) {\textbf{Student model}\\evidence ledger $\rightarrow$ mastery};
+  \node[detbox,minimum width=3.55cm,minimum height=0.95cm,text width=3.35cm] (pl) at (\my,5.6) {\textbf{Planner}\\solver + scheduler + verifier};
+  \node[detbox,minimum width=3.55cm,minimum height=0.95cm,text width=3.35cm] (ad) at (\mx,4.45) {\textbf{Adaptation engine}\\detectors, forecast, ladder};
+  \node[detbox,minimum width=3.55cm,minimum height=0.95cm,text width=3.35cm] (as) at (\my,4.45) {\textbf{Assessment service}\\diagnostic, graders, interview};
+  \node[detbox,minimum width=3.55cm,minimum height=0.95cm,text width=3.35cm] (kbs) at (\mx,3.3) {\textbf{KB and rules service}\\lookup by id, full-text search};
+  \node[detbox,minimum width=3.55cm,minimum height=0.95cm,text width=3.35cm] (adminapi) at (\my,3.3) {\textbf{Admin API + reprocessor}\\validate $\rightarrow$ invalidate $\rightarrow$ recompute};
+
+  % bottom row
+  \node[storebox,minimum width=5.0cm,minimum height=1.2cm,text width=4.75cm] (db) at (7.25,0.85)
+    {\textbf{db} (PostgreSQL)\\KB, evidence ledger, plan versions, memory, traces, LLM cache, change log with triggers};
+  \node[warnbox,minimum width=2.45cm,minimum height=1.2cm,text width=2.25cm] (run) at (11.22,0.85)
+    {\textbf{runner}\\code sandbox: no network interface, hard limits};
+  % egress proxy
+  \node[warnbox,minimum width=3.1cm,minimum height=1.35cm,text width=2.85cm] (px) at (14.7,6.75)
+    {\textbf{egress} (forward proxy)\\default deny; allows only the host in \texttt{LLM\_API\_BASE}; logs every request};
+  % worker
+  \node[plain,minimum width=3.1cm,minimum height=1.2cm,text width=2.85cm] (wk) at (14.7,3.6)
+    {\textbf{worker} (same image)\\simulation, bulk reprocessing, offline item factory};
+
+  % internal network boundary
+  \begin{scope}[on background layer]
+    \node[group,fit=(web)(seed)(adm)(api)(db)(run)(wk)(px),inner sep=7pt] (net) {};
+  \end{scope}
+  \node[lbl,anchor=south east] at (net.south east) {network \texttt{internal} (no route out). Only \textbf{web} (to publish its port) and \textbf{egress} also join a normal network.};
+
+  % flows
+  \draw[flow] (br) -- node[lbl,right,pos=0.4] {HTTP + SSE} (web);
+  \draw[flow] (web.east) -- (orch.west);
+  \draw[flow] (seed.east) -- (kbs.west);
+  \draw[flow] (adm.east) -- (db.west);
+  \draw[flow,<->] (db.north) -- (db.north |- api.south);
+  \draw[flow] (11.22,2.3) -- (run.north);
+  \draw[flow,<->] (wk.west) -- (wk.west -| api.east);
+  \draw[flow,draw=bad,line width=0.8pt] (gw.east) -- (px.west);
+  \draw[flow,draw=bad,line width=0.8pt] (px.north) -- node[lbl,right,text=bad] {the only egress} (prov.south);
+\end{tikzpicture}

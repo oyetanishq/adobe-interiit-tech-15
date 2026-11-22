@@ -1,0 +1,16 @@
+% Offline question factory
+\begin{tikzpicture}[x=1cm,y=1cm,
+  st/.style={base,minimum width=2.12cm,minimum height=1.5cm,text width=1.98cm}]
+  \node[st,storebox] (a) at (1.1,2.6) {\textbf{Topic card}\\+ module objectives (the grounding)};
+  \node[st,llmbox] (b) at (3.5,2.6) {\textbf{Draft}\\LLM writes item, key, rationale, level};
+  \node[st,detbox] (c) at (5.9,2.6) {\textbf{Lint}\\schema, one key, option lengths, banned patterns};
+  \node[st,llmbox] (d) at (8.3,2.6) {\textbf{Blind solve}\\two independent solvers must match the key};
+  \node[st,detbox] (e) at (10.7,2.6) {\textbf{Execute}\\numeric and code keys computed by reference code};
+  \node[st,uibox] (f) at (13.1,2.6) {\textbf{Human check}\\all coding items, 20\% sample of the rest};
+  \node[st,okbox] (g) at (15.5,2.6) {\textbf{Verified bank}\\difficulty prior, source, status};
+  \foreach \x/\y in {a/b,b/c,c/d,d/e,e/f,f/g} { \draw[flow] (\x) -- (\y); }
+  \node[warnbox,minimum width=11.3cm,minimum height=0.7cm,text width=11.1cm] (h) at (6.3,0.7)
+    {\textbf{Course added in admin at run time}: its topics are matched to existing topics, so it inherits their verified items. A genuinely new topic gets provisional items that pass lint + blind solve and count at half weight until reviewed.};
+  \draw[dflow] (h.east) -| (g.south);
+  \node[lbl,anchor=west] at (0.05,3.65) {purple: LLM proposes \quad teal: code checks \quad red: person approves};
+\end{tikzpicture}
