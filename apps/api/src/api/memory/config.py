@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import os
 from dataclasses import dataclass
-from pathlib import Path
 
 REQUIRED = ("LLM_BASE_URL", "LLM_API_KEY", "LLM_MODEL")
 
@@ -26,8 +25,6 @@ class Settings:
     # Flipped to False the first time an endpoint rejects tool calling, so we
     # degrade to injected search results instead of crashing every turn.
     tools_supported: bool = True
-    store_backend: str = "sqlite"
-    db_path: Path | None = None
 
     @property
     def litellm_model(self) -> str:
@@ -62,7 +59,6 @@ def load_settings() -> Settings:
             return default
         return raw.strip().lower() not in {"0", "false", "no", "off"}
 
-    db_path = os.environ.get("MEMORY_DB_PATH")
     return Settings(
         base_url=os.environ["LLM_BASE_URL"].rstrip("/"),
         api_key=os.environ["LLM_API_KEY"],
@@ -72,6 +68,4 @@ def load_settings() -> Settings:
         context_budget=_int("CONTEXT_BUDGET", 12_000),
         consolidate_max_tokens=_int("CONSOLIDATE_MAX_TOKENS", 4096),
         auto_consolidate=_bool("AUTO_CONSOLIDATE", True),
-        store_backend=os.environ.get("MEMORY_BACKEND", "sqlite"),
-        db_path=Path(db_path).expanduser().resolve() if db_path else None,
     )

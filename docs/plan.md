@@ -178,9 +178,9 @@ in the app yet.
 `Settings(base_url=…)`. No model name is hard-coded; the tested model is written in the README.
 
 **Memory:**
-- One memory store per student: a SQLite file at `/data/memory/<user_id>.db` on a named volume.
-  Change needed in the memory store: `owner_id` becomes a constructor argument instead of the hard-coded `"local"`.
-  Porting it to Postgres isn't worth it for a prototype.
+- ✅ Memory lives in Postgres, schema `memory` (migration 0011), keyed by `user_id` with a cascade from `users`.
+  `api.memory.pg_store.PgStore` is the store; it runs on the request's connection. (It started as one SQLite
+  file per student and moved, so it shows in Adminer and is covered by `make reset` and database backups.)
 - Settings are built in code from the api's settings.
 - The memory holds the soft memory (preferences, decisions, past conversations), consolidated when a chat
   session ends or after 15 min idle (background task).

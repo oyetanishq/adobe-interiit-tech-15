@@ -82,7 +82,6 @@ services:
       SEED_STUDENT_PASSWORD: ${SEED_STUDENT_PASSWORD:-student123}
     volumes:
       - ./data/bank/questions:/bank:ro # the question bank: MCQs with answers, practicals, written tasks
-      - memory:/data/memory
     ports:
       - "127.0.0.1:8080:8080"
     depends_on:
@@ -204,7 +203,6 @@ services:
 
 volumes:
   pgdata:
-  memory:
   grader-jobs:
   grader-data:
   grader-redis:

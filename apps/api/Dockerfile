@@ -17,8 +17,7 @@ RUN uv sync --frozen --no-dev
 
 # data/seed/roadmap is the engine's knowledge base and also the course catalogue (one copy). The question bank is mounted at /bank.
 ENV SEED_DIR=/app/data/seed CATALOGUE_DIR=/app/data/seed/roadmap ENGINE_SEED_DIR=/app/data/seed/roadmap \
-    BANK_DIR=/bank MEMORY_DIR=/data/memory LITELLM_LOCAL_MODEL_COST_MAP=True
-RUN mkdir -p /data/memory
+    BANK_DIR=/bank LITELLM_LOCAL_MODEL_COST_MAP=True
 
 EXPOSE 8080
 CMD ["/app/.venv/bin/uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8080"]

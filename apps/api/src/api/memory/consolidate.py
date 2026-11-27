@@ -17,10 +17,9 @@ from .prompts import (
     CONSOLIDATION_PROMPT,
     build_consolidation_input,
 )
-from .base import create_store, default_store
-from .profile import notes_digest, profile_patch, propose_profile, refresh_from_notes
+from .base import default_store
+from .profile import notes_digest, profile_patch, propose_profile
 from .search import tokenize
-from .sqlite_store import SqliteStore
 from .store import TYPE_DIRS, Note, slugify
 
 MAX_OPS = 40
@@ -230,7 +229,7 @@ def consolidate(
 ) -> str:
     """Save the transcript, then let the model propose ops and record the result."""
     settings = settings or load_settings()
-    store = store or (default_store(root) if root is not None else create_store(settings))
+    store = store or default_store()
     store.ensure()
     today = date.today().isoformat()
 
@@ -240,14 +239,10 @@ def consolidate(
         source_id = session_note.id
     else:
         source_id = store.save_session(transcript, session_id).id
-    sqlite = isinstance(store, SqliteStore)
-    head = store.head() if sqlite else None
-    if sqlite:
-        if not store.check_session(source_id, transcript):
-            return f"Session {source_id} is already consolidated."
-        new_text = store.unconsolidated_text(source_id, transcript)
-    else:
-        new_text = transcript
+    head = store.head()
+    if not store.check_session(source_id, transcript):
+        return f"Session {source_id} is already consolidated."
+    new_text = store.unconsolidated_text(source_id, transcript)
 
     candidates = _candidate_notes(new_text, store)
     notes_text = _render_candidates(candidates, store)
@@ -290,8 +285,6 @@ def consolidate(
         data = _extract_json(raw)
 
     if data is None:
-        if not sqlite:
-            store.record("consolidate", f"session: {source_id} (consolidation skipped)")
         tail = strip_reasoning(raw)[-300:].replace("\n", " ").strip()
         return (
             "Consolidation skipped: the model did not return valid JSON.\n"
@@ -307,30 +300,21 @@ def consolidate(
 
     patch = profile_patch(data.get("profile_patch"))
     commit = None
-    if sqlite:
-        if ops and not patch:
-            with store.change("preview", "preview consolidation", expected_head=head, preview=True):
-                changed, _ = apply_ops(ops, store=store, session_id=source_id)
-                digest = notes_digest(store=store) if changed else ""
-                current = store.profile_text()
-            patch = propose_profile(settings, digest, current)
-        with store.change("consolidate", f"learn from {source_id}", expected_head=head) as event_id:
-            if not store.check_session(source_id, transcript):
-                return f"Session {source_id} is already consolidated."
-            applied, errors = apply_ops(ops, store=store, session_id=source_id)
-            profile_changed = store.update_profile(**patch) if patch else False
-            store.mark_consolidated(source_id, transcript)
-        if store.head() == event_id:
-            commit = str(event_id)
-    else:
+    if ops and not patch:
+        # Apply the ops in a rolled-back preview, so the profile can be proposed from the updated notes
+        with store.change("preview", "preview consolidation", expected_head=head, preview=True):
+            changed, _ = apply_ops(ops, store=store, session_id=source_id)
+            digest = notes_digest(store=store) if changed else ""
+            current = store.profile_text()
+        patch = propose_profile(settings, digest, current)
+    with store.change("consolidate", f"learn from {source_id}", expected_head=head) as event_id:
+        if not store.check_session(source_id, transcript):
+            return f"Session {source_id} is already consolidated."
         applied, errors = apply_ops(ops, store=store, session_id=source_id)
         profile_changed = store.update_profile(**patch) if patch else False
-        if applied and not profile_changed:
-            profile_changed = refresh_from_notes(settings, store=store)
         store.mark_consolidated(source_id, transcript)
-        store.refresh_index()
-        store.record("consolidate", f"consolidate: {applied} op(s) from {source_id}")
-        commit = next(iter(store.recent_events(1)), None)
+    if store.head() == event_id:
+        commit = str(event_id)
 
     lines = [f"Applied {applied} op(s) from {source_id}."]
     if profile_changed:

@@ -122,7 +122,7 @@ A student's **first login** goes to onboarding (`/onboarding`), then into the ap
 | Onboarding answers and study settings | Postgres `learner_settings`: goal, target date, mode, weekday minutes, breaks, added tests, college courses on or off, elective picks |
 | Evidence | Postgres `learner_events` (append-only scores, finished work, claims) and `attempts` (every answer and submission, with grader results copied in). Mastery and the engine's state are recomputed from them on every read. |
 | Roadmaps | Postgres `plans`: every accepted version with its reason and change list. An admin edit to a student's record rebuilds it straight away. |
-| Chat | Postgres `chat_sessions`, `chat_messages` and `proposals` (each previewed change and the student's decision); long-term memory (`api.memory`) in one SQLite file per student in the `memory` volume |
+| Chat | Postgres `chat_sessions`, `chat_messages` and `proposals` (each previewed change and the student's decision); long-term memory (`api.memory`) in the Postgres `memory` schema: `notes` (people, facts, preferences, decisions, workstreams) with `note_facts`, `note_aliases` and `note_links`, plus `profiles`, `transcripts` and the change history (`events`, `note_revisions`, `profile_revisions`), all keyed by `user_id` |
 | Quizzes in progress | Redis `quiz:<id>`, one day |
 | Practical submissions | The grader's own Redis and the `grader-jobs` volume, kept 24 hours |
 | In the browser | Only the HttpOnly `lb_session` cookie holding the token |
