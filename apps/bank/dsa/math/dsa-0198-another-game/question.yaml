@@ -1,0 +1,29 @@
+id: dsa-0198
+type: coding
+version: 1
+title: Another Game
+skill: dsa
+topic: math
+difficulty: medium
+tags: []
+source:
+  name: CSES Problem Set
+  id: '2208'
+  url: https://cses.fi/problemset/task/2208
+  category: Mathematics
+  licence: CC BY-SA 4.0
+spec:
+  time_limit_ms: 1000
+  memory_mb: 512
+  checker: exact
+files:
+  statement: statement.md
+  editorial: editorial.md
+  solution: solution.cpp
+tests:
+  sample: 1
+  basic: 0
+  omitted: 3
+  max_test_kb: 256
+rubric:
+- {id: sample, marks: 100, check: fraction, fact: tests.sample}

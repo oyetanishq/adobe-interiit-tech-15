@@ -24,6 +24,10 @@ class Settings(BaseSettings):
     seed_admin_password: str = "admin12345"
     seed_student_password: str = "student123"
 
+    # The course catalogue (courses.csv) and institute rules (rules.json), loaded by migration 0004.
+    # They are the roadmap engine's own seed files, so there is one copy of each.
+    catalogue_dir: str = "../recommendation-model-v1/seed"
+
 
 @lru_cache
 def get_settings() -> Settings:

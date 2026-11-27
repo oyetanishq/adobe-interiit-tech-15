@@ -63,6 +63,11 @@ def main() -> None:
 
     skills = [s for s in rows(CRAWL / "taxonomy" / "skills.csv") if s["skill_id"] in skill_ids]
     topics = [t for t in rows(CRAWL / "taxonomy" / "topics.csv") if t["skill_id"] in skill_ids]
+    # Other role curricula are maintained directly in seed/.
+    if (OUT / "skills.csv").exists():
+        skills.extend(s for s in rows(OUT / "skills.csv") if s["skill_id"] not in skill_ids)
+    if (OUT / "topics.csv").exists():
+        topics.extend(t for t in rows(OUT / "topics.csv") if t["skill_id"] not in skill_ids)
     write(OUT / "skills.csv", ["skill_id", "name"], skills)
     write(OUT / "topics.csv", ["topic_id", "skill_id", "name", "level", "order"], topics)
 
@@ -130,7 +135,10 @@ def main() -> None:
         ],
         "topic_levels": {},
     }
-    (OUT / "goals.json").write_text(json.dumps({"variants": [variant]}, indent=2) + "\n")
+    goals_path = OUT / "goals.json"
+    existing = json.loads(goals_path.read_text())["variants"] if goals_path.exists() else []
+    variants = [variant, *(v for v in existing if v["variant_id"] != variant["variant_id"])]
+    goals_path.write_text(json.dumps({"variants": variants}, indent=2) + "\n")
 
     # policy.json is edited by hand once it exists; a number it leaves out falls back to the default in policy.py
     if not (OUT / "policy.json").exists():

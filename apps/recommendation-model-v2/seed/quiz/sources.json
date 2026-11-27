@@ -1,0 +1,21 @@
+{
+  "status": "Passages for the quiz bank. English Wikipedia only, because its text may be quoted and adapted with attribution (CC BY-SA 4.0). Each article is pinned to the revision that was fetched; data/raw/wikipedia/manifest.json records it.",
+  "licence": "CC BY-SA 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "topics": {
+    "programming.syntax_control_flow": ["Variable (computer science)", "Control flow", "Conditional (computer programming)", "For loop", "While loop"],
+    "programming.functions_recursion": ["Function (computer programming)", "Scope (computer science)", "Recursion (computer science)", "Call stack"],
+    "programming.collections_strings": ["List (abstract data type)", "Associative array", "String (computer science)", "Array (data type)"],
+    "programming.io_files_errors": ["Exception handling", "Exception handling (programming)", "Computer file", "Standard streams"],
+    "programming.testing_debugging": ["Debugging", "Unit testing", "Stack trace", "Software bug"],
+    "programming.problem_decomposition": ["Decomposition (computer science)", "Bottom-up and top-down design", "Modular programming", "Stepwise refinement"],
+    "dsa.complexity": ["Big O notation", "Time complexity", "Amortized analysis", "Master theorem (analysis of algorithms)", "Analysis of algorithms"],
+    "dsa.arrays_linked_lists": ["Array (data structure)", "Linked list", "Stack (abstract data type)", "Queue (abstract data type)", "Prefix sum", "Double-ended queue"],
+    "dsa.hashing": ["Hash table", "Hash function", "Set (abstract data type)"],
+    "dsa.trees_bst": ["Tree traversal", "Binary search tree", "Binary tree", "Lowest common ancestor"],
+    "dsa.heaps_priority_queues": ["Heap (data structure)", "Binary heap", "Priority queue", "K-way merge algorithm"],
+    "dsa.sorting_searching": ["Sorting algorithm", "Merge sort", "Quicksort", "Binary search"],
+    "dsa.graphs": ["Graph (abstract data type)", "Breadth-first search", "Depth-first search", "Dijkstra's algorithm", "Bellman–Ford algorithm", "Topological sorting", "Disjoint-set data structure", "Minimum spanning tree"],
+    "dsa.dynamic_programming": ["Dynamic programming", "Memoization", "Knapsack problem", "Greedy algorithm", "Longest common subsequence"]
+  }
+}

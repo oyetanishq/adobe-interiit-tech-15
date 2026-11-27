@@ -1,0 +1,27 @@
+id: dsa-0390
+type: coding
+version: 1
+title: K Subset Sums I
+skill: dsa
+topic: mixed
+difficulty: hard
+tags: []
+source:
+  name: CSES Problem Set
+  id: '3108'
+  url: https://cses.fi/problemset/task/3108
+  category: Additional Problems II
+  licence: CC BY-SA 4.0
+spec:
+  time_limit_ms: 1000
+  memory_mb: 512
+  checker: exact
+files:
+  statement: statement.md
+tests:
+  sample: 1
+  basic: 0
+  omitted: 8
+  max_test_kb: 256
+rubric:
+- {id: sample, marks: 100, check: fraction, fact: tests.sample}

@@ -11,6 +11,10 @@ RUN uv sync --frozen --no-dev --no-install-project
 
 COPY src ./src
 COPY seed ./seed
+# The course catalogue and grade scale are the roadmap engine's seed files: one copy, shared with it.
+# `catalogue` is an extra build context, set in docker-compose.yml.
+COPY --from=catalogue courses.csv rules.json ./catalogue/
+ENV CATALOGUE_DIR=catalogue
 COPY README.md alembic.ini ./
 RUN uv sync --frozen --no-dev
 

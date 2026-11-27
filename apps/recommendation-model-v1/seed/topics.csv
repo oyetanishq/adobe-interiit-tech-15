@@ -1,65 +1,137 @@
-topic_id                                     , skill_id               , name                                      , level, order
-programming.syntax_control_flow              , programming            , Syntax and control flow                   ,     1,     1
-programming.functions_recursion              , programming            , Functions and recursion                   ,     2,     2
-programming.collections_strings              , programming            , Lists dictionaries and strings            ,     2,     3
-programming.io_files_errors                  , programming            , Input output files and error handling     ,     2,     4
-programming.testing_debugging                , programming            , Testing and debugging                     ,     2,     5
-programming.problem_decomposition            , programming            , Problem decomposition and style           ,     3,     6
-dsa.complexity                               , dsa                    , Asymptotic complexity                     ,     2,     1
-dsa.arrays_linked_lists                      , dsa                    , Arrays stacks queues and linked lists     ,     2,     2
-dsa.hashing                                  , dsa                    , Hashing and dictionaries                  ,     2,     3
-dsa.trees_bst                                , dsa                    , Trees and binary search trees             ,     2,     4
-dsa.heaps_priority_queues                    , dsa                    , Heaps and priority queues                 ,     2,     5
-dsa.sorting_searching                        , dsa                    , Sorting and searching                     ,     2,     6
-dsa.graphs                                   , dsa                    , Graphs BFS DFS and shortest paths         ,     3,     7
-dsa.dynamic_programming                      , dsa                    , Dynamic programming and greedy            ,     3,     8
-discrete_maths.logic_proofs                  , discrete_maths         , Propositional logic and proof techniques  ,     2,     1
-discrete_maths.sets_relations_functions      , discrete_maths         , Sets relations and functions              ,     1,     2
-discrete_maths.counting                      , discrete_maths         , Counting and combinatorics                ,     2,     3
-discrete_maths.recurrences                   , discrete_maths         , Recurrences and induction                 ,     2,     4
-discrete_maths.graph_theory                  , discrete_maths         , Graph theory basics                       ,     2,     5
-discrete_maths.probability_basics            , discrete_maths         , Discrete probability                      ,     2,     6
-ood.classes_objects                          , ood                    , Classes objects and encapsulation         ,     1,     1
-ood.inheritance_polymorphism                 , ood                    , Inheritance interfaces and polymorphism   ,     2,     2
-ood.design_patterns                          , ood                    , Common design patterns                    ,     2,     3
-ood.solid_principles                         , ood                    , SOLID principles and refactoring          ,     3,     4
-ood.uml_modelling                            , ood                    , Modelling with class and sequence diagrams,     2,     5
-databases_sql.relational_model               , databases_sql          , Relational model and keys                 ,     1,     1
-databases_sql.sql_queries                    , databases_sql          , SQL queries joins and aggregates          ,     2,     2
-databases_sql.normalisation                  , databases_sql          , ER modelling and normalisation            ,     2,     3
-databases_sql.transactions                   , databases_sql          , Transactions and concurrency              ,     3,     4
-databases_sql.indexing_performance           , databases_sql          , Indexing and query performance            ,     3,     5
-databases_sql.nosql_overview                 , databases_sql          , NoSQL overview                            ,     1,     6
-operating_systems.processes_threads          , operating_systems      , Processes and threads                     ,     2,     1
-operating_systems.scheduling                 , operating_systems      , CPU scheduling                            ,     2,     2
-operating_systems.synchronisation            , operating_systems      , Synchronisation and deadlock              ,     3,     3
-operating_systems.memory_management          , operating_systems      , Memory management and paging              ,     2,     4
-operating_systems.file_systems               , operating_systems      , File systems and I/O                      ,     2,     5
-operating_systems.virtualisation_containers  , operating_systems      , Virtualisation and containers             ,     1,     6
-networks.layered_model                       , networks               , Layered model and encapsulation           ,     1,     1
-networks.ip_addressing_routing               , networks               , IP addressing and routing                 ,     2,     2
-networks.transport_tcp_udp                   , networks               , TCP and UDP                               ,     2,     3
-networks.application_http_dns                , networks               , HTTP DNS and application protocols        ,     2,     4
-networks.sockets                             , networks               , Socket programming                        ,     2,     5
-version_control_tooling.git_basics           , version_control_tooling, Git basics commits and history            ,     1,     1
-version_control_tooling.branching_merging    , version_control_tooling, Branching merging and conflicts           ,     2,     2
-version_control_tooling.shell                , version_control_tooling, Shell and command line                    ,     2,     3
-version_control_tooling.build_test_tools     , version_control_tooling, Build test and packaging tools            ,     2,     4
-version_control_tooling.debugging_profiling  , version_control_tooling, Debuggers and profilers                   ,     2,     5
-web_backend.http_rest                        , web_backend            , HTTP and REST API design                  ,     2,     1
-web_backend.server_frameworks                , web_backend            , Server frameworks and routing             ,     2,     2
-web_backend.persistence_orm                  , web_backend            , Persistence and ORMs                      ,     2,     3
-web_backend.auth_sessions                    , web_backend            , Authentication and sessions               ,     2,     4
-web_backend.frontend_basics                  , web_backend            , HTML CSS and JavaScript basics            ,     1,     5
-web_backend.deployment                       , web_backend            , Deployment and environments               ,     2,     6
-system_design.scalability_basics             , system_design          , Scalability load balancing and caching    ,     2,     1
-system_design.data_partitioning              , system_design          , Replication and partitioning              ,     2,     2
-system_design.messaging_queues               , system_design          , Queues and asynchronous processing        ,     2,     3
-system_design.consistency_availability       , system_design          , Consistency availability and trade-offs   ,     3,     4
-system_design.design_walkthroughs            , system_design          , Standard design walkthroughs              ,     2,     5
-aptitude.quantitative                        , aptitude               , Quantitative aptitude                     ,     2,     1
-aptitude.logical_reasoning                   , aptitude               , Logical reasoning                         ,     2,     2
-aptitude.verbal                              , aptitude               , Verbal ability                            ,     2,     3
-interview_communication.explaining_work      , interview_communication, Explaining own work and approach          ,     2,     1
-interview_communication.behavioural_structure, interview_communication, Structured answers to behavioural prompts ,     2,     2
-interview_communication.technical_followups  , interview_communication, Handling technical follow-ups             ,     3,     3
+topic_id                                     , skill_id                , name                                           , level, order
+programming.syntax_control_flow              , programming             , Syntax and control flow                        ,     1,     1
+programming.functions_recursion              , programming             , Functions and recursion                        ,     2,     2
+programming.collections_strings              , programming             , Lists dictionaries and strings                 ,     2,     3
+programming.io_files_errors                  , programming             , Input output files and error handling          ,     2,     4
+programming.testing_debugging                , programming             , Testing and debugging                          ,     2,     5
+programming.problem_decomposition            , programming             , Problem decomposition and style                ,     3,     6
+dsa.complexity                               , dsa                     , Asymptotic complexity                          ,     2,     1
+dsa.arrays_linked_lists                      , dsa                     , Arrays stacks queues and linked lists          ,     2,     2
+dsa.hashing                                  , dsa                     , Hashing and dictionaries                       ,     2,     3
+dsa.trees_bst                                , dsa                     , Trees and binary search trees                  ,     2,     4
+dsa.heaps_priority_queues                    , dsa                     , Heaps and priority queues                      ,     2,     5
+dsa.sorting_searching                        , dsa                     , Sorting and searching                          ,     2,     6
+dsa.graphs                                   , dsa                     , Graphs BFS DFS and shortest paths              ,     3,     7
+dsa.dynamic_programming                      , dsa                     , Dynamic programming and greedy                 ,     3,     8
+discrete_maths.logic_proofs                  , discrete_maths          , Propositional logic and proof techniques       ,     2,     1
+discrete_maths.sets_relations_functions      , discrete_maths          , Sets relations and functions                   ,     1,     2
+discrete_maths.counting                      , discrete_maths          , Counting and combinatorics                     ,     2,     3
+discrete_maths.recurrences                   , discrete_maths          , Recurrences and induction                      ,     2,     4
+discrete_maths.graph_theory                  , discrete_maths          , Graph theory basics                            ,     2,     5
+discrete_maths.probability_basics            , discrete_maths          , Discrete probability                           ,     2,     6
+ood.classes_objects                          , ood                     , Classes objects and encapsulation              ,     1,     1
+ood.inheritance_polymorphism                 , ood                     , Inheritance interfaces and polymorphism        ,     2,     2
+ood.design_patterns                          , ood                     , Common design patterns                         ,     2,     3
+ood.solid_principles                         , ood                     , SOLID principles and refactoring               ,     3,     4
+ood.uml_modelling                            , ood                     , Modelling with class and sequence diagrams     ,     2,     5
+databases_sql.relational_model               , databases_sql           , Relational model and keys                      ,     1,     1
+databases_sql.sql_queries                    , databases_sql           , SQL queries joins and aggregates               ,     2,     2
+databases_sql.normalisation                  , databases_sql           , ER modelling and normalisation                 ,     2,     3
+databases_sql.transactions                   , databases_sql           , Transactions and concurrency                   ,     3,     4
+databases_sql.indexing_performance           , databases_sql           , Indexing and query performance                 ,     3,     5
+databases_sql.nosql_overview                 , databases_sql           , NoSQL overview                                 ,     1,     6
+operating_systems.processes_threads          , operating_systems       , Processes and threads                          ,     2,     1
+operating_systems.scheduling                 , operating_systems       , CPU scheduling                                 ,     2,     2
+operating_systems.synchronisation            , operating_systems       , Synchronisation and deadlock                   ,     3,     3
+operating_systems.memory_management          , operating_systems       , Memory management and paging                   ,     2,     4
+operating_systems.file_systems               , operating_systems       , File systems and I/O                           ,     2,     5
+operating_systems.virtualisation_containers  , operating_systems       , Virtualisation and containers                  ,     1,     6
+networks.layered_model                       , networks                , Layered model and encapsulation                ,     1,     1
+networks.ip_addressing_routing               , networks                , IP addressing and routing                      ,     2,     2
+networks.transport_tcp_udp                   , networks                , TCP and UDP                                    ,     2,     3
+networks.application_http_dns                , networks                , HTTP DNS and application protocols             ,     2,     4
+networks.sockets                             , networks                , Socket programming                             ,     2,     5
+version_control_tooling.git_basics           , version_control_tooling , Git basics commits and history                 ,     1,     1
+version_control_tooling.branching_merging    , version_control_tooling , Branching merging and conflicts                ,     2,     2
+version_control_tooling.shell                , version_control_tooling , Shell and command line                         ,     2,     3
+version_control_tooling.build_test_tools     , version_control_tooling , Build test and packaging tools                 ,     2,     4
+version_control_tooling.debugging_profiling  , version_control_tooling , Debuggers and profilers                        ,     2,     5
+web_backend.http_rest                        , web_backend             , HTTP and REST API design                       ,     2,     1
+web_backend.server_frameworks                , web_backend             , Server frameworks and routing                  ,     2,     2
+web_backend.persistence_orm                  , web_backend             , Persistence and ORMs                           ,     2,     3
+web_backend.auth_sessions                    , web_backend             , Authentication and sessions                    ,     2,     4
+web_backend.frontend_basics                  , web_backend             , HTML CSS and JavaScript basics                 ,     1,     5
+web_backend.deployment                       , web_backend             , Deployment and environments                    ,     2,     6
+system_design.scalability_basics             , system_design           , Scalability load balancing and caching         ,     2,     1
+system_design.data_partitioning              , system_design           , Replication and partitioning                   ,     2,     2
+system_design.messaging_queues               , system_design           , Queues and asynchronous processing             ,     2,     3
+system_design.consistency_availability       , system_design           , Consistency availability and trade-offs        ,     3,     4
+system_design.design_walkthroughs            , system_design           , Standard design walkthroughs                   ,     2,     5
+aptitude.quantitative                        , aptitude                , Quantitative aptitude                          ,     2,     1
+aptitude.logical_reasoning                   , aptitude                , Logical reasoning                              ,     2,     2
+aptitude.verbal                              , aptitude                , Verbal ability                                 ,     2,     3
+interview_communication.explaining_work      , interview_communication , Explaining own work and approach               ,     2,     1
+interview_communication.behavioural_structure, interview_communication , Structured answers to behavioural prompts      ,     2,     2
+interview_communication.technical_followups  , interview_communication , Handling technical follow-ups                  ,     3,     3
+backend_delivery.contracts                   , backend_delivery        , API contracts and compatibility                ,     2,     1
+backend_delivery.testing                     , backend_delivery        , Service integration testing                    ,     2,     2
+backend_delivery.jobs                        , backend_delivery        , Reliable background jobs                       ,     2,     3
+backend_delivery.observability               , backend_delivery        , Service observability                          ,     2,     4
+process_balances.basis                       , process_balances        , Calculation basis and stream composition       ,     1,     1
+process_balances.material                    , process_balances        , Steady-state material balances                 ,     2,     2
+process_balances.energy                      , process_balances        , Enthalpy and energy balances                   ,     2,     3
+process_thermo.properties                    , process_thermo          , Fluid properties and phase diagrams            ,     2,     1
+process_thermo.equilibrium                   , process_thermo          , Vapour-liquid equilibrium                      ,     2,     2
+fluid_heat.piping                            , fluid_heat              , Pipe hydraulics and pumps                      ,     2,     1
+fluid_heat.exchangers                        , fluid_heat              , Heat exchanger performance                     ,     2,     2
+separations.transfer                         , separations             , Mass transfer driving forces                   ,     2,     1
+separations.distillation                     , separations             , Staged distillation                            ,     2,     2
+separations.solids                           , separations             , Filtration and solids handling                 ,     2,     3
+reactor_engineering.kinetics                 , reactor_engineering     , Rate laws and conversion                       ,     2,     1
+reactor_engineering.reactors                 , reactor_engineering     , Ideal reactor sizing                           ,     2,     2
+process_control.instruments                  , process_control         , Process drawings and measurements              ,     1,     1
+process_control.feedback                     , process_control         , Feedback control and loop response             ,     2,     2
+plant_operations.hazards                     , plant_operations        , Process hazards and safeguards                 ,     2,     1
+plant_operations.work_control                , plant_operations        , Permit to work and shift handover              ,     2,     2
+plant_operations.environment                 , plant_operations        , Effluent and resource monitoring               ,     2,     3
+heat_transfer.conduction                     , heat_transfer           , Steady and transient conduction                ,     2,     1
+heat_transfer.convection                     , heat_transfer           , Forced and natural convection                  ,     2,     2
+heat_transfer.radiation                      , heat_transfer           , Thermal radiation                              ,     2,     3
+heat_transfer.phase_change                   , heat_transfer           , "Boiling, condensation and evaporation"        ,     2,     4
+heat_transfer.rating                         , heat_transfer           , Exchanger rating and fouling                   ,     2,     5
+reactor_engineering.selectivity              , reactor_engineering     , Parallel and consecutive reactions             ,     2,     3
+reactor_engineering.rtd                      , reactor_engineering     , Residence time distributions                   ,     2,     4
+reactor_engineering.catalysis                , reactor_engineering     , Heterogeneous catalysis and diffusion          ,     2,     5
+reactor_engineering.thermal                  , reactor_engineering     , Non-isothermal reactor balances                ,     2,     6
+process_control.dynamics                     , process_control         , Dynamic balances and linearization             ,     2,     3
+process_control.response                     , process_control         , "Transfer functions, lag and dead time"        ,     2,     4
+process_control.pid                          , process_control         , "PID action, tuning and saturation"            ,     2,     5
+process_control.stability                    , process_control         , Closed-loop stability and disturbance rejection,     2,     6
+process_control.cascade                      , process_control         , Cascade and feedforward control                ,     2,     7
+energy_utilization.resources                 , energy_utilization      , Energy resources and fuel characterization     ,     2,     1
+energy_utilization.utilities                 , energy_utilization      , Steam systems and condensate recovery          ,     2,     2
+energy_utilization.audit                     , energy_utilization      , Energy auditing and heat recovery              ,     2,     3
+energy_utilization.renewables                , energy_utilization      , Renewable process heat and storage             ,     2,     4
+mechanical_operations.particles              , mechanical_operations   , Particle size distributions and comminution    ,     2,     1
+mechanical_operations.settling               , mechanical_operations   , Settling and solid-liquid classification       ,     2,     2
+mechanical_operations.beds                   , mechanical_operations   , Packed beds and fluidization                   ,     2,     3
+mass_transfer_operations.absorption          , mass_transfer_operations, Gas absorption and stripping                   ,     2,     1
+mass_transfer_operations.extraction          , mass_transfer_operations, Liquid-liquid extraction                       ,     2,     2
+mass_transfer_operations.drying              , mass_transfer_operations, Humidity and drying kinetics                   ,     2,     3
+mass_transfer_operations.adsorption          , mass_transfer_operations, Adsorption equilibria and breakthrough         ,     2,     4
+equipment_design.specification               , equipment_design        , Equipment specifications and design basis      ,     2,     1
+equipment_design.materials                   , equipment_design        , Materials selection and degradation            ,     2,     2
+equipment_design.selection                   , equipment_design        , Equipment selection and turndown               ,     2,     3
+process_design.flowsheets                    , process_design          , Process flow diagrams and utility schedules    ,     2,     1
+process_design.economics                     , process_design          , Capital cost and operating cost                ,     2,     2
+process_design.sensitivity                   , process_design          , Design alternatives and uncertainty            ,     2,     3
+industrial_environment.water                 , industrial_environment  , Wastewater characterization and treatment      ,     2,     1
+industrial_environment.air                   , industrial_environment  , Air emissions and particulate capture          ,     2,     2
+industrial_environment.waste                 , industrial_environment  , Waste minimization and reuse                   ,     2,     3
+process_instrumentation.sensors              , process_instrumentation , "Flow, pressure, level and temperature sensing",     2,     1
+process_instrumentation.calibration          , process_instrumentation , Calibration and measurement uncertainty        ,     2,     2
+process_instrumentation.valves               , process_instrumentation , Control valves and final elements              ,     2,     3
+chemical_technology.flows                    , chemical_technology     , Industrial process routes and raw materials    ,     2,     1
+chemical_technology.quality                  , chemical_technology     , Product quality and process sampling           ,     2,     2
+service_resilience.deadlines                 , service_resilience      , Deadlines and cancellation                     ,     2,     1
+service_resilience.retries                   , service_resilience      , Bounded retries and circuit breakers           ,     2,     2
+service_resilience.load                      , service_resilience      , Admission control and backpressure             ,     2,     3
+backend_caching.placement                    , backend_caching         , Cache placement and keys                       ,     2,     1
+backend_caching.freshness                    , backend_caching         , Expiry and invalidation                        ,     2,     2
+backend_caching.hot_keys                     , backend_caching         , Hot keys and cache failure                     ,     2,     3
+event_processing.delivery                    , event_processing        , Delivery guarantees and acknowledgements       ,     2,     1
+event_processing.workers                     , event_processing        , Worker concurrency and ordering                ,     2,     2
+event_processing.recovery                    , event_processing        , Dead letters and replay                        ,     2,     3
+api_operations.objectives                    , api_operations          , Service objectives and latency budgets         ,     2,     1
+api_operations.load_tests                    , api_operations          , Load profiles and saturation                   ,     2,     2
+api_operations.async_api                     , api_operations          , Long-running operation lifecycle               ,     2,     3

@@ -1,0 +1,30 @@
+id: dsa-0247
+type: coding
+version: 1
+title: Maximum Xor Subarray
+skill: dsa
+topic: bit-manipulation
+difficulty: medium
+tags: []
+source:
+  name: CSES Problem Set
+  id: '1655'
+  url: https://cses.fi/problemset/task/1655
+  category: Bitwise Operations
+  licence: CC BY-SA 4.0
+spec:
+  time_limit_ms: 1000
+  memory_mb: 512
+  checker: exact
+files:
+  statement: statement.md
+  editorial: editorial.md
+  solution: solution.cpp
+tests:
+  sample: 1
+  basic: 7
+  omitted: 6
+  max_test_kb: 256
+rubric:
+- {id: sample, marks: 20, check: fraction, fact: tests.sample}
+- {id: basic, marks: 80, check: fraction, fact: tests.basic}

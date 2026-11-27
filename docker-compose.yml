@@ -34,7 +34,10 @@ services:
       retries: 15
 
   api:
-    build: ./apps/api
+    build:
+      context: ./apps/api
+      additional_contexts:
+        catalogue: ./apps/recommendation-model-v1/seed # courses.csv and rules.json, loaded by migration 0004
     environment:
       DATABASE_URL: postgresql://buddy:buddy@db:5432/buddy
       REDIS_URL: redis://redis:6379/0

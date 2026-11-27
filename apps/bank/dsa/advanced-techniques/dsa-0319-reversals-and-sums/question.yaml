@@ -1,0 +1,28 @@
+id: dsa-0319
+type: coding
+version: 1
+title: Reversals and Sums
+skill: dsa
+topic: advanced-techniques
+difficulty: hard
+tags: []
+source:
+  name: CSES Problem Set
+  id: '2074'
+  url: https://cses.fi/problemset/task/2074
+  category: Advanced Techniques
+  licence: CC BY-SA 4.0
+spec:
+  time_limit_ms: 1000
+  memory_mb: 512
+  checker: exact
+files:
+  statement: statement.md
+tests:
+  sample: 1
+  basic: 2
+  omitted: 3
+  max_test_kb: 256
+rubric:
+- {id: sample, marks: 20, check: fraction, fact: tests.sample}
+- {id: basic, marks: 80, check: fraction, fact: tests.basic}

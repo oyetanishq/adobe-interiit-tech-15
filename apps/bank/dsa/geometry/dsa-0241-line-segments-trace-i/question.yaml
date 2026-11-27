@@ -1,0 +1,28 @@
+id: dsa-0241
+type: coding
+version: 1
+title: Line Segments Trace I
+skill: dsa
+topic: geometry
+difficulty: medium
+tags: []
+source:
+  name: CSES Problem Set
+  id: '3427'
+  url: https://cses.fi/problemset/task/3427
+  category: Geometry
+  licence: CC BY-SA 4.0
+spec:
+  time_limit_ms: 1000
+  memory_mb: 512
+  checker: exact
+files:
+  statement: statement.md
+tests:
+  sample: 1
+  basic: 1
+  omitted: 3
+  max_test_kb: 256
+rubric:
+- {id: sample, marks: 20, check: fraction, fact: tests.sample}
+- {id: basic, marks: 80, check: fraction, fact: tests.basic}

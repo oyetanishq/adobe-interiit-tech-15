@@ -7,7 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from api.config import get_settings
 from api.db import redis_client
 from api.migrate import run_migrations
-from api.routes import admin, auth, health, sessions
+from api.routes import admin, auth, health, profile, sessions
 
 
 @asynccontextmanager
@@ -40,6 +40,7 @@ def create_app() -> FastAPI:
     app.include_router(auth.router)
     app.include_router(sessions.router)
     app.include_router(admin.router)
+    app.include_router(profile.router)
 
     return app
 

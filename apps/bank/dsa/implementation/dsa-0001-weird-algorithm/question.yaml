@@ -1,0 +1,30 @@
+id: dsa-0001
+type: coding
+version: 1
+title: Weird Algorithm
+skill: dsa
+topic: implementation
+difficulty: easy
+tags: []
+source:
+  name: CSES Problem Set
+  id: '1068'
+  url: https://cses.fi/problemset/task/1068
+  category: Introductory Problems
+  licence: CC BY-SA 4.0
+spec:
+  time_limit_ms: 1000
+  memory_mb: 512
+  checker: exact
+files:
+  statement: statement.md
+  editorial: editorial.md
+  solution: solution.cpp
+tests:
+  sample: 1
+  basic: 14
+  omitted: 0
+  max_test_kb: 256
+rubric:
+- {id: sample, marks: 20, check: fraction, fact: tests.sample}
+- {id: basic, marks: 80, check: fraction, fact: tests.basic}

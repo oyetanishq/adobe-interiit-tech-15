@@ -13,9 +13,11 @@ import RequireAuth from "@/components/require-auth";
 import AppLayout from "@/layouts/app-layout";
 import AuthLayout from "@/layouts/auth-layout";
 import AdminStudents from "@/pages/admin";
+import AdminStudent from "@/pages/admin/student";
 import Home from "@/pages/home";
 import Login from "@/pages/login";
 import NotFound from "@/pages/not-found";
+import Profile from "@/pages/profile";
 import RecommendedPlan from "@/pages/recommended-plan";
 import Register from "@/pages/register";
 import Sessions from "@/pages/sessions";
@@ -37,14 +39,16 @@ createRoot(document.getElementById("root")!).render(
 				{/* Open to everyone for now, and outside AppLayout: the map fills the window */}
 				<Route path="/recommended-plan" element={<RecommendedPlan />} />
 
-				{/* Logged-in pages share the header with the user's name and Log out */}
+				{/* Logged-in pages share the sidebar with the page links, the user's name and Log out */}
 				<Route element={<RequireAuth />}>
 					<Route element={<AppLayout />}>
 						<Route element={<RequireAuth role="student" />}>
 							<Route path="/" element={<Home />} />
+							<Route path="/profile" element={<Profile />} />
 						</Route>
 						<Route element={<RequireAuth role="admin" />}>
 							<Route path="/admin" element={<AdminStudents />} />
+							<Route path="/admin/students/:id" element={<AdminStudent />} />
 						</Route>
 						<Route path="/sessions" element={<Sessions />} />
 

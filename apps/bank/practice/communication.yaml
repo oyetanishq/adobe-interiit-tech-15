@@ -1,0 +1,48 @@
+interview_communication.explaining_work:
+  situations:
+    - An API accepted duplicate event deliveries during a pilot. You helped add idempotent processing and measured the impact.
+    - A heat exchanger in a teaching lab gradually lost duty. You reconciled measurements before recommending an inspection.
+    - A group project had a six-minute integration test. You isolated one slow fixture and reduced the test time.
+    - A water recovery prototype saved fresh water on most days but missed its target during peak demand.
+  prompts:
+    - Give a 90-second overview for a recruiter. Explain your contribution and one measurable result.
+    - Explain what you changed to an engineer who will maintain it. Include a verification step and a remaining limitation.
+    - Reconstruct the decision for a teammate who disagreed. Identify the alternatives and the evidence that settled your choice.
+    - Summarize the work to a manager deciding whether to repeat it elsewhere. Include prerequisites and one measurable trigger for revisiting the decision.
+    - Explain what you learned when the first attempt failed. Separate what you observed from what you inferred.
+  rubric:
+    - Identify the setting, intended outcome and the candidate's own role.
+    - Link a specific action to evidence and a result.
+    - Communicate trade-offs in language appropriate for the recipient.
+interview_communication.behavioural_structure:
+  situations:
+    - A peer and you proposed competing fixes for a recurring test failure with one day left in the sprint.
+    - A plant lab partner noticed a calibration error shortly before submission of a shared report.
+    - You inherited a project with a delayed milestone and incomplete notes from the prior team.
+    - A teammate gave feedback that your update was accurate but difficult for others to understand.
+  prompts:
+    - Tell the story as an example of ownership. Identify what you could decide and what you escalated.
+    - Explain how you handled the disagreement. Describe the evidence you gathered and what happened next.
+    - Give an example of how you changed course under time pressure. Include one choice you would change in retrospect.
+    - Describe how you helped the team learn from the event. Include a concrete follow-up action.
+    - Tell the story to someone outside the discipline. Make the task, your action, and the outcome explicit.
+  rubric:
+    - Establish the situation and responsibility in two or three sentences.
+    - Describe specific actions and the reasoning behind them.
+    - Report the outcome and one learning point without inventing evidence.
+interview_communication.technical_followups:
+  situations:
+    - Your in-memory cache met a latency objective when warm. During restarts it placed unexpected load on the backing service.
+    - A process flow model closed its mass balance. One temperature measurement still disagreed with the model.
+    - An event worker farm doubled its capacity. The backlog still grew during one tenant's peak.
+    - A pressure controller tracked its setpoint. It oscillated after a change in utility supply.
+  prompts:
+    - What assumption would you check first and what observation would falsify it?
+    - Describe a bounded experiment to distinguish two plausible causes. Specify the metric and expected observations.
+    - The reviewer asks how you would know the fix works at twice the load. Explain the verification plan and limit of the inference.
+    - The interviewer offers a competing explanation. Describe what evidence would make you change your mind.
+    - Explain how you would narrow the issue in ten minutes. State the order of checks and one safe fallback.
+  rubric:
+    - Connect the proposed checks to observable evidence.
+    - Address uncertainty and state what would change the conclusion.
+    - Answer the follow-up directly and use realistic verification criteria.

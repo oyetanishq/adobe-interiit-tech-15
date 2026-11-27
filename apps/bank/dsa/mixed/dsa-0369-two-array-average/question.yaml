@@ -1,0 +1,29 @@
+id: dsa-0369
+type: coding
+version: 1
+title: Two Array Average
+skill: dsa
+topic: mixed
+difficulty: hard
+tags: []
+source:
+  name: CSES Problem Set
+  id: '3361'
+  url: https://cses.fi/problemset/task/3361
+  category: Additional Problems I
+  licence: CC BY-SA 4.0
+spec:
+  time_limit_ms: 1000
+  memory_mb: 512
+  checker: testlib
+  checker_file: checker.cpp
+files:
+  statement: statement.md
+tests:
+  sample: 1
+  basic: 2
+  omitted: 3
+  max_test_kb: 256
+rubric:
+- {id: sample, marks: 20, check: fraction, fact: tests.sample}
+- {id: basic, marks: 80, check: fraction, fact: tests.basic}

@@ -1,0 +1,27 @@
+id: dsa-0266
+type: coding
+version: 1
+title: Inversion Sorting
+skill: dsa
+topic: interactive
+difficulty: medium
+tags: []
+source:
+  name: CSES Problem Set
+  id: '3140'
+  url: https://cses.fi/problemset/task/3140
+  category: Interactive Problems
+  licence: CC BY-SA 4.0
+spec:
+  time_limit_ms: 1000
+  memory_mb: 512
+  checker: interactive
+files:
+  statement: statement.md
+tests:
+  sample: 0
+  basic: 7
+  omitted: 0
+  max_test_kb: 256
+rubric:
+- {id: basic, marks: 100, check: fraction, fact: tests.basic}

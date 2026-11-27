@@ -1,0 +1,32 @@
+{
+  "v2": {
+    "bkt": {
+      "guess": 0.25,
+      "slip": 0.1,
+      "learn": 0.15,
+      "prior_none": 0.3,
+      "prior_claim": 0.5,
+      "prior_shown": 0.95,
+      "mastered": 0.95,
+      "weak": 0.4,
+      "prereq_low": 0.6
+    },
+    "quiz": {
+      "topic_questions": 5,
+      "mixed_questions": 8,
+      "check_questions": 3,
+      "practice_questions": 5,
+      "minutes_per_question": 2,
+      "max_repairs": 2,
+      "max_gap_weeks": 1,
+      "bank_target": 15
+    },
+    "solver": {
+      "enabled": true,
+      "deterministic_time": 0.5,
+      "wall_seconds": 60.0,
+      "encodings": ["step"]
+    },
+    "blocking_statuses": ["approved", "draft"]
+  }
+}

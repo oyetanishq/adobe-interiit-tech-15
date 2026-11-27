@@ -1,0 +1,71 @@
+{
+	"student_id": "S001",
+	"about": "Made up for testing, not a real student. Third-year B.Tech Chemical Engineering, now in semester 5. Wants an entry-level software role after graduation. Does better in the programming and numerical courses than in the chemical core.",
+	"programme": "btech_chemical",
+	"semester": 5,
+	"honours": false,
+	"electives": {
+		"CH2-HU": "CH2-HU-B",
+		"CH3-HU": "CH3-HU-A",
+		"CH4-FX": "CH-FX-B",
+		"CH5-FX": "CH-FX-A",
+		"CH5-DE1": "CH5-DE1-B"
+	},
+	"grades": {
+		"CH1-01": "A-",
+		"CH1-02": "S",
+		"CH1-03": "S",
+		"CH1-05": "B-",
+		"CH1-06": "B",
+		"CH1-07": "B",
+		"CH1-08": "C",
+		"CH1-09": "B-",
+		"CH1-10": "A-",
+		"CH2-01": "B-",
+		"CH2-02": "B",
+		"CH2-03": "B",
+		"CH2-04": "C",
+		"CH2-05": "A-",
+		"CH2-06": "A",
+		"CH2-HU-B": "B",
+		"CH3-01": "A-",
+		"CH3-02": "C",
+		"CH3-03": "B-",
+		"CH3-04": "C-",
+		"CH3-05": "B-",
+		"CH3-06": "A",
+		"CH3-HU-A": "B",
+		"CH4-01": "B-",
+		"CH4-02": "C",
+		"CH4-03": "A-",
+		"CH4-04": "B-",
+		"CH4-05": "C",
+		"CH4-06": "A-",
+		"CH4-07": "B",
+		"CH-FX-B": "B"
+	},
+	"interests": [
+		{
+			"topic": "backend development",
+			"source": "self-declared"
+		},
+		{
+			"topic": "competitive programming",
+			"source": "self-declared"
+		}
+	],
+	"preferences": {
+		"resources": [
+			"short videos",
+			"hands-on coding problems"
+		]
+	},
+	"hours": {
+		"teaching_day_minutes": 180,
+		"free_day_minutes": 300
+	},
+	"goal": {
+		"variant_id": "sde_entry_level",
+		"hard_date": "2026-03-31"
+	}
+}

@@ -1,0 +1,388 @@
+skills:
+  - id: dsa
+    name: Data Structures & Algorithms
+    topics:
+      - { id: implementation,        name: Implementation }
+      - { id: sorting-and-searching, name: Sorting & Searching }
+      - { id: sliding-window,        name: Sliding Window }
+      - { id: dynamic-programming,   name: Dynamic Programming }
+      - { id: graphs,                name: Graphs }
+      - { id: range-queries,         name: Range Queries }
+      - { id: trees,                 name: Trees }
+      - { id: math,                  name: Mathematics }
+      - { id: combinatorics,         name: Combinatorics }
+      - { id: strings,               name: Strings }
+      - { id: geometry,              name: Geometry }
+      - { id: bit-manipulation,      name: Bit Manipulation }
+      - { id: constructive,          name: Constructive }
+      - { id: interactive,           name: Interactive }
+      - { id: advanced-techniques,   name: Advanced Techniques }
+      - { id: mixed,                 name: Mixed Practice }
+  - id: programming
+    name: Programming fundamentals
+    topics:
+    - id: syntax_control_flow
+      name: Syntax and control flow
+    - id: functions_recursion
+      name: Functions and recursion
+    - id: collections_strings
+      name: Lists dictionaries and strings
+    - id: io_files_errors
+      name: Input output files and error handling
+    - id: testing_debugging
+      name: Testing and debugging
+    - id: problem_decomposition
+      name: Problem decomposition and style
+  - id: discrete_maths
+    name: Discrete mathematics and complexity
+    topics:
+    - id: logic_proofs
+      name: Propositional logic and proof techniques
+    - id: sets_relations_functions
+      name: Sets relations and functions
+    - id: counting
+      name: Counting and combinatorics
+    - id: recurrences
+      name: Recurrences and induction
+    - id: graph_theory
+      name: Graph theory basics
+    - id: probability_basics
+      name: Discrete probability
+  - id: ood
+    name: Object-oriented design
+    topics:
+    - id: classes_objects
+      name: Classes objects and encapsulation
+    - id: inheritance_polymorphism
+      name: Inheritance interfaces and polymorphism
+    - id: design_patterns
+      name: Common design patterns
+    - id: solid_principles
+      name: SOLID principles and refactoring
+    - id: uml_modelling
+      name: Modelling with class and sequence diagrams
+  - id: databases_sql
+    name: Databases and SQL
+    topics:
+    - id: relational_model
+      name: Relational model and keys
+    - id: sql_queries
+      name: SQL queries joins and aggregates
+    - id: normalisation
+      name: ER modelling and normalisation
+    - id: transactions
+      name: Transactions and concurrency
+    - id: indexing_performance
+      name: Indexing and query performance
+    - id: nosql_overview
+      name: NoSQL overview
+  - id: operating_systems
+    name: Operating systems
+    topics:
+    - id: processes_threads
+      name: Processes and threads
+    - id: scheduling
+      name: CPU scheduling
+    - id: synchronisation
+      name: Synchronisation and deadlock
+    - id: memory_management
+      name: Memory management and paging
+    - id: file_systems
+      name: File systems and I/O
+    - id: virtualisation_containers
+      name: Virtualisation and containers
+  - id: networks
+    name: Computer networks
+    topics:
+    - id: layered_model
+      name: Layered model and encapsulation
+    - id: ip_addressing_routing
+      name: IP addressing and routing
+    - id: transport_tcp_udp
+      name: TCP and UDP
+    - id: application_http_dns
+      name: HTTP DNS and application protocols
+    - id: sockets
+      name: Socket programming
+  - id: version_control_tooling
+    name: Version control and developer tooling
+    topics:
+    - id: git_basics
+      name: Git basics commits and history
+    - id: branching_merging
+      name: Branching merging and conflicts
+    - id: shell
+      name: Shell and command line
+    - id: build_test_tools
+      name: Build test and packaging tools
+    - id: debugging_profiling
+      name: Debuggers and profilers
+  - id: web_backend
+    name: Web and backend development
+    topics:
+    - id: http_rest
+      name: HTTP and REST API design
+    - id: server_frameworks
+      name: Server frameworks and routing
+    - id: persistence_orm
+      name: Persistence and ORMs
+    - id: auth_sessions
+      name: Authentication and sessions
+    - id: frontend_basics
+      name: HTML CSS and JavaScript basics
+    - id: deployment
+      name: Deployment and environments
+  - id: system_design
+    name: System design basics
+    topics:
+    - id: scalability_basics
+      name: Scalability load balancing and caching
+    - id: data_partitioning
+      name: Replication and partitioning
+    - id: messaging_queues
+      name: Queues and asynchronous processing
+    - id: consistency_availability
+      name: Consistency availability and trade-offs
+    - id: design_walkthroughs
+      name: Standard design walkthroughs
+  - id: aptitude
+    name: Quantitative and logical aptitude
+    topics:
+    - id: quantitative
+      name: Quantitative aptitude
+    - id: logical_reasoning
+      name: Logical reasoning
+    - id: verbal
+      name: Verbal ability
+  - id: interview_communication
+    name: Interview communication
+    topics:
+    - id: explaining_work
+      name: Explaining own work and approach
+    - id: behavioural_structure
+      name: Structured answers to behavioural prompts
+    - id: technical_followups
+      name: Handling technical follow-ups
+  - id: backend_delivery
+    name: Backend service delivery
+    topics:
+    - id: contracts
+      name: API contracts and compatibility
+    - id: testing
+      name: Service integration testing
+    - id: jobs
+      name: Reliable background jobs
+    - id: observability
+      name: Service observability
+  - id: process_balances
+    name: Material and energy balances
+    topics:
+    - id: basis
+      name: Calculation basis and stream composition
+    - id: material
+      name: Steady-state material balances
+    - id: energy
+      name: Enthalpy and energy balances
+  - id: process_thermo
+    name: Chemical engineering thermodynamics
+    topics:
+    - id: properties
+      name: Fluid properties and phase diagrams
+    - id: equilibrium
+      name: Vapour-liquid equilibrium
+  - id: fluid_heat
+    name: Fluid flow and heat transfer
+    topics:
+    - id: piping
+      name: Pipe hydraulics and pumps
+    - id: exchangers
+      name: Heat exchanger performance
+  - id: separations
+    name: Mass transfer and separations
+    topics:
+    - id: transfer
+      name: Mass transfer driving forces
+    - id: distillation
+      name: Staged distillation
+    - id: solids
+      name: Filtration and solids handling
+  - id: reactor_engineering
+    name: Chemical reaction engineering (CRE)
+    topics:
+    - id: kinetics
+      name: Rate laws and conversion
+    - id: reactors
+      name: Ideal reactor sizing
+    - id: selectivity
+      name: Parallel and consecutive reactions
+    - id: rtd
+      name: Residence time distributions
+    - id: catalysis
+      name: Heterogeneous catalysis and diffusion
+    - id: thermal
+      name: Non-isothermal reactor balances
+  - id: process_control
+    name: Process dynamics and control (PDC)
+    topics:
+    - id: instruments
+      name: Process drawings and measurements
+    - id: feedback
+      name: Feedback control and loop response
+    - id: dynamics
+      name: Dynamic balances and linearization
+    - id: response
+      name: '"Transfer functions'
+    - id: pid
+      name: '"PID action'
+    - id: stability
+      name: Closed-loop stability and disturbance rejection
+    - id: cascade
+      name: Cascade and feedforward control
+  - id: plant_operations
+    name: Plant safety and operations
+    topics:
+    - id: hazards
+      name: Process hazards and safeguards
+    - id: work_control
+      name: Permit to work and shift handover
+    - id: environment
+      name: Effluent and resource monitoring
+  - id: heat_transfer
+    name: Heat transfer operations
+    topics:
+    - id: conduction
+      name: Steady and transient conduction
+    - id: convection
+      name: Forced and natural convection
+    - id: radiation
+      name: Thermal radiation
+    - id: phase_change
+      name: '"Boiling'
+    - id: rating
+      name: Exchanger rating and fouling
+  - id: energy_utilization
+    name: Energy resources and utilization (ERU)
+    topics:
+    - id: resources
+      name: Energy resources and fuel characterization
+    - id: utilities
+      name: Steam systems and condensate recovery
+    - id: audit
+      name: Energy auditing and heat recovery
+    - id: renewables
+      name: Renewable process heat and storage
+  - id: mechanical_operations
+    name: Particle technology and mechanical operations
+    topics:
+    - id: particles
+      name: Particle size distributions and comminution
+    - id: settling
+      name: Settling and solid-liquid classification
+    - id: beds
+      name: Packed beds and fluidization
+  - id: mass_transfer_operations
+    name: Mass transfer operations
+    topics:
+    - id: absorption
+      name: Gas absorption and stripping
+    - id: extraction
+      name: Liquid-liquid extraction
+    - id: drying
+      name: Humidity and drying kinetics
+    - id: adsorption
+      name: Adsorption equilibria and breakthrough
+  - id: equipment_design
+    name: Process equipment design and selection
+    topics:
+    - id: specification
+      name: Equipment specifications and design basis
+    - id: materials
+      name: Materials selection and degradation
+    - id: selection
+      name: Equipment selection and turndown
+  - id: process_design
+    name: Flowsheet design and process economics
+    topics:
+    - id: flowsheets
+      name: Process flow diagrams and utility schedules
+    - id: economics
+      name: Capital cost and operating cost
+    - id: sensitivity
+      name: Design alternatives and uncertainty
+  - id: industrial_environment
+    name: Industrial pollution prevention and treatment
+    topics:
+    - id: water
+      name: Wastewater characterization and treatment
+    - id: air
+      name: Air emissions and particulate capture
+    - id: waste
+      name: Waste minimization and reuse
+  - id: process_instrumentation
+    name: Process instrumentation and measurement
+    topics:
+    - id: sensors
+      name: '"Flow'
+    - id: calibration
+      name: Calibration and measurement uncertainty
+    - id: valves
+      name: Control valves and final elements
+  - id: chemical_technology
+    name: Industrial chemical technology
+    topics:
+    - id: flows
+      name: Industrial process routes and raw materials
+    - id: quality
+      name: Product quality and process sampling
+  - id: service_resilience
+    name: Service reliability and overload control
+    topics:
+    - id: deadlines
+      name: Deadlines and cancellation
+    - id: retries
+      name: Bounded retries and circuit breakers
+    - id: load
+      name: Admission control and backpressure
+  - id: backend_caching
+    name: Service caching and consistency
+    topics:
+    - id: placement
+      name: Cache placement and keys
+    - id: freshness
+      name: Expiry and invalidation
+    - id: hot_keys
+      name: Hot keys and cache failure
+  - id: event_processing
+    name: Messaging and event-driven services
+    topics:
+    - id: delivery
+      name: Delivery guarantees and acknowledgements
+    - id: workers
+      name: Worker concurrency and ordering
+    - id: recovery
+      name: Dead letters and replay
+  - id: api_operations
+    name: API performance and operations
+    topics:
+    - id: objectives
+      name: Service objectives and latency budgets
+    - id: load_tests
+      name: Load profiles and saturation
+    - id: async_api
+      name: Long-running operation lifecycle
+  - id: cad_modeling
+    name: Parametric CAD modelling
+    topics:
+    - id: stepped_shafts
+      name: Stepped shafts
+    - id: mounting_brackets
+      name: L-shaped mounting brackets
+    - id: circular_flanges
+      name: Circular flanges
+  - id: cfd_modeling
+    name: Incompressible CFD modelling
+    topics:
+    - id: channel_flow
+      name: Fully developed channel flow
+    - id: cavity_flow
+      name: Lid-driven cavity flow

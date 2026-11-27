@@ -52,13 +52,30 @@ The database starts with these seeded accounts (synthetic people; change them in
 | Students | the 6 in `apps/api/seed/students.csv`, e.g. `aarav.mehta@example.com` | `student123` |
 
 Admins can also create more admins at `/register` (open to anyone for now) and add or delete students on the
-Students page (`/admin`). Students log in at `/login`.
+Students page (`/admin`). A student's name there opens their profile and academic record, where the admin edits
+the profile and records courses, grades, elective choices and retakes. Students log in at `/login` and see
+their own record, read-only, at `/profile`.
+
+The six seeded students are all B.Tech Chemical (the only programme in the catalogue so far) and cover the
+cases a record has to handle:
+
+| Roll no. | Student | Case |
+|---|---|---|
+| S1001 | Aarav Mehta | On track, semester 5. The same record as the roadmap engine's sample student `S001`. |
+| S1002 | Diya Raghavan | Honours, high CPI |
+| S1003 | Kabir Singh | Semester 3 with one active backlog |
+| S1004 | Meera Iyer | A backlog failed in semester 1 and cleared in semester 3 |
+| S1005 | Rohan Das | 2023 batch, repeated a year: four backlogs in all, one still active, two semesters behind the batch |
+| S1006 | Sana Qureshi | First year, nothing graded yet |
 
 ### Where the data lives
 
 | Data | Where |
 |---|---|
 | Accounts (admins and students) | Postgres, table `users`. Schema and seed accounts are Alembic migrations in `apps/api/src/api/migrations/versions/`; seed files live in `apps/api/seed/`. |
+| Course catalogue | Postgres: `departments`, `programmes`, `courses`, `grade_scale`. Seeded from `apps/api/seed/departments.csv` and `programmes.csv`, and from the roadmap engine's `courses.csv` and `rules.json` in `apps/recommendation-model-v1/seed/`, so there is one copy of the catalogue. |
+| Student profiles | Postgres: `students` (roll number, programme, admission year, current semester, honours) and `student_courses` (one row per attempt at a course: semester taken, elective slot filled, grade). Seeded from `apps/api/seed/students.csv` and `student_courses.csv`. |
+| CPI, SPI, credits, backlogs | Not stored. The API works them out from `student_courses` on every read, so an edit shows straight away. |
 | Login sessions | Redis: `session:<sid>` (user id, login time, browser, IP) and `user_sessions:<user id>` (that user's sids), expiring after 7 days. `sid` is the SHA-256 of the cookie token. Kept in memory only, so restarting Redis logs everyone out. |
 | In the browser | Only the HttpOnly `lb_session` cookie holding the token |
 

@@ -12,3 +12,88 @@ networks.application_http_dns      , web_backend.http_rest                   ,  
 ood.classes_objects                , web_backend.server_frameworks           ,     1, draft , frameworks are organised as classes
 databases_sql.sql_queries          , system_design.data_partitioning         ,     2, draft , partitioning splits tables that are queried with SQL
 operating_systems.processes_threads, system_design.scalability_basics        ,     2, draft , scaling starts from processes and threads
+web_backend.http_rest              , backend_delivery.contracts              ,     2, draft , Foundation for api contracts and compatibility
+web_backend.persistence_orm        , backend_delivery.testing                ,     2, draft , Foundation for service integration testing
+backend_delivery.contracts         , backend_delivery.testing                ,     2, draft , Foundation for service integration testing
+web_backend.persistence_orm        , backend_delivery.jobs                   ,     2, draft , Foundation for reliable background jobs
+web_backend.deployment             , backend_delivery.observability          ,     2, draft , Foundation for service observability
+process_balances.basis             , process_balances.material               ,     2, draft , Foundation for steady-state material balances
+process_balances.material          , process_balances.energy                 ,     2, draft , Foundation for enthalpy and energy balances
+process_balances.basis             , process_thermo.properties               ,     2, draft , Foundation for fluid properties and phase diagrams
+process_thermo.properties          , process_thermo.equilibrium              ,     2, draft , Foundation for vapour-liquid equilibrium
+process_balances.material          , process_thermo.equilibrium              ,     2, draft , Foundation for vapour-liquid equilibrium
+process_balances.material          , fluid_heat.piping                       ,     2, draft , Foundation for pipe hydraulics and pumps
+process_balances.energy            , fluid_heat.exchangers                   ,     2, draft , Foundation for heat exchanger performance
+process_thermo.equilibrium         , separations.transfer                    ,     2, draft , Foundation for mass transfer driving forces
+separations.transfer               , separations.distillation                ,     2, draft , Foundation for staged distillation
+process_balances.material          , separations.solids                      ,     2, draft , Foundation for filtration and solids handling
+process_balances.material          , reactor_engineering.kinetics            ,     2, draft , Foundation for rate laws and conversion
+reactor_engineering.kinetics       , reactor_engineering.reactors            ,     2, draft , Foundation for ideal reactor sizing
+process_control.instruments        , process_control.feedback                ,     2, draft , Foundation for feedback control and loop response
+process_control.instruments        , plant_operations.hazards                ,     2, draft , Foundation for process hazards and safeguards
+plant_operations.hazards           , plant_operations.work_control           ,     2, draft , Foundation for permit to work and shift handover
+process_balances.material          , plant_operations.environment            ,     2, draft , Foundation for effluent and resource monitoring
+process_balances.energy            , heat_transfer.conduction                ,     2, draft , Construct wall and contact resistance networks
+fluid_heat.piping                  , heat_transfer.convection                ,     2, draft , Select a Nusselt correlation using flow regime and geometry
+heat_transfer.conduction           , heat_transfer.convection                ,     2, draft , Select a Nusselt correlation using flow regime and geometry
+process_balances.energy            , heat_transfer.radiation                 ,     2, draft , Relate emissivity and view factor to net radiative flux
+heat_transfer.convection           , heat_transfer.phase_change              ,     2, draft , Separate latent duty from sensible heating in an evaporator
+process_thermo.properties          , heat_transfer.phase_change              ,     2, draft , Separate latent duty from sensible heating in an evaporator
+fluid_heat.exchangers              , heat_transfer.rating                    ,     2, draft , Choose between LMTD and effectiveness-NTU calculations
+heat_transfer.convection           , heat_transfer.rating                    ,     2, draft , Choose between LMTD and effectiveness-NTU calculations
+reactor_engineering.kinetics       , reactor_engineering.selectivity         ,     2, draft , Relate conversion and selectivity to competing pathways
+reactor_engineering.reactors       , reactor_engineering.rtd                 ,     2, draft , Interpret pulse and step tracer responses
+reactor_engineering.kinetics       , reactor_engineering.catalysis           ,     2, draft , Distinguish intrinsic rate from film and pore diffusion limits
+separations.transfer               , reactor_engineering.catalysis           ,     2, draft , Distinguish intrinsic rate from film and pore diffusion limits
+reactor_engineering.reactors       , reactor_engineering.thermal             ,     2, draft , Couple conversion and temperature in a reactor energy balance
+process_balances.energy            , reactor_engineering.thermal             ,     2, draft , Couple conversion and temperature in a reactor energy balance
+process_balances.material          , process_control.dynamics                ,     2, draft , Derive a transient liquid inventory balance near an operating point
+process_control.dynamics           , process_control.response                ,     2, draft , Read gain and time constants from a first-order response
+process_control.response           , process_control.pid                     ,     2, draft , Distinguish proportional offset from integral windup
+process_control.feedback           , process_control.pid                     ,     2, draft , Distinguish proportional offset from integral windup
+process_control.pid                , process_control.stability               ,     2, draft , Relate closed-loop poles to damping and stability
+process_control.pid                , process_control.cascade                 ,     2, draft , Trace primary and secondary loops in a temperature cascade
+process_balances.basis             , energy_utilization.resources            ,     2, draft , Compare resource availability and net and gross heating values
+process_balances.energy            , energy_utilization.utilities            ,     2, draft , "Account for steam generation, distribution and return losses"
+process_thermo.properties          , energy_utilization.utilities            ,     2, draft , "Account for steam generation, distribution and return losses"
+energy_utilization.utilities       , energy_utilization.audit                ,     2, draft , Construct a utility balance and rank recoverable heat loads
+fluid_heat.exchangers              , energy_utilization.audit                ,     2, draft , Construct a utility balance and rank recoverable heat loads
+energy_utilization.resources       , energy_utilization.renewables           ,     2, draft , Match intermittent supply to process heat demand
+process_balances.basis             , mechanical_operations.particles         ,     2, draft , Interpret cumulative sieve curves and size reduction ratios
+fluid_heat.piping                  , mechanical_operations.settling          ,     2, draft , Distinguish free and hindered settling
+fluid_heat.piping                  , mechanical_operations.beds              ,     2, draft , Balance bed weight against pressure drop at incipient fluidization
+separations.transfer               , mass_transfer_operations.absorption     ,     2, draft , Construct operating and equilibrium lines for dilute absorption
+process_thermo.equilibrium         , mass_transfer_operations.extraction     ,     2, draft , Read tie lines and phase amounts on a ternary diagram
+process_balances.energy            , mass_transfer_operations.drying         ,     2, draft , Identify constant-rate and falling-rate drying intervals
+separations.transfer               , mass_transfer_operations.drying         ,     2, draft , Identify constant-rate and falling-rate drying intervals
+separations.transfer               , mass_transfer_operations.adsorption     ,     2, draft , Relate working capacity to an adsorption isotherm
+process_balances.material          , equipment_design.specification          ,     2, draft , "Separate normal, maximum and design conditions in a datasheet"
+equipment_design.specification     , equipment_design.materials              ,     2, draft , Relate service conditions to corrosion and erosion mechanisms
+equipment_design.specification     , equipment_design.selection              ,     2, draft , Evaluate pump and exchanger selection against a service envelope
+fluid_heat.piping                  , equipment_design.selection              ,     2, draft , Evaluate pump and exchanger selection against a service envelope
+process_balances.energy            , process_design.flowsheets               ,     2, draft , Connect units using numbered material and utility streams
+process_design.flowsheets          , process_design.economics                ,     2, draft , "Distinguish installed capital, variable cost and annual fixed cost"
+process_design.economics           , process_design.sensitivity              ,     2, draft , Select uncertain inputs for a design sensitivity analysis
+plant_operations.environment       , industrial_environment.water            ,     2, draft , Relate suspended solids and oxygen demand to treatment stages
+mechanical_operations.particles    , industrial_environment.air              ,     2, draft , Match particle sizes to cyclone and filter collection mechanisms
+process_balances.material          , industrial_environment.waste            ,     2, draft , Identify segregation and reuse opportunities on a stream inventory
+process_control.instruments        , process_instrumentation.sensors         ,     2, draft , Match sensor principles to process conditions and ranges
+process_instrumentation.sensors    , process_instrumentation.calibration     ,     2, draft , "Distinguish bias, drift, hysteresis and repeatability"
+process_control.feedback           , process_instrumentation.valves          ,     2, draft , Compare installed and inherent valve characteristics
+fluid_heat.piping                  , process_instrumentation.valves          ,     2, draft , Compare installed and inherent valve characteristics
+process_design.flowsheets          , chemical_technology.flows               ,     2, draft , "Trace feed preparation, conversion, recovery and recycle on a block diagram"
+process_instrumentation.calibration, chemical_technology.quality             ,     2, draft , Relate sampling points and analytical precision to product specifications
+backend_delivery.contracts         , service_resilience.deadlines            ,     2, draft , Allocate a request deadline across dependent calls
+service_resilience.deadlines       , service_resilience.retries              ,     2, draft , Identify safe retries and estimate retry amplification
+backend_delivery.jobs              , service_resilience.retries              ,     2, draft , Identify safe retries and estimate retry amplification
+service_resilience.deadlines       , service_resilience.load                 ,     2, draft , Relate concurrent work and queue length to latency
+web_backend.persistence_orm        , backend_caching.placement               ,     2, draft , Compare local and shared caches and choose key boundaries
+backend_caching.placement          , backend_caching.freshness               ,     2, draft , Trace cache-aside reads and writes during concurrent updates
+backend_caching.freshness          , backend_caching.hot_keys                ,     2, draft , Explain simultaneous misses after a popular key expires
+backend_delivery.jobs              , event_processing.delivery               ,     2, draft , Trace duplicate deliveries across worker restarts
+event_processing.delivery          , event_processing.workers                ,     2, draft , Relate partition selection to ordering and parallelism
+event_processing.delivery          , event_processing.recovery               ,     2, draft , Separate permanent message errors from transient failures
+backend_delivery.observability     , api_operations.objectives               ,     2, draft , Define request success and tail latency for a critical route
+api_operations.objectives          , api_operations.load_tests               ,     2, draft , "Distinguish steady demand, bursts and dependency bottlenecks"
+event_processing.delivery          , api_operations.async_api                ,     2, draft , Define durable job status and polling semantics
+backend_delivery.contracts         , api_operations.async_api                ,     2, draft , Define durable job status and polling semantics

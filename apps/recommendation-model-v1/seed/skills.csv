@@ -1,13 +1,34 @@
-skill_id               , name
-programming            , Programming fundamentals
-dsa                    , Data structures and algorithms
-discrete_maths         , Discrete mathematics and complexity
-ood                    , Object-oriented design
-databases_sql          , Databases and SQL
-operating_systems      , Operating systems
-networks               , Computer networks
-version_control_tooling, Version control and developer tooling
-web_backend            , Web and backend development
-system_design          , System design basics
-aptitude               , Quantitative and logical aptitude
-interview_communication, Interview communication
+skill_id                , name
+programming             , Programming fundamentals
+dsa                     , Data structures and algorithms
+discrete_maths          , Discrete mathematics and complexity
+ood                     , Object-oriented design
+databases_sql           , Databases and SQL
+operating_systems       , Operating systems
+networks                , Computer networks
+version_control_tooling , Version control and developer tooling
+web_backend             , Web and backend development
+system_design           , System design basics
+aptitude                , Quantitative and logical aptitude
+interview_communication , Interview communication
+backend_delivery        , Backend service delivery
+process_balances        , Material and energy balances
+process_thermo          , Chemical engineering thermodynamics
+fluid_heat              , Fluid flow and heat transfer
+separations             , Mass transfer and separations
+reactor_engineering     , Chemical reaction engineering (CRE)
+process_control         , Process dynamics and control (PDC)
+plant_operations        , Plant safety and operations
+heat_transfer           , Heat transfer operations
+energy_utilization      , Energy resources and utilization (ERU)
+mechanical_operations   , Particle technology and mechanical operations
+mass_transfer_operations, Mass transfer operations
+equipment_design        , Process equipment design and selection
+process_design          , Flowsheet design and process economics
+industrial_environment  , Industrial pollution prevention and treatment
+process_instrumentation , Process instrumentation and measurement
+chemical_technology     , Industrial chemical technology
+service_resilience      , Service reliability and overload control
+backend_caching         , Service caching and consistency
+event_processing        , Messaging and event-driven services
+api_operations          , API performance and operations

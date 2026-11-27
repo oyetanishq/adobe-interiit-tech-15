@@ -21,10 +21,10 @@ const STOPS = [
 /** Every island is the land a plan of this many modules would get. */
 const AREA = 30 * UNIT * UNIT;
 /**
- * Size of the coast lines, waves, boats and compass. The plan map draws them at 1 on a whole
- * screen; this view is a fraction of that, so they are drawn larger to read the same.
+ * Size of the coast lines, waves, boats and compass, where the plan map draws them at 1. A little
+ * larger here, so they still read when the map is a short strip above the form on a phone.
  */
-const DECOR = 1.6;
+const DECOR = 1.3;
 /** Open water kept around an island while the view rests on it */
 const MARGIN = UNIT * 1.1;
 /** Distance between neighbouring islands, in view widths: far enough that a resting view shows only one */
@@ -35,64 +35,6 @@ const SAIL_MS = 1600;
 const LIFT = 0.14;
 /** Typical distance between wave marks */
 const WAVE_SPACING = UNIT * 2.3;
-
-// ---------------------------------------------------------------------------------------------
-// The sea behind the card: one tile of scattered wave marks, repeated to fill any window
-
-const TILE = { width: UNIT * 15, height: UNIT * 13 };
-const TILE_WAVES = scatterWaves();
-
-function scatterWaves(): Pt[] {
-	const random = mulberry32(11);
-	const edge = 14; // half a wave mark and its stroke: no mark is cut by the edge of the tile
-	const apart = UNIT * 0.9;
-	// Distance as the repeated tile sees it, so marks do not crowd across a seam either
-	const gap = (a: number, b: number, size: number) => Math.min(Math.abs(a - b), size - Math.abs(a - b));
-	const points: Pt[] = [];
-	for (let i = 0; i < 2000 && points.length < 90; i++) {
-		const point: Pt = [edge + random() * (TILE.width - 2 * edge), edge + random() * (TILE.height - 2 * edge)];
-		if (points.every((other) => Math.hypot(gap(other[0], point[0], TILE.width), gap(other[1], point[1], TILE.height)) > apart)) points.push(point);
-	}
-	return points;
-}
-
-function WavePattern({ id, scale = 1 }: { id: string; scale?: number }) {
-	return (
-		<pattern id={id} width={TILE.width} height={TILE.height} patternUnits="userSpaceOnUse" patternTransform={`scale(${scale})`}>
-			{TILE_WAVES.map((point, i) => (
-				<Wave key={i} at={point} scale={1} />
-			))}
-		</pattern>
-	);
-}
-
-/** The sea behind the login card: the map's wave marks, a compass and two boats, standing still. */
-export function OpenSea() {
-	return (
-		<svg aria-hidden className="plan-map still absolute inset-0">
-			<defs>
-				<WavePattern id="open-sea-waves" scale={0.7} />
-			</defs>
-			<rect width="100%" height="100%" fill="url(#open-sea-waves)" />
-			{/* A nested svg places its mark by a share of the window. Each mark gets calm water under it. */}
-			<svg x="8%" y="26%" overflow="visible">
-				<circle cy={-12} r={40} fill="var(--color-map-sea)" />
-				<Boat at={[0, 0]} scale={1.5} />
-			</svg>
-			<svg x="90%" y="74%" overflow="visible">
-				<circle cy={-10} r={32} fill="var(--color-map-sea)" />
-				<Boat at={[0, 0]} scale={1.2} />
-			</svg>
-			<svg x="91%" y="17%" overflow="visible">
-				<circle cy={-6} r={52} fill="var(--color-map-sea)" />
-				<Compass at={[0, 0]} size={34} />
-			</svg>
-		</svg>
-	);
-}
-
-// ---------------------------------------------------------------------------------------------
-// The islands
 
 type Island = {
 	id: string;
@@ -112,7 +54,7 @@ type Tour = {
 	/** Where the view rests for each stop */
 	ports: Pt[];
 	islands: Island[];
-	/** A boat met halfway on each crossing */
+	/** Boats out at sea: one met halfway on each crossing, and two more in the water above and below each island */
 	boats: Pt[];
 	/** Wave marks over all the water the view passes, clear of every coast, compass and boat */
 	waves: Pt[];
@@ -185,7 +127,8 @@ function chartTour(): Tour {
 		};
 	});
 
-	const boats = ports.map((port, i): Pt => {
+	const random = mulberry32(7);
+	const met = ports.map((port, i): Pt => {
 		const next = ports[(i + 1) % ports.length];
 		const [x, y] = lerp(port, next, 0.5);
 		// A little to one side of the course, alternating, so the view passes it instead of running it down
@@ -193,6 +136,13 @@ function chartTour(): Tour {
 		const length = distance(port, next);
 		return [x - ((next[1] - port[1]) / length) * side, y + ((next[0] - port[0]) / length) * side];
 	});
+	// A tall view shows open water above and below its island: one boat up and to the left, one down
+	// and to the right, which keeps them clear of the label in the lower left corner
+	const adrift = ports.flatMap(([x, y]): Pt[] => [
+		[x - frame.width * (0.08 + 0.26 * random()), y - frame.height * (0.6 + 0.14 * random())],
+		[x + frame.width * (0.08 + 0.26 * random()), y + frame.height * (0.6 + 0.14 * random())],
+	]);
+	const boats = [...met, ...adrift];
 
 	// Wave marks, scattered as on the plan map: anywhere the view can reach, except close to a coast
 	// (the coast pushed outward clears its contour lines), a compass or a boat
@@ -203,7 +153,6 @@ function chartTour(): Tour {
 	const width = sea.x1 - sea.x0 + 2 * reach;
 	const height = sea.y1 - sea.y0 + 2 * reach;
 	const wanted = (width * height) / WAVE_SPACING ** 2;
-	const random = mulberry32(7);
 	const waves: Pt[] = [];
 	for (let i = 0; i < wanted * 4 && waves.length < wanted; i++) {
 		const point: Pt = [sea.x0 - reach + random() * width, sea.y0 - reach + random() * height];
@@ -245,8 +194,9 @@ const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2
 
 /**
  * A slow tour of goal variants, each drawn as the plan map would draw its land from far out: one
- * island with its name across it. The view rests on an island, then sails to the next. It is
- * decoration: it cannot be moved by hand and is hidden from screen readers.
+ * island with its name across it. The view rests on an island, then sails to the next. It fills
+ * whatever box it is given. It is decoration: it cannot be moved by hand and is hidden from
+ * screen readers.
  */
 export function IslandTour() {
 	const tour = useMemo(() => chartTour(), []);
@@ -302,11 +252,11 @@ export function IslandTour() {
 			</svg>
 
 			{/*
-			  Which island this is, as the plan map's breadcrumb would put it. Beside the form it sits in the
-			  corner of the map. Above the form the map is a short strip, so it hangs from the frame's lower
-			  edge and gives only the goal: the variant is already lettered on the island.
+			  Which island this is, as the plan map's breadcrumb would put it. On a wide window it sits in the
+			  corner of the map. On a phone the map is a short strip above the form, so it hangs from the
+			  strip's lower edge and gives only the goal: the variant is already lettered on the island.
 			*/}
-			<p className="absolute -bottom-4 left-3 flex max-w-[calc(100%-1.5rem)] flex-wrap md:bottom-3 items-center gap-x-1 gap-y-0.5 border-2 border-map-ink bg-map-paper px-2.5 py-1.5 font-map-mono text-xs text-map-ink shadow-[3px_3px_0_var(--color-map-ink)]">
+			<p className="absolute -bottom-4 left-4 flex max-w-[calc(100%-2rem)] flex-wrap items-center gap-x-1 gap-y-0.5 border-2 border-map-ink bg-map-paper px-2.5 py-1.5 font-map-mono text-xs text-map-ink shadow-[3px_3px_0_var(--color-map-ink)] md:bottom-6 md:left-6 md:max-w-[calc(100%-3rem)]">
 				<MapIcon size={15} className="mr-1 text-map-route" />
 				{stop.goal}
 				<ChevronRight size={12} className="text-map-muted max-md:hidden" />

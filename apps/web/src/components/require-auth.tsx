@@ -11,7 +11,8 @@ export default function RequireAuth({ role }: { role?: Role }) {
 	const user = useAuthStore((s) => s.user);
 
 	if (status === "loading") {
-		return <p className="p-6 text-sm text-gray-500">Loading…</p>;
+		// No layout is on screen yet, so this fills the window with the sea the pages sit on
+		return <p className="min-h-dvh bg-map-sea p-8 font-map-mono text-xs text-map-muted">Loading…</p>;
 	}
 	if (!user) {
 		return <Navigate to="/login" replace />;

@@ -1,0 +1,28 @@
+id: dsa-0230
+type: coding
+version: 1
+title: Area of Rectangles
+skill: dsa
+topic: geometry
+difficulty: medium
+tags: []
+source:
+  name: CSES Problem Set
+  id: '1741'
+  url: https://cses.fi/problemset/task/1741
+  category: Geometry
+  licence: CC BY-SA 4.0
+spec:
+  time_limit_ms: 1000
+  memory_mb: 512
+  checker: exact
+files:
+  statement: statement.md
+tests:
+  sample: 1
+  basic: 7
+  omitted: 7
+  max_test_kb: 256
+rubric:
+- {id: sample, marks: 20, check: fraction, fact: tests.sample}
+- {id: basic, marks: 80, check: fraction, fact: tests.basic}

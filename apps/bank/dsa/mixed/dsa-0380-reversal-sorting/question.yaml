@@ -1,0 +1,30 @@
+id: dsa-0380
+type: coding
+version: 1
+title: Reversal Sorting
+skill: dsa
+topic: mixed
+difficulty: hard
+tags: []
+source:
+  name: CSES Problem Set
+  id: '2075'
+  url: https://cses.fi/problemset/task/2075
+  category: Additional Problems II
+  licence: CC BY-SA 4.0
+spec:
+  time_limit_ms: 1000
+  memory_mb: 512
+  checker: testlib
+  checker_file: checker.cpp
+files:
+  statement: statement.md
+  solution: solution.cpp
+tests:
+  sample: 1
+  basic: 8
+  omitted: 4
+  max_test_kb: 256
+rubric:
+- {id: sample, marks: 20, check: fraction, fact: tests.sample}
+- {id: basic, marks: 80, check: fraction, fact: tests.basic}
