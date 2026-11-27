@@ -39,3 +39,8 @@ migration:
 install:
 	cd apps/web && pnpm install
 	cd apps/api && uv sync
+
+listsize:
+	@docker compose images --format json | jq -r '"Docker Images :  " + ([.[].Size] | add / 1e9 * 100 | round / 100 | tostring) + " GB"'
+	@du -sk data/ | awk '{gb = $$1 / 1e6; if (gb < 1) printf "Data Directory: %.2f MB\n", $$1 / 1000; else printf "Data Directory: %.2f GB\n", gb}'
+
