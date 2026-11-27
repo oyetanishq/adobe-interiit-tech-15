@@ -1,7 +1,0 @@
-name,email,roll_no,programme,admission_year,semester,honours
-Aarav Mehta,aarav.mehta@example.com,S1001,btech_chemical,2024,5,false
-Diya Raghavan,diya.raghavan@example.com,S1002,btech_chemical,2024,5,true
-Kabir Singh,kabir.singh@example.com,S1003,btech_chemical,2025,3,false
-Meera Iyer,meera.iyer@example.com,S1004,btech_chemical,2024,5,false
-Rohan Das,rohan.das@example.com,S1005,btech_chemical,2023,5,false
-Sana Qureshi,sana.qureshi@example.com,S1006,btech_chemical,2026,1,false

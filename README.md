@@ -2,40 +2,56 @@
 
 ## Repository structure
 
-A monorepo of independently-built apps under `apps/`.
+Apps under `apps/`, and the data they share (seed files and the question bank) under `data/`.
 
 ```text
 adobe-mid/
 ├── apps/
-│   ├── api/        # Backend (FastAPI + uv)    — :8080
-│   └── web/        # Frontend (React + Vite)  — :5173
-├── data-crawl/     # Open-resource knowledge-base builder (Python, uv)
-├── report/         # Research report + build blueprint (LaTeX)
-└── docker-compose.yml   # web, api, Postgres (:5432) and Redis (:6379)
+│   ├── api/                       # Backend (FastAPI + uv) — :8080
+│   ├── web/                       # Frontend (React + Vite) — :5173
+│   ├── grader/                    # Practical grader: api + coordinator (own services, internal only)
+│   └── executor/                  # Sandboxed C++/DWSIM/FreeCAD/OpenFOAM runners for the grader
+├── data/                          # not in git (stored in S3 / Hugging Face); download before running
+│   ├── seed/                      # Accounts, student records; roadmap/ is the knowledge base (also the course catalogue)
+│   └── bank/                      # Question bank as plain files (questions/), plus one template per grader (templates/)
+├── docs/                          # Brief, references, plan.md, and the research report (research-report/, LaTeX)
+└── docker-compose.yml             # the whole app (see below)
 ```
 
 ## Getting started
 
-Needs Docker Desktop running.
+Needs Docker Desktop running, and the `data/` folder (seed files and question bank). `data/` is not in git: it is
+stored separately (S3 or Hugging Face), so download it into `data/` at the repo root first. The api, its tests, the
+database migrations and the executor image builds all read from it.
 
 ### Run everything in Docker
 
 ```bash
-docker compose up --build    # web on :5173, api on :8080, plus Postgres and Redis
+cp .env.example .env         # the only env file; set LLM_MODEL, LLM_API_KEY, LLM_API_BASE for the chat
+docker compose up --build    # web on :5173, api on :8080, Adminer on :8088
 ```
 
-Add `-d` to run it in the background; `docker compose down` stops it. Rebuild (`--build`) after code changes.
+The stack: Postgres, Redis, the api and web, the grader (its api, coordinator, Redis and one executor each for C++, DWSIM, FreeCAD and OpenFOAM; it and the api read the question bank from `data/bank/questions`),
+and Adminer on http://localhost:8088 (server `db`, user, password and database `buddy`). The first build is slow: the FreeCAD and
+OpenFOAM executors download large toolchains while building (the finished images are about 1.6 GB for the grader
+and 1.4 GB for the api). Add `-d` to run it in the background; `docker compose down` stops it.
+
+`make reset` wipes every volume and starts again from the seed files: accounts, roadmaps, answers and chat memory.
+
+**LLM.** Every model call goes through LiteLLM, configured only by `LLM_MODEL`, `LLM_API_KEY` and `LLM_API_BASE`
+(nothing is hard-coded). Tested with `openai.gpt-oss-120b-1:0` on an OpenAI-compatible endpoint. Without them
+the chat, written-answer grading and the grader's written feedback are off; everything else works.
 
 ### Develop with hot reload
 
 ```bash
-cp apps/web/.env.example apps/web/.env
-cp apps/api/.env.example apps/api/.env
-make install   # pnpm install + uv sync (api and data-crawl)
+cp .env.example .env   # if not done yet: the same root file serves Docker, the api and the web app
+make install   # pnpm install + uv sync
 make dev       # starts Postgres + Redis, then web on :5173 and api on :8080 (Ctrl+C stops web and api)
 ```
 
-`make web` or `make api` starts just one. `make up` starts only the Postgres and Redis containers; `make down` stops
+The practical grader only runs in Docker: `make grader` starts it on 127.0.0.1:8090 for the
+api on the host. `make web` or `make api` starts just one. `make up` starts only the Postgres and Redis containers; `make down` stops
 all containers. Don't run `make dev` while the full Docker stack is up: both use ports 5173 and 8080.
 
 ### Using the app
@@ -43,13 +59,13 @@ all containers. Don't run `make dev` while the full Docker stack is up: both use
 Either way, open **http://localhost:5173** (use `localhost`, not `127.0.0.1`: the API only accepts that origin, and the
 login cookie is tied to the hostname):
 
-The database starts with these seeded accounts (synthetic people; change them in `apps/api/.env` and
-`apps/api/seed/students.csv`):
+The database starts with these seeded accounts (synthetic people; change them in `.env` and
+`data/seed/students.csv`):
 
 | Role | Email | Password |
 |---|---|---|
 | Admin | `admin@example.com` | `admin12345` |
-| Students | the 6 in `apps/api/seed/students.csv`, e.g. `aarav.mehta@example.com` | `student123` |
+| Students | the 6 in `data/seed/students.csv`, e.g. `aarav.mehta@example.com` | `student123` |
 
 Admins can also create more admins at `/register` (open to anyone for now) and add or delete students on the
 Students page (`/admin`). A student's name there opens their profile and academic record, where the admin edits
@@ -68,15 +84,47 @@ cases a record has to handle:
 | S1005 | Rohan Das | 2023 batch, repeated a year: four backlogs in all, one still active, two semesters behind the batch |
 | S1006 | Sana Qureshi | First year, nothing graded yet |
 
+### The student journey
+
+A student's **first login** goes to onboarding (`/onboarding`), then into the app:
+
+1. **Onboarding.** Confirm the academic record, pick a goal (Entry-level SDE, Backend SDE or Chemical core
+   graduate trainee), choose whether to plan this semester's courses too, set study time for each weekday, and pick
+   a target date. The date is checked live: the screen says whether everything fits, and if not, offers more
+   minutes a day, the earliest date that fits, or keeping the date and trimming optional work.
+2. **Gap check.** An adaptive MCQ diagnostic of up to 24 questions. Each tested topic becomes a score the
+   roadmap engine uses: proven topics are skipped, weak ones get a review of their prerequisite.
+3. **Today** (`/`). Today's work, mark it done, missed-work replans (shift or compress), and "your recent
+   results change your roadmap" previews. The **demo clock** buttons move this student's date forward, to
+   simulate a journey.
+4. **Roadmap** (`/roadmap`). A week-by-week calendar, what was trimmed, credit checks, and every version with why it
+   changed. **Open the map** draws it as the island map.
+5. **Mastery** (`/mastery`). Per skill and topic, the level shown against the level the goal needs, a BKT estimate
+   per topic, and the evidence behind it. "Completed" (modules done) is kept apart from "demonstrated" (grades and
+   tests).
+6. **Practice** (`/practice`). Topic quizzes, practicals checked by the grader, and written interview answers graded by
+   the LLM against their rubric. Every result is evidence.
+7. **Buddy** (the chat button on every page). It answers from the roadmap, mastery and long-term memory, and can
+   change the goal, date, weekday hours, breaks, tests, college courses and electives, or replan. Every change
+   comes as a preview card that the student accepts or rejects; nothing changes without that.
+
 ### Where the data lives
 
 | Data | Where |
 |---|---|
-| Accounts (admins and students) | Postgres, table `users`. Schema and seed accounts are Alembic migrations in `apps/api/src/api/migrations/versions/`; seed files live in `apps/api/seed/`. |
-| Course catalogue | Postgres: `departments`, `programmes`, `courses`, `grade_scale`. Seeded from `apps/api/seed/departments.csv` and `programmes.csv`, and from the roadmap engine's `courses.csv` and `rules.json` in `apps/recommendation-model-v1/seed/`, so there is one copy of the catalogue. |
-| Student profiles | Postgres: `students` (roll number, programme, admission year, current semester, honours) and `student_courses` (one row per attempt at a course: semester taken, elective slot filled, grade). Seeded from `apps/api/seed/students.csv` and `student_courses.csv`. |
+| Accounts (admins and students) | Postgres, table `users`. Schema and seed accounts are Alembic migrations in `apps/api/src/api/migrations/versions/`; seed files live in `data/seed/`. |
+| Course catalogue | Postgres: `departments`, `programmes`, `courses`, `grade_scale`. Seeded from `data/seed/departments.csv` and `programmes.csv`, and from the roadmap engine's `courses.csv` and `rules.json` in `apps/recommendation-model-v1/seed/`, so there is one copy of the catalogue. |
+| Student profiles | Postgres: `students` (roll number, programme, admission year, current semester, honours) and `student_courses` (one row per attempt at a course: semester taken, elective slot filled, grade). Seeded from `data/seed/students.csv` and `student_courses.csv`. |
 | CPI, SPI, credits, backlogs | Not stored. The API works them out from `student_courses` on every read, so an edit shows straight away. |
 | Login sessions | Redis: `session:<sid>` (user id, login time, browser, IP) and `user_sessions:<user id>` (that user's sids), expiring after 7 days. `sid` is the SHA-256 of the cookie token. Kept in memory only, so restarting Redis logs everyone out. |
+| Knowledge base (skills, topics, modules, prerequisites, goals, calendar) | Files in `data/seed/roadmap/`, loaded by the api at startup |
+| Question bank | Plain files in `data/bank/questions/`, mounted read-only into the api and grader. MCQ answers never leave the api. |
+| Onboarding answers and study settings | Postgres `learner_settings`: goal, target date, mode, weekday minutes, breaks, added tests, college courses on or off, elective picks |
+| Evidence | Postgres `learner_events` (append-only scores, finished work, claims) and `attempts` (every answer and submission, with grader results copied in). Mastery and the engine's state are recomputed from them on every read. |
+| Roadmaps | Postgres `plans`: every accepted version with its reason and change list. An admin edit to a student's record rebuilds it straight away. |
+| Chat | Postgres `chat_sessions`, `chat_messages` and `proposals` (each previewed change and the student's decision); long-term memory (`api.memory`) in one SQLite file per student in the `memory` volume |
+| Quizzes in progress | Redis `quiz:<id>`, one day |
+| Practical submissions | The grader's own Redis and the `grader-jobs` volume, kept 24 hours |
 | In the browser | Only the HttpOnly `lb_session` cookie holding the token |
 
 The API applies any pending migrations when it starts. `docker compose down` keeps the accounts;
@@ -90,9 +138,3 @@ make migrate                     # apply pending migrations (the API also does t
 cd apps/api && uv run alembic downgrade -1   # undo the last one; `uv run alembic history` lists them
 ```
 
-Collect links to learning resources per skill (no model calls; see `apps/data-crawl/README.md`):
-
-```bash
-make crawl ARGS="--skill dsa --per-skill 10"       # one skill, 10 links
-make crawl GOAL=mechanical_core                    # only the skills one goal uses; omit GOAL for every skill
-```

@@ -6,25 +6,25 @@ Needs Postgres and Redis: run `make up` at the repo root first (or just `make de
 On startup the API runs `alembic upgrade head` (`src/api/migrate.py`), which creates the tables and loads the
 seed data. Migrations are hand-written raw SQL in `src/api/migrations/versions/` (there are no ORM models, so no
 autogenerate). The seed files are read by `src/api/seedfiles.py`: accounts, profiles and course records from
-`seed/`, the course catalogue and grade scale from the roadmap engine's seed folder (`CATALOGUE_DIR`). The CLI
+`data/seed/` at the repo root, the course catalogue and grade scale from the roadmap knowledge base in `data/seed/roadmap/` (`CATALOGUE_DIR`). The CLI
 uses `alembic.ini`, e.g. `uv run alembic history`.
 
 ```bash
-cp .env.example .env
+cp ../../.env.example ../../.env   # the repo-root .env is the only env file
 uv sync
 uv run fastapi dev src/api/main.py --port 8080   # dev server with reload
-uv run api                                       # or: run via the project script (reads .env)
+uv run api                                       # or: run via the project script
 ```
 
 Interactive docs at <http://localhost:8080/docs>.
 
 ```bash
-uv run pytest   # no database needed: the academic-record rules, checked on the seed students and against the roadmap engine
+uv run pytest   # no database needed: the academic-record rules, checked on the seed students
 ```
 
 ## Settings
 
-Read from `.env` (see `.env.example`). The defaults match `docker-compose.yml`.
+Read from the environment, then the repo-root `.env` (see the root `.env.example`). The defaults match `docker-compose.yml`, so most need no setting.
 
 | Variable | Default | Meaning |
 |---|---|---|
@@ -34,9 +34,11 @@ Read from `.env` (see `.env.example`). The defaults match `docker-compose.yml`.
 | `SESSION_TTL_SECONDS` | `604800` | How long a login lasts (7 days, not extended by activity) |
 | `COOKIE_SECURE` | `false` | Set `true` once served over https |
 | `SEED_ADMIN_NAME` / `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` | `Admin` / `admin@example.com` / `admin12345` | The admin created by migration 0002 |
-| `SEED_STUDENT_PASSWORD` | `student123` | Password of every student in `seed/students.csv` |
-| `SEED_DIR` | `seed` | Folder with the seed files, relative to the working directory |
-| `CATALOGUE_DIR` | `../recommendation-model-v1/seed` | Folder with `courses.csv` and `rules.json` (the grade scale). The Docker image carries its own copy and sets this itself. |
+| `SEED_STUDENT_PASSWORD` | `student123` | Password of every student in `data/seed/students.csv` |
+| `SEED_DIR` | `data/seed` | Folder with the seed files (defaults are resolved from the repo root, so any working directory works) |
+| `BANK_DIR` | `data/bank/questions` | The question bank |
+| `CATALOGUE_DIR` | `data/seed/roadmap` | Folder with `courses.csv` and `rules.json` (the grade scale): the roadmap engine's knowledge base, one copy |
+| `ENGINE_SEED_DIR` | `data/seed/roadmap` | The roadmap engine's knowledge base (skills, topics, modules, goals, calendar, policy) |
 
 ## Endpoints
 

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
-import { Link, NavLink, Outlet } from "react-router";
-import { GraduationCap, House, LogOut, Map as MapIcon, Menu, MonitorSmartphone, PanelLeftClose, PanelLeftOpen, Users, X, type LucideIcon } from "lucide-react";
+import { Link, NavLink, Outlet, useLocation } from "react-router";
+import { Dumbbell, GraduationCap, House, LogOut, Map as MapIcon, Menu, MonitorSmartphone, PanelLeftClose, PanelLeftOpen, Route as RouteIcon, Target, Users, X, type LucideIcon } from "lucide-react";
+import ChatDrawer from "@/components/chat-drawer";
 import { Chip } from "@/components/ui";
 import type { Role } from "@/lib/api";
 import { iconButtonClass } from "@/lib/styles";
@@ -9,7 +10,11 @@ import { homeFor, useAuthStore } from "@/store/auth";
 /** The pages each role can go to. `end`: only that exact path counts as being on the page. */
 const NAV: Record<Role, { to: string; label: string; icon: LucideIcon; end?: boolean }[]> = {
 	student: [
-		{ to: "/", label: "Home", icon: House, end: true },
+		{ to: "/", label: "Today", icon: House, end: true },
+		{ to: "/roadmap", label: "Roadmap", icon: RouteIcon, end: true },
+		{ to: "/roadmap/map", label: "Map", icon: MapIcon },
+		{ to: "/mastery", label: "Mastery", icon: Target },
+		{ to: "/practice", label: "Practice", icon: Dumbbell },
 		{ to: "/profile", label: "Profile", icon: GraduationCap },
 		{ to: "/sessions", label: "Sessions", icon: MonitorSmartphone },
 	],
@@ -42,6 +47,8 @@ const offPage = "border-transparent hover:border-map-ink/40 hover:bg-map-could";
  */
 export default function AppLayout() {
 	const user = useAuthStore((s) => s.user);
+	// The map fills everything beside the sidebar, with no page margins
+	const fullBleed = useLocation().pathname === "/roadmap/map";
 	const logout = useAuthStore((s) => s.logout);
 
 	const [expanded, setExpanded] = useState(() => !wasCollapsed()); // wide screens: unfolded, with labels
@@ -169,9 +176,16 @@ export default function AppLayout() {
 			</aside>
 
 			{/* On a phone the page starts below the menu button */}
-			<main className="mx-auto flex w-full max-w-6xl min-w-0 flex-1 flex-col gap-7 px-4 pt-16 pb-10 sm:px-8 md:pt-10">
+			<main
+				className={
+					fullBleed
+						? "relative h-dvh min-w-0 flex-1 overflow-hidden"
+						: "mx-auto flex w-full max-w-6xl min-w-0 flex-1 flex-col gap-7 px-4 pt-16 pb-10 sm:px-8 md:pt-10"
+				}
+			>
 				<Outlet />
 			</main>
+			{user?.role === "student" && <ChatDrawer />}
 		</div>
 	);
 }

@@ -33,7 +33,7 @@ def test_expected_semester_stays_inside_the_programme():
 
 
 def test_on_track_student(seeded, catalogue, scale):
-    # S1001 carries the roadmap engine's sample student S001; the numbers are what `recmodel profile` prints for it
+    # S1001 carries the roadmap engine's original sample student S001; the numbers are what the engine printed for it
     rec = record(seeded, catalogue, scale, "S1001")
     assert rec["cpi"] == 7.37
     assert rec["credits_earned"] == 242

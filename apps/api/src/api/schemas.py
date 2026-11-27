@@ -78,6 +78,7 @@ class UserOut(BaseModel):
     email: str
     name: str
     role: Literal["admin", "student"]
+    onboarded: bool = True  # students only: False until they finish onboarding
 
 
 class ProfileSummary(BaseModel):

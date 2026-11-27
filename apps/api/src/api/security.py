@@ -130,7 +130,10 @@ def current_user(request: Request, db: Db) -> dict[str, Any]:
     sid = current_session_id(request)
     user_id = redis_client.hget(_key(sid), "user_id") if sid else None
     if sid and user_id:
-        user = db.execute("SELECT id, email, name, role FROM users WHERE id = %s", (int(user_id),)).fetchone()
+        user = db.execute(
+            "SELECT id, email, name, role, (role <> 'student' OR onboarded_at IS NOT NULL) AS onboarded FROM users WHERE id = %s",
+            (int(user_id),),
+        ).fetchone()
         if user:
             return user
         _delete_session(sid)  # the session outlived its user, e.g. a deleted student
@@ -138,6 +141,15 @@ def current_user(request: Request, db: Db) -> dict[str, Any]:
 
 
 CurrentUser = Annotated[dict[str, Any], Depends(current_user)]
+
+
+def require_student(user: CurrentUser) -> dict[str, Any]:
+    if user["role"] != "student":
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Students only")
+    return user
+
+
+CurrentStudent = Annotated[dict[str, Any], Depends(require_student)]
 
 
 def require_admin(user: CurrentUser) -> dict[str, Any]:

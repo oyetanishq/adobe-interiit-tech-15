@@ -7,11 +7,10 @@ from typing import Any
 import pytest
 
 API = Path(__file__).resolve().parents[1]
-ENGINE = API.parent / "recommendation-model-v1"
 
 # Absolute paths, so the tests pass from any working directory (set before api.config is first read)
-os.environ.setdefault("SEED_DIR", str(API / "seed"))
-os.environ.setdefault("CATALOGUE_DIR", str(ENGINE / "seed"))
+os.environ.setdefault("SEED_DIR", str(API.parents[1] / "data" / "seed"))
+os.environ.setdefault("CATALOGUE_DIR", str(API.parents[1] / "data" / "seed" / "roadmap"))
 
 from api import seedfiles  # noqa: E402
 

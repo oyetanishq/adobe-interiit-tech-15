@@ -1,4 +1,4 @@
-.PHONY: dev web api up down migrate migration crawl install
+.PHONY: dev web api up down reset grader migrate migration install
 
 # Start Postgres + Redis, then web (:5173) and api (:8080) together; Ctrl+C stops web and api
 dev: up
@@ -19,6 +19,15 @@ up:
 down:
 	docker compose down
 
+# Back to the seed: wipe every volume (accounts, roadmaps, chat memory), rebuild and start again
+reset:
+	docker compose down -v
+	docker compose up -d --build --wait
+
+# The grader in Docker for `make dev` (api on 127.0.0.1:8090). GRADER_URL defaults to http://127.0.0.1:8090
+grader:
+	docker compose up -d --build --wait grader-api grader-coordinator executor-cpp executor-dwsim executor-freecad executor-openfoam
+
 # Apply migrations (the api also does this on startup)
 migrate: up
 	cd apps/api && uv run alembic upgrade head
@@ -27,16 +36,6 @@ migrate: up
 migration:
 	cd apps/api && uv run alembic revision -m "$(m)" --rev-id $$(printf '%04d' $$(( $$(ls src/api/migrations/versions | grep -c '^[0-9]') + 1 )))
 
-# Collect links per skill into apps/data-crawl/out/links/ (no model calls)
-#   make crawl                                  # every skill in taxonomy/new-goals.json, 50 links each
-#   make crawl GOAL=mechanical_core             # only the skills one goal uses
-#   make crawl ARGS="--skill dsa --per-skill 10"
-GOAL ?=
-ARGS ?=
-crawl:
-	cd apps/data-crawl && uv run datacrawl $(if $(GOAL),--goal $(GOAL)) $(ARGS)
-
 install:
 	cd apps/web && pnpm install
 	cd apps/api && uv sync
-	cd apps/data-crawl && uv sync

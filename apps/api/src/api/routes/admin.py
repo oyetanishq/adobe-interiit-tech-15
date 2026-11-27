@@ -3,6 +3,7 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException, status
 from psycopg.errors import UniqueViolation
 
+from api import engine
 from api.db import Db
 from api.profiles import grade_scale, list_students, load_catalogue, load_profile
 from api.schemas import CatalogueOut, CourseRowUpdate, NewCourseRow, NewStudent, ProfileFields, StudentOut, StudentProfile, StudentUpdate
@@ -36,6 +37,16 @@ def _check_profile(db: Db, body: ProfileFields) -> None:
         raise _invalid(f"Unknown programme: {body.programme_id}")
     if body.current_semester > programme["semesters"]:
         raise _invalid(f"This programme has {programme['semesters']} semesters")
+
+
+def _changed(db: Db, student_id: int) -> StudentProfile:
+    """After an edit to the record: rebuild the student's roadmap at once, so the buddy reflects it."""
+    if engine.current_plan(db, student_id) is not None:
+        try:
+            engine.rebuild_and_save(db, student_id, "Academic record updated by an admin")
+        except Exception:  # noqa: BLE001 - a record edit must not fail because a plan cannot be built
+            pass
+    return _profile(db, student_id)
 
 
 def _profile(db: Db, student_id: int) -> StudentProfile:
@@ -114,7 +125,7 @@ def update_student(student_id: int, body: StudentUpdate, db: Db) -> StudentProfi
             )
     except UniqueViolation as err:
         raise _taken(err) from None
-    return _profile(db, student_id)
+    return _changed(db, student_id)
 
 
 @router.delete("/students/{student_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -186,7 +197,7 @@ def add_course(student_id: int, body: NewCourseRow, db: Db) -> StudentProfile:
         )
     except UniqueViolation:  # two admins adding the same attempt at once
         raise _conflict(f"{body.course_id} was just recorded by someone else; reload the page") from None
-    return _profile(db, student_id)
+    return _changed(db, student_id)
 
 
 @router.patch("/students/{student_id}/courses/{row_id}")
@@ -199,7 +210,7 @@ def grade_course(student_id: int, row_id: int, body: CourseRowUpdate, db: Db) ->
     ).rowcount
     if updated == 0:
         raise _not_found("Course record not found")
-    return _profile(db, student_id)
+    return _changed(db, student_id)
 
 
 @router.delete("/students/{student_id}/courses/{row_id}")
@@ -214,4 +225,4 @@ def remove_course(student_id: int, row_id: int, db: Db) -> StudentProfile:
     if later:
         raise _conflict(f"Remove the later attempt at {row['course_id']} first")
     db.execute("DELETE FROM student_courses WHERE id = %s", (row_id,))
-    return _profile(db, student_id)
+    return _changed(db, student_id)

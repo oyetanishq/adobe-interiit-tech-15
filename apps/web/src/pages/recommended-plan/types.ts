@@ -15,6 +15,14 @@ export type PlanModule = {
 	last_day: string;
 	/** Other topics this module also counts toward. It is drawn once, in its own topic. */
 	also_topics?: string[];
+	/** A student's live roadmap also has tests on the route; a semester island has self-study and practice stops */
+	kind?: "module" | "test" | "study" | "practice";
+	/** Semester islands: rows for the detail panel in place of level and skill, and a line on why */
+	facts?: [string, string][];
+	note?: string | null;
+	/** Practice stops: the knowledge-base topic to practise, and whether the bank has a quiz for it */
+	topic_ref?: string;
+	can_practise?: boolean;
 };
 
 export type PlanTopic = {
@@ -51,6 +59,17 @@ export type Plan = {
 	student_id: string;
 	hard_date: string | null;
 	goal: PlanGoal;
+	/** Live roadmaps only: the student's today, the planned finish, and a key that changes with any progress */
+	today?: string;
+	finish_date?: string | null;
+	fingerprint?: string;
+	/** Live maps: which island this is, its chip label, and (on the goal island) the semester islands */
+	kind?: "goal" | "semester";
+	island_id?: string;
+	label?: string;
+	current?: boolean;
+	exams?: { what: string; from: string; to: string }[];
+	islands?: Plan[];
 };
 
 /** The five zoom levels, outermost first. */

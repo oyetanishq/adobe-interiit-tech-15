@@ -1,5 +1,0 @@
-.venv/
-__pycache__/
-.pytest_cache/
-# fetched article text and the compiled graph are rebuilt by commands
-data/

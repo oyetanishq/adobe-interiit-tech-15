@@ -68,6 +68,8 @@ export interface User {
 	email: string;
 	name: string;
 	role: Role;
+	/** Students only: false until they finish onboarding */
+	onboarded: boolean;
 }
 
 /** The academic profile an admin enters. Everything else on a profile is worked out from the course rows. */

@@ -1,9 +1,7 @@
 """The academic record: every number on a student's profile, worked out from their course rows.
 
 Nothing here is stored and nothing reads the database: the same rows always give the same record, so an
-admin edit shows on the next read. The rules are the roadmap engine's
-(apps/recommendation-model-v1/src/recmodel/record.py), and tests/test_engine_parity.py checks both agree
-on the seed students:
+admin edit shows on the next read. The rules are the ones the roadmap engine was built with:
 
 - A course row is one attempt. The outcome of a course is its latest graded attempt.
 - Activity courses stay out of credits, SPI and CPI. Pass/fail grades (no points) stay out of SPI and CPI.

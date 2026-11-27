@@ -10,13 +10,15 @@ COPY pyproject.toml uv.lock .python-version ./
 RUN uv sync --frozen --no-dev --no-install-project
 
 COPY src ./src
-COPY seed ./seed
-# The course catalogue and grade scale are the roadmap engine's seed files: one copy, shared with it.
-# `catalogue` is an extra build context, set in docker-compose.yml.
-COPY --from=catalogue courses.csv rules.json ./catalogue/
-ENV CATALOGUE_DIR=catalogue
+# Seed files: an extra build context (`seed` = data/seed), set in docker-compose.yml
+COPY --from=seed . ./data/seed
 COPY README.md alembic.ini ./
 RUN uv sync --frozen --no-dev
+
+# data/seed/roadmap is the engine's knowledge base and also the course catalogue (one copy). The question bank is mounted at /bank.
+ENV SEED_DIR=/app/data/seed CATALOGUE_DIR=/app/data/seed/roadmap ENGINE_SEED_DIR=/app/data/seed/roadmap \
+    BANK_DIR=/bank MEMORY_DIR=/data/memory LITELLM_LOCAL_MODEL_COST_MAP=True
+RUN mkdir -p /data/memory
 
 EXPOSE 8080
 CMD ["/app/.venv/bin/uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8080"]

@@ -1,0 +1,352 @@
+"""The student's roadmap: current version, today's work, marking work done, missed-work replans,
+version history, and the demo clock."""
+
+from __future__ import annotations
+
+from typing import Any, Literal
+
+from fastapi import APIRouter, HTTPException, status
+from pydantic import BaseModel, Field
+
+from api import engine, semester
+from api.db import Db
+from api.engine import kb
+from api.security import CurrentStudent
+
+router = APIRouter(prefix="/api/me", tags=["plan"])
+
+
+def _require_plan(db: Db, uid: int) -> dict[str, Any]:
+    cur = engine.current_plan(db, uid)
+    if cur is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "No roadmap yet: finish onboarding first")
+    return cur
+
+
+def _skill_of(module_id: str | None) -> str | None:
+    m = kb().modules.get(module_id or "")
+    return kb().topics[m.topic_id].skill_id if m else None
+
+
+def _done_ids(db: Db, uid: int) -> set[str]:
+    out = set()
+    for e in engine.events(db, uid):
+        if e["type"] == "finished":
+            out.add(e.get("module_id") or e.get("task_id") or e.get("unit_id") or "")
+    return out
+
+
+def _decorate(day: dict[str, Any], done: set[str], blocks: dict[str, Any] | None = None) -> dict[str, Any]:
+    entries = []
+    for e, bid in zip(day["entries"], semester.block_ids(day)):
+        if bid is not None:
+            entries.append({**e, "block_id": bid, "done": bid in (blocks or {}), "topic_id": None, "skill_id": None})
+            continue
+        ident = e.get("module_id") or e.get("task_id") or e.get("unit_id")
+        members = e.get("modules") or ([ident] if ident else [])
+        topic = e.get("topic_id") or (kb().modules[members[0]].topic_id if members and members[0] in kb().modules else None)
+        entries.append({**e, "done": bool(members) and all(m in done for m in members), "topic_id": topic, "skill_id": _skill_of(members[0] if members else None)})
+    return {**day, "entries": entries}
+
+
+@router.get("/plan")
+def get_plan(user: CurrentStudent, db: Db) -> dict[str, Any]:
+    uid = user["id"]
+    cur = _require_plan(db, uid)
+    done = _done_ids(db, uid)
+    blocks = semester.blocks_done(db, uid)
+    plan = cur["plan"]
+    goal = kb().variants[plan["variant_id"]]
+    return {
+        "version": cur["version"],
+        "reason": cur["reason"],
+        "created_at": cur["created_at"].isoformat(),
+        "today": engine.today_for(db, uid).isoformat(),
+        "goal": {"variant_id": goal.variant_id, "name": goal.name},
+        "summary": engine.plan_summary(plan),
+        "plan": {**plan, "days": [_decorate(d, done, blocks) for d in plan["days"]]},
+        "skills": {s: kb().skills.get(s, s) for s in goal.skills},
+        "topics": {t.topic_id: {"name": t.name, "skill_id": t.skill_id} for t in kb().topics.values()},
+        "settings": engine.to_json({k: v for k, v in engine.settings_row(db, uid).items() if k in ("hard_date", "mode", "include_semester", "weekday_minutes", "breaks", "extra_tasks")}),
+    }
+
+
+@router.get("/plan/history")
+def history(user: CurrentStudent, db: Db) -> list[dict[str, Any]]:
+    return engine.to_json(engine.plan_history(db, user["id"]))
+
+
+@router.get("/today")
+def today(user: CurrentStudent, db: Db) -> dict[str, Any]:
+    uid = user["id"]
+    cur = _require_plan(db, uid)
+    plan = cur["plan"]
+    t = engine.today_for(db, uid).isoformat()
+    done = _done_ids(db, uid)
+    days = [_decorate(d, done, semester.blocks_done(db, uid)) for d in plan["days"]]
+    todays = next((d for d in days if d["date"] == t), None)
+    upcoming = [d for d in days if d["date"] > t][:3]
+    missed = [
+        {**e, "date": d["date"]}
+        for d in days
+        if d["date"] < t
+        for e in d["entries"]
+        if e["kind"] != "semester" and not e["done"]
+    ]
+    return {
+        "today": t,
+        "version": cur["version"],
+        "summary": engine.plan_summary(plan),
+        "day": todays,
+        "upcoming": upcoming,
+        "missed": missed[:20],
+        "missed_count": len(missed),
+    }
+
+
+class DoneIn(BaseModel):
+    module_id: str | None = None
+    task_id: str | None = None
+    unit_id: str | None = None
+    spent_minutes: int | None = Field(default=None, ge=1, le=24 * 60)
+
+
+@router.post("/plan/done")
+def mark_done(body: DoneIn, user: CurrentStudent, db: Db) -> dict[str, str]:
+    uid = user["id"]
+    ids = [x for x in (body.module_id, body.task_id, body.unit_id) if x]
+    if len(ids) != 1:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Give exactly one of module_id, task_id, unit_id")
+    if body.module_id and body.module_id not in kb().modules:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Unknown module")
+    payload: dict[str, Any] = {k: v for k, v in body.model_dump(exclude_none=True).items()}
+    cur = engine.current_plan(db, uid)
+    if body.module_id and cur:
+        m = cur["plan"].get("modules", {}).get(body.module_id)
+        if m and m.get("form") == "one_shot":
+            payload["form"] = "one_shot"
+            payload["base_minutes"] = m.get("minutes")
+    engine.add_event(db, uid, "finished", payload, "student")
+    return {"status": "recorded"}
+
+
+@router.get("/plan/replan")
+def replan_options(user: CurrentStudent, db: Db) -> dict[str, Any]:
+    """Shift (keep everything, move the finish) or compress (keep the finish, cut optional work)."""
+    uid = user["id"]
+    _require_plan(db, uid)
+    opts = engine.replan_options(db, uid)
+    assert opts is not None
+    for k in ("shift", "compress"):
+        p = opts[k].pop("plan")
+        opts[k]["summary"] = engine.plan_summary(p)
+        opts[k]["changes"] = p.get("changes", [])[:40]
+    return engine.to_json(opts)
+
+
+class ReplanIn(BaseModel):
+    option: Literal["shift", "compress"]
+
+
+@router.post("/plan/replan")
+def accept_replan(body: ReplanIn, user: CurrentStudent, db: Db) -> dict[str, Any]:
+    uid = user["id"]
+    _require_plan(db, uid)
+    opts = engine.replan_options(db, uid)
+    assert opts is not None
+    choice = opts[body.option]
+    if not choice["offered"]:
+        raise HTTPException(status.HTTP_409_CONFLICT, choice["why_not"] or "Not possible")
+    reason = "Missed work: moved everything later" if body.option == "shift" else "Missed work: kept the finish date, trimmed optional work"
+    engine.save_plan(db, uid, choice["plan"], reason)
+    if body.option == "compress":
+        engine.update_settings(db, uid, mode="compress")
+    return {"summary": engine.plan_summary(choice["plan"])}
+
+
+class ClockIn(BaseModel):
+    days: int = Field(ge=0, le=60)
+
+
+@router.post("/clock")
+def advance_clock(body: ClockIn, user: CurrentStudent, db: Db) -> dict[str, str]:
+    """Demo only: move this student's clock forward, to show missed work and replanning."""
+    uid = user["id"]
+    s = engine.settings_row(db, uid)
+    engine.update_settings(db, uid, clock_offset_days=s["clock_offset_days"] + body.days)
+    return {"today": (engine.today_for(db, uid)).isoformat()}
+
+
+@router.post("/clock/reset")
+def reset_clock(user: CurrentStudent, db: Db) -> dict[str, str]:
+    engine.update_settings(db, user["id"], clock_offset_days=0)
+    return {"today": engine.today_for(db, user["id"]).isoformat()}
+
+
+
+@router.get("/plan/update")
+def update_preview(user: CurrentStudent, db: Db) -> dict[str, Any]:
+    """Rebuild with everything recorded since this version (scores, finished work, admin edits to grades).
+    Shown as a preview: nothing changes until the student accepts it."""
+    uid = user["id"]
+    cur = _require_plan(db, uid)
+    new_events = db.execute(
+        "SELECT count(*) AS n FROM learner_events WHERE user_id = %s AND created_at > %s AND type = 'score'", (uid, cur["created_at"])
+    ).fetchone()["n"]
+    plan = engine.build(db, uid)
+    same = plan.get("fingerprint") == cur["plan"].get("fingerprint")
+    changes = [c for c in plan.get("changes", []) if c.get("change") != "moved"] or plan.get("changes", [])
+    return engine.to_json(
+        {
+            "new_scores": new_events,
+            "changed": not same and bool(plan.get("changes")),
+            "current": engine.plan_summary(cur["plan"]),
+            "proposed": engine.plan_summary(plan),
+            "changes": changes[:40],
+            "changes_total": len(plan.get("changes", [])),
+        }
+    )
+
+
+@router.post("/plan/update")
+def apply_update(user: CurrentStudent, db: Db) -> dict[str, Any]:
+    uid = user["id"]
+    _require_plan(db, uid)
+    plan = engine.build(db, uid)
+    engine.save_plan(db, uid, plan, "Updated with new evidence")
+    return {"summary": engine.plan_summary(plan)}
+
+
+@router.get("/plan/map")
+def plan_map(user: CurrentStudent, db: Db) -> dict[str, Any]:
+    """The current roadmap in the island map's shape: goal -> skills -> topics -> stops.
+
+    Built live from the accepted roadmap and the event log, so it moves as the student works: finished
+    modules and tests are done (in the order they were finished), the first unfinished stop is "you are
+    here", and the rest follow in the roadmap's own order. Tests added to the roadmap are stops too."""
+    from api.roadmap.state import build_state
+
+    uid = user["id"]
+    cur = _require_plan(db, uid)
+    plan = cur["plan"]
+    variant = kb().variants[plan["variant_id"]]
+    evs = engine.events(db, uid)
+    state = build_state(kb(), engine.engine_profile(db, uid), evs)
+    req_levels = {}
+    for t in kb().topics.values():
+        gs = variant.skills.get(t.skill_id)
+        if gs is not None:
+            req_levels[t.topic_id] = variant.topic_levels.get(t.topic_id, gs.required_level)
+    tasks_done = {e["task_id"]: e["at"] for e in evs if e["type"] == "finished" and e.get("task_id")}
+    task_defs = {t["id"]: t for t in engine.settings_row(db, uid)["extra_tasks"]}
+
+    # where each stop first appears in the roadmap's days: the study order
+    position: dict[str, int] = {}
+    for d in plan["days"]:
+        for e in d["entries"]:
+            for ident in e.get("modules") or [e.get("module_id") or e.get("task_id")]:
+                if ident and ident not in position:
+                    position[ident] = len(position)
+
+    rows: list[dict[str, Any]] = []
+    for mid, m in plan.get("modules", {}).items():
+        mod = kb().modules[mid]
+        done_at = state.finished_at.get(mid)
+        rows.append({"id": mid, "kind": "module", "topic_id": mod.topic_id, "title": mod.title, "level": mod.level, "minutes": m["minutes"],
+                     "first_day": m.get("first_day"), "last_day": m.get("last_day"), "done_at": done_at.isoformat() if done_at else None})
+    for tid, t in (plan.get("extra_tasks") or {}).items():
+        rows.append({"id": tid, "kind": "test", "topic_id": t["topic_id"], "title": t["title"], "level": kb().topics[t["topic_id"]].level,
+                     "minutes": t["minutes"], "first_day": t.get("first_day"), "last_day": t.get("last_day"), "done_at": tasks_done.get(tid)})
+    # finished work drops out of later versions: keep it on the map as done
+    seen = {r["id"] for r in rows}
+    for mid, when in state.finished_at.items():
+        mod = kb().modules.get(mid)
+        if mod and mid not in seen and mod.level <= req_levels.get(mod.topic_id, 0):
+            day = when.date().isoformat()
+            rows.append({"id": mid, "kind": "module", "topic_id": mod.topic_id, "title": mod.title, "level": mod.level, "minutes": mod.minutes,
+                         "first_day": day, "last_day": day, "done_at": when.isoformat()})
+    for tid, at in tasks_done.items():
+        t = task_defs.get(tid)
+        if t and tid not in seen and t["topic_id"] in kb().topics:
+            rows.append({"id": tid, "kind": "test", "topic_id": t["topic_id"], "title": t["title"], "level": kb().topics[t["topic_id"]].level,
+                         "minutes": t["minutes"], "first_day": at[:10], "last_day": at[:10], "done_at": at})
+
+    rows.sort(key=lambda r: (0, r["done_at"], r["id"]) if r["done_at"] else (1, position.get(r["id"], 10**6), r["first_day"] or "", r["id"]))
+    current_set = False
+    skills: dict[str, dict[str, Any]] = {}
+    for i, r in enumerate(rows, 1):
+        topic = kb().topics[r["topic_id"]]
+        status_ = "done" if r["done_at"] else ("upcoming" if current_set else "current")
+        current_set = current_set or status_ == "current"
+        gs = variant.skills.get(topic.skill_id)
+        sk = skills.setdefault(
+            topic.skill_id,
+            {
+                "skill_id": topic.skill_id,
+                "name": kb().skills.get(topic.skill_id, topic.skill_id),
+                # a prerequisite pulled in from outside the goal is drawn as optional
+                "importance": gs.importance if gs else "COULD",
+                "required_level": gs.required_level if gs else 1,
+                "topics": {},
+            },
+        )
+        tp = sk["topics"].setdefault(topic.topic_id, {"topic_id": topic.topic_id, "name": topic.name, "level": topic.level, "modules": []})
+        tp["modules"].append(
+            {
+                "module_id": r["id"],
+                "kind": r["kind"],
+                "title": r["title"],
+                "order": i,
+                "status": status_,
+                "level": r["level"],
+                "minutes": r["minutes"],
+                "first_day": r["first_day"],
+                "last_day": r["last_day"],
+            }
+        )
+    out_skills = []
+    for sk in sorted(skills.values(), key=lambda s: min(m["order"] for t in s["topics"].values() for m in t["modules"])):
+        sk["topics"] = sorted(sk["topics"].values(), key=lambda t: min(m["order"] for m in t["modules"]))
+        out_skills.append(sk)
+    return {
+        "version": cur["version"],
+        "student_id": str(uid),
+        "today": engine.today_for(db, uid).isoformat(),
+        "hard_date": plan.get("hard_date"),
+        "finish_date": plan["summary"].get("finish_date"),
+        "fingerprint": f"{cur['version']}:{len(evs)}",
+        "kind": "goal",
+        "island_id": "goal",
+        "label": variant.name,
+        # the semester islands, drawn as their own maps (switch with the chips at the top)
+        "islands": semester.islands(db, uid),
+        "goal": {
+            "goal_id": variant.variant_id,
+            "name": variant.name,
+            "description": f"Roadmap version {cur['version']}: {cur['reason']}",
+            "variant": {"variant_id": variant.variant_id, "name": f"Roadmap v{cur['version']}", "description": cur["reason"], "skills": out_skills},
+        },
+    }
+
+
+class BlockIn(BaseModel):
+    block_id: str
+    done: bool = True
+
+
+@router.post("/plan/course-block")
+def course_block(body: BlockIn, user: CurrentStudent, db: Db) -> dict[str, str]:
+    """Mark a semester self-study block done (or not). It is the student's own record and never touches grades."""
+    try:
+        semester.mark_block(db, user["id"], body.block_id, body.done)
+    except LookupError as exc:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, str(exc)) from None
+    return {"status": "recorded"}
+
+
+@router.get("/practice/suggestions")
+def practice_suggestions(user: CurrentStudent, db: Db, limit: int = 2) -> dict[str, Any]:
+    """Optional practice on this term's course topics. Not scheduled: the student picks, or adds one to the plan."""
+    if not engine.settings_row(db, user["id"])["include_semester"]:
+        return {"enabled": False, "items": []}
+    return {"enabled": True, "items": semester.suggestions(db, user["id"], limit=max(1, min(limit, 10)))}

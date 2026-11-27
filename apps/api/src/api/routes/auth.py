@@ -26,7 +26,8 @@ def register(body: NewAccount, db: Db, request: Request, response: Response) -> 
 @router.post("/login")
 def login(body: Login, db: Db, request: Request, response: Response) -> UserOut:
     """Log in as an admin or a student."""
-    user = db.execute("SELECT id, email, name, role, password_hash FROM users WHERE email = %s", (body.email,)).fetchone()
+    user = db.execute("SELECT id, email, name, role, password_hash, (role <> 'student' OR onboarded_at IS NOT NULL) AS onboarded "
+        "FROM users WHERE email = %s", (body.email,)).fetchone()
     # Same answer for an unknown email and a wrong password
     if user is None or not password_hash.verify(body.password, user["password_hash"]):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid email or password")

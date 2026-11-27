@@ -1,3 +1,0 @@
-topic,needs,level,status,confidence,source,quote,support
-ood.design_patterns,ood.inheritance_polymorphism,2,proposed,1.0,lesson order in the crawled catalogue (nptel-106105224),"""Polymorphism"" in lesson 4 (Interfaces, Polymorphism and State Machine Diagrams) comes before ""Introduction to Design Pattern"" in lesson 8 (Dependency Inversion, GRASP and Introduction to Design Patterns)",2 of 2 courses
-operating_systems.synchronisation,operating_systems.memory_management,2,proposed,1.0,lesson order in the crawled catalogue (nptel-106106144),"""Virtual Memory"" in lesson 2 (Memory Management and Virtual Memory) comes before ""Deadlocks"" in lesson 7 (Deadlocks and Thread Management)",2 of 2 courses

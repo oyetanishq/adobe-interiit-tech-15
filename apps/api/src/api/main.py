@@ -1,13 +1,20 @@
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+import logging
+
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 
 from api.config import get_settings
+
+log = logging.getLogger("api")
 from api.db import redis_client
 from api.migrate import run_migrations
-from api.routes import admin, auth, health, profile, sessions
+from api.bank import bank
+from api.engine import kb
+from api.routes import admin, auth, chat, health, mastery, onboarding, plan, practice, profile, sessions
 
 
 @asynccontextmanager
@@ -15,6 +22,8 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     # Fail fast if Postgres or Redis is down (run `make up`): apply migrations (schema + seed), then check Redis
     run_migrations()
     redis_client.ping()
+    kb()  # load and validate the engine's seed once
+    bank()  # and the question bank
     yield
     redis_client.close()
 
@@ -27,6 +36,16 @@ def create_app() -> FastAPI:
         raise RuntimeError("CORS_ORIGINS must list exact origins, not '*'")
 
     app = FastAPI(title="Learning Buddy API", lifespan=lifespan)
+
+    # Registered before CORS, so it sits inside it: an unexpected error still gets CORS headers and the
+    # browser shows "something went wrong" instead of "can't reach the server".
+    @app.middleware("http")
+    async def unexpected_errors(request: Request, call_next):  # type: ignore[no-untyped-def]
+        try:
+            return await call_next(request)
+        except Exception:
+            log.exception("unhandled error on %s %s", request.method, request.url.path)
+            return JSONResponse({"detail": "Something went wrong on the server. Try again."}, status_code=500)
 
     app.add_middleware(
         CORSMiddleware,
@@ -41,6 +60,11 @@ def create_app() -> FastAPI:
     app.include_router(sessions.router)
     app.include_router(admin.router)
     app.include_router(profile.router)
+    app.include_router(onboarding.router)
+    app.include_router(plan.router)
+    app.include_router(practice.router)
+    app.include_router(mastery.router)
+    app.include_router(chat.router)
 
     return app
 

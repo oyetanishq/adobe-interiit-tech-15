@@ -1,10 +1,19 @@
 from functools import lru_cache
+from pathlib import Path
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+# The repo root (apps/api/src/api/config.py -> repo root): the only .env file, and data/ (seed files, question bank).
+# Inside the Docker image there is no repo root: the Dockerfile and compose set every path, and a missing .env
+# is skipped.
+_HERE = Path(__file__).resolve()
+REPO = _HERE.parents[4] if len(_HERE.parents) > 4 else Path("/nonexistent")
+ROOT_ENV = REPO / ".env"
+DATA = REPO / "data"
+
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+    model_config = SettingsConfigDict(env_file=ROOT_ENV, extra="ignore")
 
     host: str = "0.0.0.0"
     port: int = 8080
@@ -17,8 +26,8 @@ class Settings(BaseSettings):
     session_ttl_seconds: int = 7 * 24 * 3600
     cookie_secure: bool = False  # true once served over https
 
-    # Seed accounts, created by migration 0002 (seed files are read relative to the working directory)
-    seed_dir: str = "seed"
+    # Seed accounts and student records, created by migrations 0002 and 0005
+    seed_dir: str = str(DATA / "seed")
     seed_admin_name: str = "Admin"
     seed_admin_email: str = "admin@example.com"
     seed_admin_password: str = "admin12345"
@@ -26,7 +35,28 @@ class Settings(BaseSettings):
 
     # The course catalogue (courses.csv) and institute rules (rules.json), loaded by migration 0004.
     # They are the roadmap engine's own seed files, so there is one copy of each.
-    catalogue_dir: str = "../recommendation-model-v1/seed"
+    catalogue_dir: str = str(DATA / "seed" / "roadmap")
+
+    # The roadmap engine reads its whole seed folder (skills, topics, modules, goals, calendar, policy).
+    engine_seed_dir: str = str(DATA / "seed" / "roadmap")
+    # The engine's "today". The seed calendar covers 2025-26 only, so the demo runs on a date inside it.
+    # Empty means the real date.
+    app_today: str = "2025-08-04"
+
+    # The question bank (data/bank/questions): index.json, MCQs with their answers, practicals, written tasks
+    bank_dir: str = str(DATA / "bank" / "questions")
+    # The practical grader (C++, DWSIM, FreeCAD, OpenFOAM). Empty disables practical submissions.
+    grader_url: str = "http://127.0.0.1:8090"
+
+    # LLM, through LiteLLM. No defaults for the model or key: chat is off until they are set.
+    llm_model: str = ""
+    llm_api_key: str = ""
+    llm_api_base: str = ""
+    llm_timeout_s: float = 60
+    # One memory SQLite file per student (api.memory)
+    memory_dir: str = "data/memory"
+    # A chat idle this long is consolidated into memory and the next message starts a new session
+    chat_idle_minutes: int = 15
 
 
 @lru_cache

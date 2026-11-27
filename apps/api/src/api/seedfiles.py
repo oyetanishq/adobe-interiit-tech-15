@@ -1,6 +1,6 @@
 """Read the seed files that the seed migrations load into Postgres.
 
-Accounts and student records are in SEED_DIR (apps/api/seed). The course catalogue and the grade scale are
+Accounts and student records are in SEED_DIR (data/seed). The course catalogue and the grade scale are
 the roadmap engine's seed files in CATALOGUE_DIR, so there is one copy of each.
 Every reader returns rows shaped like the table they go into.
 """

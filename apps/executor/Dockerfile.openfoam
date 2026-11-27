@@ -1,0 +1,60 @@
+# OpenFOAM executor: official OpenCFD v2606 runtime, slimmed, + the stdlib executor loop and harness.
+# Build context: apps/executor (extra context `templates`: data/bank/templates). Runs with network_mode: none (docker-compose.yml).
+#
+#   1. full    – OpenCFD image + python3, code execution switched off, harness installed
+#   2. trace   – run every CFD reference/variant (and a pimpleFoam case) under strace with the
+#                serial ("dummy" MPI) environment, then copy only what was used + ldd closure
+#   3. runtime – plain Ubuntu 26.04 (same release as the OpenCFD image) with that runtime
+# Serial-only removes MPI and with it the ROCm/LLVM GPU stack (~220 MB) the MPI packages pull in.
+
+# ── 1. Full OpenFOAM runtime ─────────────────────────────────────────────────
+FROM opencfd/openfoam-run:2606 AS full
+RUN apt-get update \
+	&& apt-get install -y --no-install-recommends python3 strace \
+	&& rm -rf /var/lib/apt/lists/* \
+	&& sed -i 's/allowSystemOperations[[:space:]]*1;/allowSystemOperations   0;/' /usr/lib/openfoam/openfoam2606/etc/controlDict \
+	&& grep -q "allowSystemOperations   0;" /usr/lib/openfoam/openfoam2606/etc/controlDict
+COPY executor.py sandbox.py /app/executor/
+COPY engines/openfoam/ /app/executor/engines/openfoam/
+RUN useradd -r -u 10002 -M -s /usr/sbin/nologin sandbox
+ENV FOAM_BASHRC=/usr/lib/openfoam/openfoam2606/etc/bashrc \
+	ENGINE_CMD="python3 /app/executor/engines/openfoam/run.py" \
+	ENGINE_ENV_PASSTHROUGH=FOAM_BASHRC \
+	SANDBOX_USER=sandbox
+
+# ── 2. Trace a workload and copy only what it needs ──────────────────────────
+FROM full AS trace
+COPY docker/openfoam_workload.sh docker/slim_openfoam.py /trace/
+COPY --from=templates . /trace/templates/
+RUN strace -f -qq -e trace=%file -o /tmp/trace.log sh /trace/openfoam_workload.sh \
+	&& bash -c "source \$FOAM_BASHRC WM_MPLIB=dummy > /dev/null 2>&1; python3 /trace/slim_openfoam.py /tmp/trace.log /slim"
+
+# ── 3. Runtime ───────────────────────────────────────────────────────────────
+FROM ubuntu:26.04 AS runtime
+COPY --from=trace /slim/ /
+COPY executor.py sandbox.py /app/executor/
+COPY engines/openfoam/ /app/executor/engines/openfoam/
+RUN useradd -r -u 10002 -M -s /usr/sbin/nologin sandbox \
+	&& mkdir -p /jobs && chown 10001:10001 /jobs && chmod 0700 /jobs \
+	&& grep -q "allowSystemOperations   0;" /usr/lib/openfoam/openfoam2606/etc/controlDict \
+	&& ! command -v g++ && ! command -v wmake && ! command -v mpirun
+
+ENV EXECUTOR_ENGINE=openfoam \
+	JOBS_DIR=/jobs \
+	FOAM_BASHRC=/usr/lib/openfoam/openfoam2606/etc/bashrc \
+	ENGINE_CMD="python3 /app/executor/engines/openfoam/run.py" \
+	ENGINE_ENV_PASSTHROUGH=FOAM_BASHRC \
+	SANDBOX_USER=sandbox \
+	PYTHONDONTWRITEBYTECODE=1
+
+# Smoke test: the template's reference case through the slim runtime.
+RUN --mount=type=bind,from=templates,target=/smoke \
+	for c in openfoam; do \
+		ENGINE_PARAMS='{"solvers": ["icoFoam", "simpleFoam", "pimpleFoam"], "max_cells": 50000}' \
+		python3 /app/executor/executor.py run /smoke/$c/reference/solution.zip /tmp/smoke-$c \
+		&& python3 -c "import json,sys; m = json.load(open(sys.argv[1])); assert 'fatal' not in m and m['mesh']['ok'] and m['run']['end_reached'] and m['results']['fields']['U'], m.get('fatal') or m.get('run')" /tmp/smoke-$c/model.json \
+		|| exit 1; \
+	done \
+	&& rm -rf /tmp/smoke-* /tmp/grader-work
+
+CMD ["python3", "/app/executor/executor.py"]
