@@ -1,9 +1,37 @@
 name: learning-buddy
 
-# `docker compose up --build` runs the whole app: web on http://localhost:5173, api on :8080,
-# Postgres and Redis. For development with hot reload use `make dev` instead, which starts only
-# db and redis here and runs web and api on the host.
+# `docker compose up --build` runs the whole app:
+#   web http://localhost:5173 · api :8080 · Adminer (database viewer) :8088
+#   Postgres, Redis, the question bank, and the practical grader (api, coordinator, four executors)
+# Settings come from the repo-root .env, the only env file (copy .env.example). Without the LLM ones everything but the chat works.
+# For development with hot reload use `make dev`, which starts only db and redis here.
 # Ports are bound to 127.0.0.1 only: Redis has no password, and admin sign-up is open.
+
+x-executor: &executor
+  restart: unless-stopped
+  init: true # reaps orphaned sandbox processes
+  network_mode: none # student code never reaches the network
+  read_only: true
+  volumes:
+    - grader-jobs:/jobs
+  deploy:
+    resources:
+      limits:
+        cpus: "1.5"
+        memory: 3g
+        pids: 1024
+
+x-grader-env: &grader-env
+  APP_ENV: production
+  REDIS_URL: redis://grader-redis:6379/0
+  CHALLENGES_DIR: /bank # the question bank: every practical is a grader challenge folder
+  RATELIMIT_ENABLED: "false" # only our api calls it, from inside the compose network
+  RETENTION_HOURS: "24"
+  JOB_TIMEOUT_S: "180"
+  # Optional written feedback on practicals, from the same model as the chat
+  LLM_BASE_URL: ${LLM_API_BASE:-}
+  LLM_API_KEY: ${LLM_API_KEY:-}
+  LLM_MODEL: ${LLM_MODEL:-}
 
 services:
   db:
@@ -24,7 +52,7 @@ services:
 
   redis:
     image: redis:8-alpine
-    command: ["redis-server", "--save", "", "--appendonly", "no"] # sessions only, kept in memory
+    command: ["redis-server", "--save", "", "--appendonly", "no"] # sessions and quizzes only, kept in memory
     ports:
       - "127.0.0.1:6379:6379"
     healthcheck:
@@ -34,11 +62,27 @@ services:
       retries: 15
 
   api:
-    build: ./apps/api
+    build:
+      context: ./apps/api
+      additional_contexts:
+        seed: ./data/seed # accounts, student records, and the roadmap knowledge base
     environment:
       DATABASE_URL: postgresql://buddy:buddy@db:5432/buddy
       REDIS_URL: redis://redis:6379/0
       CORS_ORIGINS: '["http://localhost:5173"]'
+      GRADER_URL: http://grader-api:8080
+      APP_TODAY: ${APP_TODAY:-2025-08-04}
+      LLM_MODEL: ${LLM_MODEL:-}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_API_BASE: ${LLM_API_BASE:-}
+      CHAT_IDLE_MINUTES: ${CHAT_IDLE_MINUTES:-15}
+      SEED_ADMIN_NAME: ${SEED_ADMIN_NAME:-Admin}
+      SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL:-admin@example.com}
+      SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:-admin12345}
+      SEED_STUDENT_PASSWORD: ${SEED_STUDENT_PASSWORD:-student123}
+    volumes:
+      - ./data/bank/questions:/bank:ro # the question bank: MCQs with answers, practicals, written tasks
+      - memory:/data/memory
     ports:
       - "127.0.0.1:8080:8080"
     depends_on:
@@ -50,18 +94,117 @@ services:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health')"]
       interval: 3s
       timeout: 3s
-      retries: 20
+      retries: 40
 
   web:
     build:
       context: ./apps/web
       args:
-        VITE_API_URL: http://localhost:8080 # the browser calls the api through its published port
+        VITE_API_URL: ${VITE_API_URL:-http://localhost:8080} # the browser calls the api through its published port
     ports:
       - "127.0.0.1:5173:80"
     depends_on:
       api:
         condition: service_healthy
 
+  # Database viewer: server `db`, user/password/database `buddy`
+  adminer:
+    image: adminer:5
+    environment:
+      ADMINER_DEFAULT_SERVER: db
+    ports:
+      - "127.0.0.1:8088:8080"
+    depends_on:
+      - db
+
+  # ── Grader (apps/grader + apps/executor): grades practicals. Internal only: our api is its one client. ──────────────────────
+  grader-redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
+    volumes:
+      - grader-redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+
+  grader-api:
+    build:
+      context: ./apps/grader
+    image: learning-buddy-grader-api
+    read_only: true
+    tmpfs:
+      - /tmp
+    environment: *grader-env
+    volumes:
+      - grader-jobs:/jobs
+      - grader-data:/data
+      - ./data/bank/questions:/bank:ro # the question bank: MCQs with answers, practicals, written tasks
+    ports:
+      - "127.0.0.1:8090:8080" # only for `make dev`, where the api runs on the host
+    depends_on:
+      grader-redis:
+        condition: service_healthy
+
+  grader-coordinator:
+    image: learning-buddy-grader-api
+    command: ["python", "-m", "coordinator.main"]
+    read_only: true
+    tmpfs:
+      - /tmp
+    environment: *grader-env
+    volumes:
+      - grader-jobs:/jobs
+      - grader-data:/data
+      - ./data/bank/questions:/bank:ro # the question bank: MCQs with answers, practicals, written tasks
+    depends_on:
+      grader-redis:
+        condition: service_healthy
+      grader-api:
+        condition: service_started
+
+  executor-cpp:
+    <<: *executor
+    build:
+      context: ./apps/executor
+      dockerfile: Dockerfile.cpp
+    tmpfs:
+      - /tmp:size=1g,mode=0711,exec # compiled student programs run from their private work dir
+
+  executor-dwsim:
+    <<: *executor
+    build:
+      context: ./apps/executor
+      dockerfile: Dockerfile.dwsim
+      additional_contexts:
+        templates: ./data/bank/templates # reference flowsheet for the build's smoke test
+    tmpfs:
+      - /tmp:size=1g,mode=0711
+
+  executor-freecad:
+    <<: *executor
+    build:
+      context: ./apps/executor
+      dockerfile: Dockerfile.freecad
+      additional_contexts:
+        templates: ./data/bank/templates # reference model: slim the image, then smoke-test it
+    tmpfs:
+      - /tmp:size=1g,mode=0711
+
+  executor-openfoam:
+    <<: *executor
+    build:
+      context: ./apps/executor
+      dockerfile: Dockerfile.openfoam
+      additional_contexts:
+        templates: ./data/bank/templates # reference model: slim the image, then smoke-test it
+    tmpfs:
+      - /tmp:size=2g,mode=0711
+
 volumes:
   pgdata:
+  memory:
+  grader-jobs:
+  grader-data:
+  grader-redis:

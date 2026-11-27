@@ -3,23 +3,28 @@
 Learning Buddy backend (FastAPI, managed with uv) — :8080
 
 Needs Postgres and Redis: run `make up` at the repo root first (or just `make dev`, which does it for you).
-On startup the API runs `alembic upgrade head` (`src/api/migrate.py`), which creates the tables and the seed
-accounts. Migrations are hand-written raw SQL in `src/api/migrations/versions/` (there are no ORM models, so no
-autogenerate). The seeded students are in `seed/students.csv`; the CLI uses `alembic.ini`, e.g.
-`uv run alembic history`.
+On startup the API runs `alembic upgrade head` (`src/api/migrate.py`), which creates the tables and loads the
+seed data. Migrations are hand-written raw SQL in `src/api/migrations/versions/` (there are no ORM models, so no
+autogenerate). The seed files are read by `src/api/seedfiles.py`: accounts, profiles and course records from
+`data/seed/` at the repo root, the course catalogue and grade scale from the roadmap knowledge base in `data/seed/roadmap/` (`CATALOGUE_DIR`). The CLI
+uses `alembic.ini`, e.g. `uv run alembic history`.
 
 ```bash
-cp .env.example .env
+cp ../../.env.example ../../.env   # the repo-root .env is the only env file
 uv sync
 uv run fastapi dev src/api/main.py --port 8080   # dev server with reload
-uv run api                                       # or: run via the project script (reads .env)
+uv run api                                       # or: run via the project script
 ```
 
 Interactive docs at <http://localhost:8080/docs>.
 
+```bash
+uv run pytest   # no database needed: the academic-record rules, checked on the seed students
+```
+
 ## Settings
 
-Read from `.env` (see `.env.example`). The defaults match `docker-compose.yml`.
+Read from the environment, then the repo-root `.env` (see the root `.env.example`). The defaults match `docker-compose.yml`, so most need no setting.
 
 | Variable | Default | Meaning |
 |---|---|---|
@@ -29,8 +34,11 @@ Read from `.env` (see `.env.example`). The defaults match `docker-compose.yml`.
 | `SESSION_TTL_SECONDS` | `604800` | How long a login lasts (7 days, not extended by activity) |
 | `COOKIE_SECURE` | `false` | Set `true` once served over https |
 | `SEED_ADMIN_NAME` / `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` | `Admin` / `admin@example.com` / `admin12345` | The admin created by migration 0002 |
-| `SEED_STUDENT_PASSWORD` | `student123` | Password of every student in `seed/students.csv` |
-| `SEED_DIR` | `seed` | Folder with the seed files, relative to the working directory |
+| `SEED_STUDENT_PASSWORD` | `student123` | Password of every student in `data/seed/students.csv` |
+| `SEED_DIR` | `data/seed` | Folder with the seed files (defaults are resolved from the repo root, so any working directory works) |
+| `BANK_DIR` | `data/bank/questions` | The question bank |
+| `CATALOGUE_DIR` | `data/seed/roadmap` | Folder with `courses.csv` and `rules.json` (the grade scale): the roadmap engine's knowledge base, one copy |
+| `ENGINE_SEED_DIR` | `data/seed/roadmap` | The roadmap engine's knowledge base (skills, topics, modules, goals, calendar, policy) |
 
 ## Endpoints
 
@@ -45,12 +53,42 @@ Logging in sets an HttpOnly `lb_session` cookie; send it back on later requests.
 | `GET /api/auth/sessions` | logged in | — | 200 your sessions, newest first | 401 |
 | `DELETE /api/auth/sessions/{id}` | logged in | — | 204; logs out that session (yours only) | 404 |
 | `DELETE /api/auth/sessions` | logged in | — | 204; logs out all your other sessions | 401 |
-| `GET /api/admin/students` | admin | — | 200 list of students, newest first | 401, 403 |
-| `POST /api/admin/students` | admin | `{name, email, password}` | 201 student | 409 email taken, 422 |
-| `DELETE /api/admin/students/{id}` | admin | — | 204; that student is logged out | 404 |
+| `GET /api/me/profile` | student | — | 200 your own student profile | 401, 404 for an admin |
+| `GET /api/admin/catalogue` | admin | — | 200 `{programmes, grades, courses}` for the admin forms | 401, 403 |
+| `GET /api/admin/students` | admin | — | 200 list of students, newest first, each with CPI and backlog counts | 401, 403 |
+| `POST /api/admin/students` | admin | `{name, email, password}` plus the profile fields | 201 student profile | 409 email or roll number taken, 422 |
+| `GET /api/admin/students/{id}` | admin | — | 200 student profile | 404 |
+| `PUT /api/admin/students/{id}` | admin | `{name}` plus the profile fields | 200 student profile; creates the profile of an account that has none | 404, 409, 422 |
+| `DELETE /api/admin/students/{id}` | admin | — | 204; the profile and course rows go too, and the student is logged out | 404 |
+| `POST /api/admin/students/{id}/courses` | admin | `{course_id, semester, slot_id?, grade?}` | 201 student profile; records the next attempt at that course | 404, 409, 422 |
+| `PATCH /api/admin/students/{id}/courses/{row_id}` | admin | `{grade}` (`null` clears it) | 200 student profile | 404, 422 |
+| `DELETE /api/admin/students/{id}/courses/{row_id}` | admin | — | 200 student profile; only the latest attempt at a course can go | 404, 409 |
 
-A user is `{id, email, name, role}` with `role` either `admin` or `student`; a student is `{id, name, email}`; a
-session is `{id, created_at, user_agent, ip, current}`, where `current` marks the session making the request.
+A user is `{id, email, name, role}` with `role` either `admin` or `student`; a session is
+`{id, created_at, user_agent, ip, current}`, where `current` marks the session making the request.
+
+### Student profiles
+
+The profile fields are what an admin enters: `{roll_no, programme_id, admission_year, current_semester, honours}`.
+`admission_year` is the batch and never changes; `current_semester` is where the student actually is, so a year
+back shows as the gap between the two. The department comes from the programme.
+
+A student profile is `{id, name, email, profile, record}`. `record` holds everything worked out from the
+student's course rows (`src/api/record.py`), none of it stored: `cpi`, `credits_earned`, `active_backlogs`,
+`total_backlogs`, `year`, `expected_semester`, `semesters_behind`, `ungraded`, and `semesters`, each with its
+`spi`, registered `credits` and course lines. Both `profile` and `record` are `null` for an account that has no
+profile yet. Every call that changes a student returns the whole profile again.
+
+The rules, which match the roadmap engine's (`tests/test_engine_parity.py` checks this on the seed students):
+
+- A course row is one attempt, and a course's outcome is its latest graded attempt. So a retake's grade replaces
+  the fail in CPI, while the semester it was failed in keeps the fail in its SPI. This is an assumption; check it
+  against the institute's rules, along with the grade scale in `rules.json`, which is also marked as assumed.
+- A backlog is a course with a failed attempt. It is active until a later attempt passes.
+- Activity courses stay out of credits, SPI and CPI. Pass/fail grades (S, X) stay out of SPI and CPI.
+- An elective is recorded as the option taken, with the slot it fills. An open elective, whose options are not in
+  the catalogue, is recorded as the slot itself.
+- `expected_semester` counts odd semesters from July to December and even ones from January to June.
 
 Try it with curl (`--json` sets the JSON content type, which is required; use `example.com` addresses, since
 reserved domains like `.test` are rejected):

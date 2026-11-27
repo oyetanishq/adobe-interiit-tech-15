@@ -2,3 +2,10 @@
 .DS_Store
 .env
 node_modules
+__pycache__/
+*.py[oc]
+.pytest_cache/
+.ruff_cache/
+
+# Seed data and question bank: stored outside git (S3 or Hugging Face)
+/data/

@@ -4,10 +4,11 @@ import { lazy, Suspense } from "react";
 // app does not carry it.
 const Page = lazy(() => import("./page"));
 
-export default function RecommendedPlan() {
+/** `load` gives the plan (the static sample file when omitted); `back` is where the home links go. */
+export default function RecommendedPlan(props: { load?: () => Promise<unknown>; back?: string; live?: boolean }) {
 	return (
 		<Suspense fallback={null}>
-			<Page />
+			<Page {...props} />
 		</Suspense>
 	);
 }

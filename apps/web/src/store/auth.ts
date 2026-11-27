@@ -10,6 +10,7 @@ interface AuthState {
 	login: (email: string, password: string) => Promise<void>;
 	register: (account: NewAccount) => Promise<void>;
 	logout: () => Promise<void>;
+	markOnboarded: () => void;
 }
 
 /**
@@ -41,6 +42,8 @@ export const useAuthStore = create<AuthState>((set) => ({
 		const user = await authApi.register(account);
 		set({ status: "authenticated", user });
 	},
+
+	markOnboarded: () => set((s) => ({ user: s.user ? { ...s.user, onboarded: true } : null })),
 
 	logout: async () => {
 		await authApi.logout().catch(() => {}); // log out locally even if the server can't be reached

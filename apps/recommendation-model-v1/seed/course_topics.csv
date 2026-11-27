@@ -1,5 +1,0 @@
-course_id, topic_id                       , level, status , note
-CH2-03   , programming.syntax_control_flow,     2, assumed, no syllabus collected yet; a first programming course is assumed to cover this
-CH2-03   , programming.functions_recursion,     2, assumed, no syllabus collected yet; a first programming course is assumed to cover this
-CH2-03   , programming.collections_strings,     2, assumed, no syllabus collected yet; a first programming course is assumed to cover this
-CH2-03   , programming.io_files_errors    ,     2, assumed, no syllabus collected yet; a first programming course is assumed to cover this

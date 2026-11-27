@@ -1,0 +1,294 @@
+"""Practice: topic quizzes (MCQ, graded here), practicals (sent to the grader) and written answers (graded by
+the LLM against the rubric). Every finished quiz or graded submission becomes a `score` event, so the next
+roadmap reacts to it."""
+
+from __future__ import annotations
+
+import json
+import secrets
+from typing import Any
+
+from fastapi import APIRouter, HTTPException, Response, UploadFile, status
+from pydantic import BaseModel, Field
+
+from api import bank, engine, grader, llm
+from api.db import Db, redis_client
+from api.engine import kb
+from api.mastery import required_levels
+from api.security import CurrentStudent
+
+router = APIRouter(prefix="/api/me", tags=["practice"])
+
+QUIZ_TTL = 24 * 3600
+
+
+def _topic_level(db: Db, uid: int, topic_id: str) -> int:
+    variant = engine.settings_row(db, uid)["goal_variant_id"]
+    req = required_levels(variant).get(topic_id) if variant else None
+    return req or kb().topics[topic_id].level
+
+
+def _score_event(db: Db, uid: int, topic_id: str, score: float, source: str) -> None:
+    engine.add_event(db, uid, "score", {"topic_id": topic_id, "level": _topic_level(db, uid, topic_id), "score": round(score, 3), "source": source}, source)
+
+
+def _attempted(db: Db, uid: int) -> dict[str, dict[str, Any]]:
+    rows = db.execute(
+        "SELECT DISTINCT ON (question_id) question_id, correct, score, status FROM attempts WHERE user_id = %s AND context <> 'run' "
+        "ORDER BY question_id, id DESC",
+        (uid,),
+    ).fetchall()
+    return {r["question_id"]: r for r in rows}
+
+
+@router.get("/practice/topics")
+def topics(user: CurrentStudent, db: Db) -> list[dict[str, Any]]:
+    """Goal topics that have practice in the bank, in skill and topic order."""
+    variant = engine.settings_row(db, user["id"])["goal_variant_id"]
+    req = required_levels(variant) if variant else {}
+    counts = bank.counts_by_topic()
+    out = []
+    for t in sorted(kb().topics.values(), key=lambda t: (t.skill_id, t.order)):
+        if t.topic_id in counts:
+            out.append({"topic_id": t.topic_id, "name": t.name, "skill_id": t.skill_id, "skill": kb().skills.get(t.skill_id), "in_goal": t.topic_id in req, "counts": counts[t.topic_id]})
+    return out
+
+
+@router.get("/practice/topics/{topic_id}")
+def topic(topic_id: str, user: CurrentStudent, db: Db) -> dict[str, Any]:
+    if topic_id not in kb().topics:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Unknown topic")
+    done = _attempted(db, user["id"])
+    t = kb().topics[topic_id]
+    items = []
+    for q in bank.topic_questions(topic_id):
+        if q.kind == "mcq":
+            continue  # MCQs are served as quizzes
+        a = done.get(q.id)
+        items.append({"id": q.id, "kind": q.kind, "software": q.software, "title": q.title, "difficulty": q.difficulty, "last": a and {"score": a["score"], "status": a["status"]}})
+    return {
+        "topic_id": topic_id,
+        "name": t.name,
+        "skill": kb().skills.get(t.skill_id),
+        "mcq_count": len(bank.topic_questions(topic_id, "mcq")),
+        "items": items,
+    }
+
+
+# ---------------------------------------------------------------- quizzes
+
+
+class QuizIn(BaseModel):
+    topic_id: str
+    count: int = Field(default=5, ge=3, le=10)
+    task_id: str | None = None  # an extra task from the roadmap ("add more tests")
+
+
+@router.post("/quiz")
+def start_quiz(body: QuizIn, user: CurrentStudent, db: Db) -> dict[str, Any]:
+    uid = user["id"]
+    pool = bank.topic_questions(body.topic_id, "mcq")
+    if not pool:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "No quiz questions for this topic yet")
+    done = _attempted(db, uid)
+    # unseen first, then the ones answered wrong, then the rest
+    order = sorted(pool, key=lambda q: (q.id in done, bool(done.get(q.id, {}).get("correct")), q.id))
+    picked = order[: body.count]
+    quiz_id = secrets.token_urlsafe(9)
+    state = {"user_id": uid, "topic_id": body.topic_id, "task_id": body.task_id, "questions": [q.id for q in picked], "answers": {}}
+    redis_client.set(f"quiz:{quiz_id}", json.dumps(state), ex=QUIZ_TTL)
+    return {"quiz_id": quiz_id, "topic_id": body.topic_id, "questions": [bank.public(q) for q in picked]}
+
+
+class QuizAnswer(BaseModel):
+    question_id: str
+    option_id: str
+    response_ms: int | None = None
+
+
+@router.post("/quiz/{quiz_id}/answer")
+def quiz_answer(quiz_id: str, body: QuizAnswer, user: CurrentStudent, db: Db) -> dict[str, Any]:
+    uid = user["id"]
+    raw = redis_client.get(f"quiz:{quiz_id}")
+    state = json.loads(raw) if raw else None
+    if state is None or state["user_id"] != uid:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Quiz expired")
+    if body.question_id not in state["questions"] or body.question_id in state["answers"]:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Not a question of this quiz, or already answered")
+    q = bank.get(body.question_id)
+    assert q is not None
+    graded = bank.grade_mcq(q, body.option_id)
+    context = "checkpoint" if state["task_id"] else "practice"
+    db.execute(
+        "INSERT INTO attempts (user_id, question_id, kind, topic_id, context, answer, correct, score, response_ms) VALUES (%s, %s, 'mcq', %s, %s, %s, %s, %s, %s)",
+        (uid, q.id, q.topic_id, context, body.option_id, graded["correct"], 1.0 if graded["correct"] else 0.0, body.response_ms),
+    )
+    state["answers"][q.id] = graded["correct"]
+    finished = len(state["answers"]) == len(state["questions"])
+    score = None
+    if finished:
+        score = sum(state["answers"].values()) / len(state["questions"])
+        _score_event(db, uid, state["topic_id"], score, "checkpoint quiz" if state["task_id"] else "practice quiz")
+        if state["task_id"]:
+            engine.add_event(db, uid, "finished", {"task_id": state["task_id"]}, "student")
+        redis_client.delete(f"quiz:{quiz_id}")
+    else:
+        redis_client.set(f"quiz:{quiz_id}", json.dumps(state), ex=QUIZ_TTL)
+    return {**graded, "finished": finished, "score": score, "answered": len(state["answers"]), "total": len(state["questions"])}
+
+
+# ---------------------------------------------------------------- practicals and written answers
+
+
+def _question(qid: str) -> bank.Question:
+    q = bank.get(qid)
+    if q is None or q.kind == "mcq":
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Unknown question")
+    return q
+
+
+@router.get("/questions/{qid}")
+def question(qid: str, user: CurrentStudent, db: Db) -> dict[str, Any]:
+    q = _question(qid)
+    out = bank.public(q)
+    out["grader"] = None
+    if q.kind == "practical":
+        try:
+            ch = grader.challenge(qid)
+            out["grader"] = {
+                "available": True,
+                "formats": ch.get("submission", {}).get("formats", []),
+                "max_size_mb": ch.get("submission", {}).get("max_size_mb"),
+                "rubric": ch.get("rubric", []),
+                "files": [{"name": f["name"], "size": f.get("size")} for f in ch.get("files", [])],
+            }
+        except grader.GraderError as exc:
+            out["grader"] = {"available": False, "reason": str(exc)}
+    elif q.kind == "written":
+        out["grader"] = {"available": llm.enabled(), "reason": None if llm.enabled() else "The LLM is not configured"}
+    rows = db.execute(
+        "SELECT id, status, score, created_at FROM attempts WHERE user_id = %s AND question_id = %s AND context <> 'run' ORDER BY id DESC LIMIT 5",
+        (user["id"], qid),
+    ).fetchall()
+    out["attempts"] = engine.to_json(rows)
+    return out
+
+
+@router.get("/questions/{qid}/files/{name}")
+def question_file(qid: str, name: str, user: CurrentStudent) -> Response:
+    _question(qid)
+    try:
+        resp = grader.file(qid, name)
+    except grader.GraderError as exc:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, str(exc)) from None
+    if resp.status_code != 200:
+        raise HTTPException(resp.status_code, "File not found")
+    return Response(resp.content, media_type=resp.headers.get("content-type", "application/octet-stream"), headers={"Content-Disposition": f'attachment; filename="{name}"'})
+
+
+@router.post("/questions/{qid}/submit", status_code=status.HTTP_202_ACCEPTED)
+async def submit(qid: str, file: UploadFile, user: CurrentStudent, db: Db) -> dict[str, Any]:
+    q = _question(qid)
+    if q.kind != "practical":
+        raise HTTPException(status.HTTP_409_CONFLICT, "Not a practical")
+    content = await file.read()
+    try:
+        token = grader.submit(qid, file.filename or "submission", content)
+    except grader.GraderError as exc:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, str(exc)) from None
+    row = db.execute(
+        "INSERT INTO attempts (user_id, question_id, kind, topic_id, context, answer, status, grader_token) "
+        "VALUES (%s, %s, 'practical', %s, 'practice', %s, 'pending', %s) RETURNING id",
+        (user["id"], qid, q.topic_id, file.filename, token),
+    ).fetchone()
+    return {"attempt_id": row["id"], "status": "queued"}
+
+
+@router.get("/attempts/{attempt_id}")
+def attempt(attempt_id: int, user: CurrentStudent, db: Db) -> dict[str, Any]:
+    """Poll a practical. Once the grader finishes, the result is copied here and scored."""
+    uid = user["id"]
+    a = db.execute("SELECT * FROM attempts WHERE id = %s AND user_id = %s", (attempt_id, uid)).fetchone()
+    if a is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Unknown attempt")
+    if a["status"] == "pending" and a["grader_token"]:
+        try:
+            st = grader.status(a["grader_token"])
+        except grader.GraderError as exc:
+            return {"id": a["id"], "status": "pending", "stage": "unreachable", "detail": str(exc)}
+        stage = st.get("status")
+        if stage == "completed":
+            res = grader.result(a["grader_token"])
+            pct = (res.get("report") or {}).get("percentage")
+            score = (pct or 0) / 100
+            db.execute("UPDATE attempts SET status = 'graded', score = %s, correct = %s, result = %s WHERE id = %s", (score, score >= 0.7, json.dumps(res), a["id"]))
+            if a["context"] != "run":  # a run from the editor is practice, not evidence
+                _score_event(db, uid, a["topic_id"], score, "practical")
+        elif stage == "failed":
+            db.execute("UPDATE attempts SET status = 'failed', result = %s WHERE id = %s", (json.dumps(st), a["id"]))
+        else:
+            return {"id": a["id"], "status": "pending", "stage": stage}
+        a = db.execute("SELECT * FROM attempts WHERE id = %s", (attempt_id,)).fetchone()
+    if a["context"] == "run":
+        return engine.to_json({"id": a["id"], "status": a["status"], "run": True, "score": None, "result": _samples_only(a["result"])})
+    return engine.to_json({"id": a["id"], "status": a["status"], "run": False, "score": a["score"], "result": a["result"]})
+
+
+def _samples_only(result: dict[str, Any] | None) -> dict[str, Any] | None:
+    """What a run shows: the compiler and the sample tests, with their data. Hidden tests and marks stay hidden."""
+    if not result:
+        return result
+    visual = result.get("visual") or {}
+    tests = [t for t in visual.get("tests", []) if t.get("group") == "sample" or t.get("visible")]
+    return {
+        "error": result.get("error"),
+        "visual": {"kind": visual.get("kind"), "compiler": visual.get("compiler"), "tests": tests},
+    }
+
+
+class CodeIn(BaseModel):
+    code: str = Field(min_length=1, max_length=200_000)
+    mode: str = Field(pattern="^(run|submit)$")
+
+
+@router.post("/questions/{qid}/code", status_code=status.HTTP_202_ACCEPTED)
+def submit_code(qid: str, body: CodeIn, user: CurrentStudent, db: Db) -> dict[str, Any]:
+    """Code from the in-page editor. `run` grades it but shows only the sample tests and is not evidence;
+    `submit` is a full graded submission, the same as uploading the file."""
+    q = _question(qid)
+    if q.software != "cpp":
+        raise HTTPException(status.HTTP_409_CONFLICT, "The editor is for C++ tasks")
+    try:
+        token = grader.submit(qid, "solution.cpp", body.code.encode())
+    except grader.GraderError as exc:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, str(exc)) from None
+    context = "run" if body.mode == "run" else "practice"
+    row = db.execute(
+        "INSERT INTO attempts (user_id, question_id, kind, topic_id, context, answer, status, grader_token) "
+        "VALUES (%s, %s, 'practical', %s, %s, %s, 'pending', %s) RETURNING id",
+        (user["id"], qid, q.topic_id, context, body.code[:20_000], token),
+    ).fetchone()
+    return {"attempt_id": row["id"], "status": "queued", "mode": body.mode}
+
+
+class WrittenIn(BaseModel):
+    text: str = Field(min_length=20, max_length=6000)
+
+
+@router.post("/questions/{qid}/written")
+def written(qid: str, body: WrittenIn, user: CurrentStudent, db: Db) -> dict[str, Any]:
+    q = _question(qid)
+    if q.kind != "written":
+        raise HTTPException(status.HTTP_409_CONFLICT, "Not a written question")
+    try:
+        graded = llm.grade_written(bank.statement(q), body.text)
+    except llm.LLMDisabled as exc:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, str(exc)) from None
+    except Exception as exc:  # noqa: BLE001 - provider errors, timeouts, bad JSON
+        raise HTTPException(status.HTTP_502_BAD_GATEWAY, f"Grading failed, try again: {exc.__class__.__name__}") from None
+    db.execute(
+        "INSERT INTO attempts (user_id, question_id, kind, topic_id, context, answer, correct, score, result) VALUES (%s, %s, 'written', %s, 'practice', %s, %s, %s, %s)",
+        (user["id"], qid, q.topic_id, body.text, graded["score"] >= 0.7, graded["score"], json.dumps(graded)),
+    )
+    _score_event(db, user["id"], q.topic_id, graded["score"], "written answer (LLM-graded against the rubric)")
+    return graded

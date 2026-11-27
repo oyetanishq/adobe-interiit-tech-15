@@ -68,12 +68,112 @@ export interface User {
 	email: string;
 	name: string;
 	role: Role;
+	/** Students only: false until they finish onboarding */
+	onboarded: boolean;
 }
 
+/** The academic profile an admin enters. Everything else on a profile is worked out from the course rows. */
+export interface ProfileFields {
+	roll_no: string;
+	programme_id: string;
+	admission_year: number; // the batch
+	current_semester: number; // where the student actually is
+	honours: boolean;
+}
+
+/** A row of the admin's student list. */
 export interface Student {
 	id: number;
 	name: string;
 	email: string;
+	profile: (ProfileFields & { programme_name: string }) | null; // null: no academic profile yet
+	cpi: number | null;
+	active_backlogs: number;
+	total_backlogs: number; // includes the active ones
+}
+
+export interface Programme {
+	id: string;
+	name: string;
+	degree: string;
+	department_id: string;
+	department_name: string;
+	semesters: number;
+}
+
+export type CourseStatus = "passed" | "failed" | "in progress" | "ungraded" | "not chosen";
+
+/** One line of a semester: an attempt at a course, or a course or elective slot with nothing recorded yet. */
+export interface CourseLine {
+	row_id: number | null; // null when nothing is recorded
+	course_id: string | null; // null for an elective slot with no course chosen
+	name: string;
+	credits: number;
+	counts: boolean; // towards credits, SPI and CPI (activity courses don't)
+	slot_id: string | null; // the elective slot this line fills, or stands for
+	slot_name: string | null;
+	attempt: number;
+	grade: string | null;
+	status: CourseStatus;
+	source: string | null;
+}
+
+export interface SemesterRecord {
+	semester: number;
+	credits: number; // registered
+	spi: number | null;
+	courses: CourseLine[];
+}
+
+export interface CourseRef {
+	course_id: string;
+	name: string;
+}
+
+/** Everything the server works out from the course rows. */
+export interface AcademicRecord {
+	year: number; // year of study
+	expected_semester: number; // where the admission year says the batch is today
+	semesters_behind: number;
+	cpi: number | null;
+	credits_earned: number;
+	active_backlogs: CourseRef[];
+	total_backlogs: CourseRef[]; // includes the active ones
+	ungraded: number; // lines of earlier semesters with no grade
+	semesters: SemesterRecord[];
+}
+
+export interface StudentProfile {
+	id: number;
+	name: string;
+	email: string;
+	// Both null for an account with no academic profile yet
+	profile: (Omit<ProfileFields, "programme_id"> & { programme: Programme }) | null;
+	record: AcademicRecord | null;
+}
+
+export interface Course {
+	id: string;
+	programme_id: string;
+	semester: number;
+	name: string;
+	ltp: string;
+	credits: number;
+	kind: "core" | "slot" | "option" | "honours" | "conditional" | "activity" | "summer";
+	slots: string[]; // for an option: the elective slots it can fill
+}
+
+export interface Grade {
+	grade: string;
+	points: number | null; // null for pass/fail grades
+	passes: boolean;
+}
+
+/** What the admin forms choose from. */
+export interface Catalogue {
+	programmes: Programme[];
+	grades: Grade[];
+	courses: Course[];
 }
 
 /** One place the user is logged in. */
@@ -85,11 +185,25 @@ export interface Session {
 	current: boolean; // the session making the request (this browser)
 }
 
-/** Admin registration, and an admin creating a student. */
+/** Admin registration. */
 export interface NewAccount {
 	name: string;
 	email: string;
 	password: string;
+}
+
+/** An admin creating a student: the account and its academic profile together. */
+export type NewStudent = NewAccount & ProfileFields;
+
+/** An admin editing a student. Also gives a profile to an account that has none. */
+export type StudentUpdate = ProfileFields & { name: string };
+
+/** One attempt at a course. The server numbers the attempt. */
+export interface NewCourseRow {
+	course_id: string;
+	semester: number; // the student's semester when they took it
+	slot_id?: string; // for an elective: the slot it fills
+	grade?: string; // left out while the course is in progress
 }
 
 // ── Auth ─────────────────────────────────────────────────────────────────────
@@ -118,10 +232,30 @@ export const sessionsApi = {
 
 // ── Admin ────────────────────────────────────────────────────────────────────
 
+// Every call that changes a student returns the whole profile again, with its numbers worked out afresh
 export const adminApi = {
+	catalogue: () => request<Catalogue>("/api/admin/catalogue"),
+
 	listStudents: () => request<Student[]>("/api/admin/students"),
 
-	createStudent: (account: NewAccount) => request<Student>("/api/admin/students", { method: "POST", body: account }),
+	getStudent: (id: number) => request<StudentProfile>(`/api/admin/students/${id}`),
+
+	createStudent: (student: NewStudent) => request<StudentProfile>("/api/admin/students", { method: "POST", body: student }),
+
+	updateStudent: (id: number, student: StudentUpdate) => request<StudentProfile>(`/api/admin/students/${id}`, { method: "PUT", body: student }),
 
 	deleteStudent: (id: number) => request<void>(`/api/admin/students/${id}`, { method: "DELETE" }),
+
+	addCourse: (id: number, row: NewCourseRow) => request<StudentProfile>(`/api/admin/students/${id}/courses`, { method: "POST", body: row }),
+
+	/** `null` clears the grade. */
+	gradeCourse: (id: number, rowId: number, grade: string | null) => request<StudentProfile>(`/api/admin/students/${id}/courses/${rowId}`, { method: "PATCH", body: { grade } }),
+
+	removeCourse: (id: number, rowId: number) => request<StudentProfile>(`/api/admin/students/${id}/courses/${rowId}`, { method: "DELETE" }),
+};
+
+// ── Profile (your own, as a student) ─────────────────────────────────────────
+
+export const profileApi = {
+	mine: () => request<StudentProfile>("/api/me/profile"),
 };

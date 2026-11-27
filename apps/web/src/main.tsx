@@ -13,10 +13,21 @@ import RequireAuth from "@/components/require-auth";
 import AppLayout from "@/layouts/app-layout";
 import AuthLayout from "@/layouts/auth-layout";
 import AdminStudents from "@/pages/admin";
+import AdminStudent from "@/pages/admin/student";
 import Home from "@/pages/home";
 import Login from "@/pages/login";
+import Mastery from "@/pages/mastery";
+import Onboarding from "@/pages/onboarding";
+import Practice from "@/pages/practice";
+import QuestionPage from "@/pages/practice/question";
+import QuizPage from "@/pages/practice/quiz";
+import PracticeTopicPage from "@/pages/practice/topic";
+import Roadmap from "@/pages/roadmap";
 import NotFound from "@/pages/not-found";
+import Profile from "@/pages/profile";
 import RecommendedPlan from "@/pages/recommended-plan";
+import { learnApi } from "@/lib/learn";
+import SamplePlan from "@/pages/recommended-plan/sample";
 import Register from "@/pages/register";
 import Sessions from "@/pages/sessions";
 import { useAuthStore } from "@/store/auth";
@@ -35,16 +46,30 @@ createRoot(document.getElementById("root")!).render(
 				</Route>
 
 				{/* Open to everyone for now, and outside AppLayout: the map fills the window */}
-				<Route path="/recommended-plan" element={<RecommendedPlan />} />
+				<Route path="/recommended-plan" element={<SamplePlan />} />
 
-				{/* Logged-in pages share the header with the user's name and Log out */}
+				{/* Logged-in pages share the sidebar with the page links, the user's name and Log out */}
 				<Route element={<RequireAuth />}>
+					{/* Full-window student page: first-login onboarding */}
+					<Route element={<RequireAuth role="student" />}>
+						<Route path="/onboarding" element={<Onboarding />} />
+					</Route>
 					<Route element={<AppLayout />}>
 						<Route element={<RequireAuth role="student" />}>
 							<Route path="/" element={<Home />} />
+							<Route path="/profile" element={<Profile />} />
+							<Route path="/roadmap" element={<Roadmap />} />
+							{/* The roadmap as a map, filling the page beside the sidebar */}
+							<Route path="/roadmap/map" element={<RecommendedPlan load={learnApi.planMap} back="/roadmap" live />} />
+							<Route path="/mastery" element={<Mastery />} />
+							<Route path="/practice" element={<Practice />} />
+							<Route path="/practice/quiz/:topicId" element={<QuizPage />} />
+							<Route path="/practice/q/:questionId" element={<QuestionPage />} />
+							<Route path="/practice/:topicId" element={<PracticeTopicPage />} />
 						</Route>
 						<Route element={<RequireAuth role="admin" />}>
 							<Route path="/admin" element={<AdminStudents />} />
+							<Route path="/admin/students/:id" element={<AdminStudent />} />
 						</Route>
 						<Route path="/sessions" element={<Sessions />} />
 

@@ -1,0 +1,56 @@
+# FreeCAD executor: pinned FreeCAD (conda-forge) + the stdlib executor loop. Build context: apps/executor (extra context `templates`: data/bank/templates).
+#
+# conda-forge's FreeCAD pulls in the whole desktop stack (Qt GUI, PySide, VTK, LLVM,
+# FEM meshers…, ~3.2 GB). Grading only needs FreeCAD's non-GUI core, so the image is
+# built in three stages:
+#   1. conda   – full FreeCAD install
+#   2. slim    – run a representative workload under strace and assemble a minimal
+#                runtime (traced files + kept modules + OpenCASCADE + Python + ldd closure),
+#                then strip symbol tables (conda-forge ships them; ~80 MB)
+#   3. runtime – debian-slim with only that runtime, the executor and a smoke test
+#
+# Runs with network_mode: none (docker-compose.yml); it only talks to the /jobs volume.
+
+# ── 1. Full FreeCAD from conda-forge ─────────────────────────────────────────
+FROM mambaorg/micromamba:1.5.10 AS conda
+RUN micromamba install -y -n base -c conda-forge freecad=1.0 && micromamba clean -a -y
+
+# ── 2. Trace a workload and copy only what it needs ──────────────────────────
+FROM conda AS slim
+USER root
+RUN apt-get update && apt-get install -y --no-install-recommends strace binutils && rm -rf /var/lib/apt/lists/*
+COPY docker/ /trace/
+COPY engines/freecad/extract.py /trace/extract.py
+COPY --from=templates . /trace/templates/
+RUN /opt/conda/bin/python /trace/slim_freecad.py prune-mods \
+	&& strace -f -qq -e trace=%file -o /tmp/trace.log sh /trace/freecad_workload.sh \
+	&& /opt/conda/bin/python /trace/slim_freecad.py /tmp/trace.log /slim \
+	&& find /slim -type f \( -name "*.so*" -o -path "*/bin/*" \) -exec sh -c 'for f; do head -c4 "$f" | grep -q ELF && strip --strip-unneeded "$f"; done' _ {} + \
+	&& du -sh /slim
+
+# ── 3. Runtime ───────────────────────────────────────────────────────────────
+FROM debian:bookworm-slim AS runtime
+COPY --from=slim /slim/ /
+
+# Executor loop + engine. The loop runs as root only to hand each job to the "sandbox" user.
+COPY executor.py sandbox.py /app/executor/
+COPY engines/freecad/ /app/executor/engines/freecad/
+RUN useradd -r -u 10002 -M -s /usr/sbin/nologin sandbox \
+	&& mkdir -p /jobs && chown 10001:10001 /jobs && chmod 0700 /jobs
+
+ENV EXECUTOR_ENGINE=freecad \
+	JOBS_DIR=/jobs \
+	FREECAD_LIB=/opt/conda/lib \
+	ENGINE_CMD="/opt/conda/bin/python /app/executor/engines/freecad/extract.py" \
+	ENGINE_USER=sandbox \
+	ENGINE_ENV_PASSTHROUGH=FREECAD_LIB \
+	ENGINE_MAX_MEMORY_MB=3072 \
+	PYTHONDONTWRITEBYTECODE=1
+
+# Smoke test: the slim runtime must still grade a reference model through the executor.
+RUN --mount=type=bind,from=templates,source=freecad/reference/solution.FCStd,target=/smoke/solution.FCStd \
+	/opt/conda/bin/python /app/executor/executor.py run /smoke/solution.FCStd /tmp/smoke \
+	&& /opt/conda/bin/python -c "import json; m = json.load(open('/tmp/smoke/model.json')); assert 'fatal' not in m and m['solid']['valid'] and m['preview'], m" \
+	&& rm -rf /tmp/smoke /tmp/grader-work
+
+CMD ["/opt/conda/bin/python", "/app/executor/executor.py"]

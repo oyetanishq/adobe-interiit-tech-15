@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { formatDays, formatMinutes } from "./format";
 import type { MapLayout, MapModule, MapTopic } from "./layout";
@@ -10,6 +11,8 @@ type Props = {
 	/** Go to another stop on the route */
 	onStop(stop: MapModule): void;
 	onTopic(topic: MapTopic): void;
+	/** Buttons for this stop, on a student's live roadmap */
+	actions?: ReactNode;
 };
 
 const STATUS: Record<ModuleStatus, { label: string; className: string }> = {
@@ -18,15 +21,22 @@ const STATUS: Record<ModuleStatus, { label: string; className: string }> = {
 	upcoming: { label: "Upcoming", className: "border-2 border-map-route text-map-route" },
 };
 
+/** Semester islands name their stops differently: practice is optional, self-study is the course's own work. */
+function labelFor(kind: string | undefined, status: ModuleStatus): string {
+	if (kind === "practice") return status === "done" ? "Ready" : status === "current" ? "Suggested first" : "Suggested";
+	if (kind === "study") return status === "done" ? "All done" : "Self-study";
+	return STATUS[status].label;
+}
+
 /** Everything the plan says about one module, with the stops before and after it on the route. */
-export function DetailPanel({ layout, stop, onClose, onStop, onTopic }: Props) {
+export function DetailPanel({ layout, stop, onClose, onStop, onTopic, actions }: Props) {
 	const { module } = stop;
 	const skill = layout.skills.find((item) => item.id === stop.skillId)!;
 	const topic = skill.topics.find((item) => item.id === stop.topicId)!;
 	const position = layout.modules.indexOf(stop);
 	const previous = layout.modules[position - 1];
 	const next = layout.modules[position + 1];
-	const status = STATUS[module.status];
+	const status = { ...STATUS[module.status], label: labelFor(module.kind, module.status) };
 
 	return (
 		<aside
@@ -44,11 +54,25 @@ export function DetailPanel({ layout, stop, onClose, onStop, onTopic }: Props) {
 
 			<div className="overflow-y-auto px-4 py-3">
 				<span className={`inline-block rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${status.className}`}>{status.label}</span>
+				{module.kind === "practice" && <span className="ml-1.5 inline-block rounded-full border-2 border-dashed border-map-ink px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider">Optional</span>}
+				{module.kind === "test" && <span className="ml-1.5 inline-block rounded-full border-2 border-map-ink px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider">Test</span>}
 				<h2 className="mt-2 font-map-display text-3xl leading-[1.05]">{module.title}</h2>
 				<p className="mt-1.5 text-map-muted">
 					{skill.skill.name} <span aria-hidden>›</span> {topic.topic.name}
 				</p>
 
+				{module.note && <p className="mt-3 border-l-[3px] border-map-here pl-2 leading-relaxed">{module.note}</p>}
+
+				{module.facts ? (
+					<dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5">
+						{module.facts.map(([label, value]) => (
+							<div key={label} className="contents">
+								<dt className="text-map-muted">{label}</dt>
+								<dd>{value}</dd>
+							</div>
+						))}
+					</dl>
+				) : (
 				<dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5">
 					<dt className="text-map-muted">Time</dt>
 					<dd>{formatMinutes(module.minutes)}</dd>
@@ -65,6 +89,9 @@ export function DetailPanel({ layout, stop, onClose, onStop, onTopic }: Props) {
 						{topic.done} of {topic.total} modules done
 					</dd>
 				</dl>
+				)}
+
+				{actions && <div className="mt-4 flex flex-wrap gap-2 border-t-2 border-dashed border-map-ink/40 pt-3">{actions}</div>}
 
 				{module.also_topics && module.also_topics.length > 0 && (
 					<div className="mt-4 border-t-2 border-dashed border-map-ink/40 pt-3">

@@ -1,0 +1,236 @@
+"""The bridge to the roadmap engine (api.roadmap).
+
+The engine is pure: profile + events + today -> roadmap. This module builds those three inputs from
+Postgres, and stores the roadmap versions the student accepts. Nothing the engine can work out is stored.
+"""
+
+from __future__ import annotations
+
+import json
+from datetime import date, datetime, timedelta
+from functools import lru_cache
+from typing import Any
+
+import psycopg
+from psycopg.rows import DictRow
+from psycopg.types.json import Jsonb
+from api.roadmap.build import build_plan
+from api.roadmap.kb import KB, load_kb
+from api.roadmap.replan import fit_options, replan
+from api.roadmap.state import build_state
+from api.roadmap.verify import verify
+
+from api.config import get_settings
+
+Conn = psycopg.Connection[DictRow]
+
+
+@lru_cache
+def kb() -> KB:
+    return load_kb(get_settings().engine_seed_dir)
+
+
+# ---------------------------------------------------------------- clock
+
+
+def base_today() -> date:
+    raw = get_settings().app_today.strip()
+    return date.fromisoformat(raw) if raw else date.today()
+
+
+def today_for(db: Conn, user_id: int) -> date:
+    row = db.execute("SELECT clock_offset_days FROM learner_settings WHERE user_id = %s", (user_id,)).fetchone()
+    return base_today() + timedelta(days=row["clock_offset_days"] if row else 0)
+
+
+def engine_now(db: Conn, user_id: int) -> str:
+    """An event time on the engine's clock: the student's today, at the real time of day."""
+    t = datetime.now().time().replace(microsecond=0)
+    return datetime.combine(today_for(db, user_id), t).isoformat()
+
+
+# ---------------------------------------------------------------- inputs
+
+
+def settings_row(db: Conn, user_id: int) -> dict[str, Any]:
+    row = db.execute("SELECT * FROM learner_settings WHERE user_id = %s", (user_id,)).fetchone()
+    if row is None:
+        row = db.execute("INSERT INTO learner_settings (user_id) VALUES (%s) RETURNING *", (user_id,)).fetchone()
+    return row
+
+
+def update_settings(db: Conn, user_id: int, **fields: Any) -> None:
+    settings_row(db, user_id)
+    cols = []
+    vals: list[Any] = []
+    for k, v in fields.items():
+        cols.append(f"{k} = %s")
+        vals.append(Jsonb(v) if k in ("breaks", "extra_tasks", "self_rating", "onboarding_draft", "elective_choices") else v)
+    db.execute(f"UPDATE learner_settings SET {', '.join(cols)}, updated_at = now() WHERE user_id = %s", (*vals, user_id))
+
+
+def academic_profile(db: Conn, user_id: int) -> dict[str, Any] | None:
+    """The engine's view of the academic record: programme, semester, electives chosen, latest grades."""
+    s = db.execute("SELECT * FROM students WHERE user_id = %s", (user_id,)).fetchone()
+    if s is None:
+        return None
+    rows = db.execute(
+        "SELECT course_id, slot_id, grade, attempt, semester FROM student_courses WHERE student_id = %s ORDER BY attempt, semester",
+        (user_id,),
+    ).fetchall()
+    grades: dict[str, str] = {}
+    electives: dict[str, str] = {}
+    for r in rows:  # later attempts overwrite earlier ones
+        if r["grade"] is not None:
+            grades[r["course_id"]] = r["grade"]
+        if r["slot_id"]:
+            electives[r["slot_id"]] = r["course_id"]
+    # the engine knows only catalogue courses
+    known = kb().courses
+    return {
+        "student_id": str(user_id),
+        "programme": s["programme_id"],
+        "semester": s["current_semester"],
+        "honours": s["honours"],
+        "electives": {k: v for k, v in electives.items() if k in known and v in known},
+        "grades": {k: v for k, v in grades.items() if k in known},
+    }
+
+
+def engine_profile(db: Conn, user_id: int, overrides: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Academic record + the student's choices, in the engine's profile shape.
+
+    `overrides` replaces learner_settings fields, for previews that are not saved yet.
+    """
+    prof = academic_profile(db, user_id)
+    if prof is None:
+        raise LookupError("no academic profile")
+    s = dict(settings_row(db, user_id))
+    s.update(overrides or {})
+    if not s.get("goal_variant_id") or not s.get("hard_date"):
+        raise LookupError("no goal yet")
+    hard = s["hard_date"]
+    picks = {k: v for k, v in (s.get("elective_choices") or {}).items() if k not in prof["electives"]}
+    prof["electives"] = {**prof["electives"], **picks}
+    prof.update(
+        {
+            "hours": {"weekday_minutes": [int(m) for m in s["weekday_minutes"]]},
+            "breaks": s["breaks"],
+            "include_semester": bool(s["include_semester"]),
+            "extra_tasks": s["extra_tasks"],
+            "goal": {"variant_id": s["goal_variant_id"], "hard_date": hard if isinstance(hard, str) else hard.isoformat()},
+        }
+    )
+    return prof
+
+
+def events(db: Conn, user_id: int) -> list[dict[str, Any]]:
+    # only the events the engine knows; course_block (semester self-study done) is the api's own
+    rows = db.execute(
+        "SELECT type, payload, at, source FROM learner_events WHERE user_id = %s AND type IN ('score', 'started', 'finished', 'claim') ORDER BY id",
+        (user_id,),
+    ).fetchall()
+    return [{**r["payload"], "type": r["type"], "at": r["at"].isoformat(), "source": r["payload"].get("source", r["source"])} for r in rows]
+
+
+def add_event(db: Conn, user_id: int, type_: str, payload: dict[str, Any], source: str) -> None:
+    db.execute(
+        "INSERT INTO learner_events (user_id, type, payload, at, source) VALUES (%s, %s, %s, %s, %s)",
+        (user_id, type_, Jsonb(payload), engine_now(db, user_id), source),
+    )
+
+
+# ---------------------------------------------------------------- plans
+
+
+def current_plan(db: Conn, user_id: int) -> dict[str, Any] | None:
+    row = db.execute(
+        "SELECT version, plan, reason, created_at FROM plans WHERE user_id = %s ORDER BY version DESC LIMIT 1", (user_id,)
+    ).fetchone()
+    return row
+
+
+def plan_history(db: Conn, user_id: int) -> list[dict[str, Any]]:
+    rows = db.execute(
+        "SELECT version, reason, created_at, plan->'summary' AS summary, plan->'status' AS status, plan->'changes' AS changes "
+        "FROM plans WHERE user_id = %s ORDER BY version DESC",
+        (user_id,),
+    ).fetchall()
+    return rows
+
+
+def build(db: Conn, user_id: int, overrides: dict[str, Any] | None = None, mode: str | None = None, extra_events: list[dict] | None = None) -> dict[str, Any]:
+    """A fresh roadmap from today. Not saved."""
+    profile = engine_profile(db, user_id, overrides)
+    s = settings_row(db, user_id)
+    chosen = mode or (overrides or {}).get("mode") or s["mode"]
+    cur = current_plan(db, user_id)
+    version = (cur["version"] + 1) if cur else 1
+    evs = events(db, user_id) + (extra_events or [])
+    plan = build_plan(kb(), profile, evs, today_for(db, user_id), mode=chosen, version=version)
+    if cur is not None:
+        from api.roadmap.replan import diff
+
+        plan["changes"] = diff(kb(), cur["plan"], plan, build_state(kb(), profile, evs))
+    return plan
+
+
+def fit_choices(db: Conn, user_id: int, overrides: dict[str, Any] | None = None) -> dict[str, Any]:
+    profile = engine_profile(db, user_id, overrides)
+    return fit_options(kb(), profile, events(db, user_id), today_for(db, user_id))
+
+
+def replan_options(db: Conn, user_id: int) -> dict[str, Any] | None:
+    cur = current_plan(db, user_id)
+    if cur is None:
+        return None
+    profile = engine_profile(db, user_id)
+    return replan(kb(), profile, events(db, user_id), today_for(db, user_id), cur["plan"])
+
+
+def check(db: Conn, user_id: int, plan: dict[str, Any], overrides: dict[str, Any] | None = None) -> list[str]:
+    return verify(kb(), engine_profile(db, user_id, overrides), events(db, user_id), plan)
+
+
+def lock_student(db: Conn, user_id: int) -> None:
+    """Serialise plan writes for one student (two tabs, a double click). Only holds inside a transaction."""
+    db.execute("SELECT 1 FROM users WHERE id = %s FOR UPDATE", (user_id,))
+
+
+def save_plan(db: Conn, user_id: int, plan: dict[str, Any], reason: str) -> int:
+    with db.transaction():
+        lock_student(db, user_id)
+        cur = current_plan(db, user_id)
+        version = (cur["version"] + 1) if cur else 1
+        plan = {**plan, "version": version}
+        db.execute(
+            "INSERT INTO plans (user_id, version, plan, fingerprint, reason) VALUES (%s, %s, %s, %s, %s)",
+            (user_id, version, Jsonb(plan), plan.get("fingerprint", ""), reason),
+        )
+    return version
+
+
+def rebuild_and_save(db: Conn, user_id: int, reason: str) -> dict[str, Any]:
+    plan = build(db, user_id)
+    save_plan(db, user_id, plan, reason)
+    return plan
+
+
+def plan_summary(plan: dict[str, Any]) -> dict[str, Any]:
+    """The few numbers a person (or the chat model) needs, without the day list."""
+    s = plan.get("summary", {})
+    return {
+        "status": plan.get("status"),
+        "mode": plan.get("mode"),
+        "hard_date": plan.get("hard_date"),
+        "finish_date": s.get("finish_date"),
+        "goal_hours": round(s.get("goal_minutes", 0) / 60, 1),
+        "shortfall_hours": round(s.get("shortfall_minutes", 0) / 60, 1),
+        "slack_hours": round(s.get("slack_minutes", 0) / 60, 1),
+        "modules": len(plan.get("modules", {})),
+        "cuts": len(plan.get("cuts", [])),
+    }
+
+
+def to_json(obj: Any) -> Any:
+    return json.loads(json.dumps(obj, default=str))
