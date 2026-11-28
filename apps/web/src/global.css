@@ -3,9 +3,9 @@
 @theme {
 	/*
 	 * FORK (docs/fork-redesign): the app look. Values are the template's final ones
-	 * (template/index.html overrides its first :root): Inter everywhere, near-white surfaces, grey ink.
+	 * (template/index.html overrides its first :root): its font stack, near-white surfaces, grey ink.
 	 */
-	--font-fork: "Inter Variable", Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+	--font-fork: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; /* the template's stack: it never loads Inter, so it renders in the system font */
 	--color-fork-bg: #ffffff;
 	--color-fork-paper: #ffffff;
 	--color-fork-rail: #f7f7f8; /* sidebar */

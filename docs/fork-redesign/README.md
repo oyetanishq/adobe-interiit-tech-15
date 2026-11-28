@@ -68,7 +68,7 @@ It's a single-file concept: 17 onboarding screens and 18 app screens, switched b
 
 The template's last stylesheet overrides its first, and the final values are what it actually shows:
 
-- **Font:** **Inter** for everything; there is no serif in the final design. Headings are weight 540 with -0.048em letter-spacing. It's self-hosted (`@fontsource-variable/inter`).
+- **Font:** the template's own stack, `Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`. The template never loads Inter, so it actually renders in the system font (San Francisco on a Mac, Segoe UI on Windows), and so do we. There's no serif in the final design. Headings are weight 540 with -0.048em letter-spacing.
 - **App colours:**
   - white page and cards;
   - ink `#202123`, deep `#333641` (navigation), muted `#666970`;
@@ -95,12 +95,49 @@ Each phase ships on its own branch and leaves the app working. Old pages are rem
 - **`<Buddy pose animal />` component:** the pose fallback map, sizes, and a speech bubble.
 - **App shell:**
   - the FORK logo, the sidebar sections, a collapsible icon rail and the bell;
+    The sidebar is now a port of the template's own (`template/fork-react/react/app-shell.jsx`, CSS in `styles/fork-shell.css`): its glyph icons, colours and spacing, folding to icons below 1050px and a strip of pages along the top on phones. Unlike the template, it is the same on every page (no Dashboard or Journey-map variants), and a fold button by the logo turns it into the template's floating icon rail (a card 12px off the window's edges; the map runs under it). Unfolding glides it back to the edge as it widens, and the labels fade in. The choice is remembered in the browser. Log out and Sessions moved to the Profile page, as the template's profile row only links there.
   - the floating "Ask your buddy" button, which opens the chat drawer until Phase 2;
   - the onboarding shell: logo, phase progress bar, "Save and exit", Back/Next footer.
 - **Backend:** migration `users.buddy` (text, default `penguin`), returned by `/api/auth/me`.
 - **Done when:** the shell and an empty page render in both looks, the buddy shows in every pose for every animal, and the old pages still work inside the new shell.
 
 ### Phase 1: onboarding
+
+**Status: done (2026-11-28), rebuilt to match the template exactly.**
+
+The first version recreated the screens from screenshots: sizes, colours and positions drifted, and the template's motion was missing. It was rebuilt as a port, not a look-alike:
+
+- **The styles are the template's own.**
+  - One deliberate fix to the template: its skill-confidence screen (45%) used its own narrower layout, padded in from both sides. It now uses the same width and footer as every other step.
+    To fill the wider column, the page is scaled up 1.25× on screens wider than 1000px, with each skill's scale made a little more compact so three still fit per page, as in the template.
+  - `apps/web/src/styles/calm-waters.css` is its onboarding stylesheets, copied verbatim with their `cw-` class names.
+  - Only two changes: `rem` sizes are turned into px at the template's 14px root (this app's root is 16px), and the browser's default heading and paragraph margins, which the template relies on, are restored inside the onboarding only.
+- **The markup is the template's own.**
+  - `components/calm.tsx` and `pages/onboarding/` render the same elements and classes as its `onboardingViews`.
+  - `lib/calm.ts` (its hand-drawn SVG objects, scenes and buddy "situations") and `lib/calm-catalog.ts` (its learning formats, practice types, practice settings, levels, directions) are copied from it.
+- **The motion is the template's own.**
+  - The buddy types each title out (its `buddyDialogue`), and keyboard focus moves to the title on each screen.
+  - The learner pass tilts as you drag it, and choice cards ripple and tick.
+  - The slider's buddy changes pose with the rating and hops when it lands, and a click on an unrated rail places it.
+  - The plan builds one stage at a time, and folds unfold.
+- **The behaviour is the template's own.**
+  - Sliders start unrated; nothing is pre-filled from the overall level.
+  - "Not sure" is kept as its own answer (stored as -1).
+  - Every rating is saved as it's made, so paging and Back never lose one.
+  - Skills per page follow the window height, as in the template.
+
+Where ours differs, because of our data:
+
+- **Login:** the welcome screen is the login page (email and password). There's no "demo profile" button: it would ship a seeded student's password in the web app.
+- **Identity:** the learner card shows the record from the institute (programme, semester, CPI, roll number in the college line). "Edit details" explains that the admin corrects it.
+- **Directions:** the three goals we can plan for. "Where could this take me?" uses the template's lines for its matching direction (software for the SDE goals, core engineering for the chemical one). The first experiment is a real module from the knowledge base. There's no "Explore both for two weeks" and no "Enter my own goal": the engine plans one goal.
+- **Preferences:** the direction isn't asked again on the learning (77%) and practice (83%) screens: their options follow the goal already chosen. The learning screen has no "Tell your buddy" and no "Choose an easy way to start".
+- **Skill check:** our adaptive bank questions instead of the template's three fixed ones. "I'm not sure yet" counts as "not yet" for that topic.
+- **Week:** the template's 3/5/7/10 hours, spread and "Edit days", with two changes:
+  - "Start next Monday" is replaced by "Plan this semester's courses too", because our engine starts today.
+  - A **Ready by** row (target date and the live "does it fit?" check with its options) sits below the week. "Edit days" opens a centred dialog with only the time for each day; protecting commitments waits for the Calendar (Phase 5).
+- **First step:** "Mark this step complete" really marks it done. The template's "Open Calendar" is "Open my roadmap" until the Calendar exists.
+- **Backend:** migration 0014 adds the onboarding settings, and 0015 the "Tell your buddy" notes and the formats to avoid.
 
 The 17 template screens, adapted to our flow and data:
 

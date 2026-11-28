@@ -12,8 +12,8 @@ export default function RequireAuth({ role }: { role?: Role }) {
 	const { pathname } = useLocation();
 
 	if (status === "loading") {
-		// No layout is on screen yet, so this fills the window with the sea the pages sit on
-		return <p className="min-h-dvh bg-map-sea p-8 font-map-mono text-xs text-map-muted">Loading…</p>;
+		// No layout is on screen yet, so this fills the window on its own
+		return <p className="min-h-dvh bg-fork-bg p-8 font-fork text-[13px] text-fork-muted">Loading…</p>;
 	}
 	if (!user) {
 		return <Navigate to="/login" replace />;

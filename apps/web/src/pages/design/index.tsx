@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router";
 import { Check } from "lucide-react";
 import { Buddy, BuddyFace } from "@/components/fork/buddy";
-import { Button, ButtonLink, Card, Chip, Dialog, Eyebrow, Field, Input, PageHeader, ProgressBar, Select, TextArea } from "@/components/fork/ui";
+import { Button, Card, Chip, Dialog, Eyebrow, Field, Input, PageHeader, ProgressBar, Select, TextArea } from "@/components/fork/ui";
 import { ANIMALS, APP_POSES, CALM_POSES, COMPANIONS, type Animal } from "@/lib/buddy";
 import { toast } from "@/lib/toast";
 import { useMyBuddy } from "@/lib/use-my-buddy";
@@ -34,13 +34,6 @@ export default function DesignPage() {
 				eyebrow="Design system"
 				title="FORK building blocks"
 				sub="Everything new pages are made of, in the app look and the calm onboarding look. The buddy you pick here is saved to your account."
-				actions={
-					<>
-						<ButtonLink to="/design/onboarding" variant="secondary" size="sm" arrow>
-							Onboarding look
-						</ButtonLink>
-					</>
-				}
 			/>
 
 			<Card tone="hero" className="flex flex-wrap items-center justify-between gap-6">

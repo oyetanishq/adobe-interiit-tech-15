@@ -1,13 +1,14 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "./global.css";
+// The onboarding look, copied from the FORK template (docs/fork-redesign)
+import "./styles/calm-waters.css";
+import "./styles/fork-shell.css";
 // The map's lettering, used by the plan map and the login pages
 import "@fontsource/londrina-solid/latin-400.css";
 import "@fontsource/londrina-solid/latin-900.css";
 import "@fontsource/space-mono/latin-400.css";
 import "@fontsource/space-mono/latin-700.css";
-// FORK (docs/fork-redesign): Inter for everything new
-import "@fontsource-variable/inter/index.css";
 
 import { BrowserRouter, Route, Routes } from "react-router";
 
@@ -17,7 +18,6 @@ import AuthLayout from "@/layouts/auth-layout";
 import AdminStudents from "@/pages/admin";
 import AdminStudent from "@/pages/admin/student";
 import DesignPage from "@/pages/design";
-import DesignOnboardingPage from "@/pages/design/onboarding";
 import Home from "@/pages/home";
 import Login from "@/pages/login";
 import Mastery from "@/pages/mastery";
@@ -59,9 +59,7 @@ createRoot(document.getElementById("root")!).render(
 					<Route element={<RequireAuth role="student" />}>
 						<Route path="/onboarding" element={<Onboarding />} />
 					</Route>
-					{/* FORK design system: every building block, buddy and pose (any role) */}
-					<Route path="/design/onboarding" element={<DesignOnboardingPage />} />
-					<Route element={<AppLayout />}>
+										<Route element={<AppLayout />}>
 						<Route element={<RequireAuth role="student" />}>
 							<Route path="/" element={<Home />} />
 							<Route path="/profile" element={<Profile />} />

@@ -9,3 +9,4 @@ __pycache__/
 
 # Seed data and question bank: stored outside git (S3 or Hugging Face)
 /data/
+template
