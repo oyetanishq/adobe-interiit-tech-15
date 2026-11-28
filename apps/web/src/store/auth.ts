@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { authApi, setUnauthorizedHandler, type NewAccount, type Role, type User } from "@/lib/api";
+import { authApi, profileApi, setUnauthorizedHandler, type NewAccount, type Role, type User } from "@/lib/api";
 
 type AuthStatus = "loading" | "authenticated" | "unauthenticated";
 
@@ -11,6 +11,8 @@ interface AuthState {
 	register: (account: NewAccount) => Promise<void>;
 	logout: () => Promise<void>;
 	markOnboarded: () => void;
+	/** Save the companion character, then show it everywhere at once. */
+	setBuddy: (buddy: string) => Promise<void>;
 }
 
 /**
@@ -44,6 +46,11 @@ export const useAuthStore = create<AuthState>((set) => ({
 	},
 
 	markOnboarded: () => set((s) => ({ user: s.user ? { ...s.user, onboarded: true } : null })),
+
+	setBuddy: async (buddy) => {
+		await profileApi.setBuddy(buddy);
+		set((s) => ({ user: s.user ? { ...s.user, buddy } : null }));
+	},
 
 	logout: async () => {
 		await authApi.logout().catch(() => {}); // log out locally even if the server can't be reached

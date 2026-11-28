@@ -70,6 +70,8 @@ export interface User {
 	role: Role;
 	/** Students only: false until they finish onboarding */
 	onboarded: boolean;
+	/** The companion character (lib/buddy); penguin until chosen */
+	buddy?: string;
 }
 
 /** The academic profile an admin enters. Everything else on a profile is worked out from the course rows. */
@@ -257,5 +259,6 @@ export const adminApi = {
 // ── Profile (your own, as a student) ─────────────────────────────────────────
 
 export const profileApi = {
+	setBuddy: (buddy: string) => request<{ buddy: string }>("/api/me/buddy", { method: "PUT", body: { buddy } }),
 	mine: () => request<StudentProfile>("/api/me/profile"),
 };

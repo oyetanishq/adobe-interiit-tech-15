@@ -6,6 +6,8 @@ import "@fontsource/londrina-solid/latin-400.css";
 import "@fontsource/londrina-solid/latin-900.css";
 import "@fontsource/space-mono/latin-400.css";
 import "@fontsource/space-mono/latin-700.css";
+// FORK (docs/fork-redesign): Inter for everything new
+import "@fontsource-variable/inter/index.css";
 
 import { BrowserRouter, Route, Routes } from "react-router";
 
@@ -14,6 +16,8 @@ import AppLayout from "@/layouts/app-layout";
 import AuthLayout from "@/layouts/auth-layout";
 import AdminStudents from "@/pages/admin";
 import AdminStudent from "@/pages/admin/student";
+import DesignPage from "@/pages/design";
+import DesignOnboardingPage from "@/pages/design/onboarding";
 import Home from "@/pages/home";
 import Login from "@/pages/login";
 import Mastery from "@/pages/mastery";
@@ -55,6 +59,8 @@ createRoot(document.getElementById("root")!).render(
 					<Route element={<RequireAuth role="student" />}>
 						<Route path="/onboarding" element={<Onboarding />} />
 					</Route>
+					{/* FORK design system: every building block, buddy and pose (any role) */}
+					<Route path="/design/onboarding" element={<DesignOnboardingPage />} />
 					<Route element={<AppLayout />}>
 						<Route element={<RequireAuth role="student" />}>
 							<Route path="/" element={<Home />} />
@@ -74,6 +80,7 @@ createRoot(document.getElementById("root")!).render(
 							<Route path="/admin/students/:id" element={<AdminStudent />} />
 						</Route>
 						<Route path="/sessions" element={<Sessions />} />
+						<Route path="/design" element={<DesignPage />} />
 
 					</Route>
 				</Route>

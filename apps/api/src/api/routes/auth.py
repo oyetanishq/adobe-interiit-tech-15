@@ -13,7 +13,7 @@ def register(body: NewAccount, db: Db, request: Request, response: Response) -> 
     """Create an admin account and log it in. Open to anyone for now; students are created by admins."""
     try:
         user = db.execute(
-            "INSERT INTO users (email, password_hash, role, name) VALUES (%s, %s, 'admin', %s) RETURNING id, email, name, role",
+            "INSERT INTO users (email, password_hash, role, name) VALUES (%s, %s, 'admin', %s) RETURNING id, email, name, role, buddy",
             (body.email, password_hash.hash(body.password), body.name),
         ).fetchone()
     except UniqueViolation:
@@ -26,7 +26,7 @@ def register(body: NewAccount, db: Db, request: Request, response: Response) -> 
 @router.post("/login")
 def login(body: Login, db: Db, request: Request, response: Response) -> UserOut:
     """Log in as an admin or a student."""
-    user = db.execute("SELECT id, email, name, role, password_hash, (role <> 'student' OR onboarded_at IS NOT NULL) AS onboarded "
+    user = db.execute("SELECT id, email, name, role, buddy, password_hash, (role <> 'student' OR onboarded_at IS NOT NULL) AS onboarded "
         "FROM users WHERE email = %s", (body.email,)).fetchone()
     # Same answer for an unknown email and a wrong password
     if user is None or not password_hash.verify(body.password, user["password_hash"]):

@@ -1,0 +1,213 @@
+# Plan: the FORK redesign
+
+The student app moves to the design in `template/index.html`: a calmer look, a new name (**FORK**), a buddy character on every screen and a longer onboarding. This plan says what changes, in what order, and what each phase needs from the backend.
+
+## Decisions already made
+
+| Question | Decision |
+| --- | --- |
+| Name | **FORK in the UI only.** Logo, page titles and copy say FORK. Code, folders, compose project, images and database names stay "learning-buddy", so nothing breaks. |
+| Pages with no backend yet | **Real data first.** The early phases restyle what already works and add Calendar and Acads from data we already have. Project Studio, Study Circles, Interview Studio and the origami islands come last, each with a real backend. Nothing ships with fake data. |
+| Onboarding directions | **Our 3 goals:** Entry-level SDE, Backend SDE and Chemical core graduate trainee, shown with the template's card layout. More directions arrive as `data/seed/roadmap/goals.json` grows. |
+| Practice and Playground | **Practice moves inside Journey → Learn.** Each stop opens Watch · Read · Practice, and Practice is our real quizzes and coding, SQL and notebook tasks. **Playground** stays as its own sidebar item. The separate Practice pages go away. |
+| Art | **The template's 151 illustrations are ours.** They are extracted into `apps/web/public/fork/` as `.webp` files (about 9 MB), in git. |
+| Look | **Both looks, as designed.** Onboarding is warm cream and sage with watercolour lake scenes ("calm waters"). The app is cool grey and white with soft blue gradients. One shared set of fonts, buttons, cards and spacing underneath. |
+| Journey | **For now, keep today's map, restyled to the new colours, without the semester courses** (it shows only roadmap work). The template's origami island journey is a later phase. |
+| Admin | A simple restyle in the last phase: the same components, no buddy or illustrations. |
+
+## What the template contains
+
+It's a single-file concept: 17 onboarding screens and 18 app screens, switched by hash routes (`#welcome`, `#today`, …), all with sample data.
+
+### Onboarding (calm-waters look, a progress bar with 5 phases: Arrive · Meet your buddy · Find direction · Shape your path · Begin)
+
+| Template screen | What it does | Ours today |
+| --- | --- | --- |
+| `welcome` | Lake scene, "Find your way, at your own pace", continue with college email or a demo profile | Login page |
+| `identity` | **Learner card** (name, college, programme, semester, CPI; "Edit details") and **choose your companion** (6 buddies) | Academic record step (no buddy) |
+| `goals` | Pick a direction (8 cards), "Compare two directions", "Enter my own goal" | Goal step (3 goals) |
+| `domain-detail` | What the direction leads to, plus a 15-minute first experiment | none |
+| `career-compare` | Two directions side by side, with shared foundations | none |
+| `diagnostic-intro` | Overall level: Beginner / Intermediate / Advanced | Self-rating step |
+| `skills-setup` | **Per-skill confidence sliders**, with the buddy as the slider handle (Not explored → Can teach others; "Not sure") | none (one global rating) |
+| `check-intro`, `diagnostic`, `check-done` | A short skill check: "I'm not sure yet", "Finish later" | Diagnostic step |
+| `results` | Starting point and the next milestones | Result step |
+| `preferences` | Learning formats (videos, docs, blogs, repos, interactive) | none |
+| `practice-setup` | Practice types (coding problems, debugging, projects, timed challenges, …), plus hints and difficulty | none |
+| `week-setup` | Hours per week (3/5/7/10), spread across the week, minutes per day, "Edit days & commitments" | Hours step + date step |
+| `plan-build` | An animated "building your plan" checklist | Plan preview |
+| `first-week`, `first-action` | A provisional first week, why this plan, one first step | none |
+
+### App (cool look; sidebar sections Your space · Academics · Beyond classes; notification bell; a floating **Ask your buddy** button on every page)
+
+| Template screen | What it shows | Our source |
+| --- | --- | --- |
+| **Dashboard** (`today`) | Greeting, **next best step** hero with the buddy, today's plan, this week, weekly learning check, evening check-in, "What got in the way?" | `/api/me/today`, `/plan`, the mastery quiz, plus new check-ins |
+| **My Journey** | Origami islands with a path of stops, pan and zoom, "Continue learning" | For now: today's map, restyled (see Decisions) |
+| **My Buddy** | Full-page chat with the buddy, suggested prompts, "What I'm using right now", History, Settings | The chat drawer, moved to a page |
+| **My Growth** | Skills Atlas (skill branches with progress), Achievements, Portfolio, **Compare two career paths** | `/api/me/mastery`, graded attempts |
+| **Interview Studio** | Practice Room, Interview Room and Simulation Room; competencies | Later phase |
+| Milestone, **Learn** (Watch · Read · Practice), Complete | One stop of the journey as a short lesson, then a celebration | Roadmap modules, the question bank, Playground |
+| **Acads** | This semester's courses, relevant electives, credit transfer (NPTEL), minors | `student_courses`, `courses.csv`, `course_topics.csv` |
+| **Semester Planning**, Elective explorer, Course details | Credit plan, timetable, shortlist, course pages | The catalogue (`slots`, `credits`, `kind`) |
+| **Calendar** | Day/Week/Month; classes, sleep, practice sessions, tasks, events | Roadmap sessions + class slots + new events |
+| **Project Studio**, **Study Circles** | Projects, professors, internships; small peer groups | Later phase |
+| Profile & settings | Learner details, "Make FORK work for you", calm-waters settings, skill evidence | `/api/me/profile` + new preferences |
+
+### The buddy
+
+- **Six companions:** Bibo (rabbit), Finn (fox), Milo (dragon), **Pip (penguin, default)**, Ollie (owl) and Miso (cat).
+- **Two art sets:**
+  - *calm-waters* poses for onboarding: attentive, waving, reflective, determined, …
+  - *mascots* poses for the app: idle, welcoming, curious, thinking, reading, focused, explaining, encouraging, celebrating, exploring, planning.
+- **Pose fallback:** when an animal doesn't have a pose, the template maps it to the nearest one. We keep that mapping.
+- **The choice is saved on the server**, not in localStorage, and can be changed in My Buddy → Settings and in Profile.
+- **The buddy is the chat assistant.** The chat's system prompt gets the buddy's name and personality line, e.g. "Pip: bright and determined, cheers you on".
+
+### Visual system
+
+The template's last stylesheet overrides its first, and the final values are what it actually shows:
+
+- **Font:** **Inter** for everything; there is no serif in the final design. Headings are weight 540 with -0.048em letter-spacing. It's self-hosted (`@fontsource-variable/inter`).
+- **App colours:**
+  - white page and cards;
+  - ink `#202123`, deep `#333641` (navigation), muted `#666970`;
+  - lines `#e3e3e6`, hover `#ededf0`, soft cards `#f4f4f7`, sidebar `#f7f7f8`;
+  - hero cards wash from `#eef1f8` to `#b9dcf7`.
+- **Calm-waters colours (onboarding):**
+  - paper `#faf9f6`, forest `#243b35` (primary buttons), sage `#8ca89b`;
+  - water `#e7ede8`, lines `#d7ded5`, focus `#547c6c`.
+- **Components:** cards with 17 px corners, pill buttons (dark, outlined, ghost), chips, a sidebar with section labels, the phase progress bar, toasts and dialogs.
+
+They live in `apps/web/src/global.css` (the `fork-*` and `calm-*` tokens and the `fork-display` and `fork-hero` utilities), `lib/fork-styles.ts`, `components/fork/` and `layouts/onboarding-shell.tsx`. **`/design` shows all of them**, every buddy in every pose, and a sample onboarding screen (`/design/onboarding`).
+
+## Phases
+
+Each phase ships on its own branch and leaves the app working. Old pages are removed only when their replacement lands.
+
+### Phase 0: foundations
+
+**Status: done (2026-11-28).** Pictures keep the template's own paths under `apps/web/public/fork/` (`calm-waters/`, `mascots/`, `journey/`, `growth/`), so the pose names match its code.
+
+- **Assets:** extract the 151 `.webp` files into `apps/web/public/fork/` (`buddies/`, `mascots/`, `scenes/`, `journey/`, `growth/`), with a small script, kept in `template/`, that does it again if the template changes.
+- **Design system:** new tokens and Tailwind theme, the self-hosted fonts, and the shared components (Button, Card, Chip, Field, Dialog, Toast, ProgressBar, PageHeader).
+  - The old map-poster `lib/styles.ts` stays until its last page is gone.
+- **`<Buddy pose animal />` component:** the pose fallback map, sizes, and a speech bubble.
+- **App shell:**
+  - the FORK logo, the sidebar sections, a collapsible icon rail and the bell;
+  - the floating "Ask your buddy" button, which opens the chat drawer until Phase 2;
+  - the onboarding shell: logo, phase progress bar, "Save and exit", Back/Next footer.
+- **Backend:** migration `users.buddy` (text, default `penguin`), returned by `/api/auth/me`.
+- **Done when:** the shell and an empty page render in both looks, the buddy shows in every pose for every animal, and the old pages still work inside the new shell.
+
+### Phase 1: onboarding
+
+The 17 template screens, adapted to our flow and data:
+
+1. **`welcome`:** login and register in the calm-waters look. The demo profile button logs in as a seeded student.
+2. **`identity`:**
+   - the learner card is filled from the student's record (college, programme, semester, CPI computed from their grades), with "Edit details";
+   - choose a buddy, which sets `users.buddy`.
+3. **`goals` → `domain-detail` → `career-compare`:**
+   - our 3 goals as cards;
+   - the detail screen shows the goal's MUST skills and a first experiment (the first roadmap module);
+   - compare shows two goals' skills and their shared foundations, from `goals.json`.
+4. **`diagnostic-intro` + `skills-setup`:** an overall level, then a confidence slider per goal skill. These replace the single self-rating and are stored as per-skill priors that seed mastery, instead of one global rating.
+5. **`check-intro` → `diagnostic` → `check-done` → `results`:** our existing adaptive diagnostic, with "I'm not sure yet" and "Finish later" (resume from the dashboard).
+6. **`preferences` + `practice-setup`:** learning formats and practice types.
+   - Stored now. Used by Learn (Phase 3) to pick resources and question types, and given to the buddy as context.
+7. **`week-setup`:**
+   - hours per week, spread across days, minutes per day (our weekday minutes);
+   - the **target date**, and whether to include **this semester's courses**, folded in here because the template has no screen for them;
+   - "Edit days & commitments".
+8. **`plan-build` → `first-week` → `first-action`:** build roadmap v1 (the existing engine), show the first week with "Why this plan?", then the first step.
+
+- **Backend:** one migration for the settings columns:
+  - `skill_confidence jsonb`, `learning_formats text[]`, `practice_types text[]`, `practice_hints text`;
+  - plus an onboarding `step` that accepts the new screen ids.
+- **Done when:** a new seeded student can finish onboarding end to end, and an existing student's roadmap is unchanged.
+
+### Phase 2: Dashboard, My Buddy and Profile
+
+- **Dashboard:**
+  - greeting and date;
+  - the **next best step** hero: the next roadmap task, "Why this?" from the plan's reasons, "Start learning" (opens Learn from Phase 3, until then the current task);
+  - **today's plan:** today's sessions, done or not, with reschedule;
+  - **this week:** the day strip and **weekly learning check** (the week's topics, each a short quiz);
+  - **evening check-in:** what you finished and how it felt, stored as a `check_ins` row and given to the buddy and the replanner;
+  - **What got in the way?** appears when sessions keep being moved or missed (from plan events);
+  - **learning streak.**
+- **My Buddy page:**
+  - the chat moves from the drawer to a page: buddy art with a speech bubble, suggested prompts, "What I'm using right now" (goal, current chapter, next stop), History (past sessions) and Settings (change buddy, hide the mascot);
+  - the floating button opens a compact version on any page;
+  - the chat keeps everything it has today: tools, proposals and memory.
+- **Profile & settings:** learner details, direction, weekly capacity, learning and practice preferences (each opens its onboarding screen to edit), buddy, skill evidence. Sessions moves under Profile.
+- **Done when:** Today, Profile and the chat drawer are replaced, and the old pages are deleted.
+
+### Phase 3: Journey and Learn
+
+- **Journey (for now):** today's map, restyled in the new colours, **showing only roadmap work, not semester courses**.
+- **Milestone → Learn → Complete** for one roadmap stop (a module):
+  - **Watch:** the module's recommended video, if one is recorded. Otherwise the tab is hidden. The plan adds a `resources` list per module, and the student's learning formats decide what is shown first.
+  - **Read:** a short reading for the module, written by the buddy (LLM) from the module title, topic and level, and cached per module. Marked "written by your buddy".
+  - **Practice:** the real practice for the module's topic: a quiz, a coding/SQL/notebook task (the existing editors) or a written answer. Ordered by the student's practice types.
+  - **Complete:** time spent, the skill change (from mastery) and the next stop.
+- **Playground:** restyled and in the sidebar under Your space.
+- **Remove** the old Practice, Roadmap and Map pages, after checking every route that linked to them.
+- **Done when:** a student can go Dashboard → next step → Watch/Read/Practice → Complete, and the practice counts as evidence as it does today.
+
+### Phase 4: My Growth
+
+- **Skills Atlas:**
+  - goal skills grouped into branches (by skill), with practised/total counts from mastery;
+  - a "next breakthrough" card, the weakest MUST skill with a suggested practice;
+  - the semester filter.
+- **Achievements:** the 16 growth badges (first step, second wind, branch out, breakthrough, mastery, …) awarded by rules over events (first practice, a 7-day streak, a skill reaching its required level, …). Stored in an `achievements` table.
+- **Portfolio:** graded practicals and written answers as evidence records.
+- **Compare two career paths:** two of our goals, the skills each needs, the shared ones, and where the student is now.
+- **Done when:** Mastery is replaced and deleted.
+
+### Phase 5: Academics and Calendar
+
+- **Acads:** this semester's courses (from `student_courses` and the catalogue), each with its topics; electives ranked by relevance to the goal (`course_topics.csv`), with prerequisites and credits.
+  - **Left out until there is data:** credit transfer (NPTEL), minors and double majors.
+- **Semester Planning / Elective explorer / Course details:**
+  - a credit plan (pinned + shortlisted credits against the normal load);
+  - a timetable from course `slots`, with clash detection;
+  - a shortlist.
+  - Course pages show catalogue facts only, with no reviews or grade charts until we have them.
+  - Needs a slot-to-time table in `data/seed`, added if it's missing.
+- **Calendar (Day/Week/Month):**
+  - roadmap sessions, class slots, plus the student's own events and tasks (a new `calendar_items` table);
+  - sleep and busy blocks feed the replanner as unavailable time;
+  - reminders through the bell.
+- **Done when:** a student can shortlist electives, see them on the timetable, and see their week's classes and roadmap sessions together.
+
+### Phase 6: Beyond classes
+
+Each item needs its own short design pass first. Open questions are below.
+
+- **Journey islands:** the origami islands; each island is a roadmap phase and each stop is a module, with pan and zoom. It replaces the restyled map.
+- **Interview Studio:**
+  - Practice Room: quizzes with hints;
+  - Interview Room: spoken or written answers, LLM-graded against a rubric;
+  - Simulation Room: timed mixed sets.
+- **Project Studio:** projects, professors and internships matched to interests and goal.
+- **Study Circles:** small private groups with a doubt board, shared commitments and a library.
+
+### Phase 7: admin and cleanup
+
+- The admin student list and editor in the new components.
+- Delete the old theme (`lib/styles.ts`, map-poster components and colours) and anything else no page uses.
+- Check text contrast and keyboard use on every page, and that the layout works down to a laptop width.
+
+## Open questions (for later phases)
+
+- **Project Studio:**
+  - where do projects, professors and internships come from: an admin-entered list, a crawl of the department pages, or both?
+  - "Goal fit" percentages need a matching rule.
+- **Study Circles:** real multi-user groups need invitations, moderation and privacy rules. Is that in scope for this MVP?
+- **Interview Studio:** spoken answers need speech-to-text. Written answers only, to start?
+- **Watch resources:** who records each module's video: hand-picked, LLM-suggested and reviewed, or skipped?
+- **More directions** (AI/ML, data science, cybersecurity, research, product, core engineering): each needs a goal in `goals.json` with skills and levels, and bank questions for its topics.
+- **Phones:** the template is desktop-only. Should the new pages also get a phone layout, or only stay usable on small screens?

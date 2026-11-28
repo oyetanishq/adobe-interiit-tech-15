@@ -131,7 +131,7 @@ def current_user(request: Request, db: Db) -> dict[str, Any]:
     user_id = redis_client.hget(_key(sid), "user_id") if sid else None
     if sid and user_id:
         user = db.execute(
-            "SELECT id, email, name, role, (role <> 'student' OR onboarded_at IS NOT NULL) AS onboarded FROM users WHERE id = %s",
+            "SELECT id, email, name, role, buddy, (role <> 'student' OR onboarded_at IS NOT NULL) AS onboarded FROM users WHERE id = %s",
             (int(user_id),),
         ).fetchone()
         if user:
