@@ -1,24 +1,38 @@
-FROM python:3.12-slim
+# Build stage: uv installs the dependencies into /app/.venv. uv's download cache lives in a BuildKit
+# cache mount, so it speeds up rebuilds without ending up in the image.
+FROM python:3.12-slim AS build
 
 COPY --from=ghcr.io/astral-sh/uv:0.11 /uv /bin/uv
 
 WORKDIR /app
-ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy PYTHONUNBUFFERED=1
+ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never
 
 # Dependencies first, so code changes don't reinstall them
 COPY pyproject.toml uv.lock .python-version ./
-RUN uv sync --frozen --no-dev --no-install-project
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv sync --frozen --no-dev --no-install-project
 
 COPY src ./src
+COPY README.md alembic.ini ./
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv sync --frozen --no-dev
+
+# Runtime stage: only the venv, the code and the seed files; no uv. Same /app paths as the build stage,
+# so the venv's scripts and its link to src keep working.
+FROM python:3.12-slim
+
+WORKDIR /app
+ENV PYTHONUNBUFFERED=1 PATH=/app/.venv/bin:$PATH
+
+COPY --from=build /app/.venv ./.venv
+COPY --from=build /app/src ./src
+COPY --from=build /app/README.md /app/alembic.ini ./
 # Seed files: an extra build context (`seed` = data/seed), set in docker-compose.yml
 COPY --from=seed . ./data/seed
-COPY README.md alembic.ini ./
-RUN uv sync --frozen --no-dev
 
 # data/seed/roadmap is the engine's knowledge base and also the course catalogue (one copy). The question bank is mounted at /bank.
 ENV SEED_DIR=/app/data/seed CATALOGUE_DIR=/app/data/seed/roadmap ENGINE_SEED_DIR=/app/data/seed/roadmap \
-    BANK_DIR=/bank MEMORY_DIR=/data/memory LITELLM_LOCAL_MODEL_COST_MAP=True
-RUN mkdir -p /data/memory
+    BANK_DIR=/bank LITELLM_LOCAL_MODEL_COST_MAP=True
 
 EXPOSE 8080
 CMD ["/app/.venv/bin/uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8080"]

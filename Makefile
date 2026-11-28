@@ -39,3 +39,8 @@ migration:
 install:
 	cd apps/web && pnpm install
 	cd apps/api && uv sync
+
+listsize:
+	@docker compose config --images | xargs -r docker image inspect --format '{{.Size}}' 2>/dev/null | awk '{sum += $$1} END {printf "Docker Images :  %.2f GB\n", sum / 1e9}'
+	@du -sk data/ | awk '{gb = $$1 / 1e6; if (gb < 1) printf "Data Directory: %.2f MB\n", $$1 / 1000; else printf "Data Directory: %.2f GB\n", gb}'
+

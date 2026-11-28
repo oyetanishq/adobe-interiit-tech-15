@@ -65,7 +65,7 @@ def topic(topic_id: str, user: CurrentStudent, db: Db) -> dict[str, Any]:
         if q.kind == "mcq":
             continue  # MCQs are served as quizzes
         a = done.get(q.id)
-        items.append({"id": q.id, "kind": q.kind, "software": q.software, "title": q.title, "difficulty": q.difficulty, "last": a and {"score": a["score"], "status": a["status"]}})
+        items.append({"id": q.id, "kind": q.kind, "software": q.software, "languages": q.languages, "title": q.title, "difficulty": q.difficulty, "last": a and {"score": a["score"], "status": a["status"]}})
     return {
         "topic_id": topic_id,
         "name": t.name,
@@ -186,20 +186,30 @@ def question_file(qid: str, name: str, user: CurrentStudent) -> Response:
     return Response(resp.content, media_type=resp.headers.get("content-type", "application/octet-stream"), headers={"Content-Disposition": f'attachment; filename="{name}"'})
 
 
+def _upload_language(q: bank.Question, filename: str) -> str | None:
+    """The language of an uploaded coding-task file, from its extension (the grader checks it again)."""
+    if q.software != "code":
+        return None
+    ext = filename.rsplit(".", 1)[-1].lower() if "." in filename else ""
+    lang = {"cpp": "cpp", "cc": "cpp", "cxx": "cpp", "py": "python"}.get(ext)
+    return lang if lang in q.languages else None
+
+
 @router.post("/questions/{qid}/submit", status_code=status.HTTP_202_ACCEPTED)
 async def submit(qid: str, file: UploadFile, user: CurrentStudent, db: Db) -> dict[str, Any]:
     q = _question(qid)
     if q.kind != "practical":
         raise HTTPException(status.HTTP_409_CONFLICT, "Not a practical")
     content = await file.read()
+    language = _upload_language(q, file.filename or "")
     try:
-        token = grader.submit(qid, file.filename or "submission", content)
+        token = grader.submit(qid, file.filename or "submission", content, language)
     except grader.GraderError as exc:
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, str(exc)) from None
     row = db.execute(
-        "INSERT INTO attempts (user_id, question_id, kind, topic_id, context, answer, status, grader_token) "
-        "VALUES (%s, %s, 'practical', %s, 'practice', %s, 'pending', %s) RETURNING id",
-        (user["id"], qid, q.topic_id, file.filename, token),
+        "INSERT INTO attempts (user_id, question_id, kind, topic_id, context, answer, status, grader_token, language) "
+        "VALUES (%s, %s, 'practical', %s, 'practice', %s, 'pending', %s, %s) RETURNING id",
+        (user["id"], qid, q.topic_id, file.filename, token, language),
     ).fetchone()
     return {"attempt_id": row["id"], "status": "queued"}
 
@@ -235,40 +245,55 @@ def attempt(attempt_id: int, user: CurrentStudent, db: Db) -> dict[str, Any]:
 
 
 def _samples_only(result: dict[str, Any] | None) -> dict[str, Any] | None:
-    """What a run shows: the compiler and the sample tests, with their data. Hidden tests and marks stay hidden."""
+    """What a run shows: the compiler and the sample tests (or the sample dataset), with their data; for a
+    notebook, its cells. Hidden tests and marks stay hidden."""
     if not result:
         return result
     visual = result.get("visual") or {}
-    tests = [t for t in visual.get("tests", []) if t.get("group") == "sample" or t.get("visible")]
-    return {
-        "error": result.get("error"),
-        "visual": {"kind": visual.get("kind"), "compiler": visual.get("compiler"), "tests": tests},
-    }
+    kind = visual.get("kind")
+    if kind == "sql":
+        shown = {"kind": kind, "engine": visual.get("engine"), "datasets": [d for d in visual.get("datasets", []) if d.get("visible")]}
+    elif kind == "notebook":
+        shown = {k: visual.get(k) for k in ("kind", "version", "completed", "cells")}
+    else:
+        tests = [t for t in visual.get("tests", []) if t.get("group") == "sample" or t.get("visible")]
+        shown = {"kind": kind, "language": visual.get("language"), "compiler": visual.get("compiler"), "tests": tests}
+    return {"error": result.get("error"), "visual": shown}
 
 
 class CodeIn(BaseModel):
-    code: str = Field(min_length=1, max_length=200_000)
+    code: str = Field(min_length=1, max_length=1_000_000)  # a notebook is its .ipynb JSON
     mode: str = Field(pattern="^(run|submit)$")
+    language: str | None = Field(default=None, pattern="^(cpp|python)$")  # coding tasks only
 
 
 @router.post("/questions/{qid}/code", status_code=status.HTTP_202_ACCEPTED)
 def submit_code(qid: str, body: CodeIn, user: CurrentStudent, db: Db) -> dict[str, Any]:
-    """Code from the in-page editor. `run` grades it but shows only the sample tests and is not evidence;
-    `submit` is a full graded submission, the same as uploading the file."""
+    """Work from the in-page editor: a program (C++ or Python), a SQL query or a notebook. `run` grades it
+    but shows only the samples and is not evidence; `submit` is a full graded submission, the same as
+    uploading the file."""
     q = _question(qid)
-    if q.software != "cpp":
-        raise HTTPException(status.HTTP_409_CONFLICT, "The editor is for C++ tasks")
+    if q.software not in bank.EDITOR:
+        raise HTTPException(status.HTTP_409_CONFLICT, "This task is answered by uploading a file")
+    language = None
+    if q.software == "code":
+        language = body.language or (q.languages[0] if q.languages else "cpp")
+        if language not in q.languages:
+            raise HTTPException(status.HTTP_409_CONFLICT, f"This task can't be solved in {language}")
+        filename = bank.LANGUAGE_FILES[language]
+    else:
+        filename = bank.EDITOR_FILES[q.software]
     try:
-        token = grader.submit(qid, "solution.cpp", body.code.encode())
+        token = grader.submit(qid, filename, body.code.encode(), language)
     except grader.GraderError as exc:
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, str(exc)) from None
     context = "run" if body.mode == "run" else "practice"
     row = db.execute(
-        "INSERT INTO attempts (user_id, question_id, kind, topic_id, context, answer, status, grader_token) "
-        "VALUES (%s, %s, 'practical', %s, %s, %s, 'pending', %s) RETURNING id",
-        (user["id"], qid, q.topic_id, context, body.code[:20_000], token),
+        "INSERT INTO attempts (user_id, question_id, kind, topic_id, context, answer, status, grader_token, language) "
+        "VALUES (%s, %s, 'practical', %s, %s, %s, 'pending', %s, %s) RETURNING id",
+        (user["id"], qid, q.topic_id, context, body.code[:20_000], token, language),
     ).fetchone()
-    return {"attempt_id": row["id"], "status": "queued", "mode": body.mode}
+    return {"attempt_id": row["id"], "status": "queued", "mode": body.mode, "language": language}
 
 
 class WrittenIn(BaseModel):

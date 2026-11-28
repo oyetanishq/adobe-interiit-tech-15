@@ -1,5 +1,7 @@
 import { useEffect, useRef } from "react";
 import { cpp } from "@codemirror/lang-cpp";
+import { python } from "@codemirror/lang-python";
+import { sql } from "@codemirror/lang-sql";
 import { indentWithTab } from "@codemirror/commands";
 import { HighlightStyle, syntaxHighlighting } from "@codemirror/language";
 import { EditorState } from "@codemirror/state";
@@ -31,8 +33,27 @@ const highlight = HighlightStyle.define([
 	{ tag: [tags.function(tags.variableName)], color: "#26332f", fontWeight: "700" },
 ]);
 
-/** A C++ editor. Uncontrolled: `value` seeds it once per `docKey`; edits come back through `onChange`. */
-export default function CodeEditor({ docKey, value, onChange, onRun }: { docKey: string; value: string; onChange(code: string): void; onRun?: () => void }) {
+export type EditorLanguage = "cpp" | "python" | "sql";
+
+const LANGUAGES = { cpp, python, sql };
+
+/** A code editor (C++, Python or SQL). Uncontrolled: `value` seeds it once per `docKey`; edits come back
+ * through `onChange`. `compact` grows with the code instead of filling its box (notebook cells). */
+export default function CodeEditor({
+	docKey,
+	value,
+	onChange,
+	onRun,
+	language = "cpp",
+	compact = false,
+}: {
+	docKey: string;
+	value: string;
+	onChange(code: string): void;
+	onRun?: () => void;
+	language?: EditorLanguage;
+	compact?: boolean;
+}) {
 	const host = useRef<HTMLDivElement>(null);
 	const latest = useRef({ onChange, onRun });
 	useEffect(() => {
@@ -47,7 +68,7 @@ export default function CodeEditor({ docKey, value, onChange, onRun }: { docKey:
 				doc: value,
 				extensions: [
 					basicSetup,
-					cpp(),
+					LANGUAGES[language](),
 					theme,
 					syntaxHighlighting(highlight),
 					EditorState.tabSize.of(4),
@@ -69,7 +90,7 @@ export default function CodeEditor({ docKey, value, onChange, onRun }: { docKey:
 		});
 		return () => view.destroy();
 		// eslint-disable-next-line react-hooks/exhaustive-deps -- seeded once per document
-	}, [docKey]);
+	}, [docKey, language]);
 
-	return <div ref={host} className="h-full min-h-[22rem] overflow-hidden" />;
+	return <div ref={host} className={compact ? "min-h-[4.5rem] overflow-hidden" : "h-full min-h-[16rem] overflow-hidden"} />;
 }

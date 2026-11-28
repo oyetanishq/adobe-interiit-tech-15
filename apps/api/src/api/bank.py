@@ -1,7 +1,7 @@
 """The question bank (data/bank/questions), loaded once and held in memory.
 
 MCQ answers stay on the server: `public_*` functions never include them.
-Practicals (cpp, dwsim, freecad, openfoam) go to the practical grader; written answers by the LLM against the
+Practicals (coding tasks in C++ or Python, SQL, notebooks, dwsim, freecad, openfoam) go to the practical grader; written answers by the LLM against the
 reviewer rubric in their statement.
 """
 
@@ -18,7 +18,10 @@ import yaml
 
 from api.config import get_settings
 
-PRACTICAL = {"cpp", "dwsim", "freecad", "openfoam"}
+PRACTICAL = {"code", "sql", "notebook", "dwsim", "freecad", "openfoam"}
+EDITOR = {"code", "sql", "notebook"}  # answered in the in-page editor (and also by upload)
+LANGUAGE_FILES = {"cpp": "solution.cpp", "python": "solution.py"}
+EDITOR_FILES = {"sql": "solution.sql", "notebook": "solution.ipynb"}
 _OPTION_LINE = re.compile(r"^- \*\*[A-Z]\*\* — ")
 
 
@@ -27,7 +30,7 @@ class Question:
     id: str
     topic_id: str
     skill_id: str
-    software: str  # mcq | cpp | dwsim | freecad | openfoam | manual
+    software: str  # mcq | code | sql | notebook | dwsim | freecad | openfoam | manual
     title: str
     folder: Path
     statement_file: Path
@@ -35,6 +38,7 @@ class Question:
     answer: str | None = None
     explanation: str | None = None
     difficulty: str | None = None
+    languages: list[str] = field(default_factory=list)  # coding tasks: e.g. ["cpp", "python"]
 
     @property
     def kind(self) -> str:
@@ -90,7 +94,9 @@ def bank() -> Bank:
         elif e.get("spec"):
             spec = root / e["spec"]
             if spec.exists():
-                q.difficulty = (yaml.safe_load(spec.read_text()) or {}).get("difficulty")
+                spec_data = yaml.safe_load(spec.read_text()) or {}
+                q.difficulty = spec_data.get("difficulty")
+                q.languages = [str(x) for x in spec_data.get("languages") or []]
         questions[q.id] = q
         by_topic.setdefault(q.topic_id, []).append(q.id)
     for ids in by_topic.values():
@@ -127,6 +133,7 @@ def public(q: Question) -> dict[str, Any]:
         "skill_id": q.skill_id,
         "title": q.title,
         "difficulty": q.difficulty,
+        "languages": q.languages,
         "statement_md": statement(q),
         "options": q.options,
     }

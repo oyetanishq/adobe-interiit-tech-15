@@ -141,11 +141,13 @@ def build_payload(challenge: LoadedChallenge, report: Report, model: dict[str, A
 			"software_version": report.app.version,
 		},
 	}
-	if model and d.software == "cpp":
+	if model and d.software in ("code", "sql", "notebook"):
 		payload["submission"] = {
+			"language": {"code": str(model.get("application") or "cpp"), "sql": "sql (DuckDB)", "notebook": "python notebook"}[d.software],
 			"source_code (untrusted, may be truncated)": _clean(str(model.get("source") or ""), 12_000),
-			"compiler_output": _clean(str(model.get("diagnostics") or ""), 4_000),
 		}
+		if d.software == "code":
+			payload["submission"]["compiler_output"] = _clean(str(model.get("diagnostics") or ""), 4_000)
 	return payload
 
 

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router";
-import { Dumbbell, GraduationCap, House, LogOut, Map as MapIcon, Menu, MonitorSmartphone, PanelLeftClose, PanelLeftOpen, Route as RouteIcon, Target, Users, X, type LucideIcon } from "lucide-react";
+import { Dumbbell, FlaskConical, GraduationCap, House, LogOut, Map as MapIcon, Menu, MonitorSmartphone, PanelLeftClose, PanelLeftOpen, Route as RouteIcon, Target, Users, X, type LucideIcon } from "lucide-react";
 import ChatDrawer from "@/components/chat-drawer";
 import { Chip } from "@/components/ui";
 import type { Role } from "@/lib/api";
@@ -15,6 +15,7 @@ const NAV: Record<Role, { to: string; label: string; icon: LucideIcon; end?: boo
 		{ to: "/roadmap/map", label: "Map", icon: MapIcon },
 		{ to: "/mastery", label: "Mastery", icon: Target },
 		{ to: "/practice", label: "Practice", icon: Dumbbell },
+		{ to: "/playground", label: "Playground", icon: FlaskConical },
 		{ to: "/profile", label: "Profile", icon: GraduationCap },
 		{ to: "/sessions", label: "Sessions", icon: MonitorSmartphone },
 	],

@@ -5,7 +5,6 @@ from __future__ import annotations
 
 import json
 import re
-from pathlib import Path
 from typing import Any
 
 from api.memory.config import Settings as MemorySettings
@@ -23,7 +22,7 @@ def enabled() -> bool:
     return bool(s.llm_model and s.llm_api_key)
 
 
-def settings(db_path: Path | None = None) -> MemorySettings:
+def settings() -> MemorySettings:
     s = get_settings()
     if not enabled():
         raise LLMDisabled("The assistant is off: set LLM_MODEL and LLM_API_KEY")
@@ -33,7 +32,6 @@ def settings(db_path: Path | None = None) -> MemorySettings:
         model=s.llm_model,
         temperature=0.3,
         max_tokens=1500,
-        db_path=db_path,
     )
 
 

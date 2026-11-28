@@ -22,6 +22,7 @@ import Practice from "@/pages/practice";
 import QuestionPage from "@/pages/practice/question";
 import QuizPage from "@/pages/practice/quiz";
 import PracticeTopicPage from "@/pages/practice/topic";
+import PlaygroundPage from "@/pages/playground";
 import Roadmap from "@/pages/roadmap";
 import NotFound from "@/pages/not-found";
 import Profile from "@/pages/profile";
@@ -66,6 +67,7 @@ createRoot(document.getElementById("root")!).render(
 							<Route path="/practice/quiz/:topicId" element={<QuizPage />} />
 							<Route path="/practice/q/:questionId" element={<QuestionPage />} />
 							<Route path="/practice/:topicId" element={<PracticeTopicPage />} />
+							<Route path="/playground" element={<PlaygroundPage />} />
 						</Route>
 						<Route element={<RequireAuth role="admin" />}>
 							<Route path="/admin" element={<AdminStudents />} />

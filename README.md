@@ -10,7 +10,7 @@ adobe-mid/
 │   ├── api/                       # Backend (FastAPI + uv) — :8080
 │   ├── web/                       # Frontend (React + Vite) — :5173
 │   ├── grader/                    # Practical grader: api + coordinator (own services, internal only)
-│   └── executor/                  # Sandboxed C++/DWSIM/FreeCAD/OpenFOAM runners for the grader
+│   └── executor/                  # Sandboxed C++/Python (+ SQL, notebooks)/DWSIM/FreeCAD/OpenFOAM runners for the grader
 ├── data/                          # not in git (stored in S3 / Hugging Face); download before running
 │   ├── seed/                      # Accounts, student records; roadmap/ is the knowledge base (also the course catalogue)
 │   └── bank/                      # Question bank as plain files (questions/), plus one template per grader (templates/)
@@ -31,7 +31,7 @@ cp .env.example .env         # the only env file; set LLM_MODEL, LLM_API_KEY, LL
 docker compose up --build    # web on :5173, api on :8080, Adminer on :8088
 ```
 
-The stack: Postgres, Redis, the api and web, the grader (its api, coordinator, Redis and one executor each for C++, DWSIM, FreeCAD and OpenFOAM; it and the api read the question bank from `data/bank/questions`),
+The stack: Postgres, Redis, the api and web, the grader (its api, coordinator, Redis and one executor each for C++, Python (which also runs SQL and notebooks), DWSIM, FreeCAD and OpenFOAM; it and the api read the question bank from `data/bank/questions`),
 and Adminer on http://localhost:8088 (server `db`, user, password and database `buddy`). The first build is slow: the FreeCAD and
 OpenFOAM executors download large toolchains while building (the finished images are about 1.6 GB for the grader
 and 1.4 GB for the api). Add `-d` to run it in the background; `docker compose down` stops it.
@@ -122,7 +122,7 @@ A student's **first login** goes to onboarding (`/onboarding`), then into the ap
 | Onboarding answers and study settings | Postgres `learner_settings`: goal, target date, mode, weekday minutes, breaks, added tests, college courses on or off, elective picks |
 | Evidence | Postgres `learner_events` (append-only scores, finished work, claims) and `attempts` (every answer and submission, with grader results copied in). Mastery and the engine's state are recomputed from them on every read. |
 | Roadmaps | Postgres `plans`: every accepted version with its reason and change list. An admin edit to a student's record rebuilds it straight away. |
-| Chat | Postgres `chat_sessions`, `chat_messages` and `proposals` (each previewed change and the student's decision); long-term memory (`api.memory`) in one SQLite file per student in the `memory` volume |
+| Chat | Postgres `chat_sessions`, `chat_messages` and `proposals` (each previewed change and the student's decision); long-term memory (`api.memory`) in the Postgres `memory` schema: `notes` (people, facts, preferences, decisions, workstreams) with `note_facts`, `note_aliases` and `note_links`, plus `profiles`, `transcripts` and the change history (`events`, `note_revisions`, `profile_revisions`), all keyed by `user_id` |
 | Quizzes in progress | Redis `quiz:<id>`, one day |
 | Practical submissions | The grader's own Redis and the `grader-jobs` volume, kept 24 hours |
 | In the browser | Only the HttpOnly `lb_session` cookie holding the token |

@@ -23,6 +23,7 @@ class Config:
 	RETENTION_HOURS = _int("RETENTION_HOURS", 24)
 	JOB_TIMEOUT_S = _int("JOB_TIMEOUT_S", 180)
 	MAX_QUEUE_DEPTH = _int("MAX_QUEUE_DEPTH", 50)
+	PLAYGROUND_MAX_QUEUE = _int("PLAYGROUND_MAX_QUEUE", 10)  # playground runs waiting per executor
 	SUBMISSION_RATE_LIMIT = os.getenv("SUBMISSION_RATE_LIMIT", "10 per minute;100 per day")
 	TRUSTED_PROXIES = _int("TRUSTED_PROXIES", 0)  # number of reverse proxies in front of the API
 	RATELIMIT_ENABLED = os.getenv("RATELIMIT_ENABLED", "true").lower() == "true"

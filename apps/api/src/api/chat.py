@@ -17,7 +17,6 @@ import logging
 import queue
 import threading
 from collections.abc import Iterator
-from pathlib import Path
 from typing import Any
 
 from api.memory.base import create_store
@@ -76,15 +75,9 @@ Rules
 # ---------------------------------------------------------------- memory
 
 
-def memory_path(user_id: int) -> Path:
-    path = Path(get_settings().memory_dir) / f"student-{user_id}.db"
-    path.parent.mkdir(parents=True, exist_ok=True)
-    return path
-
-
-def store_for(user_id: int):
-    path = memory_path(user_id)
-    st = create_store(llm.settings(path), backend="sqlite", db_path=path, owner_id=f"student-{user_id}")
+def store_for(db: Conn, user_id: int):
+    """The student's long-term memory (Postgres schema `memory`), on this connection."""
+    st = create_store(db, user_id)
     st.ensure()
     return st
 
@@ -100,8 +93,7 @@ def consolidate_session(user_id: int, session_id: int) -> None:
         with connect() as db:
             text = transcript(db, session_id)
             if text.strip():
-                st = store_for(user_id)
-                consolidate(text, f"chat-{session_id}", llm.settings(memory_path(user_id)), store=st)
+                consolidate(text, f"chat-{session_id}", llm.settings(), store=store_for(db, user_id))
             db.execute("UPDATE chat_sessions SET consolidated = true WHERE id = %s", (session_id,))
     except Exception:  # noqa: BLE001 - memory is best effort; the chat log stays in Postgres
         log.exception("consolidating chat session %s failed", session_id)
@@ -216,7 +208,7 @@ def turn(user_id: int, name: str, message: str) -> Iterator[str]:
             with connect() as db:
                 sid = current_session(db, user_id)
                 db.execute("INSERT INTO chat_messages (session_id, role, content) VALUES (%s, 'user', %s)", (sid, message))
-                st = store_for(user_id)
+                st = store_for(db, user_id)
                 settings = llm.settings()
                 hits = search(message, limit=3, notes=st.all_notes())
                 system = SYSTEM.format(

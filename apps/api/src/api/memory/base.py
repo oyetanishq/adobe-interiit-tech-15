@@ -1,5 +1,5 @@
-"""The storage interface. ``SqliteStore`` is the one implementation: one SQLite file,
-scoped per owner (the Learning Buddy keeps one per student).
+"""The storage interface. ``PgStore`` is the one implementation: the Postgres `memory` schema,
+scoped to one student.
 """
 
 from __future__ import annotations
@@ -76,17 +76,14 @@ class MemoryStore(Protocol):
 
 def default_store(root=None) -> MemoryStore:
     """There is no implicit store: callers pass the student's ``store=``."""
-    raise TypeError("pass store=: build one with create_store(db_path=..., owner_id=...)")
+    raise TypeError("pass store=: build one with create_store(conn, user_id)")
 
 
-def create_store(settings=None, *, db_path=None, owner_id: str = "local", **_):
-    """A SQLite store at ``db_path`` (or ``settings.db_path``), scoped to ``owner_id``."""
-    from .sqlite_store import SqliteStore
+def create_store(conn, user_id: int):
+    """The memory of one student, on the caller's Postgres connection."""
+    from .pg_store import PgStore
 
-    path = db_path or getattr(settings, "db_path", None)
-    if path is None:
-        raise ValueError("create_store needs db_path")
-    return SqliteStore(path, owner_id=owner_id)
+    return PgStore(conn, user_id)
 
 
 __all__ = [

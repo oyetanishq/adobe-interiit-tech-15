@@ -30,7 +30,7 @@ SWEEP_EVERY_S = 900
 
 def build_context(config: type[Config] = Config, redis: Redis | None = None) -> Context:
 	challenges = load_challenges(config.CHALLENGES_DIR)
-	engines = sorted({c.definition.software for c in challenges.values()})
+	engines = sorted({"cpp", "python"} | {e for c in challenges.values() for e in c.engines()})  # cpp and python also take playground runs
 	queue = JobQueue(config.JOBS_DIR, engines)
 	queue.ensure()
 	artifacts = config.DATA_DIR / "artifacts"

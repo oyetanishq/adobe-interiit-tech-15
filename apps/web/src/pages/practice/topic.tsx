@@ -5,7 +5,8 @@ import { Chip, ErrorNote, Loading, PageHeader, Panel } from "@/components/ui";
 import { learnApi, type TopicPractice } from "@/lib/learn";
 import { linkClass, primaryButtonClass } from "@/lib/styles";
 
-const SOFTWARE: Record<string, string> = { cpp: "C++", dwsim: "DWSIM", freecad: "FreeCAD", openfoam: "OpenFOAM", manual: "Written" };
+const SOFTWARE: Record<string, string> = { cpp: "C++", code: "Code", sql: "SQL", notebook: "Notebook", dwsim: "DWSIM", freecad: "FreeCAD", openfoam: "OpenFOAM", manual: "Written" };
+const LANGUAGE: Record<string, string> = { cpp: "C++", python: "Python" };
 
 export default function PracticeTopicPage() {
 	const { topicId = "" } = useParams();
@@ -52,7 +53,7 @@ export default function PracticeTopicPage() {
 										{q.difficulty && <span className="text-map-muted"> · {q.difficulty}</span>}
 									</span>
 									<span className="flex shrink-0 gap-1">
-										<Chip tone="plain">{SOFTWARE[q.software] ?? q.software}</Chip>
+										<Chip tone="plain">{q.software === "code" && q.languages?.length ? q.languages.map((l) => LANGUAGE[l] ?? l).join(" / ") : (SOFTWARE[q.software] ?? q.software)}</Chip>
 										{q.last && (q.last.status === "graded" ? <Chip tone={(q.last.score ?? 0) >= 0.7 ? "done" : "alert"}>{Math.round((q.last.score ?? 0) * 100)}%</Chip> : <Chip tone="faint">{q.last.status}</Chip>)}
 									</span>
 								</Link>

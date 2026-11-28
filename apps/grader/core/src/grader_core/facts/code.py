@@ -1,7 +1,7 @@
-"""Facts for C++ submissions: compile result and per-group test verdicts.
+"""Facts for coding tasks (C++ or Python): compile/syntax result and per-group test verdicts.
 
-The executor (apps/executor/engines/cpp/run.py) compiles and runs the program
-and reports raw stdout per test. Expected outputs never leave the coordinator:
+The executor (apps/executor/engines/cpp/run.py or engines/python/run.py) compiles or
+syntax-checks the program, runs it, and reports raw stdout per test. Expected outputs never leave the coordinator:
 comparison happens here, against ``challenges/<id>/cases/<group>/<name>.out``.
 """
 
@@ -84,30 +84,36 @@ def judge_all(challenge: LoadedChallenge, model: dict[str, Any]) -> list[Verdict
 		elif status in VERDICT_TEXT:
 			note = ""
 			if status == "runtime_error":
-				note = f"signal {run['signal']}" if run.get("signal") else f"exit code {run.get('exit_code')}"
+				note = str(run.get("error") or "")[:300] or (f"signal {run['signal']}" if run.get("signal") else f"exit code {run.get('exit_code')}")
 			out.append(Verdict(case, status, time_ms, note, actual))
 		else:
 			out.append(Verdict(case, "runtime_error", time_ms, "unknown result", actual))
 	return out
 
 
-@register("cpp.tests", "cpp", {"cpp.compiled", "cpp.warning_free", *(f"tests.{g}" for g in CASE_GROUPS)})
-def cpp_facts(model: dict[str, Any], challenge: LoadedChallenge | None) -> dict[str, Any]:
+def language(model: dict[str, Any]) -> str:
+	return "python" if model.get("application") == "python" else "cpp"
+
+
+@register("code.tests", "code", {"code.compiled", "code.warning_free", *(f"tests.{g}" for g in CASE_GROUPS)})
+def code_facts(model: dict[str, Any], challenge: LoadedChallenge | None) -> dict[str, Any]:
 	if challenge is None:
-		raise ValueError("cpp.tests needs the challenge's test cases")
+		raise ValueError("code.tests needs the challenge's test cases")
 	f: dict[str, Any] = {"_warnings": []}
 	compiled = bool(model.get("compiled"))
-	compiler = model.get("app_version") or "the compiler"
+	tool = model.get("app_version") or ("Python" if language(model) == "python" else "the compiler")
 	diagnostics = str(model.get("diagnostics") or "").strip()
-	f["cpp.compiled"] = compiled
-	if compiled:
-		f["cpp.compiled.detail"] = f"Compiled successfully with {compiler}."
+	f["code.compiled"] = compiled
+	first = "\n".join(diagnostics.splitlines()[:6])[:700]
+	if language(model) == "python":  # "compiles" means the file parses
+		f["code.compiled.detail"] = f"The code is valid {tool}." if compiled else (f"Syntax error ({tool}): {first}" if first else f"Syntax error ({tool}).")
+	elif compiled:
+		f["code.compiled.detail"] = f"Compiled successfully with {tool}."
 	else:
-		first = "\n".join(diagnostics.splitlines()[:6])[:700]
-		f["cpp.compiled.detail"] = f"Compilation failed with {compiler}: {first}" if first else f"Compilation failed with {compiler}."
+		f["code.compiled.detail"] = f"Compilation failed with {tool}: {first}" if first else f"Compilation failed with {tool}."
 	warnings = int(model.get("warnings") or 0)
-	f["cpp.warning_free"] = compiled and warnings == 0
-	f["cpp.warning_free.detail"] = "No compiler warnings." if f["cpp.warning_free"] else (f"{warnings} compiler warning(s)." if compiled else "Did not compile.")
+	f["code.warning_free"] = compiled and warnings == 0
+	f["code.warning_free.detail"] = "No compiler warnings." if f["code.warning_free"] else (f"{warnings} compiler warning(s)." if compiled else "Did not compile.")
 
 	verdicts = judge_all(challenge, model)
 	for group in CASE_GROUPS:

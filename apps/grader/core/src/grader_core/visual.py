@@ -18,8 +18,12 @@ def build_visual(challenge: Any, model: dict[str, Any], preview_url: str | None)
 		return cad_visual(preview_url)
 	if software == "dwsim":
 		return flowsheet_visual(model)
-	if software == "cpp":
+	if software == "code":
 		return tests_visual(challenge, model)
+	if software == "sql":
+		return sql_visual(challenge, model)
+	if software == "notebook":
+		return notebook_visual(model)
 	if software == "openfoam":
 		return cfd_visual(challenge, model)
 	return None
@@ -53,7 +57,7 @@ def cfd_visual(challenge: Any, model: dict[str, Any]) -> dict[str, Any]:
 
 def tests_visual(challenge: Any, model: dict[str, Any]) -> dict[str, Any]:
 	"""Compiler output + per-test verdicts. Hidden tests show only the verdict and time."""
-	from grader_core.facts.cpp import judge_all
+	from grader_core.facts.code import judge_all, language
 
 	cap = 2000
 	tests = []
@@ -64,6 +68,7 @@ def tests_visual(challenge: Any, model: dict[str, Any]) -> dict[str, Any]:
 		tests.append(entry)
 	return {
 		"kind": "tests",
+		"language": language(model),
 		"compiler": {
 			"compiled": bool(model.get("compiled")),
 			"version": model.get("app_version"),
@@ -72,6 +77,52 @@ def tests_visual(challenge: Any, model: dict[str, Any]) -> dict[str, Any]:
 		},
 		"tests": tests,
 	}
+
+
+def sql_visual(challenge: Any, model: dict[str, Any]) -> dict[str, Any]:
+	"""Per dataset: the verdict. For the sample dataset also the student's rows and the expected rows;
+	hidden datasets show only whether they matched."""
+	from grader_core.facts.sql import STATUS_TEXT, judge
+	from grader_core.facts.tables import read_csv
+
+	cap = 50
+	datasets = []
+	for group, run, cmp in judge(challenge, model):
+		entry: dict[str, Any] = {"group": group, "visible": group == "sample", "time_ms": run.get("time_ms")}
+		if cmp is None:
+			entry.update(verdict="error", note=STATUS_TEXT.get(run.get("status"), "not run"))
+		else:
+			entry.update(verdict="accepted" if cmp.columns_match and cmp.rows_match else "wrong_answer", rows=cmp.actual_rows)
+		if group == "sample":
+			expected = read_csv(challenge.expected_table(group))
+			entry["expected"] = {"columns": expected.columns, "rows": expected.rows[:cap], "total": len(expected.rows)}
+			if cmp is not None:
+				entry["actual"] = {"columns": run.get("columns") or [], "rows": (run.get("rows") or [])[:cap], "total": cmp.actual_rows}
+				entry["note"] = cmp.note or None
+			else:
+				entry["error"] = str(run.get("error") or "")[:2000] or None
+		datasets.append(entry)
+	return {"kind": "sql", "engine": model.get("app_version"), "datasets": datasets}
+
+
+def notebook_visual(model: dict[str, Any]) -> dict[str, Any]:
+	"""Each cell's output, result, error and charts, as Jupyter would show them. No expected values."""
+	cells = []
+	for c in model.get("cells") or []:
+		if not isinstance(c, dict):
+			continue
+		images = [i for i in c.get("images") or [] if isinstance(i, str) and i.startswith("data:image/png;base64,")][:3]
+		cells.append(
+			{
+				"index": c.get("index"),
+				"status": c.get("status"),
+				"output": str(c.get("output") or "")[:6000],
+				"result": str(c.get("result") or "")[:6000] or None,
+				"error": str(c.get("error") or "")[:4000] or None,
+				"images": images,
+			}
+		)
+	return {"kind": "notebook", "version": model.get("app_version"), "completed": bool(model.get("completed")), "cells": cells}
 
 
 def cad_visual(preview_url: str | None) -> dict[str, Any]:

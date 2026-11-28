@@ -7,7 +7,9 @@ Each challenge lives in ``challenges/<id>/``:
 - ``drawing.svg``      optional reference drawing
 - ``starter/``         optional downloadable starter files
 - ``reference/``       reference solution + build script (never served)
-- ``tests/``           fixtures for the evaluator tests
+- ``cases/<group>/``   stdin/stdout tests for coding tasks (``N.in`` + ``N.out``)
+- ``datasets/<group>/`` CSV tables for SQL tasks; ``expected/<group>.csv`` is the expected result
+- ``data/``            CSV files a notebook task reads; ``expected/<variable>.csv`` an expected table
 """
 
 from __future__ import annotations
@@ -20,8 +22,16 @@ import yaml
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 Discipline = Literal["chemical", "mechanical", "computational"]
-Software = Literal["dwsim", "freecad", "cpp", "openfoam"]
-CASE_GROUPS = ("sample", "basic", "edge", "performance")  # C++ test groups, in display order
+Software = Literal["dwsim", "freecad", "openfoam", "code", "sql", "notebook"]
+Language = Literal["cpp", "python"]
+CASE_GROUPS = ("sample", "basic", "edge", "performance")  # coding-task test groups, in display order
+DATASET_GROUPS = ("sample", "hidden")  # SQL datasets: the sample one is shown to students
+LANGUAGE_EXTS: dict[str, tuple[str, ...]] = {"cpp": (".cpp", ".cc", ".cxx"), "python": (".py",)}
+# Python is far slower than C++ on the same algorithm. Unless a challenge sets engine.python,
+# a Python run gets the C++ limits scaled by these.
+PYTHON_TIME_FACTOR = 3.0
+PYTHON_EXTRA_MEMORY_MB = 128
+MAX_DATA_BYTES = 4 * 1024 * 1024  # datasets travel to the executor inside job.json
 Difficulty = Literal["beginner", "beginner-intermediate", "intermediate"]
 
 DRAWING_NAMES = ("drawing.svg", "drawing.png")
@@ -97,6 +107,7 @@ class Challenge(_Strict):
 	title: str
 	discipline: Discipline
 	software: Software
+	languages: list[Language] = Field(default_factory=list)  # coding tasks: which languages a student may use
 	difficulty: Difficulty
 	featured: bool = False
 	summary: str
@@ -123,7 +134,7 @@ class ChallengeFile:
 
 @dataclass(frozen=True)
 class TestCase:
-	"""One C++ test: input fed on stdin, expected stdout. Only ``sample`` cases are shown to students."""
+	"""One coding-task test: input fed on stdin, expected stdout. Only ``sample`` cases are shown to students."""
 
 	id: str
 	group: str
@@ -143,17 +154,56 @@ class LoadedChallenge:
 	drawing: ChallengeFile | None
 	files: list[ChallengeFile] = field(default_factory=list)
 	cases: list[TestCase] = field(default_factory=list)
+	datasets: dict[str, list[Path]] = field(default_factory=dict)  # SQL: group -> CSV tables
+	data_files: list[Path] = field(default_factory=list)  # notebook: CSV files in its working folder
 
 	@property
 	def id(self) -> str:
 		return self.definition.id
 
-	def job_params(self) -> dict[str, Any]:
+	def engines(self) -> list[str]:
+		"""Executor queues this challenge can use: one per language for coding tasks; SQL and
+		notebooks run in the Python executor."""
+		d = self.definition
+		if d.software == "code":
+			return list(d.languages)
+		if d.software in ("sql", "notebook"):
+			return ["python"]
+		return [d.software]
+
+	def language_for(self, ext: str, requested: str | None = None) -> str | None:
+		"""The language of a coding-task upload: the requested one if allowed and matching the file,
+		else the one the file extension belongs to."""
+		for lang in ([requested] if requested else []) + list(self.definition.languages):
+			if lang in self.definition.languages and ext in LANGUAGE_EXTS.get(lang, ()):
+				return lang
+		return None
+
+	def job_params(self, language: str | None = None) -> dict[str, Any]:
 		"""Parameters for the executor (job.json ``params``). Never contains expected answers."""
-		params = dict(self.definition.engine)
+		d = self.definition
+		params = {k: v for k, v in d.engine.items() if k not in LANGUAGE_EXTS}
+		if d.software == "code":
+			params["runner"] = "code"
+			if language == "python":
+				override = d.engine.get("python") or {}
+				params.pop("std", None)
+				params["time_limit_s"] = override.get("time_limit_s", round(float(params.get("time_limit_s", 1)) * PYTHON_TIME_FACTOR, 2))
+				params["memory_mb"] = override.get("memory_mb", int(params.get("memory_mb", 256)) + PYTHON_EXTRA_MEMORY_MB)
 		if self.cases:
 			params["tests"] = [{"id": c.id, "group": c.group, "input": c.input_path.read_text()} for c in self.cases]
+		if d.software == "sql":
+			params["runner"] = "sql"
+			params["datasets"] = {g: {p.name: p.read_text() for p in files} for g, files in self.datasets.items()}
+		if d.software == "notebook":
+			params["runner"] = "notebook"
+			params["files"] = {p.name: p.read_text() for p in self.data_files}
 		return params
+
+	def expected_table(self, name: str) -> Path | None:
+		"""``expected/<name>.csv``: an expected SQL result (per dataset group) or notebook table."""
+		p = self.root / "expected" / f"{name}.csv"
+		return p if p.is_file() else None
 
 	def downloadable(self, name: str) -> ChallengeFile | None:
 		"""Return a served file by exact name (starter files and drawing only)."""
@@ -174,6 +224,7 @@ class LoadedChallenge:
 			"title": d.title,
 			"discipline": d.discipline,
 			"software": d.software,
+			"languages": d.languages,
 			"difficulty": d.difficulty,
 			"featured": d.featured,
 			"summary": d.summary,
@@ -243,8 +294,27 @@ def load_challenge(root: Path) -> LoadedChallenge:
 		unknown = [d.name for d in cases_dir.iterdir() if d.is_dir() and d.name not in CASE_GROUPS]
 		if unknown:
 			raise ChallengeError(f"{root.name}: unknown test groups {unknown}; use {list(CASE_GROUPS)}")
-	if definition.software == "cpp" and not cases:
-		raise ChallengeError(f"{root.name}: C++ challenges need test cases in cases/<group>/*.in|.out")
+	if definition.software == "code" and not cases:
+		raise ChallengeError(f"{root.name}: coding challenges need test cases in cases/<group>/*.in|.out")
+	if definition.software == "code" and not definition.languages:
+		raise ChallengeError(f"{root.name}: coding challenges need languages, e.g. [cpp, python]")
+
+	datasets: dict[str, list[Path]] = {}
+	if definition.software == "sql":
+		for group in DATASET_GROUPS:
+			tables = sorted((root / "datasets" / group).glob("*.csv"))
+			if tables:
+				datasets[group] = tables
+				if not (root / "expected" / f"{group}.csv").is_file():
+					raise ChallengeError(f"{root.name}: dataset group {group!r} has no expected/{group}.csv")
+		if "sample" not in datasets:
+			raise ChallengeError(f"{root.name}: SQL challenges need datasets/sample/*.csv")
+	data_files = sorted((root / "data").glob("*.csv")) if definition.software == "notebook" else []
+	if definition.software == "notebook" and not definition.engine.get("extract"):
+		raise ChallengeError(f"{root.name}: notebook challenges need engine.extract (the variables to grade)")
+	size = sum(p.stat().st_size for group_files in datasets.values() for p in group_files) + sum(p.stat().st_size for p in data_files)
+	if size > MAX_DATA_BYTES:
+		raise ChallengeError(f"{root.name}: datasets are {size} bytes; keep them under {MAX_DATA_BYTES}")
 
 	loaded = LoadedChallenge(
 		definition=definition,
@@ -253,6 +323,8 @@ def load_challenge(root: Path) -> LoadedChallenge:
 		drawing=drawing,
 		files=files,
 		cases=cases,
+		datasets=datasets,
+		data_files=data_files,
 	)
 	validate_challenge(definition)
 	return loaded
@@ -287,9 +359,12 @@ def validate_challenge(ch: Challenge) -> None:
 		provided: set[str] = set()
 	else:
 		module = FACTS[ch.facts]
-		provided = module.provides
+		provided = set(module.provides)
 		if module.software != ch.software:
 			errors.append(f"facts module {ch.facts!r} is for {module.software}, challenge is {ch.software}")
+	if ch.software == "notebook":  # one fact per graded variable: nb.<name>, plus nb.<name>.matches for tables
+		for name in ch.engine.get("extract") or []:
+			provided |= {f"nb.{name}", f"nb.{name}.matches", f"nb.{name}.defined"}
 
 	if ch.max_marks != 100:
 		errors.append(f"rubric marks sum to {ch.max_marks}, expected 100")

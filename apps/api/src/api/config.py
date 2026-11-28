@@ -45,7 +45,7 @@ class Settings(BaseSettings):
 
     # The question bank (data/bank/questions): index.json, MCQs with their answers, practicals, written tasks
     bank_dir: str = str(DATA / "bank" / "questions")
-    # The practical grader (C++, DWSIM, FreeCAD, OpenFOAM). Empty disables practical submissions.
+    # The practical grader (C++/Python, SQL, notebooks, DWSIM, FreeCAD, OpenFOAM). Empty disables practical submissions.
     grader_url: str = "http://127.0.0.1:8090"
 
     # LLM, through LiteLLM. No defaults for the model or key: chat is off until they are set.
@@ -53,8 +53,6 @@ class Settings(BaseSettings):
     llm_api_key: str = ""
     llm_api_base: str = ""
     llm_timeout_s: float = 60
-    # One memory SQLite file per student (api.memory)
-    memory_dir: str = "data/memory"
     # A chat idle this long is consolidated into memory and the next message starts a new session
     chat_idle_minutes: int = 15
 

@@ -1,4 +1,4 @@
-"""The memory note model and the text helpers the SQLite store uses (ids, frontmatter, index)."""
+"""The memory note model and the text helpers the Postgres store uses (ids, frontmatter, index)."""
 
 from __future__ import annotations
 

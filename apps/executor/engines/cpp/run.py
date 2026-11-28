@@ -123,6 +123,7 @@ def main(source: str, out_dir: str, params_path: str) -> None:
 					"time_ms": round(res.cpu_s * 1000, 1),
 					"max_rss_mb": res.max_rss_mb,
 					"stdout": res.stdout.decode(errors="replace"),
+					"stderr": res.stderr.decode(errors="replace")[:16_000] if params.get("playground") else "",  # playground: show the program's own errors
 				}
 			)
 	(out / "model.json").write_text(json.dumps(model))

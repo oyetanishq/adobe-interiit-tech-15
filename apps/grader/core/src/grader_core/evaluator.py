@@ -17,7 +17,15 @@ from grader_core.report import AppInfo, CriterionResult, Report
 
 log = logging.getLogger(__name__)
 
-APP_NAMES = {"dwsim": "DWSIM", "freecad": "FreeCAD", "cpp": "GCC", "openfoam": "OpenFOAM"}
+APP_NAMES = {"dwsim": "DWSIM", "freecad": "FreeCAD", "openfoam": "OpenFOAM", "sql": "DuckDB", "notebook": "Python"}
+# Coding tasks name the tool from what actually ran (model.json "application").
+CODE_APP_NAMES = {"cpp": "GCC", "python": "Python"}
+
+
+def _app_name(challenge: Challenge, model: dict[str, Any]) -> str:
+	if challenge.software == "code":
+		return CODE_APP_NAMES.get(str(model.get("application")), "GCC")
+	return APP_NAMES.get(challenge.software, challenge.software)
 
 
 def compute_facts(challenge: Challenge, model: dict[str, Any], loaded: LoadedChallenge | None = None) -> dict[str, Any]:
@@ -83,7 +91,7 @@ def evaluate(challenge: Challenge, model: dict[str, Any], *, challenge_files: Lo
 		obtained_marks=obtained,
 		percentage=round(100.0 * obtained / total, 1) if total else 0.0,
 		criteria=criteria,
-		app=AppInfo(name=APP_NAMES.get(challenge.software, challenge.software), version=model.get("app_version")),
+		app=AppInfo(name=_app_name(challenge, model), version=model.get("app_version")),
 		evaluator_version=EVALUATOR_VERSION,
 		warnings=warnings,
 	)

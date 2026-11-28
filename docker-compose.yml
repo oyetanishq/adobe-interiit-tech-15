@@ -82,7 +82,6 @@ services:
       SEED_STUDENT_PASSWORD: ${SEED_STUDENT_PASSWORD:-student123}
     volumes:
       - ./data/bank/questions:/bank:ro # the question bank: MCQs with answers, practicals, written tasks
-      - memory:/data/memory
     ports:
       - "127.0.0.1:8080:8080"
     depends_on:
@@ -172,6 +171,14 @@ services:
     tmpfs:
       - /tmp:size=1g,mode=0711,exec # compiled student programs run from their private work dir
 
+  executor-python:
+    <<: *executor
+    build:
+      context: ./apps/executor
+      dockerfile: Dockerfile.python
+    tmpfs:
+      - /tmp:size=1g,mode=0711 # Python programs, SQL queries (DuckDB) and notebooks run from their private work dir
+
   executor-dwsim:
     <<: *executor
     build:
@@ -204,7 +211,6 @@ services:
 
 volumes:
   pgdata:
-  memory:
   grader-jobs:
   grader-data:
   grader-redis:

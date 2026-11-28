@@ -48,11 +48,16 @@ def file(challenge_id: str, name: str) -> httpx.Response:
         raise GraderError("The grader is not reachable") from exc
 
 
-def submit(challenge_id: str, filename: str, content: bytes) -> str:
+def submit(challenge_id: str, filename: str, content: bytes, language: str | None = None) -> str:
+    """Queue a submission. For a coding task, `language` (cpp or python) picks the executor; without it the
+    grader goes by the file extension."""
+    data = {"challenge_id": challenge_id}
+    if language:
+        data["language"] = language
     try:
         resp = httpx.post(
             _url("/api/v1/submissions"),
-            data={"challenge_id": challenge_id},
+            data=data,
             files={"file": (filename, content)},
             timeout=60,
         )
@@ -71,5 +76,21 @@ def status(token: str) -> dict[str, Any]:
 def result(token: str) -> dict[str, Any]:
     try:
         return _unwrap(httpx.get(_url(f"/api/v1/submissions/{token}/result"), timeout=10))
+    except httpx.HTTPError as exc:
+        raise GraderError("The grader is not reachable") from exc
+
+
+def run(tool: str, code: str, stdin: str = "", dataset: str = "empty") -> str:
+    """Queue a playground run (cpp, python, sql or notebook). Poll it with `status` and read it with `result`."""
+    try:
+        resp = httpx.post(_url("/api/v1/runs"), json={"tool": tool, "code": code, "stdin": stdin, "dataset": dataset}, timeout=30)
+    except httpx.HTTPError as exc:
+        raise GraderError("The grader is not reachable") from exc
+    return _unwrap(resp)["token"]
+
+
+def run_datasets() -> list[str]:
+    try:
+        return _unwrap(httpx.get(_url("/api/v1/runs/datasets"), timeout=10))["datasets"]
     except httpx.HTTPError as exc:
         raise GraderError("The grader is not reachable") from exc
