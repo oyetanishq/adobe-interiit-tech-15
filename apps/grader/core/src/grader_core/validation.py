@@ -7,6 +7,7 @@ and XML (parsed with defusedxml) to reject malformed or unsafe files early.
 
 from __future__ import annotations
 
+import json
 import re
 import zipfile
 from pathlib import Path, PurePosixPath
@@ -63,8 +64,10 @@ def validate_upload(path: Path, ext: str, challenge: Challenge) -> None:
 		_check_dwsim_root(_zip_single_xml(path))
 	elif ext == ".dwxml":
 		_check_dwsim_root(_parse_xml_file(path))
-	elif ext in (".cpp", ".cc", ".cxx"):
+	elif ext in (".cpp", ".cc", ".cxx", ".py", ".sql"):
 		_check_source(path)
+	elif ext == ".ipynb":
+		_check_notebook(path)
 	elif ext == ".zip" and challenge.software == "openfoam":
 		_check_openfoam_case(path)
 	else:  # pragma: no cover - formats are limited by the challenge schema
@@ -133,6 +136,28 @@ def _check_source(path: Path) -> None:
 		raise UploadRejected("invalid_file", "The source file must be UTF-8 text.") from e
 	if not text.strip():
 		raise UploadRejected("invalid_file", "The source file is empty.")
+
+
+def _check_notebook(path: Path) -> None:
+	"""A Jupyter notebook: JSON with a list of cells, each with a type and text source."""
+	_check_source(path)
+	try:
+		nb = json.loads(path.read_text(encoding="utf-8"))
+	except json.JSONDecodeError as e:
+		raise UploadRejected("invalid_file", "The notebook is not valid .ipynb JSON.") from e
+	cells = nb.get("cells") if isinstance(nb, dict) else None
+	if not isinstance(cells, list) or not cells:
+		raise UploadRejected("invalid_file", "The notebook has no cells.")
+	if len(cells) > 200:
+		raise UploadRejected("invalid_file", "The notebook has more than 200 cells.")
+	for cell in cells:
+		if not isinstance(cell, dict) or cell.get("cell_type") not in ("code", "markdown", "raw"):
+			raise UploadRejected("invalid_file", "The notebook has a cell of an unknown type.")
+		src = cell.get("source", "")
+		if not (isinstance(src, str) or (isinstance(src, list) and all(isinstance(x, str) for x in src))):
+			raise UploadRejected("invalid_file", "A notebook cell's source must be text.")
+	if not any(c.get("cell_type") == "code" and "".join(c.get("source") or "").strip() for c in cells):
+		raise UploadRejected("invalid_file", "The notebook has no code to run.")
 
 
 def _check_fcstd(path: Path) -> None:

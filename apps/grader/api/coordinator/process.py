@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from grader_core import playground
 from grader_core.challenges import LoadedChallenge
 from grader_core.evaluator import evaluate
 from grader_core.feedback import FeedbackError, LLMConfig, generate_feedback
@@ -38,6 +39,9 @@ def process_done(ctx: Context, engine: str, job: DoneJob) -> None:
 	try:
 		sub = st.get(token)
 		if sub is None or sub.status in TERMINAL:
+			return
+		if playground.is_run(sub.challenge_id):
+			_finish_run(ctx, token, job, sub.challenge_id[len(playground.PREFIX) :])
 			return
 		ch = ctx.challenges.get(sub.challenge_id)
 		if ch is None:
@@ -92,6 +96,32 @@ def process_done(ctx: Context, engine: str, job: DoneJob) -> None:
 		st.fail(token, "internal_error", "An internal error occurred while evaluating the submission.")
 	finally:
 		ctx.queue.remove(engine, "done", token)
+
+
+def _finish_run(ctx: Context, token: str, job: DoneJob, tool: str) -> None:
+	"""A playground run: no grading, just the output."""
+	st = ctx.store
+	result = job.result()
+	if result.get("status") == "timeout":
+		st.fail(token, "timeout", result.get("message") or "The run took too long.")
+		return
+	model_path = job.output("model.json")
+	if result.get("status") != "ok" or model_path is None or model_path.stat().st_size > MAX_MODEL_BYTES:
+		st.fail(token, "processing_failed", result.get("message") or "The run could not be finished.")
+		return
+	try:
+		model = json.loads(model_path.read_text())  # untrusted data from the executor
+	except (json.JSONDecodeError, UnicodeDecodeError):
+		st.fail(token, "processing_failed", "The run produced unreadable output.")
+		return
+	if not isinstance(model, dict) or tool not in playground.TOOLS:
+		st.fail(token, "processing_failed", "The run produced unreadable output.")
+		return
+	if model.get("fatal"):
+		st.fail(token, "invalid_file", str(model["fatal"].get("message") or "The code could not be run.")[:500])
+		return
+	st.save_result(token, {"token": token, "playground": playground.output(tool, model)})
+	st.set_status(token, "completed")
 
 
 def _keep_preview(ctx: Context, token: str, job: DoneJob) -> str | None:

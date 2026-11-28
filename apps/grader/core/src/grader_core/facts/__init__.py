@@ -53,7 +53,9 @@ def register(name: str, software: str, provides: set[str]) -> Callable[[FactsFn]
 
 
 # Register built-in modules.
-from grader_core.facts import cpp as _cpp  # noqa: E402,F401
+from grader_core.facts import code as _code  # noqa: E402,F401
 from grader_core.facts import dwsim as _dwsim  # noqa: E402,F401
 from grader_core.facts import freecad as _freecad  # noqa: E402,F401
+from grader_core.facts import notebook as _notebook  # noqa: E402,F401
 from grader_core.facts import openfoam as _openfoam  # noqa: E402,F401
+from grader_core.facts import sql as _sql  # noqa: E402,F401

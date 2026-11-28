@@ -43,7 +43,15 @@ def create_submission():
 	if ext not in formats:
 		return fail(f"Unsupported file type '{ext or 'none'}'. This challenge accepts: {', '.join(formats)}.", 400, "unsupported_format")
 
-	engine = ch.definition.software
+	language = None
+	if ch.definition.software == "code":
+		language = ch.language_for(ext, (request.form.get("language") or "").strip() or None)
+		if language is None:
+			langs = ", ".join(ch.definition.languages)
+			return fail(f"This file doesn't match an allowed language ({langs}).", 400, "unsupported_language")
+		engine = language
+	else:
+		engine = ch.engines()[0]
 	if s.jobs.depth(engine) >= current_app.config["MAX_QUEUE_DEPTH"]:
 		return fail("The evaluation queue is full. Please try again in a few minutes.", 503, "busy")
 
@@ -75,7 +83,7 @@ def create_submission():
 		)
 	)
 	try:
-		s.jobs.submit(engine, token, {"token": token, "engine": engine, "ext": ext, "timeout_s": current_app.config["JOB_TIMEOUT_S"], "params": ch.job_params()})
+		s.jobs.submit(engine, token, {"token": token, "engine": engine, "ext": ext, "timeout_s": current_app.config["JOB_TIMEOUT_S"], "params": ch.job_params(language)})
 	except Exception:
 		log.exception("enqueue failed")
 		s.store.fail(token, "internal_error", "The submission could not be queued.")

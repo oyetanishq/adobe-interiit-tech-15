@@ -1,0 +1,47 @@
+# Python executor: Python 3.12 + pinned DuckDB/pandas/numpy/matplotlib + the stdlib executor loop.
+# Build context: apps/executor. One image runs three kinds of task (engines/python/run.py):
+# stdin/stdout programs, SQL queries (DuckDB, in-process) and notebooks. Student code runs as the
+# "sandbox" user; the container has no network (docker-compose.yml: network_mode: none).
+FROM python:3.12-slim
+
+COPY requirements-python.txt /tmp/requirements.txt
+# Install, then drop (same layer, so the space is reclaimed) what grading never uses: pip itself
+# (students can't install anything), the libraries' test suites, matplotlib's sample data, IDLE,
+# tkinter, ensurepip and CPython's own test package.
+RUN pip install --no-cache-dir --no-deps -r /tmp/requirements.txt \
+	&& python -c "import duckdb, pandas, numpy, matplotlib" \
+	&& pip uninstall -y -q pip \
+	&& SP=/usr/local/lib/python3.12/site-packages \
+	&& rm -rf /tmp/requirements.txt /usr/local/bin/pip* /usr/local/bin/idle* /usr/local/bin/pydoc* \
+	&& find "$SP" -depth -type d \( -name tests -o -name testing -o -name test \) -prune -exec rm -rf {} + \
+	&& rm -rf "$SP"/matplotlib/mpl-data/sample_data \
+	&& rm -rf /usr/local/lib/python3.12/test /usr/local/lib/python3.12/idlelib /usr/local/lib/python3.12/ensurepip \
+	      /usr/local/lib/python3.12/tkinter /usr/local/lib/python3.12/lib2to3 /usr/local/lib/python3.12/pydoc_data \
+	&& python -c "import duckdb, pandas, numpy, matplotlib.pyplot"
+
+COPY executor.py sandbox.py /app/executor/
+COPY engines/python/ /app/executor/engines/python/
+RUN useradd -r -u 10002 -M -s /usr/sbin/nologin sandbox \
+	&& mkdir -p /jobs && chown 10001:10001 /jobs && chmod 0700 /jobs \
+	&& python -m compileall -q /app/executor
+
+ENV EXECUTOR_ENGINE=python \
+	JOBS_DIR=/jobs \
+	ENGINE_CMD="python3 /app/executor/engines/python/run.py" \
+	SANDBOX_USER=sandbox \
+	PYTHONDONTWRITEBYTECODE=1
+
+# Smoke test: one program, one SQL query and one notebook through the real executor loop.
+RUN --mount=type=bind,source=smoke/python,target=/smoke \
+	ENGINE_PARAMS='{"runner": "code", "tests": [{"id": "s", "group": "sample", "input": "2 3\n"}]}' \
+	python3 /app/executor/executor.py run /smoke/solution.py /tmp/smoke-code \
+	&& python3 -c "import json; m = json.load(open('/tmp/smoke-code/model.json')); assert m['compiled'] and m['tests'][0]['status'] == 'ok' and m['tests'][0]['stdout'].strip() == '5', m" \
+	&& ENGINE_PARAMS="$(python3 -c "import json; print(json.dumps({'runner': 'sql', 'datasets': {'sample': {'items.csv': open('/smoke/items.csv').read()}}}))")" \
+	python3 /app/executor/executor.py run /smoke/query.sql /tmp/smoke-sql \
+	&& python3 -c "import json; m = json.load(open('/tmp/smoke-sql/model.json')); r = m['results'][0]; assert r['status'] == 'ok' and r['rows'][0] == ['book', 12.0], m" \
+	&& ENGINE_PARAMS="$(python3 -c "import json; print(json.dumps({'runner': 'notebook', 'extract': ['grand_total', 'df'], 'files': {'items.csv': open('/smoke/items.csv').read()}}))")" \
+	python3 /app/executor/executor.py run /smoke/notebook.ipynb /tmp/smoke-nb \
+	&& python3 -c "import json; m = json.load(open('/tmp/smoke-nb/model.json')); assert m['completed'] and m['values']['grand_total']['value'] == 16.5 and m['cells'][1]['images'], m" \
+	&& rm -rf /tmp/smoke-* /tmp/grader-work
+
+CMD ["python3", "/app/executor/executor.py"]

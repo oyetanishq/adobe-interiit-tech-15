@@ -171,6 +171,14 @@ services:
     tmpfs:
       - /tmp:size=1g,mode=0711,exec # compiled student programs run from their private work dir
 
+  executor-python:
+    <<: *executor
+    build:
+      context: ./apps/executor
+      dockerfile: Dockerfile.python
+    tmpfs:
+      - /tmp:size=1g,mode=0711 # Python programs, SQL queries (DuckDB) and notebooks run from their private work dir
+
   executor-dwsim:
     <<: *executor
     build:

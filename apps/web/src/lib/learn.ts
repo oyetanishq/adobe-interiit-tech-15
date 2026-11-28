@@ -76,9 +76,13 @@ export interface Question {
 	skill_id: string;
 	title: string;
 	difficulty: string | null;
+	/** Coding tasks: the languages a student may use, e.g. ["cpp", "python"] */
+	languages?: string[];
 	statement_md: string;
 	options: { id: string; text: string }[];
 }
+
+export type Language = "cpp" | "python";
 
 export interface DiagTopic {
 	skill_id: string;
@@ -274,7 +278,7 @@ export interface TopicPractice {
 	name: string;
 	skill: string;
 	mcq_count: number;
-	items: { id: string; kind: string; software: string; title: string; difficulty: string | null; last: { score: number | null; status: string } | null }[];
+	items: { id: string; kind: string; software: string; languages?: string[]; title: string; difficulty: string | null; last: { score: number | null; status: string } | null }[];
 }
 
 export interface Quiz {
@@ -316,10 +320,86 @@ export interface GraderResult {
 	feedback?: { overall?: string } | null;
 	visual?: {
 		kind?: string;
+		language?: Language;
 		compiler?: { compiled: boolean; version?: string; warnings?: string | string[] | number; diagnostics?: string };
 		tests?: { id: string; group: string; verdict: string; time_ms?: number; visible: boolean; input?: string; expected?: string; actual?: string; note?: string }[];
+		/** SQL: one entry per dataset; only the sample one carries rows */
+		datasets?: SqlDataset[];
+		/** Notebook: each code cell as it ran */
+		cells?: NotebookCell[];
+		completed?: boolean;
 	} | null;
 	error?: { code: string; message: string };
+}
+
+export interface SqlTable {
+	columns: string[];
+	rows: unknown[][];
+	total: number;
+}
+
+export interface SqlDataset {
+	group: string;
+	visible: boolean;
+	verdict: string;
+	time_ms?: number;
+	note?: string | null;
+	error?: string | null;
+	expected?: SqlTable;
+	actual?: SqlTable;
+}
+
+export interface NotebookCell {
+	index: number | null;
+	status: string;
+	output: string;
+	result?: string | null;
+	error?: string | null;
+	images?: string[];
+}
+
+export type PlaygroundTool = "cpp" | "python" | "sql" | "notebook";
+
+export interface PlaygroundInfo {
+	available: boolean;
+	reason?: string;
+	datasets: string[];
+}
+
+export type PlaygroundOutput =
+	| {
+			kind: "program";
+			language: Language;
+			version?: string;
+			compiled: boolean;
+			diagnostics: string;
+			/** ok | runtime_error | time_limit | memory_limit | output_limit (null if it didn't compile) */
+			status: string | null;
+			exit_code?: number | null;
+			signal?: number | null;
+			time_ms?: number;
+			memory_mb?: number;
+			stdout: string;
+			stderr: string;
+	  }
+	| {
+			kind: "sql";
+			version?: string;
+			status: string;
+			error: string | null;
+			columns: string[];
+			rows: unknown[][];
+			truncated: boolean;
+			statements: { sql: string; type: string; rows: number | null }[];
+			time_ms?: number;
+	  }
+	| { kind: "notebook"; version?: string; completed: boolean; cells: NotebookCell[] };
+
+export interface PlaygroundRun {
+	status: "pending" | "done" | "failed";
+	stage?: string;
+	output?: PlaygroundOutput;
+	error?: string;
 }
 
 export interface WrittenGrade {
@@ -438,10 +518,15 @@ export const learnApi = {
 		if (!res.ok) throw new ApiError(res.status, data?.detail ?? `Upload failed (${res.status})`);
 		return data as { attempt_id: number };
 	},
-	code: (id: string, code: string, mode: "run" | "submit") =>
-		request<{ attempt_id: number; mode: string }>(`/api/me/questions/${encodeURIComponent(id)}/code`, { method: "POST", body: { code, mode } }),
+	code: (id: string, code: string, mode: "run" | "submit", language?: Language) =>
+		request<{ attempt_id: number; mode: string }>(`/api/me/questions/${encodeURIComponent(id)}/code`, { method: "POST", body: { code, mode, language } }),
 	attempt: (id: number) => request<AttemptView>(`/api/me/attempts/${id}`),
 	written: (id: string, text: string) => request<WrittenGrade>(`/api/me/questions/${encodeURIComponent(id)}/written`, { method: "POST", body: { text } }),
+
+	playground: () => request<PlaygroundInfo>("/api/me/playground"),
+	playgroundRun: (tool: PlaygroundTool, code: string, stdin: string, dataset: string) =>
+		request<{ token: string }>("/api/me/playground/runs", { method: "POST", body: { tool, code, stdin, dataset } }),
+	playgroundPoll: (token: string) => request<PlaygroundRun>(`/api/me/playground/runs/${encodeURIComponent(token)}`),
 
 	chat: () => request<ChatView>("/api/me/chat"),
 	newChat: () => request<{ session_id: number }>("/api/me/chat/new", { method: "POST" }),

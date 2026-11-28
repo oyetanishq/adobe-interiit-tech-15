@@ -28,7 +28,8 @@ def create_app(config: type[Config] = Config, redis: Redis | None = None) -> Fla
 		app.wsgi_app = ProxyFix(app.wsgi_app, x_for=config.TRUSTED_PROXIES, x_proto=config.TRUSTED_PROXIES)  # type: ignore[method-assign]
 
 	redis = redis or Redis.from_url(config.REDIS_URL)
-	jobs = JobQueue(config.JOBS_DIR, sorted({c.definition.software for c in challenges.values()}))
+	# cpp and python also take playground runs
+	jobs = JobQueue(config.JOBS_DIR, sorted({"cpp", "python"} | {e for c in challenges.values() for e in c.engines()}))
 	jobs.ensure()
 	app.extensions["grader"] = State(
 		redis=redis,

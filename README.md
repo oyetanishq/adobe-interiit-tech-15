@@ -10,7 +10,7 @@ adobe-mid/
 │   ├── api/                       # Backend (FastAPI + uv) — :8080
 │   ├── web/                       # Frontend (React + Vite) — :5173
 │   ├── grader/                    # Practical grader: api + coordinator (own services, internal only)
-│   └── executor/                  # Sandboxed C++/DWSIM/FreeCAD/OpenFOAM runners for the grader
+│   └── executor/                  # Sandboxed C++/Python (+ SQL, notebooks)/DWSIM/FreeCAD/OpenFOAM runners for the grader
 ├── data/                          # not in git (stored in S3 / Hugging Face); download before running
 │   ├── seed/                      # Accounts, student records; roadmap/ is the knowledge base (also the course catalogue)
 │   └── bank/                      # Question bank as plain files (questions/), plus one template per grader (templates/)
@@ -31,7 +31,7 @@ cp .env.example .env         # the only env file; set LLM_MODEL, LLM_API_KEY, LL
 docker compose up --build    # web on :5173, api on :8080, Adminer on :8088
 ```
 
-The stack: Postgres, Redis, the api and web, the grader (its api, coordinator, Redis and one executor each for C++, DWSIM, FreeCAD and OpenFOAM; it and the api read the question bank from `data/bank/questions`),
+The stack: Postgres, Redis, the api and web, the grader (its api, coordinator, Redis and one executor each for C++, Python (which also runs SQL and notebooks), DWSIM, FreeCAD and OpenFOAM; it and the api read the question bank from `data/bank/questions`),
 and Adminer on http://localhost:8088 (server `db`, user, password and database `buddy`). The first build is slow: the FreeCAD and
 OpenFOAM executors download large toolchains while building (the finished images are about 1.6 GB for the grader
 and 1.4 GB for the api). Add `-d` to run it in the background; `docker compose down` stops it.

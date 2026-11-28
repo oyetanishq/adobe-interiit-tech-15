@@ -45,7 +45,7 @@ class Settings(BaseSettings):
 
     # The question bank (data/bank/questions): index.json, MCQs with their answers, practicals, written tasks
     bank_dir: str = str(DATA / "bank" / "questions")
-    # The practical grader (C++, DWSIM, FreeCAD, OpenFOAM). Empty disables practical submissions.
+    # The practical grader (C++/Python, SQL, notebooks, DWSIM, FreeCAD, OpenFOAM). Empty disables practical submissions.
     grader_url: str = "http://127.0.0.1:8090"
 
     # LLM, through LiteLLM. No defaults for the model or key: chat is off until they are set.
