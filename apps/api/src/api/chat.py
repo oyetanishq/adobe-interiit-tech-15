@@ -134,6 +134,17 @@ def open_session(db: Conn, user_id: int, session_id: int) -> int:
     return session_id
 
 
+def forget(db: Conn, user_id: int) -> None:
+    """Profile's "Clear buddy memory": everything the buddy has about the student goes. Its long-term memory
+    (notes, history, profile, saved transcripts), every conversation, and what onboarding noted for it. Change
+    previews the chat made stay: they belong to the roadmap's history."""
+    with db.transaction():
+        for table in ("memory.notes", "memory.events", "memory.profiles", "memory.transcripts"):
+            db.execute(f"DELETE FROM {table} WHERE user_id = %s", (user_id,))  # noqa: S608 - fixed table names
+        db.execute("DELETE FROM chat_sessions WHERE user_id = %s", (user_id,))
+        engine.update_settings(db, user_id, preference_notes={})
+
+
 # ---------------------------------------------------------------- context
 
 

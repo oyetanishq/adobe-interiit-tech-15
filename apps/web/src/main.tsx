@@ -6,6 +6,7 @@ import "./styles/calm-waters.css";
 import "./styles/fork-shell.css";
 import "./styles/dashboard.css";
 import "./styles/buddy.css";
+import "./styles/profile.css";
 // The map's lettering, used by the plan map and the login pages
 import "@fontsource/londrina-solid/latin-400.css";
 import "@fontsource/londrina-solid/latin-900.css";

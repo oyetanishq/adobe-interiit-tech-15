@@ -72,6 +72,13 @@ export interface User {
 	onboarded: boolean;
 	/** The companion character (lib/buddy); penguin until chosen */
 	buddy?: string;
+	/** The profile photo's version (when it last changed); null or missing without one */
+	avatar?: number | null;
+}
+
+/** A user's profile photo. The version in the URL means a new photo is never served from cache. */
+export function avatarUrl(user: Pick<User, "id" | "avatar">): string | null {
+	return user.avatar ? `${BASE_URL}/api/users/${user.id}/avatar?v=${user.avatar}` : null;
 }
 
 /** The academic profile an admin enters. Everything else on a profile is worked out from the course rows. */
@@ -258,7 +265,35 @@ export const adminApi = {
 
 // ── Profile (your own, as a student) ─────────────────────────────────────────
 
+/** A change of the time for each day: the roadmap is re-planned from tomorrow; `id` undoes it */
+export interface WeekChange {
+	id: string;
+	summary: string;
+	weekday_minutes: number[];
+	previous_finish: string | null;
+	finish_date: string | null;
+}
+
 export const profileApi = {
 	setBuddy: (buddy: string) => request<{ buddy: string }>("/api/me/buddy", { method: "PUT", body: { buddy } }),
 	mine: () => request<StudentProfile>("/api/me/profile"),
+	changeWeek: (weekday_minutes: number[]) => request<WeekChange>("/api/me/profile/week", { method: "POST", body: { weekday_minutes } }),
+	/** Set the profile photo (the server re-encodes it); returns its new version */
+	uploadAvatar: async (photo: Blob): Promise<{ avatar: number }> => {
+		const form = new FormData();
+		form.append("file", photo, "photo");
+		let res: Response;
+		try {
+			res = await fetch(`${BASE_URL}/api/me/avatar`, { method: "PUT", credentials: "include", body: form });
+		} catch {
+			throw new ApiError(0, "Can't reach the server. Is the API running?");
+		}
+		const data: unknown = await res.json().catch(() => null);
+		if (!res.ok) {
+			if (res.status === 401) onUnauthorized();
+			throw new ApiError(res.status, errorMessage(data, `Upload failed (${res.status})`));
+		}
+		return data as { avatar: number };
+	},
+	removeAvatar: () => request<void>("/api/me/avatar", { method: "DELETE" }),
 };

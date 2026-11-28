@@ -3,7 +3,7 @@ from psycopg.errors import UniqueViolation
 
 from api.db import Db
 from api.schemas import Login, NewAccount, UserOut
-from api.security import CurrentUser, end_session, password_hash, start_session
+from api.security import AVATAR_SQL, CurrentUser, end_session, password_hash, start_session
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
@@ -26,7 +26,7 @@ def register(body: NewAccount, db: Db, request: Request, response: Response) -> 
 @router.post("/login")
 def login(body: Login, db: Db, request: Request, response: Response) -> UserOut:
     """Log in as an admin or a student."""
-    user = db.execute("SELECT id, email, name, role, buddy, password_hash, (role <> 'student' OR onboarded_at IS NOT NULL) AS onboarded "
+    user = db.execute(f"SELECT id, email, name, role, buddy, password_hash, (role <> 'student' OR onboarded_at IS NOT NULL) AS onboarded, {AVATAR_SQL} "
         "FROM users WHERE email = %s", (body.email,)).fetchone()
     # Same answer for an unknown email and a wrong password
     if user is None or not password_hash.verify(body.password, user["password_hash"]):

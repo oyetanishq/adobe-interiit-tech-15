@@ -750,6 +750,8 @@ def undo(adjustment_id: str, user: CurrentStudent, db: Db) -> dict[str, str]:
             raise HTTPException(status.HTTP_409_CONFLICT, "Your roadmap has changed since. Review it in My Journey.")
         prev = db.execute("SELECT plan FROM plans WHERE user_id = %s AND version = %s", (uid, rec["from_version"])).fetchone()
         engine.save_plan(db, uid, prev["plan"], "Undid a reschedule")
+        if rec.get("settings_before"):  # a change of daily times (Profile) puts the old times back too
+            engine.update_settings(db, uid, **rec["settings_before"])
     rec["undone"] = engine.engine_now(db, uid)
     _save_state(db, uid, data)
     return {"status": "undone"}

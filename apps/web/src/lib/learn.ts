@@ -561,6 +561,8 @@ export const learnApi = {
 
 	chat: () => request<ChatView>("/api/me/chat"),
 	newChat: () => request<{ session_id: number }>("/api/me/chat/new", { method: "POST" }),
+	/** Clear buddy memory (Profile): what it remembers about the student and every conversation */
+	forgetChat: () => request<{ status: string }>("/api/me/chat", { method: "DELETE" }),
 	openChat: (id: number) => request<{ session_id: number; messages: ChatMessage[] }>(`/api/me/chat/sessions/${id}/open`, { method: "POST" }),
 	decide: (id: number, accept: boolean) => request<{ status: string }>(`/api/me/proposals/${id}`, { method: "POST", body: { accept } }),
 };

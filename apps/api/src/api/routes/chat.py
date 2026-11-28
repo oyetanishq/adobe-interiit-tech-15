@@ -89,6 +89,13 @@ def send(body: MessageIn, user: CurrentStudent) -> StreamingResponse:
     )
 
 
+@router.delete("/chat")
+def forget(user: CurrentStudent, db: Db) -> dict[str, str]:
+    """Clear buddy memory (Profile): its memory of the student and every conversation."""
+    chat.forget(db, user["id"])
+    return {"status": "cleared"}
+
+
 @router.post("/chat/new")
 def new_chat(user: CurrentStudent, db: Db) -> dict[str, int]:
     """Start a fresh conversation. The previous one is saved to long-term memory in the background."""

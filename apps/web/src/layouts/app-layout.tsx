@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router";
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import Avatar from "@/components/avatar";
 import BuddyDrawer from "@/components/buddy/drawer";
 import { NotificationBell, Toaster } from "@/components/fork/buddy";
 import type { Role } from "@/lib/api";
@@ -55,11 +56,6 @@ function wasCollapsed(): boolean {
 	} catch {
 		return false; // storage blocked: start unfolded
 	}
-}
-
-function initials(name: string): string {
-	const parts = name.trim().split(/\s+/);
-	return ((parts[0]?.[0] ?? "") + (parts.length > 1 ? parts[parts.length - 1][0] : "")).toUpperCase();
 }
 
 /**
@@ -136,7 +132,7 @@ export default function AppLayout() {
 				)}
 				{user && (
 					<Link to={profileTo} className="user-row cw-sidebar-profile" style={user.role === "admin" ? { marginTop: "auto" } : undefined}>
-						<span className="avatar">{initials(user.name)}</span>
+						<Avatar user={user} />
 						<span>
 							<b>{user.name}</b>
 							<small>{user.role === "student" ? "View profile →" : "Sessions →"}</small>
@@ -165,6 +161,8 @@ export default function AppLayout() {
 								? "dash-layout min-w-0 flex-1"
 								: path === "/buddy"
 									? "buddy-main min-w-0 flex-1"
+									: path === "/profile" && user?.role === "student"
+										? "profile-main flex-1"
 								: "mx-auto flex w-full max-w-[1170px] min-w-0 flex-1 flex-col gap-7 px-4 pt-3 pb-20 font-map-mono text-sm sm:px-8 md:px-[51px] md:pt-[45px]"
 					}
 				>

@@ -60,6 +60,7 @@ def create_app() -> FastAPI:
     app.include_router(sessions.router)
     app.include_router(admin.router)
     app.include_router(profile.router)
+    app.include_router(profile.photos)
     app.include_router(onboarding.router)
     app.include_router(plan.router)
     app.include_router(dashboard.router)
