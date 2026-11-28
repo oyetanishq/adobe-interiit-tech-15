@@ -74,13 +74,6 @@ export const generalFormats: Row[] = [
     ['gh','GitHub repositories','Read and learn from real code','branch'], ['ide','Interactive coding platforms','Type and try it yourself','terminal'],
   ];
 export const extraPractice: Row[] = [['exp','Experiments','Change one thing and observe what happens','flask']];
-export const starters: Row[] = [
-    ['show','Show me how it works','A small example with an explanation.','video'],
-    ['read','Let me read about it','Concise notes or documentation.','book'],
-    ['try','Let me try it','A short activity you can do now.','terminal'],
-    ['mix','Choose a starting mix','Try a little of each and adjust.','compass'],
-  ];
-
 export const futures: Record<string, string[]> = {
     sde:['I build apps people use every day.','I design services that stay reliable.','I make interfaces easier to use.','I help teams ship well-tested code.'],
     ai:['I teach models to recognise patterns.','I test how well predictions hold up.','I make language tools easier to use.','I turn research models into working products.'],
@@ -90,8 +83,6 @@ export const futures: Record<string, string[]> = {
     core:['I design more efficient machines.','I test materials under stress.','I improve a production process.','I measure how a prototype performs.'],
     product:['I listen to users describe a problem.','I design and test a prototype.','I decide which feature to build next.','I study how people use a product.'],
   };
-export const enjoy: Record<string, string> = {sde:'taking things apart and writing code',ai:'testing predictions and comparing models',ds:'finding the story in numbers',sec:'spotting risks and protecting people',res:'asking questions with no settled answer',core:'building and measuring physical systems',product:'talking to people and testing ideas'};
-
 /** The learning or practice options for a direction: the general ones first, then the direction's own (template preferenceOptions). */
 export function preferenceOptions(kind: "learning" | "practice", domain: string): { id: string; name: string; description: string; icon: string }[] {
 	const fromCatalog = (kind === "learning" ? learning : practice)[domain] || (kind === "learning" ? learning : practice).sde;

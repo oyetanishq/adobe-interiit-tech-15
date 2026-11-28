@@ -133,3 +133,21 @@ export function Dialog({ open, onClose, title, children, look = "app" }: { open:
 		</dialog>
 	);
 }
+
+/** A quiet line while something loads. */
+export function Loading({ children = "Loading…" }: { children?: ReactNode }) {
+	return (
+		<p role="status" className="text-[13px] text-fork-muted">
+			{children}
+		</p>
+	);
+}
+
+/** Something went wrong: a soft red note. */
+export function ErrorNote({ children }: { children: ReactNode }) {
+	return (
+		<p role="alert" className="rounded-[14px] border border-[#f0d3cc] bg-[#fbeee9] px-4 py-3 text-[13px] font-medium text-[#a4442f]">
+			{children}
+		</p>
+	);
+}

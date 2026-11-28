@@ -2,22 +2,21 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 import { ArrowLeft, X } from "lucide-react";
 import AcademicRecord from "@/components/academic-record";
+import { Button, Card, Chip, ErrorNote, Field, Input, Loading, PageHeader } from "@/components/fork/ui";
 import ProfileFieldInputs from "@/components/profile-fields";
-import { Chip, ErrorNote, Loading, PageHeader, Panel } from "@/components/ui";
 import { adminApi, type Catalogue, type ProfileFields, type StudentProfile, type StudentUpdate } from "@/lib/api";
 import { emptyProfile } from "@/lib/profile";
-import { inputClass, labelClass, linkClass, primaryButtonClass } from "@/lib/styles";
 
 const message = (err: unknown, fallback: string) => (err instanceof Error ? err.message : fallback);
 
 const back = (
-	<Link to="/admin" className={`${linkClass} inline-flex items-center gap-1.5`}>
+	<Link to="/admin" className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-fork-muted hover:text-fork-ink">
 		<ArrowLeft size={14} />
 		All students
 	</Link>
 );
 
-/** Admin: one student's profile and academic record. Every change saves straight away. */
+/** Admin: one student's profile and academic record, in the FORK look. Every change saves straight away. */
 export default function AdminStudent() {
 	const studentId = Number(useParams().id);
 
@@ -60,34 +59,42 @@ export default function AdminStudent() {
 
 	if (loadError) {
 		return (
-			<>
-				<p className="text-xs">{back}</p>
+			<div className="flex flex-col gap-5 font-fork text-fork-ink">
+				<p>{back}</p>
 				<ErrorNote>{loadError}</ErrorNote>
-			</>
+			</div>
 		);
 	}
-	if (!student || !catalogue) return <Loading />;
+	if (!student || !catalogue)
+		return (
+			<div className="font-fork">
+				<Loading />
+			</div>
+		);
 
 	const { profile, record } = student;
 
 	return (
-		<>
-			<PageHeader
-				back={back}
-				eyebrow={profile ? `Student record · ${profile.roll_no}` : "Student record"}
-				title={student.name}
-				intro={
-					<>
-						{student.email}
-						{profile && ` · ${profile.programme.name} · ${profile.programme.department_name} · ${profile.admission_year} batch`}
-					</>
-				}
-			/>
+		<div className="flex flex-col gap-7 font-fork text-fork-ink">
+			<div className="flex flex-col gap-4">
+				<p>{back}</p>
+				<PageHeader
+					eyebrow={profile ? `Student record · ${profile.roll_no}` : "Student record"}
+					title={student.name}
+					sub={
+						<>
+							{student.email}
+							{profile && ` · ${profile.programme.name} · ${profile.programme.department_name} · ${profile.admission_year} batch`}
+						</>
+					}
+				/>
+			</div>
 
 			<ProfileForm key={saves} student={student} catalogue={catalogue} busy={busy} saved={saves > 0} onSave={(update) => void saveProfile(update)} />
 
 			{profile && record ? (
 				<AcademicRecord
+					look="fork"
 					profile={profile}
 					record={record}
 					edit={{
@@ -99,7 +106,7 @@ export default function AdminStudent() {
 					}}
 				/>
 			) : (
-				<p className="border-2 border-dashed border-map-ink/50 px-4 py-3 text-xs text-map-muted">
+				<p className="rounded-[14px] bg-fork-soft px-4 py-3 text-[13px] text-fork-muted">
 					No academic profile yet. Fill in the form above and create it to start recording courses and grades.
 				</p>
 			)}
@@ -108,15 +115,15 @@ export default function AdminStudent() {
 			{error && (
 				<div
 					role="alert"
-					className="fixed right-4 bottom-4 left-4 flex items-start gap-3 border-[3px] border-map-route bg-map-paper p-4 text-xs font-bold text-map-route shadow-[4px_4px_0_var(--color-map-ink)] sm:left-auto sm:max-w-md"
+					className="fixed right-4 bottom-4 left-4 z-30 flex items-start gap-3 rounded-[14px] border border-[#f0d3cc] bg-[#fbeee9] p-4 text-[13px] font-medium text-[#a4442f] shadow-[0_12px_35px_#191d292b] sm:left-auto sm:max-w-md"
 				>
 					<p className="flex-1">{error}</p>
-					<button type="button" aria-label="Dismiss" onClick={() => setError(null)} className="-m-1 cursor-pointer p-1 hover:bg-map-could">
+					<button type="button" aria-label="Dismiss" onClick={() => setError(null)} className="-m-1 cursor-pointer rounded-full p-1 hover:bg-[#f0d3cc]/60">
 						<X size={16} />
 					</button>
 				</div>
 			)}
-		</>
+		</div>
 	);
 }
 
@@ -130,17 +137,20 @@ function ProfileForm({ student, catalogue, busy, saved, onSave }: { student: Stu
 	const [edited, setEdited] = useState(false);
 
 	return (
-		<Panel title="Profile" aside={saved && !edited && <Chip tone="done">Saved</Chip>}>
+		<Card>
+			<div className="flex items-center justify-between gap-3">
+				<h2 className="text-[17px] font-semibold tracking-[-0.02em]">Profile</h2>
+				{saved && !edited && <Chip tone="done">Saved</Chip>}
+			</div>
 			<form
 				onSubmit={(e) => {
 					e.preventDefault();
 					onSave({ name, ...fields });
 				}}
-				className="grid gap-x-4 gap-y-4 sm:grid-cols-2 lg:grid-cols-4"
+				className="mt-4 grid gap-x-4 gap-y-4 sm:grid-cols-2 lg:grid-cols-4"
 			>
-				<label className={labelClass}>
-					Name
-					<input
+				<Field label="Name">
+					<Input
 						required
 						autoComplete="off"
 						maxLength={100}
@@ -149,9 +159,8 @@ function ProfileForm({ student, catalogue, busy, saved, onSave }: { student: Stu
 							setName(e.target.value);
 							setEdited(true);
 						}}
-						className={inputClass}
 					/>
-				</label>
+				</Field>
 				<ProfileFieldInputs
 					value={fields}
 					programmes={catalogue.programmes}
@@ -160,10 +169,10 @@ function ProfileForm({ student, catalogue, busy, saved, onSave }: { student: Stu
 						setEdited(true);
 					}}
 				/>
-				<button type="submit" disabled={busy} className={`${primaryButtonClass} self-end sm:col-start-2 lg:col-start-4`}>
+				<Button type="submit" disabled={busy} className="self-end sm:col-start-2 lg:col-start-4">
 					{student.profile ? "Save profile" : "Create profile"}
-				</button>
+				</Button>
 			</form>
-		</Panel>
+		</Card>
 	);
 }

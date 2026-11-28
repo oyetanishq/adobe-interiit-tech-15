@@ -258,6 +258,14 @@ Each item needs its own short design pass first. Open questions are below.
 - The admin student list and editor in the new components.
 - Delete the old theme (`lib/styles.ts`, map-poster components and colours) and anything else no page uses.
 - Check text contrast and keyboard use on every page, and that the layout works down to a laptop width.
+- **Status (2026-11-28):**
+  - **Admin: done.** The student list (add, delete) and the student editor (profile, academic record) use the FORK components (`components/fork/ui.tsx`, which gained `Loading` and `ErrorNote`). The template has no admin screens.
+    - `components/academic-record.tsx` is shared with the student's Profile page, so it takes `look="fork" | "map"`: admin passes `"fork"`, and Profile keeps the poster look until its move in Phase 2. Then `"map"` goes.
+    - `components/profile-fields.tsx` is admin-only, so it's FORK only.
+  - **Cleanup so far:** exports nothing used any more are deleted (`labelClass` in `lib/styles.ts`; `starters` and `enjoy` in `lib/calm-catalog.ts`).
+  - **Still waiting on other phases:**
+    - Deleting the old theme (`lib/styles.ts`, `components/ui.tsx`, the `--color-map-*` and `--font-map-*` tokens): the Roadmap, Practice, My Growth, Profile, Sessions and map pages still use it.
+    - The contrast and keyboard pass over every page.
 
 ## Open questions (for later phases)
 
