@@ -205,6 +205,9 @@ export function FirstAction({ back, setError }: ScreenProps) {
 
 	const complete = async () => {
 		if (!task) return;
+		// a learning module is completed by its short check (on the dashboard), a test by taking it
+		if (task.module_id) return leave(`/?check=${encodeURIComponent(task.module_id)}`);
+		if (task.task_id) return leave("/");
 		const id = task.module_id ? { module_id: task.module_id } : task.task_id ? { task_id: task.task_id } : task.unit_id ? { unit_id: task.unit_id } : null;
 		if (!id) return;
 		try {
@@ -226,7 +229,7 @@ export function FirstAction({ back, setError }: ScreenProps) {
 			}
 			actions={
 				<Actions>
-					{task && !done ? <CalmButton onClick={() => void complete()}>Mark this step complete</CalmButton> : <CalmButton onClick={() => leave("/")}>Go to my dashboard</CalmButton>}
+					{task && !done ? <CalmButton onClick={() => void complete()}>{task.module_id ? "Take a short check" : "Mark this step complete"}</CalmButton> : <CalmButton onClick={() => leave("/")}>Go to my dashboard</CalmButton>}
 					<CalmButton kind="secondary" arrow={false} onClick={() => leave("/roadmap")}>
 						Open my roadmap
 					</CalmButton>
@@ -234,7 +237,7 @@ export function FirstAction({ back, setError }: ScreenProps) {
 			}
 		>
 			<Heading id={`first-action:${task?.title ?? ""}`} kicker="Your first step" title={task ? task.title : "Pick one useful step."} intro={task ? (task.part ?? "Start with one activity you can finish in a short session.") : "Start with one activity you can finish in a short session."} />
-			{task && <Note icon={done ? "review" : "stones"}>{done ? "You finished this step." : `${minutes(task.minutes)} · When you have a moment, come back and mark this complete.`}</Note>}
+			{task && <Note icon={done ? "review" : "stones"}>{done ? "You finished this step." : `${minutes(task.minutes)} · ${task.module_id ? "When you’ve worked through it, a short check completes it." : "When you have a moment, come back and mark this complete."}`}</Note>}
 		</Frame>
 	);
 }

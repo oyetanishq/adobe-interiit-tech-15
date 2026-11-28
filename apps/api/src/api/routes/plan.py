@@ -6,11 +6,13 @@ from __future__ import annotations
 from typing import Any, Literal
 
 from fastapi import APIRouter, HTTPException, status
+from psycopg.types.json import Jsonb
 from pydantic import BaseModel, Field
 
-from api import engine, semester
+from api import bank, engine, semester
 from api.db import Db
 from api.engine import kb
+from api.routes.practice import _attempted, _score_event
 from api.security import CurrentStudent
 
 router = APIRouter(prefix="/api/me", tags=["plan"])
@@ -111,6 +113,13 @@ class DoneIn(BaseModel):
     spent_minutes: int | None = Field(default=None, ge=1, le=24 * 60)
 
 
+def needs_check(module_id: str) -> bool:
+    """A learning module is completed by passing a short check when its topic has quiz questions;
+    otherwise (and for course self-study) the student's word is enough."""
+    m = kb().modules.get(module_id)
+    return bool(m and bank.topic_questions(m.topic_id, "mcq"))
+
+
 @router.post("/plan/done")
 def mark_done(body: DoneIn, user: CurrentStudent, db: Db) -> dict[str, str]:
     uid = user["id"]
@@ -119,6 +128,11 @@ def mark_done(body: DoneIn, user: CurrentStudent, db: Db) -> dict[str, str]:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Give exactly one of module_id, task_id, unit_id")
     if body.module_id and body.module_id not in kb().modules:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Unknown module")
+    if body.module_id and needs_check(body.module_id):
+        raise HTTPException(status.HTTP_409_CONFLICT, "Pass the short check to complete this module")
+    if body.task_id:
+        # roadmap tasks are practice tests: done when their quiz is finished (routes/practice.py)
+        raise HTTPException(status.HTTP_409_CONFLICT, "Take the test to complete it")
     payload: dict[str, Any] = {k: v for k, v in body.model_dump(exclude_none=True).items()}
     cur = engine.current_plan(db, uid)
     if body.module_id and cur:
@@ -350,3 +364,97 @@ def practice_suggestions(user: CurrentStudent, db: Db, limit: int = 2) -> dict[s
     if not engine.settings_row(db, user["id"])["include_semester"]:
         return {"enabled": False, "items": []}
     return {"enabled": True, "items": semester.suggestions(db, user["id"], limit=max(1, min(limit, 10)))}
+
+
+# ---------------------------------------------------------------- the short check that completes a module
+
+CHECK_QUESTIONS = 3
+
+
+def _module_entry(plan: dict[str, Any], module_id: str) -> dict[str, Any] | None:
+    """The roadmap entry that holds a module (an entry can group several modules)."""
+    for d in plan["days"]:
+        for e in d["entries"]:
+            if e.get("module_id") == module_id or module_id in (e.get("modules") or []):
+                return e
+    return None
+
+
+def verified(db: Db, uid: int) -> dict[str, Any]:
+    row = db.execute("SELECT data->'verified' AS v FROM dashboard_state WHERE user_id = %s", (uid,)).fetchone()
+    return (row and row["v"]) or {}
+
+
+@router.get("/plan/check/{module_id}")
+def check_questions(module_id: str, user: CurrentStudent, db: Db) -> dict[str, Any]:
+    """Three questions on the module's topic, unseen first, then ones answered wrong."""
+    uid = user["id"]
+    m = kb().modules.get(module_id)
+    if m is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Unknown module")
+    pool = bank.topic_questions(m.topic_id, "mcq")
+    if not pool:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "No check for this module: mark it complete yourself")
+    seen = _attempted(db, uid)
+    pool.sort(key=lambda q: (q.id in seen, bool(seen.get(q.id, {}).get("correct")), q.id))
+    return {"module_id": module_id, "title": m.title, "topic": kb().topics[m.topic_id].name, "pass": _pass_mark(min(CHECK_QUESTIONS, len(pool))), "questions": [bank.public(q) for q in pool[:CHECK_QUESTIONS]]}
+
+
+def _pass_mark(total: int) -> int:
+    return -(-2 * total // 3)  # two thirds, rounded up: 2 of 3, 2 of 2, 1 of 1
+
+
+class CheckAnswer(BaseModel):
+    question_id: str
+    option_id: str
+
+
+class CheckIn(BaseModel):
+    answers: list[CheckAnswer] = Field(min_length=1, max_length=CHECK_QUESTIONS)
+
+
+@router.post("/plan/check/{module_id}")
+def check_answer(module_id: str, body: CheckIn, user: CurrentStudent, db: Db) -> dict[str, Any]:
+    """Grade the check. Each answer is practice evidence and the score reaches the roadmap like any quiz.
+    Passing completes the module (all of its entry's modules) as verified."""
+    uid = user["id"]
+    m = kb().modules.get(module_id)
+    if m is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Unknown module")
+    pool = {q.id: q for q in bank.topic_questions(m.topic_id, "mcq")}
+    answers = []
+    for a in body.answers:
+        q = pool.get(a.question_id)
+        if q is None:
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Not a question of this module's topic")
+        graded = bank.grade_mcq(q, a.option_id)
+        public = bank.public(q)
+        db.execute(
+            "INSERT INTO attempts (user_id, question_id, kind, topic_id, context, answer, correct, score) VALUES (%s, %s, 'mcq', %s, 'checkpoint', %s, %s, %s)",
+            (uid, q.id, q.topic_id, a.option_id, graded["correct"], 1.0 if graded["correct"] else 0.0),
+        )
+        answers.append({"question_id": q.id, "prompt": public["statement_md"] or q.title, "options": public["options"], "chosen": a.option_id, "answer": graded["correct_option_id"], "correct": graded["correct"], "why": graded["explanation"] or ""})
+    correct = sum(1 for a in answers if a["correct"])
+    total = len(answers)
+    passed = correct >= _pass_mark(total)
+    _score_event(db, uid, m.topic_id, correct / total, "module check")
+    if passed:
+        cur = engine.current_plan(db, uid)
+        entry = _module_entry(cur["plan"], module_id) if cur else None
+        done = _done_ids(db, uid)
+        members = (entry.get("modules") or [entry["module_id"]]) if entry else [module_id]
+        for mid in members:
+            if mid in done:
+                continue
+            payload: dict[str, Any] = {"module_id": mid, "spent_minutes": (entry or {}).get("minutes") or None}
+            planned = (cur or {}).get("plan", {}).get("modules", {}).get(mid) or {}
+            if planned.get("form") == "one_shot":
+                payload |= {"form": "one_shot", "base_minutes": planned.get("minutes")}
+            engine.add_event(db, uid, "finished", {k: v for k, v in payload.items() if v is not None}, "student")
+        record = {"correct": correct, "total": total, "at": engine.engine_now(db, uid)}
+        db.execute(
+            "INSERT INTO dashboard_state (user_id, data) VALUES (%s, jsonb_build_object('verified', jsonb_build_object(%s::text, %s::jsonb))) "
+            "ON CONFLICT (user_id) DO UPDATE SET data = jsonb_set(dashboard_state.data, '{verified}', COALESCE(dashboard_state.data->'verified', '{}') || jsonb_build_object(%s::text, %s::jsonb))",
+            (uid, module_id, Jsonb(record), module_id, Jsonb(record)),
+        )
+    return {"passed": passed, "correct": correct, "total": total, "pass": _pass_mark(total), "answers": answers}

@@ -14,7 +14,7 @@ from api.db import redis_client
 from api.migrate import run_migrations
 from api.bank import bank
 from api.engine import kb
-from api.routes import admin, auth, chat, health, mastery, onboarding, plan, playground, practice, profile, sessions
+from api.routes import admin, auth, chat, dashboard, health, mastery, onboarding, plan, playground, practice, profile, sessions
 
 
 @asynccontextmanager
@@ -62,6 +62,7 @@ def create_app() -> FastAPI:
     app.include_router(profile.router)
     app.include_router(onboarding.router)
     app.include_router(plan.router)
+    app.include_router(dashboard.router)
     app.include_router(practice.router)
     app.include_router(playground.router)
     app.include_router(mastery.router)

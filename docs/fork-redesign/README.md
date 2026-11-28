@@ -180,6 +180,27 @@ The 17 template screens, adapted to our flow and data:
   - the chat keeps everything it has today: tools, proposals and memory.
 - **Profile & settings:** learner details, direction, weekly capacity, learning and practice preferences (each opens its onboarding screen to edit), buddy, skill evidence. Sessions moves under Profile.
 - **Done when:** Today, Profile and the chat drawer are replaced, and the old pages are deleted.
+- **Status:**
+  - **My Buddy page and Profile & settings: not started.** They are the rest of this phase.
+  - **Dashboard: done.** A port of the template's `today` screen (`template/fork-react` `dashboard*.js`, CSS in `styles/dashboard.css`), on our data through `GET /api/me/dashboard` (`routes/dashboard.py`, migration 0016: `check_ins`, `weekly_checks`, `dashboard_state`). Header and streak popover (grace day, repair), next best step with "Why this?" (an evening check-in after 5 pm, "Tomorrow is ready" once saved), today's plan with the activity panel (open its material, take the short check or mark it done, partly done, skip, feedback, and the topic's test and quiz history), this week with the weekly learning check (topics from this week's roadmap, two bank questions each, answer review, recap), the check-in and plan bands, and the dialogs behind them.
+  - Differences, because our roadmap is planned in days, not clock times:
+    - Activities have no start times, so there's no "Fits at 7:30".
+    - **Reschedule unfinished** (one name wherever it appears) moves all unfinished work, today's and any missed, to the coming days with the replanner: keep everything and finish later, or keep the finish date. Undo restores the previous roadmap version.
+    - "Make it fit better" adds a first step to the activity (a worked example from the bank, a five-minute start, a goal check) instead of moving it to another time.
+    - "Calendar" links go to the Roadmap until Phase 5.
+    - Finished roadmap work can't be reopened; skipped work and course self-study can.
+  - **Completing work needs proof** (decided 2026-11-28):
+    - A learning module is completed by passing a short check: 3 bank questions on its topic, 2 correct (`GET/POST /api/me/plan/check/{module}`). Passing marks it "Verified mastery"; failing shows the answers and records it as partly done. Every answer is practice evidence.
+    - A practice test is completed only by taking it.
+    - Course self-study, and modules whose topic has no questions yet, are still marked done by the student.
+    - The server enforces this: `/plan/done` and the dashboard refuse to tick a module or test done, and "Did it elsewhere" in the check-in doesn't complete them. The Roadmap page's button and onboarding's first step open the check on the dashboard (`/?check=<module>`).
+  - Check-ins reach the buddy: the chat's learner state has the last three.
+  - Changed from the template (2026-11-28):
+    - **Reschedule unfinished** sits under Today's plan, and in the evening check-in once it's saved. It's not in the streak popup or an activity's panel.
+    - **The weekly check opens on Saturday** (the demo clock's date), because it's a test of the week. The server refuses answers before then. There's no "Do it later".
+    - **The weekly recap** shows check accuracy, topics assessed, days with learning, and the topics learned this week (modules finished this week, by topic, with each topic's check score). Its insights, check history and "Open weekly check" are gone.
+    - **An activity's panel** has no "Make it fit better" or "Open in Roadmap". Instead it lists the student's tests and quizzes on that topic (every `score` event: practice quiz, test, module check, weekly check, practical, onboarding skill check), with date and score. "Make it fit better" is still under "Adjust my plan".
+  - Kept from the old home page: the demo clock (in the dashboard's footer) and "your results change your roadmap" (a band). The optional course-practice suggestions stay on the Practice page.
 
 ### Phase 3: Journey and Learn
 

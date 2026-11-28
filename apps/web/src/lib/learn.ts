@@ -155,19 +155,6 @@ export interface Graded {
 
 // ── Roadmap ──────────────────────────────────────────────────────────────────
 
-export interface Suggestion {
-	topic_id: string;
-	topic: string;
-	course_id: string;
-	course: string;
-	score: number;
-	why: string;
-	questions: number;
-	minutes: number;
-	mcq_count: number;
-	practicals: number;
-}
-
 export interface PlanEntry {
 	kind: "semester" | "goal" | "one_shot" | "extra";
 	/** Semester self-study blocks: an id to mark them done */
@@ -232,24 +219,6 @@ export interface TodayView {
 	upcoming: PlanDay[];
 	missed: (PlanEntry & { date: string })[];
 	missed_count: number;
-}
-
-export interface ReplanChoice {
-	offered: boolean;
-	finish_date: string | null;
-	why_not: string | null;
-	summary: PlanSummary;
-	changes: Change[];
-	keeps_previous_finish_date?: boolean;
-	shortened?: number;
-	dropped?: number;
-}
-
-export interface ReplanView {
-	missed: { id: string; kind: string; planned_for: string }[];
-	shift: ReplanChoice;
-	compress: ReplanChoice;
-	other_options: { more_minutes_per_day: number | null; later_date: string | null } | null;
 }
 
 export interface UpdatePreview {
@@ -538,12 +507,9 @@ export const learnApi = {
 	history: () => request<HistoryRow[]>("/api/me/plan/history"),
 	today: () => request<TodayView>("/api/me/today"),
 	done: (body: { module_id?: string; task_id?: string; unit_id?: string; spent_minutes?: number }) => request<{ status: string }>("/api/me/plan/done", { method: "POST", body }),
-	replanOptions: () => request<ReplanView>("/api/me/plan/replan"),
-	replan: (option: "shift" | "compress") => request<{ summary: PlanSummary }>("/api/me/plan/replan", { method: "POST", body: { option } }),
 	updatePreview: () => request<UpdatePreview>("/api/me/plan/update"),
 	applyUpdate: () => request<{ summary: PlanSummary }>("/api/me/plan/update", { method: "POST" }),
 	courseBlock: (block_id: string, done: boolean) => request<{ status: string }>("/api/me/plan/course-block", { method: "POST", body: { block_id, done } }),
-	suggestions: (limit = 2) => request<{ enabled: boolean; items: Suggestion[] }>(`/api/me/practice/suggestions?limit=${limit}`),
 	addTestToPlan: (topic_id: string, count = 5) => request<Proposal>("/api/me/proposals", { method: "POST", body: { topic_id, count } }),
 	advanceClock: (days: number) => request<{ today: string }>("/api/me/clock", { method: "POST", body: { days } }),
 	resetClock: () => request<{ today: string }>("/api/me/clock/reset", { method: "POST" }),

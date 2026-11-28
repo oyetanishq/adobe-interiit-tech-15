@@ -73,6 +73,8 @@ export default function AppLayout() {
 	const path = useLocation().pathname;
 	// The map fills everything beside the sidebar, with no page margins (and runs under the folded, floating rail)
 	const fullBleed = path === "/roadmap/map";
+	// The dashboard is a FORK page with the template's own page width and padding (styles/dashboard.css)
+	const dashboard = user?.role === "student" && path === "/";
 	const [folded, setFolded] = useState(wasCollapsed);
 	const toggleFolded = () => {
 		setFolded(!folded);
@@ -158,7 +160,9 @@ export default function AppLayout() {
 					className={
 						fullBleed
 							? "relative h-dvh min-w-0 flex-1 overflow-hidden"
-							: "mx-auto flex w-full max-w-[1170px] min-w-0 flex-1 flex-col gap-7 px-4 pt-3 pb-20 font-map-mono text-sm sm:px-8 md:px-[51px] md:pt-[45px]"
+							: dashboard
+								? "dash-layout min-w-0 flex-1"
+								: "mx-auto flex w-full max-w-[1170px] min-w-0 flex-1 flex-col gap-7 px-4 pt-3 pb-20 font-map-mono text-sm sm:px-8 md:px-[51px] md:pt-[45px]"
 					}
 				>
 					<Outlet />

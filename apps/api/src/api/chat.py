@@ -158,6 +158,14 @@ def learner_state(db: Conn, user_id: int) -> str:
         "SELECT type, payload, at FROM learner_events WHERE user_id = %s AND type IN ('score', 'finished') ORDER BY id DESC LIMIT 5", (user_id,)
     ).fetchall()
     parts["recent_evidence"] = [f"{e['at'].date()} {e['type']} {json.dumps(e['payload'])}" for e in ev]
+    # the evening check-ins from the dashboard: how learning felt, and why work was left unfinished
+    moods = ["draining", "difficult", "okay", "good", "great"]
+    checkins = db.execute("SELECT day, mood, note, reasons FROM check_ins WHERE user_id = %s ORDER BY day DESC LIMIT 3", (user_id,)).fetchall()
+    if checkins:
+        parts["recent_check_ins"] = [
+            {"day": c["day"].isoformat(), "felt": moods[c["mood"]] if c["mood"] is not None else None, "note": c["note"] or None, "unfinished_because": list(c["reasons"].values()) or None}
+            for c in checkins
+        ]
     pending = db.execute("SELECT id, preview->>'label' AS label FROM proposals WHERE user_id = %s AND status = 'pending' ORDER BY id DESC LIMIT 3", (user_id,)).fetchall()
     if pending:
         parts["previews_waiting_for_the_student"] = [p["label"] for p in pending]

@@ -96,10 +96,10 @@ export default function RecommendedPlan({ load = loadSample, back = "/", live = 
 				})}
 			</nav>
 		) : null;
-	return <PlanView key={layout.plan.island_id ?? "goal"} layout={layout} back={back} live={live} islands={chips} onChanged={() => setTick((t) => t + 1)} />;
+	return <PlanView key={layout.plan.island_id ?? "goal"} layout={layout} back={back} live={live} islands={chips} />;
 }
 
-function PlanView({ layout, back, live, islands, onChanged }: { layout: MapLayout; back: string; live: boolean; islands?: ReactNode; onChanged(): void }) {
+function PlanView({ layout, back, live, islands }: { layout: MapLayout; back: string; live: boolean; islands?: ReactNode }) {
 	const map = useRef<MapHandle>(null);
 	// After an action the drawing is rebuilt and the view resets; this is the stop to fly back to
 	const refocus = useRef<string | null>(null);
@@ -153,10 +153,6 @@ function PlanView({ layout, back, live, islands, onChanged }: { layout: MapLayou
 
 	const { goal } = layout.plan;
 	const finish = layout.plan.finish_date ?? layout.modules.reduce((latest, { module }) => (module.last_day > latest ? module.last_day : latest), "");
-	const afterAction = (id: string) => {
-		refocus.current = id;
-		onChanged();
-	};
 
 	return (
 		<div className={`relative w-full overflow-hidden bg-map-sea text-map-ink ${live ? "h-full" : "h-dvh"}`}>
@@ -264,7 +260,7 @@ function PlanView({ layout, back, live, islands, onChanged }: { layout: MapLayou
 							onClose={() => setSelectedId(null)}
 							onStop={openModule}
 							onTopic={openTopic}
-							actions={live ? <StopActions stop={selected} onDone={() => afterAction(selected.id)} /> : undefined}
+							actions={live ? <StopActions stop={selected} /> : undefined}
 						/>
 					</div>
 				</div>
@@ -296,24 +292,9 @@ const actionClass =
 	"cursor-pointer border-2 border-map-ink px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider shadow-[2px_2px_0_var(--color-map-ink)] active:translate-[2px] active:shadow-none disabled:pointer-events-none disabled:opacity-50";
 
 /** What a student can do at a stop of their live roadmap. */
-function StopActions({ stop, onDone }: { stop: MapModule; onDone(): void }) {
-	const [busy, setBusy] = useState(false);
-	const [error, setError] = useState<string | null>(null);
+function StopActions({ stop }: { stop: MapModule }) {
 	const { module } = stop;
 	const topic = encodeURIComponent(stop.topicId);
-
-	const markDone = async () => {
-		setBusy(true);
-		setError(null);
-		try {
-			await learnApi.done({ module_id: module.module_id, spent_minutes: module.minutes });
-			onDone();
-		} catch (err) {
-			setError(err instanceof Error ? err.message : "Could not save");
-		} finally {
-			setBusy(false);
-		}
-	};
 
 	if (module.kind === "study") {
 		return (
@@ -341,13 +322,13 @@ function StopActions({ stop, onDone }: { stop: MapModule; onDone(): void }) {
 	}
 	return (
 		<>
-			<button type="button" disabled={busy} onClick={() => void markDone()} className={`${actionClass} bg-map-route text-map-paper`}>
-				{busy ? "Saving…" : "Mark done"}
-			</button>
+			{/* A module is completed by passing its short check on the dashboard (or, without questions, by marking it there) */}
+			<Link to={`/?check=${encodeURIComponent(module.module_id)}`} className={`${actionClass} bg-map-route text-map-paper`}>
+				Check &amp; complete
+			</Link>
 			<Link to={`/practice/${topic}`} className={`${actionClass} bg-map-paper`}>
 				Practise
 			</Link>
-			{error && <p className="w-full text-[11px] font-bold text-map-route">{error}</p>}
 		</>
 	);
 }
