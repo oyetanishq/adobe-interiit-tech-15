@@ -16,35 +16,66 @@ router = APIRouter(prefix="/api/me", tags=["chat"])
 HISTORY_LIMIT = 120
 
 
-@router.get("/chat")
-def get_chat(user: CurrentStudent, db: Db) -> dict[str, Any]:
-    uid = user["id"]
-    sid = chat.current_session(db, uid)
-    # History spans sessions: a session closing (15 min idle or "new chat") moves the buddy's context to memory,
-    # but the student still sees what was said. Only the newest HISTORY_LIMIT messages are sent.
+def _messages(db: Db, session_id: int) -> list[dict[str, Any]]:
     rows = db.execute(
         "SELECT * FROM (SELECT m.id, m.session_id, m.role, m.content, m.created_at, p.id AS pid FROM chat_messages m "
-        "JOIN chat_sessions s ON s.id = m.session_id LEFT JOIN proposals p ON p.id = m.proposal_id "
-        "WHERE s.user_id = %s ORDER BY m.id DESC LIMIT %s) t ORDER BY id",
-        (uid, HISTORY_LIMIT),
+        "LEFT JOIN proposals p ON p.id = m.proposal_id WHERE m.session_id = %s ORDER BY m.id DESC LIMIT %s) t ORDER BY id",
+        (session_id, HISTORY_LIMIT),
     ).fetchall()
     props = {}
     pids = [r["pid"] for r in rows if r["pid"]]
     if pids:
         for p in db.execute("SELECT * FROM proposals WHERE id = ANY(%s)", (pids,)).fetchall():
             props[p["id"]] = tools.public_proposal(p)
-    return {
-        "enabled": llm.enabled(),
-        "session_id": sid,
-        "messages": [
-            {"id": r["id"], "session_id": r["session_id"], "role": r["role"], "content": r["content"], "created_at": r["created_at"].isoformat(), "proposal": props.get(r["pid"])}
-            for r in rows
-        ],
-    }
+    return [
+        {"id": r["id"], "session_id": r["session_id"], "role": r["role"], "content": r["content"], "created_at": r["created_at"].isoformat(), "proposal": props.get(r["pid"])}
+        for r in rows
+    ]
+
+
+def _sessions(db: Db, uid: int) -> list[dict[str, Any]]:
+    """Past conversations for My Buddy's History, each with its first question. Ordered by their last message,
+    newest first, so the list stays put when a conversation is only opened (opening bumps chat_sessions.last_at to
+    make it current); writing in one moves it to the top. `last_at` here is that last message's time."""
+    rows = db.execute(
+        "SELECT s.id, s.started_at, max(m.created_at) AS last_at, count(m.id) AS messages, "
+        "(SELECT content FROM chat_messages WHERE session_id = s.id AND role = 'user' ORDER BY id LIMIT 1) AS first "
+        "FROM chat_sessions s JOIN chat_messages m ON m.session_id = s.id WHERE s.user_id = %s "
+        "GROUP BY s.id ORDER BY max(m.created_at) DESC, s.id DESC LIMIT 50",
+        (uid,),
+    ).fetchall()
+    return [{"id": r["id"], "started_at": r["started_at"].isoformat(), "last_at": r["last_at"].isoformat(), "messages": r["messages"], "first": (r["first"] or "")[:140]} for r in rows]
+
+
+@router.get("/chat")
+def get_chat(user: CurrentStudent, db: Db) -> dict[str, Any]:
+    """The current conversation (My Buddy shows one at a time) and the past ones for History."""
+    uid = user["id"]
+    sid = chat.current_session(db, uid)
+    return {"enabled": llm.enabled(), "session_id": sid, "messages": _messages(db, sid), "sessions": _sessions(db, uid)}
+
+
+@router.post("/chat/sessions/{session_id}/open")
+def open_session(session_id: int, user: CurrentStudent, db: Db) -> dict[str, Any]:
+    """Reopen a past conversation to continue it."""
+    try:
+        sid = chat.open_session(db, user["id"], session_id)
+    except LookupError as exc:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, str(exc)) from None
+    return {"session_id": sid, "messages": _messages(db, sid)}
+
+
+class PageIn(BaseModel):
+    """The page the student opened the buddy from."""
+
+    path: str = Field(default="", max_length=200)
+    label: str = Field(default="", max_length=200)
+    activity: str = Field(default="", max_length=200)
 
 
 class MessageIn(BaseModel):
     message: str = Field(min_length=1, max_length=4000)
+    page: PageIn | None = None
 
 
 @router.post("/chat")
@@ -52,7 +83,7 @@ def send(body: MessageIn, user: CurrentStudent) -> StreamingResponse:
     if not llm.enabled():
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "The assistant is off: set LLM_MODEL and LLM_API_KEY")
     return StreamingResponse(
-        chat.turn(user["id"], user["name"], body.message),
+        chat.turn(user["id"], user["name"], body.message, body.page.model_dump() if body.page else None),
         media_type="text/event-stream",
         headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
     )

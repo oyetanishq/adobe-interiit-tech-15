@@ -5,6 +5,7 @@ import "./global.css";
 import "./styles/calm-waters.css";
 import "./styles/fork-shell.css";
 import "./styles/dashboard.css";
+import "./styles/buddy.css";
 // The map's lettering, used by the plan map and the login pages
 import "@fontsource/londrina-solid/latin-400.css";
 import "@fontsource/londrina-solid/latin-900.css";
@@ -28,6 +29,7 @@ import QuestionPage from "@/pages/practice/question";
 import QuizPage from "@/pages/practice/quiz";
 import PracticeTopicPage from "@/pages/practice/topic";
 import PlaygroundPage from "@/pages/playground";
+import MyBuddy from "@/pages/buddy";
 import Roadmap from "@/pages/roadmap";
 import NotFound from "@/pages/not-found";
 import Profile from "@/pages/profile";
@@ -68,6 +70,7 @@ createRoot(document.getElementById("root")!).render(
 							{/* The roadmap as a map, filling the page beside the sidebar */}
 							<Route path="/roadmap/map" element={<RecommendedPlan load={learnApi.planMap} back="/roadmap" live />} />
 							<Route path="/mastery" element={<Mastery />} />
+							<Route path="/buddy" element={<MyBuddy />} />
 							<Route path="/practice" element={<Practice />} />
 							<Route path="/practice/quiz/:topicId" element={<QuizPage />} />
 							<Route path="/practice/q/:questionId" element={<QuestionPage />} />

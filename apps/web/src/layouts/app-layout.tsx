@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router";
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
-import ChatDrawer from "@/components/chat-drawer";
+import BuddyDrawer from "@/components/buddy/drawer";
 import { NotificationBell, Toaster } from "@/components/fork/buddy";
 import type { Role } from "@/lib/api";
 import { buddySrc } from "@/lib/buddy";
@@ -24,6 +24,7 @@ const NAV: Record<Role, NavSection[]> = {
 			items: [
 				{ to: "/", label: "Dashboard", icon: "⌂", end: true },
 				{ to: "/roadmap/map", label: "My Journey", icon: "⌁" },
+				{ to: "/buddy", label: "My Buddy", icon: "✳" },
 				{ to: "/roadmap", label: "Roadmap", icon: "▤", end: true },
 				{ to: "/mastery", label: "My Growth", icon: "◈" },
 				{ to: "/practice", label: "Practice", icon: "✎" },
@@ -162,13 +163,15 @@ export default function AppLayout() {
 							? "relative h-dvh min-w-0 flex-1 overflow-hidden"
 							: dashboard
 								? "dash-layout min-w-0 flex-1"
+								: path === "/buddy"
+									? "buddy-main min-w-0 flex-1"
 								: "mx-auto flex w-full max-w-[1170px] min-w-0 flex-1 flex-col gap-7 px-4 pt-3 pb-20 font-map-mono text-sm sm:px-8 md:px-[51px] md:pt-[45px]"
 					}
 				>
 					<Outlet />
 				</main>
 			</div>
-			{user?.role === "student" && <ChatDrawer />}
+			{user?.role === "student" && <BuddyDrawer />}
 			<Toaster />
 		</div>
 	);

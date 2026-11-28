@@ -445,23 +445,41 @@ export interface ChatMessage {
 	proposal: Proposal | null;
 }
 
+/** A past conversation, for My Buddy's History */
+export interface ChatSession {
+	id: number;
+	started_at: string;
+	last_at: string;
+	messages: number;
+	first: string;
+}
+
 export interface ChatView {
 	enabled: boolean;
 	session_id: number;
+	/** The current conversation only; past ones are in `sessions` */
 	messages: ChatMessage[];
+	sessions: ChatSession[];
+}
+
+/** The page the buddy was opened from, sent with a message so "this" means that page */
+export interface ChatPage {
+	path: string;
+	label: string;
+	activity?: string;
 }
 
 export type ChatEvent = { type: "text"; data: string } | { type: "tool"; data: string } | { type: "proposal"; data: Proposal } | { type: "done"; data: unknown } | { type: "error"; data: string };
 
 /** Sends a message and calls `onEvent` for each server-sent event as it arrives. */
-export async function streamChat(message: string, onEvent: (e: ChatEvent) => void): Promise<void> {
+export async function streamChat(message: string, onEvent: (e: ChatEvent) => void, page?: ChatPage): Promise<void> {
 	let res: Response;
 	try {
 		res = await fetch(`${BASE_URL}/api/me/chat`, {
 			method: "POST",
 			credentials: "include",
 			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify({ message }),
+			body: JSON.stringify({ message, page }),
 		});
 	} catch {
 		throw new ApiError(0, "Can't reach the server.");
@@ -543,6 +561,7 @@ export const learnApi = {
 
 	chat: () => request<ChatView>("/api/me/chat"),
 	newChat: () => request<{ session_id: number }>("/api/me/chat/new", { method: "POST" }),
+	openChat: (id: number) => request<{ session_id: number; messages: ChatMessage[] }>(`/api/me/chat/sessions/${id}/open`, { method: "POST" }),
 	decide: (id: number, accept: boolean) => request<{ status: string }>(`/api/me/proposals/${id}`, { method: "POST", body: { accept } }),
 };
 
