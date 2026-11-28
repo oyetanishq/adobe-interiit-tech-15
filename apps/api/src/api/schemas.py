@@ -79,6 +79,7 @@ class UserOut(BaseModel):
     name: str
     role: Literal["admin", "student"]
     onboarded: bool = True  # students only: False until they finish onboarding
+    buddy: Literal["penguin", "rabbit", "fox", "dragon", "owl", "cat"] = "penguin"  # the companion character
 
 
 class ProfileSummary(BaseModel):

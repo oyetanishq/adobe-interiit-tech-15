@@ -1,13 +1,14 @@
-"""First-login onboarding for students: goal, college courses, weekly time, target date, self-rating,
-the gap assessment, then roadmap version 1."""
+"""First-login onboarding for students (the FORK flow, docs/fork-redesign Phase 1): learner card and buddy,
+a goal, how confident they feel per skill, a short skill check, learning and practice preferences, their week
+and target date, then roadmap version 1. Every answer is saved as it is given, so a refresh resumes."""
 
 from __future__ import annotations
 
 from datetime import date
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, HTTPException, status
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StringConstraints
 from api.roadmap.daycap import term_for
 from api.roadmap.enrol import enrolment
 from api.roadmap.kb import KBError
@@ -22,6 +23,29 @@ from api.security import CurrentStudent
 router = APIRouter(prefix="/api/me/onboarding", tags=["onboarding"])
 
 
+# The onboarding screens, in order (the web app's routes). Saved so a refresh comes back to the same one.
+SCREENS = (
+    "identity", "goals", "domain-detail", "career-compare", "diagnostic-intro", "skills-setup", "check-intro",
+    "diagnostic", "check-done", "results", "preferences", "practice-setup", "week-setup", "plan-build",
+    "first-week", "first-action",
+)
+SLUG = r"^[a-z][a-z0-9_]{0,39}$"
+# practice_style: the template's practice settings (feedback, difficulty, session length, on a mistake) and the starter
+STYLE_KEYS = {"fb", "dif", "len", "mis", "start"}
+
+
+def first_experiment(variant_id: str) -> dict[str, Any] | None:
+    """A first small step for a goal: the earliest module of its most necessary skill."""
+    v = kb().variants[variant_id]
+    for gs in sorted(v.skills.values(), key=lambda g: (-g.necessity, g.skill_id)):
+        topics = sorted((t for t in kb().topics.values() if t.skill_id == gs.skill_id), key=lambda t: t.order)
+        for t in topics:
+            mods = sorted((m for m in kb().modules.values() if m.topic_id == t.topic_id), key=lambda m: (m.level, m.order))
+            if mods:
+                return {"title": mods[0].title, "minutes": mods[0].minutes, "topic": t.name, "skill": kb().skills.get(gs.skill_id, gs.skill_id)}
+    return None
+
+
 def goals_catalogue() -> list[dict[str, Any]]:
     out = []
     for v in kb().variants.values():
@@ -34,6 +58,7 @@ def goals_catalogue() -> list[dict[str, Any]]:
                     {"skill_id": g.skill_id, "name": kb().skills.get(g.skill_id, g.skill_id), "importance": g.importance, "required_level": g.required_level}
                     for g in skills
                 ],
+                "first_experiment": first_experiment(v.variant_id),
             }
         )
     return out
@@ -79,8 +104,16 @@ def state(user: CurrentStudent, db: Db) -> dict[str, Any]:
     return {
         "onboarded": user["onboarded"],
         "today": today.isoformat(),
-        "settings": engine.to_json({k: s[k] for k in ("goal_variant_id", "hard_date", "mode", "include_semester", "weekday_minutes", "self_rating")}),
-        "step": (s["onboarding_draft"] or {}).get("step", 0),
+        "settings": engine.to_json(
+            {
+                k: s[k]
+                for k in (
+                    "goal_variant_id", "hard_date", "mode", "include_semester", "weekday_minutes", "self_rating",
+                    "overall_level", "skill_confidence", "learning_formats", "practice_types", "practice_style", "preference_notes",
+                )
+            }
+        ),
+        "screen": (s["onboarding_draft"] or {}).get("screen"),
         "has_profile": profile is not None and profile.get("profile") is not None,
         "record": engine.to_json(profile.get("record")) if profile else None,
         "programme": engine.to_json(profile.get("profile")) if profile else None,
@@ -90,6 +123,14 @@ def state(user: CurrentStudent, db: Db) -> dict[str, Any]:
     }
 
 
+class PreferenceNotes(BaseModel):
+    """What the student told their buddy: how they like to learn and practise, and what to avoid."""
+
+    learning: str = Field(default="", max_length=320)
+    practice: str = Field(default="", max_length=320)
+    avoid: list[Annotated[str, StringConstraints(max_length=40)]] = Field(default_factory=list, max_length=10)
+
+
 class SettingsIn(BaseModel):
     goal_variant_id: str | None = None
     include_semester: bool | None = None
@@ -97,14 +138,32 @@ class SettingsIn(BaseModel):
     hard_date: date | None = None
     mode: Literal["full", "compress"] | None = None
     self_rating: dict[str, Literal["new", "some", "confident"]] | None = None
-    step: int | None = None
+    overall_level: Literal["beginner", "intermediate", "advanced"] | None = None
+    # 0 not explored · 1 just starting · 2 with a guide · 3 on my own · 4 can teach others · -1 not sure; a skill left out isn't rated yet
+    skill_confidence: dict[str, int] | None = None
+    learning_formats: list[Annotated[str, StringConstraints(pattern=SLUG)]] | None = Field(default=None, max_length=12)
+    practice_types: list[Annotated[str, StringConstraints(pattern=SLUG)]] | None = Field(default=None, max_length=12)
+    practice_style: dict[str, Annotated[str, StringConstraints(max_length=60)]] | None = None
+    preference_notes: PreferenceNotes | None = None
+    screen: str | None = None
 
 
 @router.put("/settings")
 def save_settings(body: SettingsIn, user: CurrentStudent, db: Db) -> dict[str, str]:
     uid = user["id"]
     fields = body.model_dump(exclude_none=True)
-    step = fields.pop("step", None)
+    screen = fields.pop("screen", None)
+    if screen is not None and screen not in SCREENS:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Unknown onboarding screen")
+    if "skill_confidence" in fields:
+        conf = fields["skill_confidence"]
+        if any(k not in kb().skills or not -1 <= v <= 4 for k, v in conf.items()):
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Confidence is 0 to 4 (or -1, not sure) for a known skill")
+        # The engine's 3-step rating, from the 5-step scale: 0-1 new (the skill check skips it), 2 some, 3-4 confident.
+        # "Not sure" (-1) gives no rating, so the skill check covers it.
+        fields["self_rating"] = {k: "new" if v <= 1 else "some" if v == 2 else "confident" for k, v in conf.items() if v >= 0}
+    if "practice_style" in fields and (set(fields["practice_style"]) - STYLE_KEYS):
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, f"practice_style takes {', '.join(sorted(STYLE_KEYS))}")
     if "goal_variant_id" in fields and fields["goal_variant_id"] not in kb().variants:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Unknown goal")
     if "weekday_minutes" in fields and any(m < 0 or m > 16 * 60 for m in fields["weekday_minutes"]):
@@ -113,9 +172,9 @@ def save_settings(body: SettingsIn, user: CurrentStudent, db: Db) -> dict[str, s
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "The target date must be after today")
     if fields:
         engine.update_settings(db, uid, **fields)
-    if step is not None:
+    if screen is not None:
         draft = dict(engine.settings_row(db, uid)["onboarding_draft"] or {})
-        draft["step"] = step
+        draft["screen"] = screen
         engine.update_settings(db, uid, onboarding_draft=draft)
     return {"status": "saved"}
 

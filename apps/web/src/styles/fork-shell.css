@@ -1,0 +1,96 @@
+/*
+ * The FORK app shell: sidebar, phone nav strip and notification corner, ported from
+ * template/fork-react (react/app-shell.jsx markup). Each rule is the template's final value
+ * after its later stylesheets override earlier ones (styles.css, then theme.css,
+ * calm-experience.css, journey-workspace.css and dashboard.css), with palette.css variables filled in.
+ * Selectors are kept, scoped under .fork-app so the generic names (.row, .caption, .avatar) can't leak.
+ */
+.fork-app {
+  --sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --ink: #202123; --muted: #666970; --line: #e3e3e6; --deep: #333641; --paper: #fff;
+  --shell-ease: cubic-bezier(.22,.68,.22,1);
+  --surface: #f7f7f8; --hover: #ededf0; --section-cool: #f0f2f7; --section-active: #e3e7f1;
+  position: relative; display: flex; min-height: 100vh;
+}
+.fork-app .sidebar, .fork-app .mobile-primary { font-family: var(--sans); font-size: 14px; line-height: normal; color: var(--ink); -webkit-font-smoothing: antialiased; }
+.fork-app .sidebar *, .fork-app .mobile-primary * { box-sizing: border-box; }
+.fork-app .sidebar :is(button, a), .fork-app .mobile-primary :is(button, a) { cursor: pointer; font-family: inherit; text-decoration: none; }
+
+/* The sidebar is fixed to the window; .sidebar-space holds its room in the page so the two can animate apart */
+.fork-app .sidebar { position: fixed; top: 0; left: 0; bottom: 0; width: 226px; background: #f9f9fa; border: 1px solid transparent; border-radius: 0; box-shadow: none; display: flex; flex-direction: column; padding: 31px 16px 18px; z-index: 30; overflow-x: hidden; overflow-y: auto; }
+.fork-app .sidebar-space { flex: none; width: 226px; }
+.fork-app .sidebar nav { display: block; }
+.fork-app .mark { display: flex; align-items: center; gap: 12px; padding: 0 13px 28px; color: var(--ink); }
+.fork-app .logo { font-family: var(--sans); font-size: 27px; font-weight: 700; letter-spacing: -2px; }
+.fork-app .logo i { font-style: normal; color: var(--deep); }
+.fork-app .mark-star { height: 27px; width: 27px; display: grid; place-items: center; background: var(--ink); border-radius: 9px; color: white; font-size: 18px; }
+.fork-app .aside-label { font-size: 10px; text-transform: uppercase; letter-spacing: .09em; color: var(--muted); padding: 16px 14px 9px; font-weight: 700; }
+.fork-app .nav-item { width: 100%; border: 0; background: none; display: flex; align-items: center; gap: 12px; text-align: left; border-radius: 12px; color: var(--deep); padding: 11px 13px; margin: 2px 0; font-size: 13px; white-space: nowrap; transition: .2s; }
+.fork-app .nav-item:hover, .fork-app .nav-item.active { background: var(--hover); color: var(--ink); }
+.fork-app .nav-item.active { font-weight: 600; }
+.fork-app .nav-item:focus-visible, .fork-app .user-row:focus-visible, .fork-app .mark:focus-visible { outline: 2px solid var(--deep); outline-offset: 1px; }
+.fork-app .navico { font-size: 17px; width: 19px; text-align: center; font-weight: 400; }
+.fork-app .aside-bottom { margin-top: auto; padding: 13px; background: var(--section-cool); border: 1px solid transparent; border-radius: 15px; color: var(--deep); }
+.fork-app .aside-bottom .caption { font-size: 10px; text-transform: uppercase; letter-spacing: .09em; color: var(--muted); font-weight: 700; }
+.fork-app .aside-bottom b { display: block; font-size: 12px; margin: 7px 0 4px; }
+.fork-app .aside-bottom p { font-size: 11px; color: var(--muted); margin: 0 0 12px; line-height: 1.5; }
+.fork-app .aside-bottom .row { display: flex; align-items: center; gap: 10px; }
+.fork-app .fork-mascot { display: block; flex: none; object-fit: contain; object-position: center; }
+.fork-app .fork-mascot.mori.small { display: inline-block; width: 38px; height: 42px; }
+.fork-app .avatar { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: #eadccc; color: #655443; font-size: 11px; font-weight: 700; flex: none; }
+.fork-app .user-row { display: flex; align-items: center; gap: 10px; padding: 14px 9px 0; margin-top: 14px; border: none; text-align: left; background: transparent; color: var(--ink); }
+.fork-app .user-row b { font-size: 11px; display: block; }
+.fork-app .user-row span { font-size: 10px; color: var(--muted); }
+.fork-app .cw-sidebar-profile small { display: block; margin-top: 3px; color: var(--muted); font-size: 9.4px; }
+
+.fork-app .notification-corner { position: fixed; z-index: 20; top: 12px; right: 16px; }
+.fork-app .mobile-primary { display: none; }
+
+/*
+ * Folded: the template's floating icon rail (its journey-map sidebar), as a card 12px off the window's edges.
+ * Chosen with the fold button, and always below 1050px. Unfolding glides it back to the edge and widens it,
+ * and the labels fade in once it has room.
+ */
+.fork-app .sidebar, .fork-app .sidebar-space { transition: top .32s var(--shell-ease), left .32s var(--shell-ease), bottom .32s var(--shell-ease), width .32s var(--shell-ease), padding .32s var(--shell-ease), border-radius .32s var(--shell-ease), border-color .32s, box-shadow .32s, background-color .32s; }
+.fork-app .sidebar-fold { margin-left: auto; display: grid; place-items: center; flex: none; width: 28px; height: 28px; border: 0; border-radius: 8px; background: none; color: var(--muted); }
+.fork-app .sidebar-fold:hover { background: var(--hover); color: var(--ink); }
+.fork-app .sidebar-fold:focus-visible { outline: 2px solid var(--deep); }
+.fork-app .mark-row { display: flex; align-items: center; padding: 0 0 28px; }
+.fork-app .mark-row .mark { padding: 0 13px; }
+.fork-app:not(.rail) .sidebar :is(.logo, .aside-label, .nav-item span:not(.navico), .aside-bottom, .user-row > span:not(.avatar)) { animation: fork-shell-fade .24s .14s both; }
+@keyframes fork-shell-fade { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .fork-app .sidebar, .fork-app .sidebar-space { transition: none; }
+  .fork-app .sidebar * { animation: none !important; }
+}
+
+.fork-app.rail .sidebar { top: 12px; left: 12px; bottom: 12px; width: 60px; padding: 12px 7px; border-color: #e3e3e6; border-radius: 14px; background: #f9f9faf0; box-shadow: 0 4px 16px #31486616; }
+.fork-app.rail .sidebar-space { width: 84px; }
+.fork-app.rail.full-bleed .sidebar-space { width: 0; }
+.fork-app.rail .mark-row { flex-direction: column; gap: 8px; padding: 1px 0 10px; }
+.fork-app.rail .mark-row .mark { padding: 0; }
+.fork-app.rail .sidebar-fold { margin-left: 0; }
+.fork-app.rail :is(.logo, .aside-label, .nav-item span:not(.navico), .aside-bottom, .user-row > span:not(.avatar)) { display: none; }
+.fork-app.rail .nav-item { justify-content: center; padding: 10px 5px; min-height: 42px; }
+.fork-app.rail .user-row { justify-content: center; padding: 9px 0 0; margin-top: auto; }
+
+@media (max-width: 1050px) {
+  .fork-app .sidebar { top: 12px; left: 12px; bottom: 12px; width: 60px; padding: 12px 7px; border-color: #e3e3e6; border-radius: 14px; background: #f9f9faf0; box-shadow: 0 4px 16px #31486616; }
+  .fork-app .sidebar-space { width: 84px; }
+  .fork-app.full-bleed .sidebar-space { width: 0; }
+  .fork-app .mark-row { justify-content: center; padding: 1px 0 10px; }
+  .fork-app .mark-row .mark { padding: 0; }
+  .fork-app .sidebar-fold { display: none; }
+  .fork-app :is(.logo, .aside-label, .nav-item span:not(.navico), .aside-bottom, .user-row > span:not(.avatar)) { display: none; }
+  .fork-app .nav-item { justify-content: center; padding: 10px 5px; min-height: 42px; }
+  .fork-app .user-row { justify-content: center; padding: 9px 0 0; margin-top: auto; }
+}
+
+/* Phones: no sidebar, a scrolling strip of pages along the top */
+@media (max-width: 760px) {
+  .fork-app :is(.sidebar, .sidebar-space) { display: none; }
+  .fork-app .notification-corner { top: 4px; right: 8px; }
+  .fork-app .mobile-primary { display: flex; gap: 4px; margin: 0 62px 0 12px; padding: 5px 1px 4px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; }
+  .fork-app .mobile-primary a { flex: none; white-space: nowrap; min-height: 35px; display: inline-flex; align-items: center; padding: 4px 9px; border: 1px solid transparent; border-radius: 8px; background: var(--paper); color: var(--ink); font-size: 11.5px; }
+  .fork-app .mobile-primary a[aria-current="page"] { color: var(--deep); background: var(--section-active); border-color: var(--line); font-weight: 650; }
+}

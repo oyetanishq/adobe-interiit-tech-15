@@ -1,31 +1,51 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router";
-import { Dumbbell, FlaskConical, GraduationCap, House, LogOut, Map as MapIcon, Menu, MonitorSmartphone, PanelLeftClose, PanelLeftOpen, Route as RouteIcon, Target, Users, X, type LucideIcon } from "lucide-react";
+import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import ChatDrawer from "@/components/chat-drawer";
-import { Chip } from "@/components/ui";
+import { NotificationBell, Toaster } from "@/components/fork/buddy";
 import type { Role } from "@/lib/api";
-import { iconButtonClass } from "@/lib/styles";
+import { buddySrc } from "@/lib/buddy";
+import { useMyBuddy } from "@/lib/use-my-buddy";
 import { homeFor, useAuthStore } from "@/store/auth";
 
-/** The pages each role can go to. `end`: only that exact path counts as being on the page. */
-const NAV: Record<Role, { to: string; label: string; icon: LucideIcon; end?: boolean }[]> = {
+/** A page in the sidebar: where it goes, its name, and the template's glyph for it */
+type NavItem = { to: string; label: string; icon: string; end?: boolean };
+type NavSection = { title: string; items: NavItem[] };
+
+/**
+ * The pages each role can go to, in the template's sections and with its glyphs. Roadmap and Practice
+ * stay until Journey and Learn replace them (docs/fork-redesign, Phase 3); Academics and Beyond classes
+ * appear with their pages.
+ */
+const NAV: Record<Role, NavSection[]> = {
 	student: [
-		{ to: "/", label: "Today", icon: House, end: true },
-		{ to: "/roadmap", label: "Roadmap", icon: RouteIcon, end: true },
-		{ to: "/roadmap/map", label: "Map", icon: MapIcon },
-		{ to: "/mastery", label: "Mastery", icon: Target },
-		{ to: "/practice", label: "Practice", icon: Dumbbell },
-		{ to: "/playground", label: "Playground", icon: FlaskConical },
-		{ to: "/profile", label: "Profile", icon: GraduationCap },
-		{ to: "/sessions", label: "Sessions", icon: MonitorSmartphone },
+		{
+			title: "Your space",
+			items: [
+				{ to: "/", label: "Dashboard", icon: "⌂", end: true },
+				{ to: "/roadmap/map", label: "My Journey", icon: "⌁" },
+				{ to: "/roadmap", label: "Roadmap", icon: "▤", end: true },
+				{ to: "/mastery", label: "My Growth", icon: "◈" },
+				{ to: "/practice", label: "Practice", icon: "✎" },
+				{ to: "/playground", label: "Playground", icon: "▱" },
+			],
+		},
 	],
-	admin: [
-		{ to: "/admin", label: "Students", icon: Users },
-		{ to: "/sessions", label: "Sessions", icon: MonitorSmartphone },
-	],
+	admin: [{ title: "Admin", items: [{ to: "/admin", label: "Students", icon: "◎" }] }],
 };
 
-// Remembered in this browser: "collapsed" when the sidebar is folded down to its icons
+// The template's "A note for today": one a day, the same all day
+const NOTES: [string, string][] = [
+	["You don't have to do it all.", "The best plan is one you can return to."],
+	["Small steps count.", "Twenty focused minutes beat a perfect plan you never start."],
+	["Rest is part of the plan.", "A tired evening is a good evening to stop early."],
+	["Curiosity first.", "Ask one good question today; the answers can wait."],
+	["Progress, not perfection.", "Unfinished is fine. Coming back is what matters."],
+	["One thing at a time.", "Pick the next small step and let the rest sit."],
+	["Be kind to future you.", "Leave a note on where you stopped."],
+];
+
+// Remembered in this browser: "collapsed" when the sidebar is folded to its icon rail
 const STORAGE_KEY = "lb_sidebar";
 
 function wasCollapsed(): boolean {
@@ -36,157 +56,116 @@ function wasCollapsed(): boolean {
 	}
 }
 
-const itemClass = "flex cursor-pointer items-center gap-2.5 border-2 px-3 py-2 text-xs font-bold uppercase tracking-wider outline-offset-2 outline-map-ink focus-visible:outline-2";
-// The page you are on is filled in, like the current level on the map's stepper
-const onPage = "border-map-ink bg-map-route text-map-paper shadow-[2px_2px_0_var(--color-map-ink)]";
-const offPage = "border-transparent hover:border-map-ink/40 hover:bg-map-could";
+function initials(name: string): string {
+	const parts = name.trim().split(/\s+/);
+	return ((parts[0]?.[0] ?? "") + (parts.length > 1 ? parts[parts.length - 1][0] : "")).toUpperCase();
+}
 
 /**
- * The logged-in pages: a paper sidebar down the left, and the page on the map's sea beside it.
- * On a wide screen the sidebar folds down to a strip of icons and back. On a phone it is out of
- * sight until the menu button slides it in over the page.
+ * The logged-in pages in the template's app shell (template/fork-react/react/app-shell.jsx): the sidebar
+ * (sections, a note for today, who is logged in), the bell, the page, and the buddy launcher. The sidebar is
+ * the same on every page; the fold button turns it into the template's icon rail (always so below 1050px); on a phone it gives way to a strip of pages along the top. Styled by
+ * styles/fork-shell.css.
  */
 export default function AppLayout() {
 	const user = useAuthStore((s) => s.user);
-	// The map fills everything beside the sidebar, with no page margins
-	const fullBleed = useLocation().pathname === "/roadmap/map";
-	const logout = useAuthStore((s) => s.logout);
-
-	const [expanded, setExpanded] = useState(() => !wasCollapsed()); // wide screens: unfolded, with labels
-	const [drawer, setDrawer] = useState(false); // phones: slid in over the page
-
-	const toggleExpanded = () => {
-		setExpanded(!expanded);
+	const animal = useMyBuddy();
+	const path = useLocation().pathname;
+	// The map fills everything beside the sidebar, with no page margins (and runs under the folded, floating rail)
+	const fullBleed = path === "/roadmap/map";
+	const [folded, setFolded] = useState(wasCollapsed);
+	const toggleFolded = () => {
+		setFolded(!folded);
 		try {
-			localStorage.setItem(STORAGE_KEY, expanded ? "collapsed" : "expanded");
+			localStorage.setItem(STORAGE_KEY, folded ? "expanded" : "collapsed");
 		} catch {
 			// storage blocked: the choice just won't be remembered
 		}
 	};
+	const [[noteTitle, noteText]] = useState(() => NOTES[Math.floor(Date.now() / 86_400_000) % NOTES.length]); // picked once per visit
 
-	// Escape closes the phone drawer
-	useEffect(() => {
-		if (!drawer) return;
-		const onKey = (e: KeyboardEvent) => {
-			if (e.key === "Escape") setDrawer(false);
-		};
-		window.addEventListener("keydown", onKey);
-		return () => window.removeEventListener("keydown", onKey);
-	}, [drawer]);
-
-	// The drawer always shows its labels; only the folded sidebar on a wide screen hides them
-	const label = expanded ? "" : "md:hidden";
-	const centred = expanded ? "" : "md:items-center md:px-0";
-	const iconOnly = expanded ? "" : "md:size-10 md:justify-center md:px-0";
+	const sections = user ? NAV[user.role] : [];
+	const profileTo = user?.role === "student" ? "/profile" : "/sessions";
+	const mobileItems = [...sections.flatMap((section) => section.items), ...(user?.role === "student" ? [{ to: "/profile", label: "Profile & settings", icon: "⚙", end: true }] : [])];
 
 	return (
-		<div className="flex min-h-dvh bg-map-sea font-map-mono text-sm text-map-ink">
-			<button
-				type="button"
-				aria-label="Open the menu"
-				aria-expanded={drawer}
-				aria-controls="sidebar"
-				onClick={() => setDrawer(true)}
-				className={`${iconButtonClass} fixed top-3 left-3 z-20 md:hidden`}
-			>
-				<Menu size={18} />
-			</button>
-			{drawer && <div aria-hidden onClick={() => setDrawer(false)} className="fixed inset-0 z-30 bg-map-ink/40 md:hidden" />}
-
-			<aside
-				id="sidebar"
-				aria-label="Menu"
-				className={`fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r-[3px] border-map-ink bg-map-paper transition-[translate,visibility] duration-200 motion-reduce:transition-none md:visible md:sticky md:top-0 md:h-dvh md:shrink-0 md:translate-x-0 ${drawer ? "translate-x-0" : "invisible -translate-x-full"} ${expanded ? "md:w-60" : "md:w-[4.5rem]"}`}
-			>
-				<div className={`flex items-start justify-between gap-2 px-4 pt-4 pb-4 ${expanded ? "" : "md:flex-col md:items-center md:px-0"}`}>
-					<Link
-						to={user ? homeFor(user.role) : "/"}
-						onClick={() => setDrawer(false)}
-						aria-label="Learning Buddy, home"
-						className="font-map-display text-3xl leading-[0.9] font-black tracking-wide text-map-route uppercase"
-					>
-						{/* Folded, the wordmark shrinks to the map icon */}
-						<MapIcon size={26} aria-hidden className={expanded ? "hidden" : "max-md:hidden"} />
-						<span className={label}>
-							Learning
-							<br />
-							Buddy
-						</span>
+		<div className={`fork-app bg-fork-bg text-fork-ink${folded ? " rail" : ""}${fullBleed ? " full-bleed" : ""}`}>
+			<div className="sidebar-space" aria-hidden />
+			<aside className="sidebar">
+				<div className="mark-row">
+					<Link to={user ? homeFor(user.role) : "/"} className="mark" aria-label="FORK, home">
+						<div className="mark-star" aria-hidden>
+							✳
+						</div>
+						<div className="logo" aria-hidden>
+							fork<i>.</i>
+						</div>
 					</Link>
-					<button
-						type="button"
-						aria-label={expanded ? "Fold the sidebar" : "Unfold the sidebar"}
-						title={expanded ? "Fold the sidebar" : "Unfold the sidebar"}
-						aria-expanded={expanded}
-						aria-controls="sidebar"
-						onClick={toggleExpanded}
-						className={`${iconButtonClass} max-md:hidden`}
-					>
-						{expanded ? <PanelLeftClose size={16} /> : <PanelLeftOpen size={16} />}
-					</button>
-					<button type="button" aria-label="Close the menu" onClick={() => setDrawer(false)} className={`${iconButtonClass} md:hidden`}>
-						<X size={16} />
+					<button type="button" className="sidebar-fold" onClick={toggleFolded} aria-expanded={!folded} aria-label={folded ? "Unfold the sidebar" : "Fold the sidebar"} title={folded ? "Unfold the sidebar" : "Fold the sidebar"}>
+						{folded ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}
 					</button>
 				</div>
-
-				{user && (
-					<>
-						<nav aria-label="Pages" className={`flex flex-col gap-1.5 border-t-2 border-dashed border-map-ink/40 px-3 py-4 ${centred}`}>
-							{NAV[user.role].map(({ to, label: name, icon: Icon, end }) => (
-								// The title is the tooltip, and the link's name while its label is folded away
-								<NavLink
-									key={to}
-									to={to}
-									end={end}
-									title={name}
-									onClick={() => setDrawer(false)}
-									className={({ isActive }) => `${itemClass} ${isActive ? onPage : offPage} ${iconOnly}`}
-								>
-									<Icon size={16} className="shrink-0" />
-									<span className={label}>{name}</span>
+				<nav aria-label="Main navigation">
+					{sections.map((section) => (
+						<div key={section.title}>
+							<div className="aside-label">{section.title}</div>
+							{section.items.map((item) => (
+								<NavLink key={item.to} to={item.to} end={item.end} title={item.label} aria-label={item.label} className={({ isActive }) => `nav-item${isActive ? " active" : ""}`}>
+									<span className="navico" aria-hidden>
+										{item.icon}
+									</span>
+									<span>{item.label}</span>
 								</NavLink>
 							))}
-						</nav>
-
-						{/* Who is logged in. Logging out sends you to /login, because the route guard sees no user. */}
-						<div className={`mt-auto flex flex-col gap-3 border-t-2 border-dashed border-map-ink/40 px-3 py-4 ${centred}`}>
-							<div className="flex min-w-0 items-center gap-2.5 px-1">
-								<span aria-hidden title={user.name} className="flex size-9 shrink-0 items-center justify-center rounded-full border-2 border-map-ink bg-map-could text-sm font-bold">
-									{user.name.trim().charAt(0).toUpperCase()}
-								</span>
-								<div className={`min-w-0 ${label}`}>
-									<p className="truncate text-xs font-bold">{user.name}</p>
-									<p className="truncate text-[11px] text-map-muted">{user.email}</p>
-								</div>
-							</div>
-							<div className={`px-1 ${label}`}>
-								<Chip tone="plain">{user.role}</Chip>
-							</div>
-							<button
-								type="button"
-								title="Log out"
-								onClick={() => void logout()}
-								className={`${itemClass} border-map-ink bg-map-paper shadow-[2px_2px_0_var(--color-map-ink)] hover:bg-map-could active:translate-[2px] active:shadow-none ${iconOnly}`}
-							>
-								<LogOut size={16} className="shrink-0" />
-								<span className={label}>Log out</span>
-							</button>
 						</div>
-					</>
+					))}
+				</nav>
+				{user?.role === "student" && (
+					<div className="aside-bottom">
+						<div className="caption">A NOTE FOR TODAY</div>
+						<b>{noteTitle}</b>
+						<p>{noteText}</p>
+						<div className="row">
+							<img src={buddySrc("idle", animal)} className="fork-mascot mori small" alt="" width={144} height={144} decoding="async" />
+							<span style={{ fontSize: 10, color: "#6f727c" }}>— FORK</span>
+						</div>
+					</div>
+				)}
+				{user && (
+					<Link to={profileTo} className="user-row cw-sidebar-profile" style={user.role === "admin" ? { marginTop: "auto" } : undefined}>
+						<span className="avatar">{initials(user.name)}</span>
+						<span>
+							<b>{user.name}</b>
+							<small>{user.role === "student" ? "View profile →" : "Sessions →"}</small>
+						</span>
+					</Link>
 				)}
 			</aside>
 
-			{/* On a phone the page starts below the menu button */}
-			<main
-				className={
-					fullBleed
-						? "relative h-dvh min-w-0 flex-1 overflow-hidden"
-						: "mx-auto flex w-full max-w-6xl min-w-0 flex-1 flex-col gap-7 px-4 pt-16 pb-10 sm:px-8 md:pt-10"
-				}
-			>
-				<Outlet />
-			</main>
+			<div className="workspace flex min-w-0 flex-1 flex-col">
+				<div className="notification-corner">
+					<NotificationBell />
+				</div>
+				<nav className="mobile-primary" aria-label="Primary navigation">
+					{mobileItems.map((item) => (
+						<NavLink key={item.to} to={item.to} end={item.end}>
+							{item.label}
+						</NavLink>
+					))}
+				</nav>
+				{/* Pages not yet moved to FORK keep the map-poster font from here; FORK pages set `font-fork` on their own root */}
+				<main
+					className={
+						fullBleed
+							? "relative h-dvh min-w-0 flex-1 overflow-hidden"
+							: "mx-auto flex w-full max-w-[1170px] min-w-0 flex-1 flex-col gap-7 px-4 pt-3 pb-20 font-map-mono text-sm sm:px-8 md:px-[51px] md:pt-[45px]"
+					}
+				>
+					<Outlet />
+				</main>
+			</div>
 			{user?.role === "student" && <ChatDrawer />}
+			<Toaster />
 		</div>
 	);
 }

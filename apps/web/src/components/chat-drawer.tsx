@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { MessageCircle, RotateCcw, Send, X } from "lucide-react";
+import { RotateCcw, Send, X } from "lucide-react";
+import { BuddyFace } from "@/components/fork/buddy";
 import { Markdown } from "@/components/learn";
 import { ProposalCard } from "@/components/plan-bits";
 import { learnApi, streamChat, type ChatMessage, type Proposal } from "@/lib/learn";
@@ -108,12 +109,13 @@ export default function ChatDrawer() {
 	return (
 		<>
 			{!open && (
+				// FORK's "Ask your buddy" pill (docs/fork-redesign); the drawer itself is restyled in Phase 2
 				<button
 					type="button"
 					onClick={() => setOpen(true)}
-					className="fixed right-4 bottom-4 z-30 flex cursor-pointer items-center gap-2 rounded-full border-[3px] border-map-ink bg-map-route px-4 py-3 text-xs font-bold tracking-wider text-map-paper uppercase shadow-[3px_3px_0_var(--color-map-ink)] active:translate-[3px] active:shadow-none"
+					className="fixed right-5 bottom-5 z-30 flex cursor-pointer items-center gap-2.5 rounded-full border border-fork-line bg-white py-1.5 pr-5 pl-1.5 font-fork text-[12px] font-semibold text-fork-ink shadow-[0_8px_24px_#191d2914] transition-shadow hover:shadow-[0_10px_28px_#191d2922] focus-visible:outline-2 focus-visible:outline-fork-deep"
 				>
-					<MessageCircle size={18} /> Ask Buddy
+					<BuddyFace size={36} /> Ask your buddy
 				</button>
 			)}
 			{open && (

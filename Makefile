@@ -1,7 +1,8 @@
-.PHONY: dev web api up down reset grader migrate migration install
+.PHONY: dev web api up down reset grader migrate migration install listsize
 
-# Start Postgres + Redis, then web (:5173) and api (:8080) together; Ctrl+C stops web and api
-dev: up
+# Start Postgres + Redis and the grader in Docker, then web (:5173) and api (:8080) together.
+# Ctrl+C stops web and api; the containers keep running until `make down`.
+dev: up grader
 	@$(MAKE) -j2 --no-print-directory web api
 
 web:
@@ -26,7 +27,7 @@ reset:
 
 # The grader in Docker for `make dev` (api on 127.0.0.1:8090). GRADER_URL defaults to http://127.0.0.1:8090
 grader:
-	docker compose up -d --build --wait grader-api grader-coordinator executor-cpp executor-dwsim executor-freecad executor-openfoam
+	docker compose up -d --build --wait grader-api grader-coordinator executor-cpp executor-python executor-dwsim executor-freecad executor-openfoam
 
 # Apply migrations (the api also does this on startup)
 migrate: up

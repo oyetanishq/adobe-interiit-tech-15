@@ -1,6 +1,9 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "./global.css";
+// The onboarding look, copied from the FORK template (docs/fork-redesign)
+import "./styles/calm-waters.css";
+import "./styles/fork-shell.css";
 // The map's lettering, used by the plan map and the login pages
 import "@fontsource/londrina-solid/latin-400.css";
 import "@fontsource/londrina-solid/latin-900.css";
@@ -14,6 +17,7 @@ import AppLayout from "@/layouts/app-layout";
 import AuthLayout from "@/layouts/auth-layout";
 import AdminStudents from "@/pages/admin";
 import AdminStudent from "@/pages/admin/student";
+import DesignPage from "@/pages/design";
 import Home from "@/pages/home";
 import Login from "@/pages/login";
 import Mastery from "@/pages/mastery";
@@ -55,7 +59,7 @@ createRoot(document.getElementById("root")!).render(
 					<Route element={<RequireAuth role="student" />}>
 						<Route path="/onboarding" element={<Onboarding />} />
 					</Route>
-					<Route element={<AppLayout />}>
+										<Route element={<AppLayout />}>
 						<Route element={<RequireAuth role="student" />}>
 							<Route path="/" element={<Home />} />
 							<Route path="/profile" element={<Profile />} />
@@ -74,6 +78,7 @@ createRoot(document.getElementById("root")!).render(
 							<Route path="/admin/students/:id" element={<AdminStudent />} />
 						</Route>
 						<Route path="/sessions" element={<Sessions />} />
+						<Route path="/design" element={<DesignPage />} />
 
 					</Route>
 				</Route>

@@ -28,12 +28,43 @@ export interface GoalOption {
 	variant_id: string;
 	name: string;
 	skills: { skill_id: string; name: string; importance: Importance; required_level: number }[];
+	/** A first small step: the earliest module of the goal's most necessary skill */
+	first_experiment: { title: string; minutes: number; topic: string; skill: string } | null;
+}
+
+/** The onboarding screens, in order (FORK flow, docs/fork-redesign Phase 1). */
+export type OnboardingScreen =
+	| "identity"
+	| "goals"
+	| "domain-detail"
+	| "career-compare"
+	| "diagnostic-intro"
+	| "skills-setup"
+	| "check-intro"
+	| "diagnostic"
+	| "check-done"
+	| "results"
+	| "preferences"
+	| "practice-setup"
+	| "week-setup"
+	| "plan-build"
+	| "first-week"
+	| "first-action";
+
+export type OverallLevel = "beginner" | "intermediate" | "advanced";
+
+/** What the student told their buddy during onboarding */
+export interface PreferenceNotes {
+	learning?: string;
+	practice?: string;
+	avoid?: string[];
 }
 
 export interface OnboardingState {
 	onboarded: boolean;
 	today: string;
-	step: number;
+	/** Where the student left off; null on a first visit */
+	screen: OnboardingScreen | null;
 	has_profile: boolean;
 	record: { cpi: number | null; credits_earned: number; year: number; active_backlogs: { course_id: string; name: string }[] } | null;
 	programme: { roll_no: string; programme: { name: string }; current_semester: number; admission_year: number } | null;
@@ -44,6 +75,14 @@ export interface OnboardingState {
 		include_semester: boolean;
 		weekday_minutes: number[];
 		self_rating: Record<string, Rating>;
+		overall_level: OverallLevel | null;
+		/** 0 not explored … 4 can teach others; a missing skill is "not sure" */
+		skill_confidence: Record<string, number>;
+		learning_formats: string[];
+		practice_types: string[];
+		/** The template's practice settings: fb (feedback), dif, len (session length), mis (on a mistake), start */
+		practice_style: Record<string, string>;
+		preference_notes: PreferenceNotes;
 	};
 	goals: GoalOption[];
 	term: { term_id: string; teaching_start: string; endsem_end: string; courses: { course_id: string; name: string; credits: number }[] } | null;
@@ -59,7 +98,13 @@ export interface SettingsUpdate {
 	hard_date?: string;
 	mode?: "full" | "compress";
 	self_rating?: Record<string, Rating>;
-	step?: number;
+	overall_level?: OverallLevel;
+	skill_confidence?: Record<string, number>;
+	learning_formats?: string[];
+	practice_types?: string[];
+	practice_style?: Record<string, string>;
+	preference_notes?: PreferenceNotes;
+	screen?: OnboardingScreen;
 }
 
 export interface DatePreview {
@@ -484,6 +529,8 @@ export const learnApi = {
 	diagAnswer: (question_id: string, option_id: string, response_ms: number) =>
 		request<DiagView>("/api/me/onboarding/diagnostic/answer", { method: "POST", body: { question_id, option_id, response_ms } }),
 	diagRestart: () => request<DiagView>("/api/me/onboarding/diagnostic/restart", { method: "POST" }),
+	/** The skill check as it stands; 404 when it was never started */
+	diagGet: () => request<DiagView>("/api/me/onboarding/diagnostic"),
 	finish: () => request<{ summary: PlanSummary }>("/api/me/onboarding/finish", { method: "POST" }),
 
 	plan: () => request<PlanView>("/api/me/plan"),

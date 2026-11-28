@@ -1,7 +1,38 @@
 @import "tailwindcss";
 
 @theme {
-	/* design tokens go here, e.g. --color-primary: #006782; */
+	/*
+	 * FORK (docs/fork-redesign): the app look. Values are the template's final ones
+	 * (template/index.html overrides its first :root): its font stack, near-white surfaces, grey ink.
+	 */
+	--font-fork: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; /* the template's stack: it never loads Inter, so it renders in the system font */
+	--color-fork-bg: #ffffff;
+	--color-fork-paper: #ffffff;
+	--color-fork-rail: #f7f7f8; /* sidebar */
+	--color-fork-soft: #f4f4f7; /* soft cards, inputs */
+	--color-fork-hover: #ededf0; /* the page you are on, hovered rows */
+	--color-fork-ink: #202123;
+	--color-fork-deep: #333641; /* nav text */
+	--color-fork-muted: #666970;
+	--color-fork-line: #e3e3e6;
+	--color-fork-sky: #b9dcf7; /* the hero gradient's blue end */
+	--color-fork-mist: #eef1f8; /* ... and its pale start */
+	--color-fork-sand: #eadccc; /* avatar */
+	--color-fork-clay: #655443;
+
+	/* Calm waters: the onboarding look (warm cream, sage and forest green) */
+	--color-calm-paper: #faf9f6;
+	--color-calm-white: #fffefb;
+	--color-calm-ink: #242624;
+	--color-calm-muted: #59635c;
+	--color-calm-line: #d7ded5;
+	--color-calm-forest: #243b35;
+	--color-calm-sage: #8ca89b;
+	--color-calm-water: #e7ede8;
+	--color-calm-focus: #547c6c;
+	--color-calm-sand: #c3a68c;
+
+	--ease-calm: cubic-bezier(0.22, 0.68, 0.22, 1);
 
 	/* Recommended-plan map: an illustrated poster palette */
 	--font-map-display: "Londrina Solid", "Arial Narrow", system-ui, sans-serif;
@@ -28,6 +59,21 @@
 		padding: 0;
 		scroll-behavior: smooth;
 	}
+}
+
+/* FORK headings: the template's tight, medium-heavy Inter (weight 540, -0.048em) */
+@utility fork-display {
+	font-family: var(--font-fork);
+	font-weight: 540;
+	letter-spacing: -0.048em;
+	line-height: 1.05;
+}
+
+/* The soft blue wash behind hero cards (Dashboard, Acads, Project Studio) */
+@utility fork-hero {
+	background:
+		radial-gradient(120% 140% at 100% 50%, var(--color-fork-sky) 0%, transparent 60%),
+		linear-gradient(100deg, var(--color-fork-mist) 0%, #f3f6fb 45%, #e3eefa 100%);
 }
 
 /* Markdown from the question bank and the buddy */

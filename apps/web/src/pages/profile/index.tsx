@@ -1,7 +1,10 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router";
 import AcademicRecord from "@/components/academic-record";
 import { ErrorNote, Loading, PageHeader, Panel } from "@/components/ui";
 import { profileApi, type StudentProfile } from "@/lib/api";
+import { buttonClass } from "@/lib/styles";
+import { useAuthStore } from "@/store/auth";
 
 const message = (err: unknown, fallback: string) => (err instanceof Error ? err.message : fallback);
 
@@ -9,6 +12,7 @@ const message = (err: unknown, fallback: string) => (err instanceof Error ? err.
 export default function Profile() {
 	const [student, setStudent] = useState<StudentProfile | null>(null); // null while loading
 	const [error, setError] = useState<string | null>(null);
+	const logout = useAuthStore((s) => s.logout);
 
 	useEffect(() => {
 		profileApi.mine().then(setStudent, (err: unknown) => setError(message(err, "Could not load your profile")));
@@ -21,7 +25,19 @@ export default function Profile() {
 
 	return (
 		<>
-			<PageHeader eyebrow={profile ? `Your profile · ${profile.roll_no}` : "Your profile"} title={student.name} intro={student.email} />
+			<PageHeader eyebrow={profile ? `Your profile · ${profile.roll_no}` : "Your profile"} title={student.name}
+				intro={student.email}
+				actions={
+					<>
+						<Link to="/sessions" className={buttonClass}>
+							Sessions
+						</Link>
+						<button type="button" onClick={() => void logout()} className={buttonClass}>
+							Log out
+						</button>
+					</>
+				}
+			/>
 
 			{profile && record ? (
 				<>
