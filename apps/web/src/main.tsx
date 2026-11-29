@@ -34,7 +34,6 @@ import AdminStudent from "@/pages/admin/student";
 import DesignPage from "@/pages/design";
 import Home from "@/pages/home";
 import Journey from "@/pages/journey";
-import JourneySample from "@/pages/journey-sample";
 import Login from "@/pages/login";
 import Mastery from "@/pages/mastery";
 import Onboarding from "@/pages/onboarding";
@@ -62,9 +61,6 @@ createRoot(document.getElementById("root")!).render(
 					<Route path="/login" element={<Login />} />
 					<Route path="/register" element={<Register />} />
 				</Route>
-
-				{/* Open to everyone, outside AppLayout: the sample roadmap as origami islands (docs/fork-redesign/journey-islands.md) */}
-				<Route path="/recommended-plan-2" element={<JourneySample />} />
 
 				{/* Logged-in pages share the sidebar with the page links, the user's name and Log out */}
 				<Route element={<RequireAuth />}>

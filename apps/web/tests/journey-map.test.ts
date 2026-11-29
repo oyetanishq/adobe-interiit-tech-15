@@ -16,7 +16,7 @@ import { buildWorld, detailOf, ISLAND_WIDTH, type World } from "../src/component
 import type { Plan, PlanSkill } from "../src/components/journey-map/plan.ts";
 
 const file = (path: string) => new URL(path, import.meta.url);
-const sample = JSON.parse(readFileSync(file("../public/recommended-plan-2.json"), "utf8")) as Plan;
+const sample = JSON.parse(readFileSync(file("./fixtures/sample-plan.json"), "utf8")) as Plan;
 
 /** A roadmap with the given skills; each skill lists how many modules its topics hold. Stops are numbered in the order given. */
 function roadmap(skills: { id: string; topics: number[] }[], goalId = "sde", done = 0): Plan {
