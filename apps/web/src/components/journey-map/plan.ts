@@ -1,4 +1,9 @@
-/** The recommended plan as it arrives: goal -> variant -> skills -> topics -> modules. */
+/**
+ * The roadmap as <JourneyMap> takes it (goal → variant → skills → topics → modules: the shape /api/me/plan/map
+ * returns and the sample file holds), the check that a file has that shape, and how its times and days read.
+ * Moved here from the old map (pages/recommended-plan), deleted in Phase 3 of docs/fork-redesign.
+ */
+
 
 export type Importance = "MUST" | "SHOULD" | "COULD";
 export type ModuleStatus = "done" | "current" | "upcoming";
@@ -38,6 +43,8 @@ export type PlanSkill = {
 	importance: Importance;
 	required_level: number;
 	topics: PlanTopic[];
+	/** The island map only: the picture for this skill's island, by its file name. Without it one is chosen. */
+	art?: string;
 };
 
 export type PlanVariant = {
@@ -70,18 +77,6 @@ export type Plan = {
 	current?: boolean;
 	exams?: { what: string; from: string; to: string }[];
 	islands?: Plan[];
-};
-
-/** The five zoom levels, outermost first. */
-export const LEVELS = ["goal", "variant", "skills", "topics", "modules"] as const;
-export type Level = (typeof LEVELS)[number];
-
-export const LEVEL_LABEL: Record<Level, string> = {
-	goal: "Goal",
-	variant: "Variant",
-	skills: "Skills",
-	topics: "Topics",
-	modules: "Modules",
 };
 
 const IMPORTANCE = new Set<string>(["MUST", "SHOULD", "COULD"]);
@@ -120,4 +115,38 @@ export function parsePlan(raw: unknown): Plan {
 		}
 	}
 	return plan;
+}
+
+const STATUS_LABEL: Record<ModuleStatus, string> = { done: "Done", current: "You are here", upcoming: "Upcoming" };
+
+/** A stop's status in words. Semester stops (practice, self-study) say it their own way. */
+export function statusLabel(kind: string | undefined, status: ModuleStatus): string {
+	if (kind === "practice") return status === "done" ? "Ready" : status === "current" ? "Suggested first" : "Suggested";
+	if (kind === "study") return status === "done" ? "All done" : "Self-study";
+	return STATUS_LABEL[status];
+}
+
+export function formatMinutes(minutes: number) {
+	if (minutes < 60) return `${minutes} min`;
+	const hours = Math.floor(minutes / 60);
+	return minutes % 60 === 0 ? `${hours} h` : `${hours} h ${minutes % 60} min`;
+}
+
+export const formatHours = (minutes: number) => `${Math.round(minutes / 60)} h`;
+
+// Dates in the file are plain days (2025-08-15); read them as local days, not UTC midnights
+const day = (iso: string) => new Date(`${iso}T00:00:00`);
+
+export function formatDay(iso: string) {
+	return day(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+}
+
+/** "15 Aug 2025", "15 – 16 Aug 2025" or "30 Sep – 1 Oct 2025" */
+export function formatDays(first: string, last: string) {
+	if (first === last) return formatDay(first);
+	const a = day(first);
+	const b = day(last);
+	const sameMonth = a.getMonth() === b.getMonth() && a.getFullYear() === b.getFullYear();
+	const start = sameMonth ? String(a.getDate()) : a.toLocaleDateString("en-GB", { day: "numeric", month: "short", ...(a.getFullYear() === b.getFullYear() ? {} : { year: "numeric" }) });
+	return `${start} – ${formatDay(last)}`;
 }

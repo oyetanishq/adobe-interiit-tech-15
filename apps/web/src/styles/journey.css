@@ -1,0 +1,1230 @@
+/*
+ * The pieces around the roadmap map in the FORK look: header card, level chips, key, zoom controls and
+ * details panel (docs/fork-redesign/journey-restyle.md).
+ *
+ * Ported from the template (template/fork-react): journey.css, then theme.css, journey-workspace.css and
+ * fork-app-blue.css, which override it in that order. The values here are the ones left standing, with
+ * its rem sizes turned into px at its 14px root. Class names are the template's where it has the piece.
+ * Everything is scoped to .fork-map, the root of a map in this look (pages/recommended-plan).
+ */
+.fork-map {
+	--j-ink: #202123;
+	--j-muted: #666970;
+	--j-edge: #dbdce5;
+	--j-accent: #393d4d;
+	--j-light: #e7e9f2;
+	--j-paper: #ffffff;
+	--j-blue: #465d96; /* the full-window map's accent: current pin, primary button, control icons */
+	--j-card-line: #aab9d6;
+	--j-card-ink: #34436c;
+}
+.fork-map svg.j-icon {
+	display: block;
+	flex: none;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.6;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+.fork-map :is(button, a):focus-visible {
+	outline: 2px solid var(--j-blue);
+	outline-offset: 2px;
+}
+
+/* While the plan loads: the sky, with nothing on it yet */
+.fork-map.journey-wait {
+	background:
+		radial-gradient(ellipse at 26% 10%, #f1f5fc 0%, transparent 54%),
+		radial-gradient(ellipse at 71% 65%, #a9bbdf88 0%, transparent 60%),
+		linear-gradient(150deg, #e2eafa 5%, #cbd9f0 55%, #b3c5e5 100%);
+	color: var(--j-card-ink);
+	font-size: 13px;
+	font-weight: 560;
+}
+
+/* ---------------------------------------------------------------------------------------------
+ * Header card (the template's .journey-map-hud)
+ */
+.fork-map .journey-map-hud {
+	padding: 12px 14px;
+	border: 1px solid var(--j-card-line);
+	border-radius: 13px;
+	background: #fbfcfff2;
+	box-shadow: 0 4px 16px #35486420;
+	color: var(--j-card-ink);
+}
+/*
+ * The template's cards are a little see-through, over a picture. Here they sit over a map full of
+ * lettering, which would show through as ghost text: blur what is behind them.
+ */
+.fork-map :is(.journey-map-hud, .journey-levels, .journey-map-stop) {
+	-webkit-backdrop-filter: blur(9px);
+	backdrop-filter: blur(9px);
+}
+.fork-map .journey-map-hud h1 {
+	margin: 0;
+	color: #293858;
+	font: 650 clamp(18.9px, 3vw, 30.1px) / 1.07 var(--font-fork);
+	letter-spacing: -0.055em;
+}
+.fork-map .journey-map-hud p {
+	margin: 5px 0 0;
+	color: #506282;
+	font-size: 11.06px;
+	font-weight: 560;
+}
+/* The figures under the title: quieter than the template's one bold line, as there are more of them */
+.fork-map .journey-map-hud .journey-hud-facts {
+	margin-top: 7px;
+	color: #52688e;
+	font-weight: 450;
+	line-height: 1.55;
+}
+.fork-map .journey-crumb {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	margin: 0 0 6px;
+	padding: 3px 0;
+	border: 0;
+	background: none;
+	color: #526999;
+	font-size: 12px;
+	font-weight: 700;
+	text-align: left;
+	text-decoration: none;
+	cursor: pointer;
+}
+.fork-map .journey-crumb svg {
+	width: 16px;
+	height: 16px;
+}
+.fork-map .journey-crumb:hover {
+	color: var(--j-ink);
+}
+/* Zoomed in, the card is only the trail of crumbs back out */
+.fork-map .journey-map-hud h1.journey-crumbs {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 2px 5px;
+	font: inherit;
+	letter-spacing: 0;
+}
+.fork-map .journey-crumbs .journey-crumb {
+	margin: 0;
+}
+.fork-map .journey-crumb-step {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+}
+.fork-map .journey-crumb-step > svg {
+	width: 13px;
+	height: 13px;
+	color: #8798ba;
+}
+
+/* ---------------------------------------------------------------------------------------------
+ * Chips (the template's .journey-chapters): the level switch, the islands, and "also counts toward"
+ */
+.fork-map .journey-chapters {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 7px;
+}
+.fork-map .journey-chapters button {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	padding: 8px 11px;
+	border: 1px solid var(--j-edge);
+	border-radius: 8px;
+	background: #f3f6fc;
+	color: #485e8d;
+	font-size: 11px;
+	font-weight: 650;
+	line-height: 1.2;
+	text-align: left;
+	white-space: nowrap;
+	cursor: pointer;
+}
+.fork-map .journey-chapters button:hover {
+	background: var(--j-light);
+	color: var(--j-accent);
+}
+.fork-map .journey-chapters button:is([aria-current], [aria-pressed="true"]) {
+	border-color: #bac9e4;
+	background: #e1eafa;
+	color: var(--j-accent);
+}
+/* A semester that is over */
+.fork-map .journey-chapters button.is-past:not([aria-pressed="true"]) {
+	color: #7c88a3;
+}
+.fork-map .journey-chapters span.journey-chip-fixed {
+	padding: 8px 11px;
+	border: 1px solid var(--j-edge);
+	border-radius: 8px;
+	color: var(--j-muted);
+	font-size: 11px;
+	font-weight: 650;
+}
+.fork-map .journey-map-hud .journey-chapters {
+	margin: 8px 0 0;
+}
+/* In the details panel a topic's name can be long: let it wrap */
+.fork-map .journey-dialog .journey-chapters button {
+	white-space: normal;
+}
+/* The level switch stands on its own, top right, on the same glass as the header card */
+.fork-map .journey-levels {
+	flex-wrap: nowrap;
+	gap: 4px;
+	padding: 5px;
+	border: 1px solid var(--j-card-line);
+	border-radius: 13px;
+	background: #fbfcfff2;
+	box-shadow: 0 4px 16px #35486420;
+}
+
+/* ---------------------------------------------------------------------------------------------
+ * Key: the template's bottom-left card (.journey-map-stop), holding the map's legend and list
+ */
+.fork-map .journey-map-stop {
+	border: 1px solid var(--j-card-line);
+	border-radius: 13px;
+	background: #fbfcfff5;
+	box-shadow: 0 4px 17px #31486625;
+	color: var(--j-card-ink);
+}
+.fork-map .journey-key {
+	width: 264px;
+	font-size: 11.5px;
+	line-height: 1.3;
+}
+.fork-map .journey-key-toggle {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	width: 100%;
+	padding: 11px 14px;
+	border: 0;
+	border-radius: 13px;
+	background: none;
+	color: inherit;
+	cursor: pointer;
+}
+.fork-map .journey-key-title {
+	font: 650 15.4px/1.18 var(--font-fork);
+	letter-spacing: -0.025em;
+}
+.fork-map .journey-key-toggle svg {
+	width: 16px;
+	height: 16px;
+	color: #52688e;
+}
+.fork-map .journey-key-body {
+	padding: 0 14px 12px;
+}
+.fork-map .journey-key-legend {
+	display: grid;
+	grid-template-columns: auto auto auto;
+	justify-content: space-between;
+	gap: 7px 8px;
+	margin: 0;
+	padding: 10px 0 0;
+	border-top: 1px solid #dfe5f1;
+	list-style: none;
+	color: #485e8d;
+	font-weight: 560;
+}
+.fork-map .journey-key-legend li {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+}
+.fork-map .journey-key-legend li > span:first-child {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 20px;
+}
+.fork-map .key-area {
+	width: 12px;
+	height: 12px;
+	border-radius: 3px;
+}
+/* A stretch of trail on a patch of land, as on the map: a white stitch would not show on the card */
+.fork-map .key-trail {
+	display: grid;
+	place-items: center;
+	width: 20px;
+	height: 12px;
+	border-radius: 3px;
+	background: var(--color-map-must);
+}
+.fork-map .key-trail::after {
+	width: 14px;
+	border-top: 3px dotted var(--fork-map-walked);
+	content: "";
+}
+.fork-map .key-trail.is-ahead::after {
+	border-top-color: #fffdf8;
+}
+.fork-map .key-pin {
+	display: grid;
+	place-items: center;
+	width: 13px;
+	height: 13px;
+	border: 1px solid #b6c4df;
+	border-radius: 50%;
+	background: #fff;
+	color: var(--j-blue);
+}
+.fork-map .key-pin.is-done {
+	border-color: #c3d2ee;
+	background: #d7e3fa;
+}
+.fork-map .key-pin.is-current {
+	border-color: var(--j-blue);
+	background: var(--j-blue);
+}
+.fork-map .key-pin svg {
+	width: 9px;
+	height: 9px;
+	stroke-width: 2.6;
+}
+.fork-map .key-shared {
+	display: grid;
+	place-items: center;
+	width: 15px;
+	height: 15px;
+	border-radius: 50%;
+	background: var(--color-map-ink);
+	color: #fff;
+	font-size: 7.5px;
+	font-weight: 700;
+}
+.fork-map .journey-overline {
+	display: block;
+	color: var(--j-muted);
+	font-size: 10px;
+	font-weight: 700;
+	letter-spacing: 0.055em;
+	text-transform: uppercase;
+}
+.fork-map .journey-key .journey-overline {
+	margin: 11px 0 0;
+	padding-top: 10px;
+	border-top: 1px solid #dfe5f1;
+	color: #52688e;
+}
+.fork-map .journey-key-list {
+	max-height: 26vh;
+	margin: 4px -6px 0;
+	padding: 0;
+	overflow-y: auto;
+	list-style: none;
+}
+.fork-map :is(.journey-key-list, .journey-stop-list) button {
+	display: flex;
+	align-items: flex-start;
+	gap: 8px;
+	width: 100%;
+	padding: 5px 6px;
+	border: 0;
+	border-radius: 8px;
+	background: none;
+	color: var(--j-card-ink);
+	font-weight: 560;
+	text-align: left;
+	cursor: pointer;
+}
+.fork-map :is(.journey-key-list, .journey-stop-list) button:hover {
+	background: #e5edfa;
+}
+.fork-map :is(.journey-key-list, .journey-stop-list) button[aria-current] {
+	background: #e1eafa;
+}
+.fork-map :is(.journey-key-list, .journey-stop-list) button > span:nth-child(2) {
+	flex: 1;
+	padding-top: 2px;
+}
+.fork-map :is(.journey-key-list, .journey-stop-list) small {
+	padding-top: 2px;
+	color: #6b7da1;
+	font-size: 10.5px;
+	font-variant-numeric: tabular-nums;
+}
+/* A row's number, dressed as its pin on the map */
+.fork-map .key-number {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 20px;
+	height: 20px;
+	border: 1px solid #b6c4df;
+	border-radius: 50%;
+	background: #fff;
+	color: var(--j-blue);
+	font-size: 9px;
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+}
+.fork-map .key-number.is-done {
+	border-color: #c3d2ee;
+	background: #d7e3fa;
+}
+.fork-map .key-number.is-current {
+	border-color: var(--j-blue);
+	background: var(--j-blue);
+	color: #fff;
+}
+
+/* ---------------------------------------------------------------------------------------------
+ * Zoom controls (the template's .journey-map-controls)
+ */
+.fork-map .journey-map-controls {
+	display: flex;
+	align-items: center;
+	gap: 1px;
+	padding: 2px;
+	border: 1px solid #b6c4df;
+	border-radius: 999px;
+	background: #fbfcff;
+	box-shadow: 0 2px 7px #34374214;
+}
+.fork-map .journey-map-controls button {
+	display: grid;
+	place-items: center;
+	width: 34px;
+	height: 34px;
+	padding: 0;
+	border: 0;
+	/* The template's 6px corners poke out of its own pill on hover; round ones sit inside it */
+	border-radius: 999px;
+	background: none;
+	color: var(--j-blue);
+	cursor: pointer;
+}
+.fork-map .journey-map-controls button:hover {
+	background: #e4ebf9;
+}
+.fork-map .map-control-divider {
+	width: 1px;
+	height: 17px;
+	margin: 0 3px;
+	background: var(--j-edge);
+}
+@media (pointer: coarse) {
+	.fork-map .journey-map-controls button {
+		width: 40px;
+		height: 40px;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------
+ * Details panel: the template's dialog (.journey-dialog) as a card beside the map
+ */
+.fork-map .journey-dialog {
+	display: flex;
+	flex-direction: column;
+	max-height: 100%;
+	overflow: hidden;
+	border: 1px solid var(--j-edge);
+	border-radius: 16px;
+	background: var(--j-paper);
+	/* Lighter than the template's: this one does not dim the map behind it */
+	box-shadow: 0 14px 40px #2226303d;
+	color: var(--j-ink);
+	font-size: 12.5px;
+}
+.fork-map .journey-dialog > header {
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: 10px;
+	padding: 18px 20px 13px;
+	border-bottom: 1px solid var(--j-edge);
+}
+.fork-map .journey-dialog h2 {
+	margin: 4px 0 0;
+	/* The template's dialog title at its narrow-window size: this panel is narrower than its dialog */
+	font: 400 25px/1.06 var(--font-fork);
+	letter-spacing: -0.025em;
+	text-wrap: pretty;
+}
+.fork-map .journey-dialog-close {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 35px;
+	height: 35px;
+	padding: 0;
+	border: 1px solid var(--j-edge);
+	border-radius: 50%;
+	background: transparent;
+	color: var(--j-ink);
+	cursor: pointer;
+}
+.fork-map .journey-dialog-close:hover {
+	background: var(--j-light);
+}
+.fork-map .journey-dialog-close svg {
+	width: 17px;
+	height: 17px;
+}
+.fork-map .journey-dialog-body {
+	padding: 15px 20px 18px;
+	overflow-y: auto;
+}
+.fork-map .journey-dialog-body > p {
+	margin: 9px 0 0;
+	color: var(--j-muted);
+	line-height: 1.5;
+}
+.fork-map .journey-dialog-body > p.journey-note {
+	margin-top: 13px;
+	padding-left: 10px;
+	border-left: 3px solid var(--j-blue);
+	color: var(--j-ink);
+}
+.fork-map .journey-state {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	margin-right: 6px;
+	padding: 4px 10px;
+	border: 1px solid transparent;
+	border-radius: 999px;
+	font-size: 10.5px;
+	font-weight: 700;
+}
+.fork-map .journey-state svg {
+	width: 11px;
+	height: 11px;
+	stroke-width: 2.4;
+}
+.fork-map .journey-state.is-done {
+	background: #d7e3fa;
+	color: var(--j-card-ink);
+}
+.fork-map .journey-state.is-current {
+	background: var(--j-blue);
+	color: #fff;
+}
+.fork-map .journey-state.is-upcoming,
+.fork-map .journey-state.is-plain {
+	border-color: var(--j-edge);
+	background: #f3f6fc;
+	color: #485e8d;
+}
+.fork-map .journey-facts {
+	display: grid;
+	grid-template-columns: auto 1fr;
+	gap: 7px 18px;
+	margin: 15px 0 0;
+}
+.fork-map .journey-facts dt {
+	color: var(--j-muted);
+}
+.fork-map .journey-facts dd {
+	margin: 0;
+	font-weight: 560;
+}
+.fork-map .journey-facts dd span {
+	color: var(--j-muted);
+	font-weight: 400;
+}
+.fork-map .journey-panel-section {
+	margin-top: 15px;
+	padding-top: 13px;
+	border-top: 1px solid var(--j-edge);
+}
+.fork-map .journey-panel-section > p {
+	margin: 0 0 8px;
+	color: var(--j-muted);
+}
+.fork-map .journey-dialog-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px 10px;
+}
+.fork-map .journey-dialog-actions > p {
+	width: 100%;
+	margin: 0;
+	font-size: 11.5px;
+}
+.fork-map .journey-dialog-actions > p.is-error {
+	color: #8a3b2a;
+	font-weight: 650;
+}
+.fork-map .journey-cta {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	min-height: 35px;
+	padding: 7px 13px;
+	border: 1px solid var(--j-blue);
+	border-radius: 999px;
+	background: var(--j-blue);
+	color: #fff;
+	font-size: 11.06px;
+	font-weight: 700;
+	text-decoration: none;
+	white-space: nowrap;
+	cursor: pointer;
+}
+.fork-map .journey-cta:hover {
+	filter: brightness(0.88);
+}
+.fork-map .journey-cta:active {
+	transform: translateY(1px);
+}
+.fork-map .journey-cta:disabled {
+	opacity: 0.5;
+	pointer-events: none;
+}
+.fork-map .journey-cta.is-quiet {
+	border-color: #b6c4df;
+	background: #fff;
+	color: var(--j-card-ink);
+}
+.fork-map .journey-cta.is-quiet:hover {
+	background: #f3f6fc;
+	filter: none;
+}
+.fork-map .journey-panel-steps {
+	display: grid;
+	flex: none;
+	grid-template-columns: 1fr 1fr;
+	border-top: 1px solid var(--j-edge);
+}
+.fork-map .journey-panel-steps button {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	padding: 12px 16px;
+	border: 0;
+	background: none;
+	color: #465d8f;
+	font-size: 12px;
+	font-weight: 700;
+	cursor: pointer;
+}
+.fork-map .journey-panel-steps button + button {
+	justify-content: flex-end;
+	border-left: 1px solid var(--j-edge);
+}
+.fork-map .journey-panel-steps button:hover:not(:disabled) {
+	background: #f0f2f7;
+	color: var(--j-ink);
+}
+.fork-map .journey-panel-steps button:disabled {
+	opacity: 0.35;
+	cursor: default;
+}
+.fork-map .journey-panel-steps svg {
+	width: 15px;
+	height: 15px;
+}
+
+@media (max-width: 767px) {
+	/* On a phone the panel is a sheet over the lower half: square off the edge it rises from */
+	.fork-map .journey-dialog {
+		border-bottom: 0;
+		border-radius: 16px 16px 0 0;
+	}
+	.fork-map .journey-dialog > header {
+		padding: 14px 16px 11px;
+	}
+	.fork-map .journey-dialog-body {
+		padding-inline: 16px;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.fork-map .journey-cta:active {
+		transform: none;
+	}
+}
+
+/* ---------------------------------------------------------------------------------------------
+ * The island map (components/journey-map): the template's My Journey as one map that opens up as
+ * you zoom in. Islands, sea routes, trails and pins are its journey.css rules, with their final
+ * colours from journey-workspace.css and fork-app-blue.css.
+ *
+ * The world is one element moved and scaled by the camera, which also sets --inv to 1 / zoom.
+ * Anything that must keep its size on screen (labels, pins, line widths) multiplies by --inv.
+ */
+.fork-map.journey-map {
+	position: relative;
+	overflow: hidden;
+	background:
+		radial-gradient(ellipse at 26% 10%, #f1f5fc 0%, transparent 54%),
+		radial-gradient(ellipse at 71% 65%, #a9bbdf88 0%, transparent 60%),
+		linear-gradient(150deg, #e2eafa 5%, #cbd9f0 55%, #b3c5e5 100%);
+	color: var(--j-ink);
+}
+.fork-map .journey-viewport {
+	position: absolute;
+	inset: 0;
+	overflow: clip;
+	cursor: grab;
+	touch-action: none;
+	user-select: none;
+	-webkit-user-select: none;
+}
+.fork-map .journey-viewport:focus-visible {
+	outline: 2px solid var(--j-blue);
+	outline-offset: -2px;
+}
+.fork-map .journey-viewport:active {
+	cursor: grabbing;
+}
+.fork-map .journey-world {
+	position: absolute;
+	top: 0;
+	left: 0;
+	transform-origin: 0 0;
+	--inv: 1;
+}
+.fork-map .journey-map-lines {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	overflow: visible;
+	pointer-events: none;
+}
+.fork-map .journey-map-lines path {
+	fill: none;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+/* Sea routes between islands */
+.fork-map .atlas-wake {
+	stroke: #eef3ff;
+	stroke-width: calc(12px * var(--inv));
+	opacity: 0.65;
+}
+.fork-map .atlas-passage {
+	stroke: var(--j-accent);
+	stroke-width: calc(2.1px * var(--inv));
+	stroke-dasharray: calc(3px * var(--inv)) calc(9px * var(--inv));
+	opacity: 0.35;
+}
+.fork-map .atlas-passage.passage-done {
+	opacity: 0.78;
+}
+
+/* An island: its picture, and a label while it is closed */
+.fork-map .journey-isle {
+	position: absolute;
+}
+.fork-map .journey-isle-button {
+	display: block;
+	width: 100%;
+	height: 100%;
+	padding: 0;
+	border: 0;
+	border-radius: 36%;
+	background: none;
+	color: var(--j-ink);
+	cursor: pointer;
+}
+.fork-map .journey-isle-button:focus-visible {
+	outline-width: calc(2px * var(--inv));
+	outline-offset: calc(4px * var(--inv));
+}
+.fork-map .journey-isle-art {
+	display: block;
+	width: 100%;
+	height: 100%;
+	pointer-events: none;
+	transition: translate 0.25s ease;
+}
+.fork-map .journey-isle:not(.is-open) .journey-isle-button:is(:hover, :focus-visible) .journey-isle-art {
+	translate: 0 calc(-7px * var(--inv));
+}
+.fork-map .journey-isle.is-open .journey-isle-button {
+	cursor: inherit;
+}
+.fork-map .journey-island-label {
+	position: absolute;
+	top: 94%;
+	left: 50%;
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-height: 45px;
+	padding: 5px 10px 5px 5px;
+	border: 1px solid var(--j-edge);
+	border-radius: 9px;
+	background: #fffdf6f5;
+	box-shadow: 0 4px 16px #272b3722;
+	text-align: left;
+	white-space: nowrap;
+	transform-origin: 0 0;
+	transform: scale(var(--inv)) translateX(-50%);
+}
+.fork-map .journey-island-mark {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 32px;
+	height: 32px;
+	border-radius: 6px;
+	background: var(--j-light);
+	color: var(--j-accent);
+	font-size: 12px;
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+}
+.fork-map .journey-island-mark svg {
+	width: 17px;
+	height: 17px;
+}
+.fork-map .journey-isle.map-current .journey-island-label {
+	border-color: var(--j-blue);
+}
+.fork-map .journey-isle.map-current .journey-island-mark {
+	background: var(--j-blue);
+	color: #fff;
+}
+.fork-map .journey-isle.map-done .journey-island-mark {
+	background: #d7e3fa;
+	color: var(--j-blue);
+}
+.fork-map .journey-island-label b,
+.fork-map .journey-island-label small {
+	display: block;
+}
+.fork-map .journey-island-label b {
+	font-size: 12px;
+	font-weight: 700;
+}
+.fork-map .journey-island-label small {
+	margin-top: 2px;
+	color: var(--j-muted);
+	font-size: 10px;
+}
+/* Far out, a label is only its mark; the name comes back on hover and for the island you are on */
+.fork-map .is-far .journey-isle:not(.map-current) .journey-island-label {
+	min-height: 0;
+	padding: 3px;
+}
+.fork-map .is-far .journey-isle:not(.map-current) .journey-island-label > span:last-child {
+	display: none;
+}
+.fork-map .is-far .journey-isle:not(.map-current) .journey-isle-button:is(:hover, :focus-visible) .journey-island-label {
+	z-index: 5;
+	padding: 5px 10px 5px 5px;
+}
+.fork-map .is-far .journey-isle:not(.map-current) .journey-isle-button:is(:hover, :focus-visible) .journey-island-label > span:last-child {
+	display: block;
+}
+/* Open, the label gives way to a small tag above the island */
+.fork-map .journey-isle-tag {
+	position: absolute;
+	top: 3%;
+	left: 50%;
+	padding: 4px 10px;
+	border: 1px solid var(--j-card-line);
+	border-radius: 999px;
+	background: #fbfcfff2;
+	box-shadow: 0 3px 10px #35486420;
+	color: var(--j-card-ink);
+	font-size: 11px;
+	font-weight: 700;
+	white-space: nowrap;
+	pointer-events: none;
+	transform-origin: 0 0;
+	transform: scale(var(--inv)) translate(-50%, -100%);
+}
+
+/* Trails on an open island: a soft bed under white stitches, slate where walked */
+.fork-map .trail-bed {
+	stroke: #685340;
+	stroke-width: calc(5.5px * var(--inv));
+	opacity: 0.18;
+}
+.fork-map .trail-stitch {
+	stroke: #fffaf0;
+	stroke-width: calc(2.4px * var(--inv));
+	stroke-dasharray: calc(2px * var(--inv)) calc(6px * var(--inv));
+	opacity: 0.9;
+}
+.fork-map .trail-stitched .trail-stitch {
+	stroke: #455273;
+}
+.fork-map .trail-current .trail-bed {
+	opacity: 0.29;
+}
+.fork-map .trail-current .trail-stitch {
+	opacity: 1;
+}
+.fork-map .journey-trail-leg {
+	animation: journey-fade 0.4s ease backwards;
+}
+
+/* Stops: the template's pins. Each sits at its place by its lower middle and keeps its size on screen */
+.fork-map .journey-step-pin {
+	position: absolute;
+	z-index: 1;
+	display: grid;
+	place-content: center;
+	width: 44px;
+	height: 44px;
+	padding: 0;
+	border: 0;
+	border-radius: 50%;
+	background: transparent;
+	color: var(--j-blue);
+	cursor: pointer;
+	transform-origin: 0 0;
+	transform: scale(var(--inv)) translate(-50%, -72%);
+	/* It unfolds from the middle of its island (--dx, --dy are the way back there) */
+	animation: journey-unfold 0.38s cubic-bezier(0.22, 0.82, 0.25, 1) backwards;
+}
+@keyframes journey-unfold {
+	from {
+		opacity: 0;
+		translate: var(--dx, 0) var(--dy, 0);
+	}
+}
+@keyframes journey-fade {
+	from {
+		opacity: 0;
+	}
+}
+.fork-map .journey-step-pin:focus-visible {
+	outline: 0;
+}
+.fork-map .journey-pin-icon {
+	position: relative;
+	display: grid;
+	place-items: center;
+	width: 34px;
+	height: 34px;
+	border: 2px solid #fffaf0;
+	border-radius: 50% 50% 46% 46%;
+	background: var(--j-paper);
+	box-shadow:
+		0 4px 0 #4c638277,
+		0 7px 14px #354a6c40;
+	font-size: 12px;
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+}
+.fork-map .journey-pin-icon svg {
+	width: 17px;
+	height: 17px;
+}
+.fork-map .journey-step-pin.map-done .journey-pin-icon {
+	background: #d7e3fa;
+}
+.fork-map .journey-step-pin.map-current {
+	z-index: 3;
+}
+.fork-map .journey-step-pin:is(:hover, :focus-visible, .is-selected) {
+	z-index: 4;
+}
+.fork-map .journey-step-pin.map-current .journey-pin-icon {
+	width: 48px;
+	height: 48px;
+	border-width: 3px;
+	border-color: var(--j-blue);
+	background: var(--j-blue);
+	color: #fff;
+	font-size: 15px;
+}
+.fork-map .journey-step-pin.map-current .journey-pin-icon::after {
+	position: absolute;
+	inset: -7px;
+	border: 1px solid var(--j-blue);
+	border-radius: 50%;
+	content: "";
+	opacity: 0.45;
+	pointer-events: none;
+}
+.fork-map .journey-step-pin:is(:focus-visible, .is-selected) .journey-pin-icon {
+	outline: 2px solid var(--j-blue);
+	outline-offset: 3px;
+}
+/* A test: a small flag on the pin's shoulder */
+.fork-map .journey-pin-flag {
+	position: absolute;
+	top: -6px;
+	right: -7px;
+	display: grid;
+	place-items: center;
+	width: 17px;
+	height: 17px;
+	border: 1.5px solid #fff;
+	border-radius: 50%;
+	background: var(--color-map-ink, #293858);
+	color: #fff;
+}
+.fork-map .journey-pin-flag svg {
+	width: 10px;
+	height: 10px;
+	stroke-width: 2.2;
+}
+/* A stop's name. It shows only where it covers nothing (the camera adds .map-show-label), and on hover */
+.fork-map .journey-pin-label {
+	position: absolute;
+	top: 7px;
+	left: calc(100% + 6px);
+	width: 162px;
+	padding: 6px 8px;
+	border: 1px solid var(--j-edge);
+	border-radius: 7px;
+	background: var(--j-paper);
+	box-shadow: 0 3px 13px #272a3235;
+	color: var(--j-ink);
+	line-height: 1.25;
+	text-align: left;
+	visibility: hidden;
+	pointer-events: none;
+}
+.fork-map .journey-step-pin:is(:hover, :focus-visible, .map-show-label, .is-selected) .journey-pin-label {
+	visibility: visible;
+}
+.fork-map .journey-pin-label small {
+	display: block;
+	margin-bottom: 2px;
+	overflow: hidden;
+	color: var(--j-muted);
+	font-size: 9px;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.fork-map .journey-pin-label b {
+	display: -webkit-box;
+	overflow: hidden;
+	font-size: 11px;
+	font-weight: 700;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+}
+
+/* The buddy, standing by the current stop or on its island */
+.fork-map .journey-map-guide {
+	position: absolute;
+	z-index: 2;
+	width: 77px;
+	height: 77px;
+	object-fit: contain;
+	pointer-events: none;
+	filter: drop-shadow(0 2px 2px #2c2f3850);
+	transform-origin: 0 0;
+	transform: scale(var(--inv)) translate(-122%, -35%);
+	transition:
+		left 0.54s cubic-bezier(0.22, 0.82, 0.25, 1),
+		top 0.54s cubic-bezier(0.22, 0.82, 0.25, 1);
+}
+
+/* The next-stop card (the template's .journey-map-stop, with its own contents) */
+.fork-map .journey-next {
+	display: grid;
+	gap: 9px;
+	max-width: min(400px, calc(100vw - 32px));
+	padding: 12px 14px;
+}
+.fork-map .journey-next h2 {
+	margin: 4px 0 0;
+	font: 650 15.4px/1.18 var(--font-fork);
+	letter-spacing: -0.025em;
+	text-wrap: pretty;
+}
+.fork-map .journey-next p {
+	margin: 0;
+	color: #52688e;
+	font-size: 10.5px;
+	font-weight: 560;
+}
+.fork-map .journey-map-stop-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px 12px;
+}
+.fork-map .journey-cta svg {
+	width: 15px;
+	height: 15px;
+}
+.fork-map .journey-text-action {
+	display: inline-flex;
+	align-items: center;
+	padding: 3px 0;
+	border: 0;
+	background: none;
+	color: #465d8f;
+	font-size: 12px;
+	font-weight: 700;
+	text-decoration: underline;
+	text-underline-offset: 4px;
+	cursor: pointer;
+}
+.fork-map .journey-text-action:hover {
+	color: var(--j-ink);
+}
+.fork-map .journey-map-controls output {
+	min-width: 41px;
+	color: #50668b;
+	font-size: 11px;
+	font-variant-numeric: tabular-nums;
+	text-align: center;
+}
+
+/* Lists of stops, grouped by topic: in a skill's details and in the outline */
+.fork-map .journey-stop-list {
+	margin: 4px -6px 0;
+	padding: 0;
+	list-style: none;
+	font-size: 11.5px;
+	line-height: 1.3;
+}
+.fork-map .journey-topic-name {
+	display: block;
+	margin: 13px 0 0;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--j-ink);
+	font-size: 11.5px;
+	font-weight: 700;
+	text-align: left;
+	cursor: pointer;
+}
+.fork-map .journey-topic-name:hover {
+	color: var(--j-blue);
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+.fork-map .journey-outline {
+	width: min(640px, calc(100vw - 24px));
+	max-height: min(760px, calc(100dvh - 32px));
+	margin: auto;
+	padding: 0;
+}
+.fork-map .journey-outline::backdrop {
+	background: #25293568;
+	backdrop-filter: blur(2px);
+}
+.fork-map .journey-outline[open] {
+	display: flex;
+}
+.fork-map .journey-outline-skill {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 12px;
+	width: 100%;
+	margin: 18px 0 0;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--j-ink);
+	font: 650 15.4px/1.2 var(--font-fork);
+	letter-spacing: -0.025em;
+	text-align: left;
+	cursor: pointer;
+}
+.fork-map .journey-outline-skill:first-child {
+	margin-top: 0;
+}
+.fork-map .journey-outline-skill:hover {
+	color: var(--j-blue);
+}
+.fork-map .journey-outline-skill small {
+	flex: none;
+	color: var(--j-muted);
+	font-size: 11px;
+	font-weight: 560;
+	letter-spacing: 0;
+}
+
+@media (max-width: 767px) {
+	.fork-map .journey-next {
+		max-width: calc(100vw - 32px);
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.fork-map .journey-step-pin,
+	.fork-map .journey-trail-leg {
+		animation-name: journey-fade;
+	}
+	.fork-map .journey-map-guide,
+	.fork-map .journey-isle-art {
+		transition: none;
+	}
+}
+
+/* My Journey (pages/journey): a module's hands-on tasks under its buttons, in the panel's list style */
+.fork-map .journey-practicals {
+	width: 100%;
+	margin-top: 4px;
+}
+.fork-map .journey-practicals > p {
+	margin: 0 0 6px;
+	color: var(--j-muted);
+	font-size: 11.5px;
+	font-weight: 650;
+}
+.fork-map .journey-practicals ul {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	border-top: 1px solid var(--j-edge);
+}
+.fork-map .journey-practicals a {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 10px;
+	padding: 7px 2px;
+	border-bottom: 1px solid var(--j-edge);
+	color: var(--j-card-ink);
+	font-size: 12px;
+	font-weight: 600;
+	text-decoration: none;
+}
+.fork-map .journey-practicals a:hover span {
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+.fork-map .journey-practicals small {
+	flex: none;
+	color: var(--j-muted);
+	font-size: 10.5px;
+	font-weight: 500;
+}
+
+/* Inside the app (My Journey) the floating "Ask your buddy" button sits bottom right: the controls stand above it,
+   as the template's journey-map-bottom does, and so does the foot of the details panel */
+.fork-app .journey-map-bottom {
+	bottom: 76px;
+}
+/* on a phone the next-up card spans the foot, so the controls go above it (the template's journey-map-bottom) */
+@media (max-width: 767px) {
+	.fork-app .journey-map-bottom {
+		right: 10px;
+		bottom: calc(max(14px, env(safe-area-inset-bottom)) + 134px);
+	}
+}
+@media (min-width: 768px) {
+	.fork-app .journey-panel-dock {
+		top: 68px; /* below the notification bell */
+		bottom: 76px;
+	}
+}
+.fork-map .journey-practicals > .journey-text-action {
+	margin-top: 8px;
+}

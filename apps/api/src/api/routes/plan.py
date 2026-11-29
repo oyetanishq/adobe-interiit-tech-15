@@ -237,7 +237,10 @@ def plan_map(user: CurrentStudent, db: Db) -> dict[str, Any]:
 
     Built live from the accepted roadmap and the event log, so it moves as the student works: finished
     modules and tests are done (in the order they were finished), the first unfinished stop is "you are
-    here", and the rest follow in the roadmap's own order. Tests added to the roadmap are stops too."""
+    here", and the rest follow in the roadmap's own order. Tests added to the roadmap are stops too.
+
+    Only the goal's skills are drawn (decided 2026-11-29): course-topic tests and the reviews a course-topic
+    score adds from other skills stay in the daily plan (the dashboard) and are left off My Journey."""
     from api.roadmap.state import build_state
 
     uid = user["id"]
@@ -285,6 +288,7 @@ def plan_map(user: CurrentStudent, db: Db) -> dict[str, Any]:
             rows.append({"id": tid, "kind": "test", "topic_id": t["topic_id"], "title": t["title"], "level": kb().topics[t["topic_id"]].level,
                          "minutes": t["minutes"], "first_day": at[:10], "last_day": at[:10], "done_at": at})
 
+    rows = [r for r in rows if r["topic_id"] in kb().topics and kb().topics[r["topic_id"]].skill_id in variant.skills]
     rows.sort(key=lambda r: (0, r["done_at"], r["id"]) if r["done_at"] else (1, position.get(r["id"], 10**6), r["first_day"] or "", r["id"]))
     current_set = False
     skills: dict[str, dict[str, Any]] = {}
@@ -298,7 +302,7 @@ def plan_map(user: CurrentStudent, db: Db) -> dict[str, Any]:
             {
                 "skill_id": topic.skill_id,
                 "name": kb().skills.get(topic.skill_id, topic.skill_id),
-                # a prerequisite pulled in from outside the goal is drawn as optional
+                # only the goal's skills reach here (see above); the fallback is defensive
                 "importance": gs.importance if gs else "COULD",
                 "required_level": gs.required_level if gs else 1,
                 "topics": {},

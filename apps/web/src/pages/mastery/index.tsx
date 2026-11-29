@@ -43,7 +43,7 @@ export default function Mastery() {
 				</div>
 				{view.unknown_skills.length > 0 && (
 					<p className="mt-3 border-t-2 border-dashed border-map-ink/30 pt-3 text-[11px] text-map-muted">
-						No evidence yet for {view.unknown_skills.length} skill{view.unknown_skills.length > 1 ? "s" : ""}. That's "unknown", not "zero": take a quiz on the <Link to="/practice" className={linkClass}>Practice</Link> page to show what you know.
+						No evidence yet for {view.unknown_skills.length} skill{view.unknown_skills.length > 1 ? "s" : ""}. That's "unknown", not "zero": take a topic's quiz from <Link to="/journey" className={linkClass}>My Journey</Link> to show what you know.
 					</p>
 				)}
 			</Panel>
@@ -125,7 +125,7 @@ function SkillRow({ skill }: { skill: SkillMastery }) {
 										)}
 									</td>
 									<td className="py-2 text-right">
-										<Link to={`/practice/${encodeURIComponent(t.topic_id)}`} className={linkClass}>
+										<Link to={`/practice/quiz/${encodeURIComponent(t.topic_id)}?count=5`} className={linkClass}>
 											practise
 										</Link>
 									</td>

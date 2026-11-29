@@ -140,10 +140,10 @@ export function FirstWeek({ state, go, setError }: ScreenProps) {
 						arrow={false}
 						onClick={() => {
 							markOnboarded();
-							navigate("/roadmap", { replace: true });
+							navigate("/journey", { replace: true });
 						}}
 					>
-						Review or edit my plan
+						Open My Journey
 					</CalmButton>
 				</Actions>
 			}
@@ -230,8 +230,8 @@ export function FirstAction({ back, setError }: ScreenProps) {
 			actions={
 				<Actions>
 					{task && !done ? <CalmButton onClick={() => void complete()}>{task.module_id ? "Take a short check" : "Mark this step complete"}</CalmButton> : <CalmButton onClick={() => leave("/")}>Go to my dashboard</CalmButton>}
-					<CalmButton kind="secondary" arrow={false} onClick={() => leave("/roadmap")}>
-						Open my roadmap
+					<CalmButton kind="secondary" arrow={false} onClick={() => leave("/journey")}>
+						Open My Journey
 					</CalmButton>
 				</Actions>
 			}

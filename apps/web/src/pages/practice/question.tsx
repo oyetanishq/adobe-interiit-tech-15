@@ -1,17 +1,20 @@
+/**
+ * A hands-on task, in the FORK look of the template's practice screens (styles/fork-page.css, styles/practice.css):
+ * code, SQL or a notebook in the editor; other practicals by upload (graded in the grader); or a written answer.
+ */
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router";
 import { Download, FolderOpen, Play, RotateCcw, Send, Upload } from "lucide-react";
 import { Markdown } from "@/components/learn";
 import { NotebookCells } from "@/components/notebook-cells";
-import { Chip, ErrorNote, Loading, PageHeader, Panel } from "@/components/ui";
+import { Box, Note, Tag, type Tone } from "@/components/work-ui";
 import { learnApi, type AttemptView, type Language, type QuestionDetail, type SqlDataset, type SqlTable, type WrittenGrade } from "@/lib/learn";
 import { fromIpynb, toIpynb } from "@/lib/notebook";
-import { buttonClass, inputClass, linkClass, primaryButtonClass } from "@/lib/styles";
 
 // The editor brings CodeMirror, so it loads only on tasks answered in the page
 const CodeEditor = lazy(() => import("@/components/code-editor"));
 
-const VERDICT_TONE: Record<string, "done" | "alert" | "faint"> = { accepted: "done", not_run: "faint" };
+const VERDICT_TONE: Record<string, Tone> = { accepted: "done", not_run: "faint" };
 
 /** Tasks answered in the in-page editor: programs (C++ or Python), SQL queries and notebooks. */
 const EDITOR_TASKS = new Set(["code", "sql", "notebook"]);
@@ -61,23 +64,41 @@ export default function QuestionPage() {
 		learnApi.question(questionId).then(setQ).catch((e: Error) => setError(e.message));
 	}, [questionId]);
 
-	if (!q) return <>{error ? <ErrorNote>{error}</ErrorNote> : <Loading />}</>;
-	const editorTask = EDITOR_TASKS.has(q.software);
-	const eyebrow = EYEBROW[q.software] ?? q.software.toUpperCase();
+	const editorTask = q ? EDITOR_TASKS.has(q.software) : false;
+	const eyebrow = q ? (EYEBROW[q.software] ?? q.software.toUpperCase()) : "Hands-on task";
 	return (
-		<>
-			<PageHeader back={<Link to={`/practice/${encodeURIComponent(q.topic_id)}`} className={linkClass}>← Topic</Link>} eyebrow={`${eyebrow}${q.difficulty ? ` · ${q.difficulty}` : ""}`} title={q.title.split(" · ")[0]} intro={q.title.split(" · ").slice(1).join(" · ")} />
-			<div className={`grid gap-6 ${editorTask ? "xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]" : "lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"}`}>
-				<Panel title="Task">
-					<div className={editorTask ? "xl:max-h-[calc(100dvh-14rem)] xl:overflow-y-auto" : ""}>
-						<Markdown>{q.statement_md}</Markdown>
+		<div className="fork-container">
+			<div className="fork-page practice-page">
+				<div className="view-header">
+					<div>
+						<div className="eyebrow">
+							<span className="dot" />
+							{q ? `${eyebrow}${q.difficulty ? ` · ${q.difficulty}` : ""}` : "Hands-on task"}
+						</div>
+						<h1 className="h1 work-title">{q ? q.title.split(" · ")[0] : "Loading…"}</h1>
+						{q && q.title.includes(" · ") && (
+							<p className="sub" style={{ margin: "4px 0 8px" }}>
+								{q.title.split(" · ").slice(1).join(" · ")}
+							</p>
+						)}
 					</div>
-				</Panel>
-				<div className="flex min-w-0 flex-col gap-6">
-					{q.kind === "written" ? <WrittenBox q={q} /> : q.software === "notebook" ? <NotebookBox q={q} /> : editorTask ? <CodeBox q={q} /> : <SubmitBox q={q} />}
+					<Link to="/journey" className="btn ghost sm">
+						Back to My Journey <span className="arrow">↗</span>
+					</Link>
 				</div>
+				{error && <Note alert>{error}</Note>}
+				{q && (
+					<div className={`work-grid ${editorTask ? "is-editor" : ""}`}>
+						<Box title="Task" className="work-task">
+							<div className="practice-question work-statement">
+								<Markdown>{q.statement_md}</Markdown>
+							</div>
+						</Box>
+						<div className="work-side">{q.kind === "written" ? <WrittenBox q={q} /> : q.software === "notebook" ? <NotebookBox q={q} /> : editorTask ? <CodeBox q={q} /> : <SubmitBox q={q} />}</div>
+					</div>
+				)}
 			</div>
-		</>
+		</div>
 	);
 }
 
@@ -187,9 +208,9 @@ function CodeBox({ q }: { q: QuestionDetail }) {
 
 	if (!g?.available) {
 		return (
-			<Panel title="Code">
-				<p className="text-xs">Grading isn't available right now: {g?.reason ?? "the grader is not configured"}.</p>
-			</Panel>
+			<Box title="Code">
+				<Note>Grading isn’t available right now: {g?.reason ?? "the grader is not configured"}.</Note>
+			</Box>
 		);
 	}
 	const file = isSql ? "query.sql" : LANGUAGE_LABEL[language].file;
@@ -197,37 +218,37 @@ function CodeBox({ q }: { q: QuestionDetail }) {
 	return (
 		<>
 			{isSql && <FilesPanel q={q} title="Sample data" />}
-			<section className="flex flex-col border-[3px] border-map-ink bg-map-paper shadow-[4px_4px_0_var(--color-map-ink)]">
-				<div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-dashed border-map-ink/40 px-4 py-2">
-					<div className="flex items-center gap-3">
+			<section className="card work-editor">
+				<div className="work-editor-head">
+					<div className="row">
 						{languages.length > 1 && (
-							<div role="radiogroup" aria-label="Language" className="flex border-2 border-map-ink">
+							<div role="radiogroup" aria-label="Language" className="work-switch">
 								{languages.map((l) => (
-									<button key={l} type="button" role="radio" aria-checked={l === language} onClick={() => pick(l)} className={`px-2.5 py-0.5 text-[11px] font-bold ${l === language ? "bg-map-ink text-map-paper" : "hover:bg-map-could/40"}`}>
+									<button key={l} type="button" role="radio" aria-checked={l === language} onClick={() => pick(l)}>
 										{LANGUAGE_LABEL[l].name}
 									</button>
 								))}
 							</div>
 						)}
-						<h2 className="text-xs font-bold uppercase tracking-wider text-map-route">{file}</h2>
+						<h2>{file}</h2>
 					</div>
-					<div className="flex items-center gap-2">
-						<span className="text-[10px] text-map-muted max-sm:hidden">{note}</span>
-						<button type="button" onClick={reset} title="Start again from the template" aria-label="Reset the code" className={`${buttonClass} px-2`}>
+					<div className="row">
+						<span className="muted tiny max-sm:hidden">{note}</span>
+						<button type="button" onClick={reset} title="Start again from the template" aria-label="Reset the code" className="work-icon">
 							<RotateCcw size={13} />
 						</button>
 					</div>
 				</div>
 				<div className={isSql ? "h-[18rem]" : "h-[28rem]"}>
-					<Suspense fallback={<p className="p-4 text-xs text-map-muted">Loading the editor…</p>}>
+					<Suspense fallback={<p className="nb-wait">Loading the editor…</p>}>
 						<CodeEditor docKey={`${q.id}:${slot}:${docKey}`} value={code} onChange={change} onRun={run} language={slot} />
 					</Suspense>
 				</div>
 				<RunBar busy={busy} run={run} submit={submit} runLabel={isSql ? "Run on sample" : "Run samples"} runNote={isSql ? "runs the query on the sample data only" : "checks the sample tests only"} />
 			</section>
-			{error && <ErrorNote>{error}</ErrorNote>}
+			{error && <Note alert>{error}</Note>}
 			{attempt && <ResultPanel attempt={attempt} />}
-			<button type="button" onClick={() => setUpload(!upload)} className="self-start text-[11px] underline">
+			<button type="button" onClick={() => setUpload(!upload)} className="link work-upload-toggle">
 				{upload ? "Hide the upload" : `Or upload a ${isSql ? ".sql" : (g.formats ?? []).join(" or ")} file instead`}
 			</button>
 			{upload && <SubmitBox q={q} />}
@@ -237,17 +258,17 @@ function CodeBox({ q }: { q: QuestionDetail }) {
 
 function RunBar({ busy, run, submit, runLabel, runNote }: { busy: boolean; run(): void; submit(): void; runLabel: string; runNote: string }) {
 	return (
-		<div className="flex flex-wrap items-center justify-between gap-2 border-t-2 border-dashed border-map-ink/40 px-4 py-3">
-			<p className="text-[10px] leading-snug text-map-muted">
-				<b>Run</b> {runNote} and doesn't count.
+		<div className="work-runbar">
+			<p className="muted">
+				<b>Run</b> {runNote} and doesn’t count.
 				<br />
 				<b>Submit</b> is marked and counts as evidence.
 			</p>
-			<div className="flex gap-2">
-				<button type="button" disabled={busy} onClick={run} title="Ctrl/⌘ + Enter" className={`${buttonClass} bg-map-could`}>
+			<div className="row">
+				<button type="button" disabled={busy} onClick={run} title="Ctrl/⌘ + Enter" className="btn ghost sm">
 					<Play size={13} /> {runLabel}
 				</button>
-				<button type="button" disabled={busy} onClick={submit} className={`${primaryButtonClass} flex items-center gap-2`}>
+				<button type="button" disabled={busy} onClick={submit} className="btn sm">
 					<Send size={13} /> Submit
 				</button>
 			</div>
@@ -259,17 +280,17 @@ function FilesPanel({ q, title }: { q: QuestionDetail; title: string }) {
 	const files = q.grader?.files ?? [];
 	if (files.length === 0) return null;
 	return (
-		<Panel title={title}>
-			<ul className="flex flex-wrap gap-2">
+		<Box title={title}>
+			<ul className="work-files">
 				{files.map((f) => (
 					<li key={f.name}>
-						<a href={learnApi.fileUrl(q.id, f.name)} className={`${buttonClass} inline-flex`}>
-							<Download size={14} /> {f.name}
+						<a href={learnApi.fileUrl(q.id, f.name)} className="btn ghost sm">
+							<Download size={13} /> {f.name}
 						</a>
 					</li>
 				))}
 			</ul>
-		</Panel>
+		</Box>
 	);
 }
 
@@ -337,28 +358,28 @@ function NotebookBox({ q }: { q: QuestionDetail }) {
 
 	if (!g?.available) {
 		return (
-			<Panel title="Notebook">
-				<p className="text-xs">Grading isn't available right now: {g?.reason ?? "the grader is not configured"}.</p>
-			</Panel>
+			<Box title="Notebook">
+				<Note>Grading isn’t available right now: {g?.reason ?? "the grader is not configured"}.</Note>
+			</Box>
 		);
 	}
 	const results = attempt?.status !== "pending" ? (attempt?.result?.visual?.cells ?? []) : [];
 	return (
 		<>
 			<FilesPanel q={q} title="Data files" />
-			<section className="flex flex-col border-[3px] border-map-ink bg-map-paper shadow-[4px_4px_0_var(--color-map-ink)]">
-				<div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-dashed border-map-ink/40 px-4 py-2">
-					<h2 className="text-xs font-bold uppercase tracking-wider text-map-route">notebook.ipynb</h2>
-					<div className="flex items-center gap-2">
-						<span className="text-[10px] text-map-muted max-sm:hidden">Python 3.12 · pandas · saved in this browser</span>
+			<section className="card work-editor">
+				<div className="work-editor-head">
+					<h2>notebook.ipynb</h2>
+					<div className="row">
+						<span className="muted tiny max-sm:hidden">Python 3.12 · pandas · saved in this browser</span>
 						<input ref={fileInput} type="file" accept=".ipynb" className="hidden" onChange={(e) => void open(e.target.files?.[0])} />
-						<button type="button" onClick={() => fileInput.current?.click()} title="Open an .ipynb file" aria-label="Open an .ipynb file" className={`${buttonClass} px-2`}>
+						<button type="button" onClick={() => fileInput.current?.click()} title="Open an .ipynb file" aria-label="Open an .ipynb file" className="work-icon">
 							<FolderOpen size={13} />
 						</button>
-						<button type="button" onClick={download} title="Download as .ipynb" aria-label="Download as .ipynb" className={`${buttonClass} px-2`}>
+						<button type="button" onClick={download} title="Download as .ipynb" aria-label="Download as .ipynb" className="work-icon">
 							<Download size={13} />
 						</button>
-						<button type="button" onClick={reset} title="Start again from the starting cells" aria-label="Reset the notebook" className={`${buttonClass} px-2`}>
+						<button type="button" onClick={reset} title="Start again from the starting cells" aria-label="Reset the notebook" className="work-icon">
 							<RotateCcw size={13} />
 						</button>
 					</div>
@@ -366,7 +387,7 @@ function NotebookBox({ q }: { q: QuestionDetail }) {
 				<NotebookCells id={q.id} cells={cells} docKey={docKey} results={results} onEdit={edit} onAdd={add} onRemove={remove} onRun={run} />
 				<RunBar busy={busy} run={run} submit={submit} runLabel="Run all" runNote="runs every cell and shows the output" />
 			</section>
-			{(error || loadError) && <ErrorNote>{error ?? loadError}</ErrorNote>}
+			{(error || loadError) && <Note alert>{error ?? loadError}</Note>}
 			{attempt && <ResultPanel attempt={attempt} />}
 		</>
 	);
@@ -378,25 +399,25 @@ function TestRow({ t }: { t: NonNullable<NonNullable<NonNullable<AttemptView["re
 	const [open, setOpen] = useState(t.verdict !== "accepted");
 	const hasData = t.input !== undefined || t.expected !== undefined || t.actual !== undefined;
 	return (
-		<li className="border-2 border-map-ink/30">
-			<button type="button" onClick={() => setOpen(!open)} disabled={!hasData} className="flex w-full cursor-pointer items-center justify-between gap-2 px-3 py-1.5 text-left disabled:cursor-default">
-				<span className="font-bold">
+		<li className="work-row">
+			<button type="button" onClick={() => setOpen(!open)} disabled={!hasData} className="work-row-head">
+				<b>
 					{t.group} {t.id}
-				</span>
-				<span className="flex items-center gap-2">
-					{t.time_ms !== undefined && <span className="text-map-muted">{t.time_ms} ms</span>}
-					<Chip tone={VERDICT_TONE[t.verdict] ?? "alert"}>{t.verdict.replace("_", " ")}</Chip>
+				</b>
+				<span className="row">
+					{t.time_ms !== undefined && <span className="muted">{t.time_ms} ms</span>}
+					<Tag tone={VERDICT_TONE[t.verdict] ?? "alert"}>{t.verdict.replace("_", " ")}</Tag>
 				</span>
 			</button>
 			{open && hasData && (
-				<div className="grid gap-2 border-t-2 border-dashed border-map-ink/30 p-2 md:grid-cols-3">
+				<div className="work-row-body">
 					{(["input", "expected", "actual"] as const).map((k) => (
-						<div key={k} className="min-w-0">
-							<p className="text-[10px] font-bold uppercase tracking-wider text-map-muted">{k === "actual" ? "your output" : k}</p>
-							<pre className="mt-1 max-h-48 overflow-auto bg-map-ink/5 p-2 text-[11px] whitespace-pre">{t[k] ?? "—"}</pre>
+						<div key={k}>
+							<p className="caption">{k === "actual" ? "your output" : k}</p>
+							<pre className="work-pre">{t[k] ?? "—"}</pre>
 						</div>
 					))}
-					{t.note && <p className="text-[11px] text-map-muted md:col-span-3">{t.note}</p>}
+					{t.note && <p className="muted work-row-note">{t.note}</p>}
 				</div>
 			)}
 		</li>
@@ -411,52 +432,48 @@ function cellText(v: unknown): string {
 function MiniTable({ label, table }: { label: string; table: SqlTable }) {
 	return (
 		<div className="min-w-0">
-			<p className="text-[10px] font-bold uppercase tracking-wider text-map-muted">
+			<p className="caption">
 				{label} · {table.total} row{table.total === 1 ? "" : "s"}
 			</p>
-			<div className="mt-1 max-h-64 overflow-auto bg-map-ink/5">
-				<table className="w-full text-[11px]">
+			<div className="work-table">
+				<table>
 					<thead>
 						<tr>
 							{table.columns.map((c) => (
-								<th key={c} className="border-b-2 border-map-ink/30 px-1.5 py-0.5 text-left font-bold">
-									{c}
-								</th>
+								<th key={c}>{c}</th>
 							))}
 						</tr>
 					</thead>
 					<tbody>
 						{table.rows.map((r, i) => (
-							<tr key={i} className="odd:bg-map-ink/5">
+							<tr key={i}>
 								{r.map((v, j) => (
-									<td key={j} className="px-1.5 py-0.5 whitespace-nowrap">
-										{cellText(v)}
-									</td>
+									<td key={j}>{cellText(v)}</td>
 								))}
 							</tr>
 						))}
 					</tbody>
 				</table>
 			</div>
-			{table.total > table.rows.length && <p className="mt-0.5 text-[10px] text-map-muted">First {table.rows.length} shown.</p>}
+			{table.total > table.rows.length && <p className="muted tiny">First {table.rows.length} shown.</p>}
 		</div>
 	);
 }
 
 function SqlDatasetView({ d }: { d: SqlDataset }) {
 	return (
-		<li className="flex flex-col gap-2 border-2 border-map-ink/30 p-2">
-			<div className="flex items-center justify-between gap-2">
-				<span className="font-bold">{d.group} data</span>
-				<span className="flex items-center gap-2">
-					{d.time_ms !== undefined && <span className="text-map-muted">{d.time_ms} ms</span>}
-					<Chip tone={VERDICT_TONE[d.verdict] ?? "alert"}>{d.verdict === "error" ? "error" : d.verdict.replace("_", " ")}</Chip>
+		<li className="work-row work-dataset">
+			<div className="spaced">
+				<b>{d.group} data</b>
+				<span className="row">
+					{d.time_ms !== undefined && <span className="muted">{d.time_ms} ms</span>}
+					<Tag tone={VERDICT_TONE[d.verdict] ?? "alert"}>{d.verdict === "error" ? "error" : d.verdict.replace("_", " ")}</Tag>
 				</span>
 			</div>
-			{d.error && <pre className="max-h-48 overflow-auto bg-map-ink p-2 text-[11px] whitespace-pre-wrap text-map-paper">{d.error}</pre>}
-			{d.note && <p className="text-[11px] text-map-muted">{d.note}</p>}
+			{d.error && <pre className="work-pre is-dark">{d.error}</pre>}
+			{d.note && <p className="muted">{d.note}</p>}
 			{d.visible && (d.actual || d.expected) && (
-				<div className="grid gap-2 md:grid-cols-2">
+				<div className="work-pair">
 					{d.actual && <MiniTable label="your result" table={d.actual} />}
 					{d.expected && <MiniTable label="expected" table={d.expected} />}
 				</div>
@@ -470,9 +487,9 @@ function SqlDatasetView({ d }: { d: SqlDataset }) {
 function ResultPanel({ attempt }: { attempt: AttemptView }) {
 	if (attempt.status === "pending") {
 		return (
-			<Panel title={attempt.run ? "Running" : "Grading"}>
-				<p className="text-xs text-map-muted">{STAGE[attempt.stage ?? ""] ?? "Working"}…</p>
-			</Panel>
+			<Box title={attempt.run ? "Running" : "Grading"}>
+				<Note>{STAGE[attempt.stage ?? ""] ?? "Working"}…</Note>
+			</Box>
 		);
 	}
 	const res = attempt.result;
@@ -488,56 +505,56 @@ function ResultPanel({ attempt }: { attempt: AttemptView }) {
 	const warnings = typeof raw === "string" ? raw.trim() : Array.isArray(raw) ? raw.join("\n").trim() : typeof raw === "number" && raw > 0 ? `${raw} warning(s)` : "";
 	const title = attempt.run ? (visual?.kind === "notebook" ? "Run" : "Sample run") : "Result";
 	let runChip = null;
-	if (visual?.kind === "tests" && tests.length > 0) runChip = <Chip tone={passed === tests.length ? "done" : "alert"}>{passed}/{tests.length} samples pass</Chip>;
-	if (visual?.kind === "sql" && datasets[0]) runChip = <Chip tone={datasets[0].verdict === "accepted" ? "done" : "alert"}>{datasets[0].verdict === "accepted" ? "matches the sample" : "doesn't match yet"}</Chip>;
-	if (visual?.kind === "notebook") runChip = <Chip tone={visual.completed ? "done" : "alert"}>{visual.completed ? "ran to the end" : "stopped with an error"}</Chip>;
-	const aside = attempt.run ? runChip : report && <Chip tone={report.percentage >= 70 ? "done" : "alert"}>{Math.round(report.percentage)}%</Chip>;
+	if (visual?.kind === "tests" && tests.length > 0) runChip = <Tag tone={passed === tests.length ? "done" : "alert"}>{passed}/{tests.length} samples pass</Tag>;
+	if (visual?.kind === "sql" && datasets[0]) runChip = <Tag tone={datasets[0].verdict === "accepted" ? "done" : "alert"}>{datasets[0].verdict === "accepted" ? "matches the sample" : "doesn’t match yet"}</Tag>;
+	if (visual?.kind === "notebook") runChip = <Tag tone={visual.completed ? "done" : "alert"}>{visual.completed ? "ran to the end" : "stopped with an error"}</Tag>;
+	const aside = attempt.run ? runChip : report && <Tag tone={report.percentage >= 70 ? "done" : "alert"}>{Math.round(report.percentage)}%</Tag>;
 
 	if (attempt.status === "failed") {
 		return (
-			<Panel title={title}>
-				<p className="text-xs text-map-route">The run failed: {res?.error?.message ?? "the grader could not finish"}. Check the format and try again.</p>
-			</Panel>
+			<Box title={title}>
+				<Note alert>The run failed: {res?.error?.message ?? "the grader could not finish"}. Check the format and try again.</Note>
+			</Box>
 		);
 	}
 	return (
-		<Panel title={title} aside={aside}>
-			<div className="flex flex-col gap-3 text-xs">
+		<Box title={title} aside={aside}>
+			<div className="work-result">
 				{compiler && !compiler.compiled && (
 					<div>
-						<p className="font-bold text-map-route">{python ? "There's a syntax error" : "It didn't compile"}</p>
-						<pre className="mt-1 max-h-64 overflow-auto bg-map-ink p-2 text-[11px] text-map-paper">{compiler.diagnostics}</pre>
+						<p className="work-alert">{python ? "There’s a syntax error" : "It didn’t compile"}</p>
+						<pre className="work-pre is-dark">{compiler.diagnostics}</pre>
 					</div>
 				)}
 				{compiler?.compiled && warnings && (
 					<details>
-						<summary className="cursor-pointer text-map-muted">Compiler warnings</summary>
-						<pre className="mt-1 max-h-48 overflow-auto bg-map-ink/5 p-2 text-[11px]">{warnings}</pre>
+						<summary className="muted">Compiler warnings</summary>
+						<pre className="work-pre">{warnings}</pre>
 					</details>
 				)}
 				{!attempt.run && report && (
-					<ul className="flex flex-col gap-1">
+					<ul className="work-marks">
 						{report.criteria.map((c) => (
-							<li key={c.id} className="flex justify-between gap-2">
+							<li key={c.id}>
 								<span>{c.label}</span>
-								<span className="shrink-0">
+								<b>
 									{c.awarded_marks}/{c.max_marks}
-								</span>
+								</b>
 							</li>
 						))}
 					</ul>
 				)}
 				{datasets.length > 0 && (
-					<ul className="flex flex-col gap-1.5">
+					<ul className="work-rows">
 						{datasets.map((d) => (
 							<SqlDatasetView key={d.group} d={d} />
 						))}
 					</ul>
 				)}
-				{visual?.kind === "notebook" && <p className="text-[11px] text-map-muted">Each cell's output is shown under it.</p>}
+				{visual?.kind === "notebook" && <p className="muted">Each cell’s output is shown under it.</p>}
 				{attempt.run ? (
 					tests.length > 0 && (
-						<ul className="flex flex-col gap-1.5">
+						<ul className="work-rows">
 							{tests.map((t) => (
 								<TestRow key={`${t.group}-${t.id}`} t={t} />
 							))}
@@ -545,19 +562,19 @@ function ResultPanel({ attempt }: { attempt: AttemptView }) {
 					)
 				) : (
 					tests.length > 0 && (
-						<div className="flex flex-wrap gap-1">
+						<div className="work-tags">
 							{tests.map((t) => (
-								<Chip key={`${t.group}-${t.id}`} tone={VERDICT_TONE[t.verdict] ?? "alert"}>
+								<Tag key={`${t.group}-${t.id}`} tone={VERDICT_TONE[t.verdict] ?? "alert"}>
 									{t.group} {t.verdict.replace("_", " ")}
-								</Chip>
+								</Tag>
 							))}
 						</div>
 					)
 				)}
-				{res?.feedback?.overall && <p className="leading-relaxed">{res.feedback.overall}</p>}
-				<p className="text-[11px] text-map-muted">{attempt.run ? "Not counted. Submit when it's ready." : "Saved as evidence for this topic."}</p>
+				{res?.feedback?.overall && <p>{res.feedback.overall}</p>}
+				<p className="muted tiny">{attempt.run ? "Not counted. Submit when it’s ready." : "Saved as evidence for this topic."}</p>
 			</div>
-		</Panel>
+		</Box>
 	);
 }
 
@@ -570,50 +587,50 @@ function SubmitBox({ q }: { q: QuestionDetail }) {
 
 	if (!g?.available) {
 		return (
-			<Panel title="Submit">
-				<p className="text-xs">Grading isn't available right now: {g?.reason ?? "the grader is not configured"}.</p>
-			</Panel>
+			<Box title="Submit">
+				<Note>Grading isn’t available right now: {g?.reason ?? "the grader is not configured"}.</Note>
+			</Box>
 		);
 	}
 	return (
 		<>
 			{(g.files?.length ?? 0) > 0 && (
-				<Panel title="Files">
-					<ul className="flex flex-col gap-1.5">
+				<Box title="Files">
+					<ul className="work-files">
 						{g.files!.map((f) => (
 							<li key={f.name}>
-								<a href={learnApi.fileUrl(q.id, f.name)} className={`${buttonClass} inline-flex`}>
-									<Download size={14} /> {f.name}
+								<a href={learnApi.fileUrl(q.id, f.name)} className="btn ghost sm">
+									<Download size={13} /> {f.name}
 								</a>
 							</li>
 						))}
 					</ul>
-				</Panel>
+				</Box>
 			)}
-			<Panel title="Submit your work">
-				<div className="flex flex-col gap-3">
-					<input type="file" accept={g.formats?.join(",")} onChange={(e) => setFile(e.target.files?.[0] ?? null)} className="text-xs" />
-					<p className="text-[11px] text-map-muted">
+			<Box title="Submit your work">
+				<div className="work-form">
+					<input type="file" accept={g.formats?.join(",")} onChange={(e) => setFile(e.target.files?.[0] ?? null)} className="work-file" />
+					<p className="muted tiny">
 						{g.formats?.join(", ")} · up to {g.max_size_mb} MB
 					</p>
-					<button type="button" disabled={!file || busy} onClick={() => file && void start(() => learnApi.submit(q.id, file), false)} className={`${primaryButtonClass} flex items-center justify-center gap-2`}>
-						<Upload size={14} /> {busy ? "Grading…" : "Submit"}
+					<button type="button" disabled={!file || busy} onClick={() => file && void start(() => learnApi.submit(q.id, file), false)} className="btn sm">
+						<Upload size={13} /> {busy ? "Grading…" : "Submit"}
 					</button>
-					{error && <ErrorNote>{error}</ErrorNote>}
+					{error && <Note alert>{error}</Note>}
 				</div>
-			</Panel>
+			</Box>
 			{attempt && <ResultPanel attempt={attempt} />}
 			{g.rubric && g.rubric.length > 0 && (
-				<Panel title="How it's marked">
-					<ul className="flex flex-col gap-1 text-[11px]">
+				<Box title="How it’s marked">
+					<ul className="work-marks">
 						{g.rubric.map((r) => (
-							<li key={r.id} className="flex justify-between gap-2">
+							<li key={r.id}>
 								<span>{r.label}</span>
-								<span className="shrink-0 text-map-muted">{r.marks}</span>
+								<b>{r.marks}</b>
 							</li>
 						))}
 					</ul>
-				</Panel>
+				</Box>
 			)}
 		</>
 	);
@@ -641,34 +658,36 @@ function WrittenBox({ q }: { q: QuestionDetail }) {
 
 	if (!q.grader?.available) {
 		return (
-			<Panel title="Your answer">
-				<p className="text-xs">Written answers are graded by the AI against the rubric, and it isn't configured. You can still practise using the rubric in the task.</p>
-			</Panel>
+			<Box title="Your answer">
+				<Note>Written answers are graded by the AI against the rubric, and it isn’t configured. You can still practise using the rubric in the task.</Note>
+			</Box>
 		);
 	}
 	return (
 		<>
-			<Panel title="Your answer">
-				<div className="flex flex-col gap-3">
-					<textarea value={text} onChange={(e) => setText(e.target.value)} rows={10} className={inputClass} placeholder="Write what you would say…" />
-					<button type="button" disabled={busy || text.trim().length < 20} onClick={() => void send()} className={primaryButtonClass}>
+			<Box title="Your answer">
+				<div className="work-form">
+					<textarea value={text} onChange={(e) => setText(e.target.value)} rows={10} className="work-textarea" placeholder="Write what you would say…" />
+					<button type="button" disabled={busy || text.trim().length < 20} onClick={() => void send()} className="btn sm">
 						{busy ? "Grading…" : "Get feedback"}
 					</button>
-					{error && <ErrorNote>{error}</ErrorNote>}
+					{error && <Note alert>{error}</Note>}
 				</div>
-			</Panel>
+			</Box>
 			{grade && (
-				<Panel title="Feedback" aside={<Chip tone={grade.score >= 0.7 ? "done" : "alert"}>{Math.round(grade.score * 100)}%</Chip>}>
-					<p className="text-xs leading-relaxed">{grade.feedback}</p>
-					<ul className="mt-3 flex flex-col gap-1.5 text-[11px]">
-						{grade.criteria.map((c) => (
-							<li key={c.criterion}>
-								<Chip tone={c.met === "yes" ? "done" : c.met === "partly" ? "here" : "alert"}>{c.met}</Chip> <b>{c.criterion}</b> <span className="text-map-muted">{c.comment}</span>
-							</li>
-						))}
-					</ul>
-					<p className="mt-2 text-[11px] text-map-muted">Graded by the AI against the rubric only. Saved as evidence.</p>
-				</Panel>
+				<Box title="Feedback" aside={<Tag tone={grade.score >= 0.7 ? "done" : "alert"}>{Math.round(grade.score * 100)}%</Tag>}>
+					<div className="work-result">
+						<p>{grade.feedback}</p>
+						<ul className="work-criteria">
+							{grade.criteria.map((c) => (
+								<li key={c.criterion}>
+									<Tag tone={c.met === "yes" ? "done" : c.met === "partly" ? "faint" : "alert"}>{c.met}</Tag> <b>{c.criterion}</b> <span className="muted">{c.comment}</span>
+								</li>
+							))}
+						</ul>
+						<p className="muted tiny">Graded by the AI against the rubric only. Saved as evidence.</p>
+					</div>
+				</Box>
 			)}
 		</>
 	);

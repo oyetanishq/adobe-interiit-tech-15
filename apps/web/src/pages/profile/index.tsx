@@ -64,7 +64,7 @@ export default function Profile() {
 
 	return (
 		<div className="fork-container">
-			<div className="fork-profile">
+			<div className="fork-page fork-profile">
 				<div className="view-header">
 					<div>
 						<div className="eyebrow">

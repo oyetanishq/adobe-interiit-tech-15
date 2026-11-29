@@ -9,28 +9,28 @@ import { EditorView, keymap } from "@codemirror/view";
 import { tags } from "@lezer/highlight";
 import { basicSetup } from "codemirror";
 
-/** Ink on paper, in the map's colours. */
+/** The FORK look: white paper, the app's ink and greys, the system's monospace, and a quiet blue for focus. */
 const theme = EditorView.theme({
-	"&": { backgroundColor: "var(--color-map-paper)", color: "var(--color-map-ink)", fontSize: "13px", height: "100%" },
-	".cm-scroller": { fontFamily: "var(--font-map-mono)", lineHeight: "1.55" },
-	".cm-content": { caretColor: "var(--color-map-route)", padding: "8px 0" },
-	".cm-gutters": { backgroundColor: "rgb(38 51 47 / 0.05)", color: "var(--color-map-muted)", border: "none", borderRight: "2px dashed rgb(38 51 47 / 0.25)" },
-	".cm-activeLine": { backgroundColor: "rgb(197 65 47 / 0.06)" },
-	".cm-activeLineGutter": { backgroundColor: "rgb(197 65 47 / 0.12)", color: "var(--color-map-route)" },
+	"&": { backgroundColor: "#ffffff", color: "#202123", fontSize: "13px", height: "100%" },
+	".cm-scroller": { fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace', lineHeight: "1.6" },
+	".cm-content": { caretColor: "#333641", padding: "10px 0" },
+	".cm-gutters": { backgroundColor: "#f7f7f8", color: "#9a9ca3", border: "none", borderRight: "1px solid #e3e3e6" },
+	".cm-activeLine": { backgroundColor: "#f4f6fb" },
+	".cm-activeLineGutter": { backgroundColor: "#e8ecf5", color: "#333641" },
 	"&.cm-focused": { outline: "none" },
-	"&.cm-focused .cm-cursor": { borderLeftColor: "var(--color-map-route)", borderLeftWidth: "2px" },
-	".cm-selectionBackground, &.cm-focused .cm-selectionBackground, ::selection": { backgroundColor: "rgb(111 168 160 / 0.35)" },
-	".cm-matchingBracket": { backgroundColor: "rgb(232 112 63 / 0.25)", outline: "none" },
+	"&.cm-focused .cm-cursor": { borderLeftColor: "#333641", borderLeftWidth: "2px" },
+	".cm-selectionBackground, &.cm-focused .cm-selectionBackground, ::selection": { backgroundColor: "rgb(90 99 172 / 0.2)" },
+	".cm-matchingBracket": { backgroundColor: "rgb(90 99 172 / 0.22)", outline: "none" },
 });
 
 const highlight = HighlightStyle.define([
-	{ tag: [tags.keyword, tags.controlKeyword, tags.modifier], color: "#c5412f", fontWeight: "700" },
-	{ tag: [tags.typeName, tags.standard(tags.typeName)], color: "#2c7a70", fontWeight: "700" },
-	{ tag: [tags.string, tags.character], color: "#8a5a17" },
-	{ tag: [tags.number, tags.bool], color: "#b4531f" },
-	{ tag: [tags.comment, tags.lineComment, tags.blockComment], color: "#5d6b65", fontStyle: "italic" },
+	{ tag: [tags.keyword, tags.controlKeyword, tags.modifier], color: "#465d96", fontWeight: "650" },
+	{ tag: [tags.typeName, tags.standard(tags.typeName)], color: "#2f6b4b", fontWeight: "650" },
+	{ tag: [tags.string, tags.character], color: "#9a5b13" },
+	{ tag: [tags.number, tags.bool], color: "#a4442f" },
+	{ tag: [tags.comment, tags.lineComment, tags.blockComment], color: "#7d8088", fontStyle: "italic" },
 	{ tag: [tags.processingInstruction, tags.meta], color: "#6d4fa1" },
-	{ tag: [tags.function(tags.variableName)], color: "#26332f", fontWeight: "700" },
+	{ tag: [tags.function(tags.variableName)], color: "#202123", fontWeight: "650" },
 ]);
 
 export type EditorLanguage = "cpp" | "python" | "sql";

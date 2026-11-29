@@ -24,11 +24,9 @@ const NAV: Record<Role, NavSection[]> = {
 			title: "Your space",
 			items: [
 				{ to: "/", label: "Dashboard", icon: "⌂", end: true },
-				{ to: "/roadmap/map", label: "My Journey", icon: "⌁" },
+				{ to: "/journey", label: "My Journey", icon: "⌁" },
 				{ to: "/buddy", label: "My Buddy", icon: "✳" },
-				{ to: "/roadmap", label: "Roadmap", icon: "▤", end: true },
 				{ to: "/mastery", label: "My Growth", icon: "◈" },
-				{ to: "/practice", label: "Practice", icon: "✎" },
 				{ to: "/playground", label: "Playground", icon: "▱" },
 			],
 		},
@@ -69,7 +67,7 @@ export default function AppLayout() {
 	const animal = useMyBuddy();
 	const path = useLocation().pathname;
 	// The map fills everything beside the sidebar, with no page margins (and runs under the folded, floating rail)
-	const fullBleed = path === "/roadmap/map";
+	const fullBleed = path === "/journey";
 	// The dashboard is a FORK page with the template's own page width and padding (styles/dashboard.css)
 	const dashboard = user?.role === "student" && path === "/";
 	const [folded, setFolded] = useState(wasCollapsed);
@@ -161,8 +159,8 @@ export default function AppLayout() {
 								? "dash-layout min-w-0 flex-1"
 								: path === "/buddy"
 									? "buddy-main min-w-0 flex-1"
-									: path === "/profile" && user?.role === "student"
-										? "profile-main flex-1"
+									: user?.role === "student" && (path === "/profile" || path === "/playground" || path.startsWith("/practice/"))
+										? "fork-main flex-1"
 								: "mx-auto flex w-full max-w-[1170px] min-w-0 flex-1 flex-col gap-7 px-4 pt-3 pb-20 font-map-mono text-sm sm:px-8 md:px-[51px] md:pt-[45px]"
 					}
 				>

@@ -189,28 +189,6 @@ export interface Change {
 	to: string[] | null;
 }
 
-export interface PlanView {
-	version: number;
-	reason: string;
-	created_at: string;
-	today: string;
-	goal: { variant_id: string; name: string };
-	summary: PlanSummary;
-	plan: { days: PlanDay[]; cuts: { title: string; action: string; class: Importance; minutes_before: number; minutes_after: number }[]; rule_checks: { term_id: string; credits: number; status: string }[]; extra_tasks?: Record<string, { title: string; topic_id: string }> };
-	skills: Record<string, string>;
-	topics: Record<string, { name: string; skill_id: string }>;
-	settings: { hard_date: string; mode: string; include_semester: boolean; weekday_minutes: number[]; breaks: { from: string; to: string; reason?: string }[]; extra_tasks: { id: string; topic_id: string; title: string; count?: number }[] };
-}
-
-export interface HistoryRow {
-	version: number;
-	reason: string;
-	created_at: string;
-	summary: { finish_date: string | null; goal_minutes: number };
-	status: string;
-	changes: Change[] | null;
-}
-
 export interface TodayView {
 	today: string;
 	version: number;
@@ -277,15 +255,6 @@ export interface MasteryView {
 }
 
 // ── Practice ─────────────────────────────────────────────────────────────────
-
-export interface PracticeTopic {
-	topic_id: string;
-	name: string;
-	skill_id: string;
-	skill: string;
-	in_goal: boolean;
-	counts: Partial<Record<"mcq" | "practical" | "written", number>>;
-}
 
 export interface TopicPractice {
 	topic_id: string;
@@ -520,21 +489,17 @@ export const learnApi = {
 	diagGet: () => request<DiagView>("/api/me/onboarding/diagnostic"),
 	finish: () => request<{ summary: PlanSummary }>("/api/me/onboarding/finish", { method: "POST" }),
 
-	plan: () => request<PlanView>("/api/me/plan"),
 	planMap: () => request<unknown>("/api/me/plan/map"),
-	history: () => request<HistoryRow[]>("/api/me/plan/history"),
 	today: () => request<TodayView>("/api/me/today"),
 	done: (body: { module_id?: string; task_id?: string; unit_id?: string; spent_minutes?: number }) => request<{ status: string }>("/api/me/plan/done", { method: "POST", body }),
 	updatePreview: () => request<UpdatePreview>("/api/me/plan/update"),
 	applyUpdate: () => request<{ summary: PlanSummary }>("/api/me/plan/update", { method: "POST" }),
 	courseBlock: (block_id: string, done: boolean) => request<{ status: string }>("/api/me/plan/course-block", { method: "POST", body: { block_id, done } }),
-	addTestToPlan: (topic_id: string, count = 5) => request<Proposal>("/api/me/proposals", { method: "POST", body: { topic_id, count } }),
 	advanceClock: (days: number) => request<{ today: string }>("/api/me/clock", { method: "POST", body: { days } }),
 	resetClock: () => request<{ today: string }>("/api/me/clock/reset", { method: "POST" }),
 
 	mastery: () => request<MasteryView>("/api/me/mastery"),
 
-	practiceTopics: () => request<PracticeTopic[]>("/api/me/practice/topics"),
 	practiceTopic: (id: string) => request<TopicPractice>(`/api/me/practice/topics/${encodeURIComponent(id)}`),
 	startQuiz: (topic_id: string, count = 5, task_id?: string) => request<Quiz>("/api/me/quiz", { method: "POST", body: { topic_id, count, task_id } }),
 	answerQuiz: (quiz_id: string, question_id: string, option_id: string, response_ms: number) =>

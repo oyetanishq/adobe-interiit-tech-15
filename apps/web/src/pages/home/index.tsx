@@ -290,8 +290,8 @@ function Hero({ view, phase, open }: { view: DashboardView; phase: string; open:
 				<div className="dash-actions">
 					{closed ? (
 						<>
-							<DashLink to="/roadmap" kind="primary" arrow="arrow">
-								See tomorrow
+							<DashLink to="/journey" kind="primary" arrow="arrow">
+								See what’s next
 							</DashLink>
 							<DashButton onClick={() => open({ mode: "checkin" })}>Review check-in</DashButton>
 						</>
@@ -310,7 +310,7 @@ function Hero({ view, phase, open }: { view: DashboardView; phase: string; open:
 							</DashButton>
 						</>
 					) : (
-						<DashLink to="/roadmap/map" kind="primary" arrow="arrow">
+						<DashLink to="/journey" kind="primary" arrow="arrow">
 							Open My Journey
 						</DashLink>
 					)}
@@ -362,8 +362,8 @@ function TodayPlan({ view, open }: { view: DashboardView; open: (m: Mode) => voi
 					<h2 id="dash-plan-title">Today’s plan</h2>
 					<p>{all.length ? `${completed} of ${all.length} complete${timeLeft ? ` · ${duration(timeLeft)} planned time left` : ""}` : "Nothing scheduled today."}</p>
 				</div>
-				<DashLink to="/roadmap" kind="quiet">
-					Roadmap
+				<DashLink to="/journey" kind="quiet">
+					My Journey
 				</DashLink>
 			</header>
 			{all.length ? (

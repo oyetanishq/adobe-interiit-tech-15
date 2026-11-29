@@ -124,14 +124,14 @@ export type BuddyChat = ReturnType<typeof useBuddyChat>;
 /** The page the buddy is opened from: its name, suggested questions and the buddy's pose (buddy-guidance.js) */
 export function pageFor(path: string): { page: ChatPage | undefined; prompts: string[]; pose: Pose; line: string } {
 	const general = ["What should I learn next?", "Help me plan a lighter week", "Can I finish my goal earlier?"];
-	const practice = path.match(/^\/practice\/(?:quiz\/)?([^/?]+)/);
+	const quiz = path.match(/^\/practice\/quiz\/([^/?]+)/);
+	const task = path.match(/^\/practice\/q\/([^/?]+)/);
 	if (path === "/" || path === "")
 		return { page: { path: "/", label: "Dashboard" }, prompts: ["What should I do today?", "Help me plan a lighter week", "How am I doing this week?"], pose: "welcoming", line: "Ready when you are." };
-	if (path.startsWith("/roadmap/map")) return { page: { path, label: "My Journey" }, prompts: ["What should I learn next?", "Why is this first on my roadmap?", "I already know this topic"], pose: "exploring", line: "Here’s a place to start." };
-	if (path.startsWith("/roadmap")) return { page: { path, label: "Roadmap" }, prompts: ["Why is this on my roadmap?", "Can I finish my goal earlier?", "Help me plan a lighter week"], pose: "planning", line: "Let’s make room for what matters." };
+	if (path.startsWith("/journey")) return { page: { path, label: "My Journey" }, prompts: ["What should I learn next?", "Why is this first on my roadmap?", "I already know this topic"], pose: "exploring", line: "Here’s a place to start." };
 	if (path.startsWith("/mastery")) return { page: { path, label: "My Growth" }, prompts: ["What skills should I work on?", "How close am I to my goal?", "Which topic is weakest?"], pose: "thinking", line: "Let’s check the details." };
-	if (practice) return { page: { path, label: "Practice", activity: decodeURIComponent(practice[1]) }, prompts: ["How did I do in my practice?", "Help me revise the tricky part", "I already know this topic"], pose: "explaining", line: "Let’s work through a small example." };
-	if (path.startsWith("/practice")) return { page: { path, label: "Practice" }, prompts: ["What should I practise next?", "How did I do in my practice?", "Add a test on my weakest topic"], pose: "focused", line: "One question at a time." };
+	if (quiz) return { page: { path, label: "Practice quiz", activity: decodeURIComponent(quiz[1]) }, prompts: ["How did I do in my practice?", "Help me revise the tricky part", "I already know this topic"], pose: "focused", line: "One question at a time." };
+	if (task) return { page: { path, label: "Hands-on task", activity: decodeURIComponent(task[1]) }, prompts: ["Explain this task", "Help me get started", "Why did my answer fail?"], pose: "explaining", line: "Let’s work through a small example." };
 	if (path.startsWith("/playground")) return { page: { path, label: "Playground" }, prompts: ["Explain this error", "What should I try next?", "Give me a small exercise"], pose: "curious", line: "Ready when you are." };
 	if (path.startsWith("/profile")) return { page: { path, label: "Profile" }, prompts: ["What SPI do I need for my target CPI?", "Which electives fit my goal?", "How are my backlogs affecting my plan?"], pose: "thinking", line: "Let’s check what fits your semester." };
 	return { page: undefined, prompts: general, pose: "welcoming", line: "Ready when you are." };

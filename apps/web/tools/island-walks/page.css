@@ -1,0 +1,383 @@
+/* The marking page for island walks (page.tsx). Its own plain styles: nothing here reaches the app. */
+* {
+	box-sizing: border-box;
+}
+html,
+body {
+	height: 100%;
+	margin: 0;
+}
+body {
+	background: #f3f5fa;
+	color: #1f2a44;
+	font:
+		14px/1.45 system-ui,
+		-apple-system,
+		"Segoe UI",
+		sans-serif;
+}
+h1,
+h2,
+p {
+	margin: 0;
+}
+button {
+	font: inherit;
+	color: inherit;
+}
+
+.page {
+	display: grid;
+	grid-template: auto minmax(0, 1fr) / 264px minmax(0, 1fr);
+	height: 100dvh;
+}
+
+/* Across the top: what the page is for, how far along the marking is, and the file */
+.top {
+	grid-column: 1 / -1;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 24px;
+	padding: 12px 20px;
+	border-bottom: 1px solid #d9deea;
+	background: #fff;
+}
+.top h1 {
+	font-size: 17px;
+}
+.top p {
+	color: #5b6680;
+	font-size: 13px;
+}
+.top-save {
+	display: flex;
+	align-items: center;
+	gap: 16px;
+	text-align: right;
+	white-space: nowrap;
+}
+.top-save b {
+	color: #1f2a44;
+}
+
+/* The pictures */
+.list {
+	overflow-y: auto;
+	padding: 8px;
+	border-right: 1px solid #d9deea;
+	background: #fff;
+}
+.list button {
+	display: grid;
+	grid-template-columns: 66px minmax(0, 1fr);
+	align-items: center;
+	gap: 10px;
+	width: 100%;
+	padding: 6px;
+	border: 0;
+	border-radius: 8px;
+	background: none;
+	text-align: left;
+	cursor: pointer;
+}
+.list button:hover {
+	background: #f3f5fa;
+}
+.list button.is-current {
+	background: #e7ecfb;
+}
+.list img {
+	width: 66px;
+	height: 44px;
+	border-radius: 5px;
+	background: #dfe7f6;
+	object-fit: cover;
+}
+.list b {
+	display: block;
+	overflow: hidden;
+	font-size: 13px;
+	font-weight: 600;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.list small {
+	font-size: 12px;
+}
+/* Changed since walks.json */
+.list b i,
+.dot {
+	display: inline-block;
+	width: 7px;
+	height: 7px;
+	margin-left: 6px;
+	border-radius: 50%;
+	background: #2f5bea;
+	vertical-align: 1px;
+}
+.dot {
+	margin: 0 2px 0 0;
+}
+.list .todo {
+	color: #8a93a8;
+}
+.list .ok {
+	color: #1c7a4c;
+}
+.list .short {
+	color: #a05a00;
+}
+
+/* The picture being marked */
+.work {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	min-height: 0;
+	padding: 14px 20px 16px;
+}
+.bar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px 20px;
+}
+.bar h2 {
+	font-size: 16px;
+}
+.bar h2 small {
+	margin-left: 10px;
+	color: #5b6680;
+	font-size: 13px;
+	font-weight: 400;
+}
+.buttons {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
+}
+.buttons button,
+.primary {
+	padding: 5px 11px;
+	border: 1px solid #c9d0e0;
+	border-radius: 7px;
+	background: #fff;
+	cursor: pointer;
+}
+.buttons button:hover:not(:disabled) {
+	border-color: #8e9bbb;
+}
+.buttons button:disabled {
+	color: #a4acbf;
+	cursor: default;
+}
+.primary {
+	border-color: #2f5bea;
+	background: #2f5bea;
+	color: #fff;
+	font-weight: 600;
+}
+.primary:hover {
+	background: #244bd0;
+}
+button:focus-visible,
+input:focus-visible {
+	outline: 2px solid #2f5bea;
+	outline-offset: 2px;
+}
+.rule {
+	width: 1px;
+	height: 20px;
+	margin: 0 4px;
+	background: #d9deea;
+}
+.slider,
+.check {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+}
+.slider input {
+	width: 260px;
+}
+.slider output {
+	min-width: 62px;
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+}
+.check {
+	gap: 6px;
+	color: #5b6680;
+}
+
+/* The stage takes the room that is left and keeps the picture's shape inside it */
+.stage-fit {
+	flex: 1;
+	display: grid;
+	place-items: center;
+	min-height: 0;
+	container-type: size;
+}
+.stage {
+	position: relative;
+	width: min(100cqw, 100cqh * var(--shape));
+	aspect-ratio: var(--shape);
+	overflow: hidden;
+	border-radius: 10px;
+	background: #dfe7f6;
+	box-shadow: 0 0 0 1px #c9d0e0;
+	cursor: crosshair;
+	touch-action: none;
+	user-select: none;
+}
+.stage img,
+.stage svg {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	pointer-events: none;
+}
+.stage svg * {
+	fill: none;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+	vector-effect: non-scaling-stroke;
+}
+.stage .ground {
+	fill: rgb(47 91 234 / 0.1);
+	stroke: rgb(47 91 234 / 0.55);
+	stroke-width: 1px;
+}
+.stage .ground-gap {
+	fill: rgb(200 60 60 / 0.16);
+	stroke: rgb(200 60 60 / 0.55);
+	stroke-width: 1px;
+}
+.walk-edge {
+	stroke: #fff;
+	stroke-width: 6px;
+	opacity: 0.9;
+}
+.walk {
+	stroke: #2f5bea;
+	stroke-width: 2.5px;
+}
+/* The walk is drawn but the map is not following it for this many stops */
+.walk.is-unused {
+	stroke: #a05a00;
+	stroke-dasharray: 2 6;
+}
+.walk-edge.is-unused {
+	opacity: 0.5;
+}
+.trail {
+	stroke: #3d3023;
+	stroke-width: 2px;
+	stroke-dasharray: 2 6;
+	opacity: 0.6;
+}
+
+/* A stop as the map would stand it: a dot on the spot, its number above */
+.stop {
+	position: absolute;
+	display: grid;
+	place-items: center;
+	width: 24px;
+	height: 24px;
+	border: 2px solid #fff;
+	border-radius: 50%;
+	background: #1f2a44;
+	color: #fff;
+	font-size: 11px;
+	font-weight: 700;
+	pointer-events: none;
+	transform: translate(-50%, -135%);
+	box-shadow: 0 1px 3px rgb(0 0 0 / 0.35);
+}
+.stop::after {
+	position: absolute;
+	top: calc(135% - 3px);
+	left: 50%;
+	width: 6px;
+	height: 6px;
+	margin-left: -3px;
+	border-radius: 50%;
+	background: #1f2a44;
+	box-shadow: 0 0 0 1.5px #fff;
+	content: "";
+}
+.stop.is-automatic {
+	background: #6b7489;
+}
+.stop.is-automatic::after {
+	background: #6b7489;
+}
+
+/* The walk's own points, and the small dots between them that add one */
+.point,
+.between {
+	position: absolute;
+	padding: 0;
+	border-radius: 50%;
+	transform: translate(-50%, -50%);
+	cursor: grab;
+}
+.point {
+	width: 14px;
+	height: 14px;
+	border: 2.5px solid #2f5bea;
+	background: #fff;
+	box-shadow: 0 1px 2px rgb(0 0 0 / 0.3);
+}
+.point:hover,
+.point.is-picked {
+	background: #2f5bea;
+	box-shadow: 0 0 0 4px rgb(47 91 234 / 0.3);
+}
+.point i {
+	position: absolute;
+	top: 13px;
+	left: 50%;
+	padding: 0 5px;
+	border-radius: 4px;
+	background: #2f5bea;
+	color: #fff;
+	font-size: 10px;
+	font-style: normal;
+	font-weight: 700;
+	line-height: 15px;
+	pointer-events: none;
+	transform: translateX(-50%);
+}
+.between {
+	width: 9px;
+	height: 9px;
+	border: 1.5px solid #2f5bea;
+	background: #fff;
+	opacity: 0.55;
+}
+.between:hover {
+	opacity: 1;
+}
+
+/* Two lines tall whatever it says, so the picture never moves under the pointer when the wording changes */
+.verdict {
+	min-height: 57px;
+	padding: 8px 12px;
+	border-radius: 8px;
+	background: #e9ecf3;
+}
+.verdict.is-used {
+	background: #e3f3ea;
+}
+.verdict.is-short {
+	background: #fbeed7;
+}
+.help {
+	color: #5b6680;
+	font-size: 13px;
+}

@@ -9,10 +9,10 @@ The student app moves to the design in `template/index.html`: a calmer look, a n
 | Name | **FORK in the UI only.** Logo, page titles and copy say FORK. Code, folders, compose project, images and database names stay "learning-buddy", so nothing breaks. |
 | Pages with no backend yet | **Real data first.** The early phases restyle what already works and add Calendar and Acads from data we already have. Project Studio, Study Circles, Interview Studio and the origami islands come last, each with a real backend. Nothing ships with fake data. |
 | Onboarding directions | **Our 3 goals:** Entry-level SDE, Backend SDE and Chemical core graduate trainee, shown with the template's card layout. More directions arrive as `data/seed/roadmap/goals.json` grows. |
-| Practice and Playground | **Practice moves inside Journey → Learn.** Each stop opens Watch · Read · Practice, and Practice is our real quizzes and coding, SQL and notebook tasks. **Playground** stays as its own sidebar item. The separate Practice pages go away. |
+| Practice and Playground | **Practice opens from where you are** (changed 2026-11-29, when Learn was dropped): a topic's quiz and its hands-on tasks open from the dashboard, My Journey and My Growth, restyled as the template's "Active practice". **Playground** stays as its own sidebar item. The Practice list and topic pages go away. |
 | Art | **The template's 151 illustrations are ours.** They are extracted into `apps/web/public/fork/` as `.webp` files (about 9 MB), in git. |
 | Look | **Both looks, as designed.** Onboarding is warm cream and sage with watercolour lake scenes ("calm waters"). The app is cool grey and white with soft blue gradients. One shared set of fonts, buttons, cards and spacing underneath. |
-| Journey | **For now, keep today's map, restyled to the new colours, without the semester courses** (it shows only roadmap work). The template's origami island journey is a later phase. |
+| Journey | **The template's origami islands on the live roadmap** (changed 2026-11-29): each island a skill, each stop a topic, the topic's modules in its details. Only roadmap work, without the semester courses. |
 | Admin | A simple restyle in the last phase: the same components, no buddy or illustrations. |
 
 ## What the template contains
@@ -43,11 +43,11 @@ It's a single-file concept: 17 onboarding screens and 18 app screens, switched b
 | Template screen | What it shows | Our source |
 | --- | --- | --- |
 | **Dashboard** (`today`) | Greeting, **next best step** hero with the buddy, today's plan, this week, weekly learning check, evening check-in, "What got in the way?" | `/api/me/today`, `/plan`, the mastery quiz, plus new check-ins |
-| **My Journey** | Origami islands with a path of stops, pan and zoom, "Continue learning" | For now: today's map, restyled (see Decisions) |
+| **My Journey** | Origami islands with a path of stops, pan and zoom, "Continue learning" | `/api/me/plan/map` through `<JourneyMap>` (Phase 3) |
 | **My Buddy** | Full-page chat with the buddy, suggested prompts, "What I'm using right now", History, Settings | The chat drawer, moved to a page |
 | **My Growth** | Skills Atlas (skill branches with progress), Achievements, Portfolio, **Compare two career paths** | `/api/me/mastery`, graded attempts |
 | **Interview Studio** | Practice Room, Interview Room and Simulation Room; competencies | Later phase |
-| Milestone, **Learn** (Watch · Read · Practice), Complete | One stop of the journey as a short lesson, then a celebration | Roadmap modules, the question bank, Playground |
+| Milestone, **Learn** (Watch · Read · Practice), Complete | One stop of the journey as a short lesson, then a celebration | Dropped 2026-11-29. Its "Active practice" and "Lesson complete" looks dress the quiz page |
 | **Acads** | This semester's courses, relevant electives, credit transfer (NPTEL), minors | `student_courses`, `courses.csv`, `course_topics.csv` |
 | **Semester Planning**, Elective explorer, Course details | Credit plan, timetable, shortlist, course pages | The catalogue (`slots`, `credits`, `kind`) |
 | **Calendar** | Day/Week/Month; classes, sleep, practice sessions, tasks, events | Roadmap sessions + class slots + new events |
@@ -214,17 +214,21 @@ The 17 template screens, adapted to our flow and data:
     - **An activity's panel** has no "Make it fit better" or "Open in Roadmap". Instead it lists the student's tests and quizzes on that topic (every `score` event: practice quiz, test, module check, weekly check, practical, onboarding skill check), with date and score. "Make it fit better" is still under "Adjust my plan".
   - Kept from the old home page: the demo clock (in the dashboard's footer) and "your results change your roadmap" (a band). The optional course-practice suggestions stay on the Practice page.
 
-### Phase 3: Journey and Learn
+### Phase 3: Journey, practice and Playground
 
-- **Journey (for now):** today's map, restyled in the new colours, **showing only roadmap work, not semester courses**.
-- **Milestone → Learn → Complete** for one roadmap stop (a module):
-  - **Watch:** the module's recommended video, if one is recorded. Otherwise the tab is hidden. The plan adds a `resources` list per module, and the student's learning formats decide what is shown first.
-  - **Read:** a short reading for the module, written by the buddy (LLM) from the module title, topic and level, and cached per module. Marked "written by your buddy".
-  - **Practice:** the real practice for the module's topic: a quiz, a coding/SQL/notebook task (the existing editors) or a written answer. Ordered by the student's practice types.
-  - **Complete:** time spent, the skill change (from mastery) and the next stop.
-- **Playground:** restyled and in the sidebar under Your space.
-- **Remove** the old Practice, Roadmap and Map pages, after checking every route that linked to them.
-- **Done when:** a student can go Dashboard → next step → Watch/Read/Practice → Complete, and the practice counts as evidence as it does today.
+Decided 2026-11-29: the Learn flow (Milestone → Watch · Read · Practice → Complete) is dropped, and so is this phase's "done when".
+
+- **My Journey** is the origami islands (`<JourneyMap>`, [journey-islands.md](journey-islands.md)) on the student's live roadmap, at `/journey`: each island is a skill, each stop a topic, and a topic's modules are listed in the details panel. Only roadmap work is shown, not semester courses. `/roadmap` and `/roadmap/map` redirect to it.
+- **Practice:** the quiz and practical pages stay, restyled in the template's "Active practice" look, and open from the dashboard, My Journey and My Growth. The Practice list and topic pages, and the sidebar's Practice link, go.
+- **Playground:** restyled, in the sidebar under Your space.
+- **Removed:** the Roadmap page, the old map (`/recommended-plan`, the poster look, and the FORK restyle at `/recommended-plan-3`), after checking every route that linked to them. `/recommended-plan-2` stays as the public sample of the islands.
+- **Status: done** (2026-11-29).
+  - **My Journey** (`pages/journey`): `<JourneyMap>` on `/api/me/plan/map`, the student's buddy, reloaded when the plan changes. A module's details offer Check & complete (the dashboard's short check), Take a quiz (or Start the test), and the topic's hands-on tasks (the first four, then all). `/journey?module=<id>` opens a module: the dashboard's activities link there. The shared roadmap types moved into `components/journey-map/plan.ts`.
+  - **Only the goal's skills on the map** (decided 2026-11-29): `/api/me/plan/map` leaves out anything from a skill outside the goal. That is course work: tests on course topics, and the reviews a low course-topic score adds from other skills (Flowsheet design after a chemical-technology test, for example). The planner still schedules them, so they stay in the dashboard's daily tasks; their button opens My Journey without picking a stop. None of the three goals needs a prerequisite from another skill, so no goal work is hidden.
+  - **In the app:** the map's controls and details panel stand clear of the bell and the floating buddy; on a phone the controls sit above the next-up card. A fix in the islands' camera: the start-up resize no longer stops a flight already under way.
+  - **Practice** (`pages/practice`): the quiz is the template's Active practice (a question card with lettered answers and a side card of the quiz's questions) and, at the end, Lesson complete (score, answers, evidence). The hands-on task page and Playground use the same page frame, cards and pill buttons; the code editor and notebook cells are in the FORK colours. The template's generic page classes are in `styles/fork-page.css`, shared with Profile; the practice pieces in `styles/practice.css`.
+  - **Links:** every link to the old pages now points to My Journey or a quiz: the sidebar (Roadmap and Practice are gone), the dashboard (and the activity routes the API gives it), onboarding's last step, My Growth and the buddy's page awareness. `/roadmap`, `/roadmap/map`, `/practice` and `/practice/<topic>` redirect.
+  - **Removed with them:** the d3 libraries only the old map used, the old sample file, and client code only the old pages used.
 
 ### Phase 4: My Growth
 
@@ -257,7 +261,7 @@ The 17 template screens, adapted to our flow and data:
 
 Each item needs its own short design pass first. Open questions are below.
 
-- **Journey islands:** the origami islands; each island is a roadmap phase and each stop is a module, with pan and zoom. It replaces the restyled map.
+- **Journey islands:** done early, in Phase 3 (2026-11-29): My Journey is the islands. The template's 30 origami islands; each island is a skill, and zooming into one opens its trail into topics, then modules. One reusable component builds the islands from the roadmap it is given, so any goal or student's roadmap gets its own with nothing drawn by hand. The plan, with a public sample page first, is in [journey-islands.md](journey-islands.md).
 - **Interview Studio:**
   - Practice Room: quizzes with hints;
   - Interview Room: spoken or written answers, LLM-graded against a rubric;

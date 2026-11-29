@@ -93,7 +93,7 @@ export function NextButton({ next, kind = "primary", label, open, onGo }: { next
 		);
 	}
 	return (
-		<DashLink to={next.route || "/roadmap"} kind={kind} arrow="arrow" onClick={onGo}>
+		<DashLink to={next.route || "/journey"} kind={kind} arrow="arrow" onClick={onGo}>
 			{label || "Start learning"}
 		</DashLink>
 	);
@@ -322,7 +322,7 @@ function TaskView({ view, open, close, reload, say, id, out }: ViewProps & { id:
 			{!finished && a.route && (
 				<Footer>
 					<DashLink to={a.route} kind="primary" arrow="arrow" onClick={close}>
-						{test ? "Start test" : "Open learning material"}
+						{test ? "Start test" : "Open on My Journey"}
 					</DashLink>
 				</Footer>
 			)}
@@ -482,7 +482,7 @@ function CheckIn({ view, open, reload, say }: ViewProps) {
 							Reschedule unfinished
 						</DashButton>
 					)}
-					<DashLink to="/roadmap">Open tomorrow on your roadmap</DashLink>
+					<DashLink to="/journey">See what’s next on My Journey</DashLink>
 				</Footer>
 			</>
 		);
@@ -898,7 +898,7 @@ function Example({ close, say, id, view }: ViewProps & { id: string }) {
 			live = false;
 		};
 	}, [id, say]);
-	const route = view.assessment.topics.find((t) => t.id === id)?.route ?? `/practice/${encodeURIComponent(id)}`;
+	const route = view.assessment.topics.find((t) => t.id === id)?.route ?? `/practice/quiz/${encodeURIComponent(id)}?count=5`;
 	return (
 		<>
 			<div className="dash-notice">
@@ -1268,7 +1268,7 @@ function Check({ view, close, reload, say, id }: ViewProps & { id: string }) {
 						<>
 							{activity?.route && (
 								<DashLink to={activity.route} kind="primary" arrow="arrow" onClick={close}>
-									Open learning material
+									Open on My Journey
 								</DashLink>
 							)}
 							<DashButton kind="secondary" onClick={again}>

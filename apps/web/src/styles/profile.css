@@ -1,71 +1,9 @@
 /*
  * Profile & settings, ported from template/fork-react (react/profile-view.jsx; its rules from styles.css,
- * theme.css, calm-experience.css and fork-app-blue.css, in the template's load order). Generic template classes
- * (card, split, btn, pill…) are scoped under .fork-profile so they can't touch other pages. rem values are
- * converted to px at the template's 14px root. The cw-* rules it shares with onboarding are in calm-waters.css.
+ * calm-experience.css). The template's generic page classes (card, split, btn, pill…) are in fork-page.css; the
+ * cw-* rules it shares with onboarding are in calm-waters.css. rem values are converted to px at the template's
+ * 14px root.
  */
-
-/* fork-app-blue.css: the main app uses the blue FORK palette; onboarding keeps its own */
-.fork-app {
-  --cw-paper: #f7f9fe;
-  --cw-white: #fff;
-  --cw-water: #eaf0fb;
-  --cw-sage: #a8b9df;
-  --cw-forest: #34436c;
-  --cw-ink: #252b3b;
-  --cw-muted: #586174;
-  --cw-line: #d8deeb;
-  --cw-focus: #586aab;
-}
-
-/* The template's .container inside its .workspace (styles.css, then theme.css: 18px on top, room on the right
-   for the notification bell), inside our main column */
-.fork-app main.profile-main { min-width: 0; }
-.fork-app .fork-container { max-width: 1170px; margin: 0 auto; padding: 18px max(64px, 4vw) 80px 51px; }
-@media (max-width: 1050px) { .fork-app .fork-container { padding-bottom: 36px; padding-left: 30px; } }
-@media (max-width: 720px) { .fork-app .fork-container { padding-bottom: 50px; padding-left: 17px; } }
-/* our phone layout puts the bell in the top strip (fork-shell.css), so no room is kept for it on the right */
-@media (max-width: 760px) { .fork-app .fork-container { padding-right: 17px; } }
-
-/* The template's page base (html, body) and the browser defaults Tailwind's reset removes, at zero specificity */
-.fork-app .fork-profile { color: var(--ink); font-family: var(--sans); font-size: 14px; line-height: normal; -webkit-font-smoothing: antialiased;
-  --buddy-accent: var(--ink); --buddy-accent-quiet: #f1f1f3; --buddy-muted: var(--muted); --buddy-line: var(--line); }
-:where(.fork-profile) :where(h2) { font-size: 1.5em; font-weight: bold; margin: .83em 0; }
-:where(.fork-profile) :where(h3) { font-size: 1.17em; font-weight: bold; margin: 1em 0; }
-:where(.fork-profile) :where(p, dl) { margin: 1em 0; }
-:where(.fork-profile) :where(dd) { margin-left: 40px; }
-:where(.fork-profile) :where(summary) { display: list-item; cursor: pointer; }
-:where(.fork-profile) :where(button) { cursor: pointer; }
-
-/* styles.css, then theme.css */
-.fork-app .fork-profile .view-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 30px; }
-.fork-app .fork-profile .eyebrow { display: flex; align-items: center; gap: 8px; text-transform: uppercase; font-weight: 700; font-size: 10px; letter-spacing: .09em; color: var(--muted); }
-.fork-app .fork-profile .eyebrow .dot { width: 6px; height: 6px; border-radius: 50%; background: #717684; }
-.fork-app .fork-profile .h1 { font-family: var(--serif); font-size: 46px; line-height: 1.12; font-weight: 540; letter-spacing: -.048em; margin: 13px 0; }
-.fork-app .fork-profile .sub { font-size: 13px; color: var(--muted); line-height: 1.75; max-width: 550px; }
-.fork-app .fork-profile .btn { border: 1px solid var(--ink); color: white; background: var(--ink); border-radius: 999px; padding: 13px 19px; font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; gap: 12px; transition: .2s; justify-content: center; }
-.fork-app .fork-profile .btn:hover { background: #38393d; }
-.fork-app .fork-profile .btn.sm { padding: 9px 13px; font-size: 11px; }
-.fork-app .fork-profile .btn.secondary { background: white; color: var(--ink); border-color: #dcdce0; }
-.fork-app .fork-profile .btn.secondary:hover { background: var(--surface); border-color: #bfc0c7; }
-.fork-app .fork-profile .btn:disabled { opacity: .5; cursor: default; }
-.fork-app .fork-profile .arrow { font-size: 16px; font-weight: 400; }
-.fork-app .fork-profile .split { display: grid; grid-template-columns: 1.55fr 1fr; gap: 21px; }
-.fork-app .fork-profile .vstack { display: flex; flex-direction: column; gap: 13px; }
-.fork-app .fork-profile .card { border: 1px solid transparent; background-color: var(--section-paper); border-radius: 17px; padding: 23px; box-shadow: none; }
-.fork-app .fork-profile .row { display: flex; align-items: center; gap: 10px; }
-.fork-app .fork-profile .avatar { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: #eadccc; color: #655443; font-size: 11px; font-weight: 700; }
-.fork-app .fork-profile .pill { display: inline-flex; align-items: center; gap: 7px; border: 1px solid var(--line); border-radius: 20px; padding: 6px 10px; color: var(--deep); background: var(--surface); font-size: 10px; font-weight: 600; white-space: nowrap; }
-.fork-app .fork-profile .rule { height: 1px; background: transparent; margin: 18px 0; }
-.fork-app .fork-profile .listline { padding: 15px 0; border-bottom: 1px solid transparent; display: flex; align-items: center; gap: 12px; }
-.fork-app .fork-profile .annot { font-size: 11px; color: var(--muted); line-height: 1.7; }
-.fork-app .fork-profile .link { border: 0; background: none; color: var(--deep); font-size: 11px; font-weight: 700; padding: 4px; }
-.fork-app .fork-profile .link:hover { text-decoration: underline; text-underline-offset: 3px; }
-@media (max-width: 720px) {
-  .fork-app .fork-profile .h1 { font-size: 36px; }
-  .fork-app .fork-profile .split { grid-template-columns: 1fr; }
-  .fork-app .fork-profile .view-header { flex-direction: column; gap: 10px; }
-}
 
 /* calm-experience.css */
 .fork-app .cw-student-profile { margin-top: 24px; }

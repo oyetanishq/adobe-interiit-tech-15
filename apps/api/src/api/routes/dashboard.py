@@ -13,6 +13,7 @@ five-minute start) instead of moving it to another time of day.
 from __future__ import annotations
 
 import secrets
+from urllib.parse import quote
 from datetime import date, datetime, timedelta
 from typing import Any, Literal
 
@@ -68,13 +69,25 @@ def _category(e: dict[str, Any]) -> str:
     return {"semester": "Course", "extra": "Practice test"}.get(e["kind"], "Learning")
 
 
-def _route(e: dict[str, Any]) -> str:
-    """Where the activity's work happens (until Learn arrives in Phase 3)."""
+def _goal_skills(plan: dict[str, Any]) -> set[str]:
+    """The skills My Journey draws: the goal's own (routes/plan.py plan_map)."""
+    variant = kb().variants.get(plan.get("variant_id", ""))
+    return set(variant.skills) if variant else set()
+
+
+def _route(e: dict[str, Any], goal_skills: set[str] | None = None) -> str:
+    """Where the activity's work happens: a test's quiz, or a module's details on My Journey (its short check,
+    the topic's quiz and hands-on tasks). A module from outside the goal (a review a course-topic score added)
+    isn't drawn on My Journey, so it opens the map without picking a stop."""
     topic = e.get("topic_id")
     if e["kind"] == "extra" and topic and e.get("task_id"):
         return f"/practice/quiz/{topic}?task={e['task_id']}"
-    if e["kind"] in ("goal", "one_shot") and topic:
-        return f"/practice/{topic}"
+    if e["kind"] in ("goal", "one_shot"):
+        module = (e.get("modules") or [e.get("module_id")])[0]
+        if module and goal_skills is not None and topic in kb().topics and kb().topics[topic].skill_id not in goal_skills:
+            return "/journey"
+        if module:
+            return f"/journey?module={quote(module)}"
     return ""
 
 
@@ -88,7 +101,7 @@ def _needs_check(e: dict[str, Any]) -> bool:
     return e["kind"] in ("goal", "one_shot") and needs_check(_entry_id(e))
 
 
-def _activities(day: dict[str, Any] | None, marks: dict[str, Any], today: str, checked: dict[str, Any] | None = None) -> list[dict[str, Any]]:
+def _activities(day: dict[str, Any] | None, marks: dict[str, Any], today: str, checked: dict[str, Any] | None = None, goal_skills: set[str] | None = None) -> list[dict[str, Any]]:
     out = []
     for e in (day or {}).get("entries", []):
         ident = _entry_id(e)
@@ -103,7 +116,7 @@ def _activities(day: dict[str, Any] | None, marks: dict[str, Any], today: str, c
             "category": _category(e),
             "class": e.get("class"),
             "topic_id": e.get("topic_id"),
-            "route": _route(e),
+            "route": _route(e, goal_skills),
             # learning modules are completed by passing a short check (routes/plan.py), tests by taking them
             "check": _needs_check(e),
             "status": done or mark or "upcoming",
@@ -189,7 +202,7 @@ def _assessment(db: Db, uid: int, days: list[dict[str, Any]], today: date, data:
         topics.append({
             "id": tid,
             "name": kb().topics[tid].name if tid in kb().topics else tid,
-            "route": f"/practice/{tid}",
+            "route": f"/practice/quiz/{quote(tid)}?count=5",
             "result": {"correct": r["correct"], "total": r["total"], "answers": r["answers"], "at": r["at"].isoformat()} if r else None,
             "previous": {"correct": p["correct"], "total": p["total"]} if p else None,
         })
@@ -239,7 +252,7 @@ def _recommendation(activities: list[dict[str, Any]], days: list[dict[str, Any]]
         e = next((e for e in d["entries"] if e["kind"] != "semester" and not e["done"]), None)
         if e:
             when = date.fromisoformat(d["date"]).strftime("%A %-d %b")
-            return {"title": e["title"], "minutes": e["minutes"], "route": _route(e), "timing": "Learn when you have a moment",
+            return {"title": e["title"], "minutes": e["minutes"], "route": _route(e, _goal_skills(plan)), "timing": "Learn when you have a moment",
                     "why": [f"It’s the next step on your roadmap, planned for {when}.", "Starting early leaves room later in the week."], "description": ""}
     return None
 
@@ -322,14 +335,15 @@ def dashboard(user: CurrentStudent, db: Db) -> dict[str, Any]:
     s = engine.settings_row(db, uid)
     goal = kb().variants[s["goal_variant_id"]].name if s["goal_variant_id"] in kb().variants else "your goal"
     assessment = _assessment(db, uid, days, today, data, goal)
-    activities = _activities(by_date.get(t), data["marks"], t, verified(db, uid))
+    goal_skills = _goal_skills(plan)
+    activities = _activities(by_date.get(t), data["marks"], t, verified(db, uid), goal_skills)
     # Work rescheduled today stays in today's list as "moved" (dashboard-model.js dayTasks)
     for adj in data["adjustments"]:
         if adj["kind"] == "move" and not adj.get("undone") and adj["at"][:10] == t:
             prev = db.execute("SELECT plan FROM plans WHERE user_id = %s AND version = %s", (uid, adj["from_version"])).fetchone()
             before = next((d for d in _days(db, uid, prev["plan"]) if d["date"] == t), None) if prev else None
             have = {a["id"] for a in activities}
-            for a in _activities(before, data["marks"], t, verified(db, uid)):
+            for a in _activities(before, data["marks"], t, verified(db, uid), goal_skills):
                 if a["id"] not in have:
                     activities.append({**a, "status": a["status"] if a["status"] in ("done", "verified") else "moved"})
                     have.add(a["id"])
@@ -346,7 +360,7 @@ def dashboard(user: CurrentStudent, db: Db) -> dict[str, Any]:
         "version": cur["version"],
         "summary": engine.plan_summary(plan),
         "activities": activities,
-        "tomorrow_tasks": _activities(by_date.get(tomorrow), {}, tomorrow),
+        "tomorrow_tasks": _activities(by_date.get(tomorrow), {}, tomorrow, None, goal_skills),
         "recommendation": _recommendation(activities, days, today, assessment, plan, data),
         "streak": _streak(db, uid, today, data, {c["day"].isoformat() for c in checkins}),
         "assessment": assessment,
