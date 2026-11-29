@@ -210,7 +210,7 @@ export default function JourneyMap({ plan, title = "Your roadmap", back, backLab
 			</div>
 
 			{/* Title: the roadmap over the whole map, the island once the view is inside one */}
-			<header className="journey-map-hud absolute left-4 top-4 max-w-[calc(100%-2rem)] sm:max-w-md">
+			<header className="journey-map-hud absolute left-[calc(1rem+var(--map-left,0px))] top-4 max-w-[calc(100%-2rem-var(--map-left,0px))] sm:max-w-md">
 				{focus ? (
 					<>
 						<button type="button" className="journey-crumb" onClick={() => camera.current?.fit()}>
@@ -256,7 +256,7 @@ export default function JourneyMap({ plan, title = "Your roadmap", back, backLab
 			</header>
 
 			{/* On a phone the details sheet covers this corner, so the card steps aside for it */}
-			<div className={`absolute bottom-4 left-4 ${panel ? "max-md:hidden" : ""}`}>
+			<div className={`absolute bottom-4 left-[calc(1rem+var(--map-left,0px))] ${panel ? "max-md:hidden" : ""}`}>
 				<section className="journey-map-stop journey-next" aria-label="Next on the roadmap">
 					<div>
 						<p>{here ? `Next up · ${formatMinutes(here.module.minutes)} · ${here.topic.topic.name}` : world.totals.done === world.totals.modules ? "Roadmap complete" : "Nothing in progress"}</p>
@@ -275,7 +275,8 @@ export default function JourneyMap({ plan, title = "Your roadmap", back, backLab
 				</section>
 			</div>
 
-			<div className={`journey-map-bottom absolute right-4 bottom-4 ${panel ? "max-md:hidden md:right-(--beside-panel)" : ""}`} style={{ "--beside-panel": `${PANEL_WIDTH + 32}px` } as CSSProperties}>
+			{/* The controls keep their corner; the details panel ends above them */}
+			<div className={`journey-map-bottom absolute right-4 bottom-4 ${panel ? "max-md:hidden" : ""}`}>
 				<div className="journey-map-controls">
 					{here && <Tool label="Go to where you are" icon="target" onClick={goToCurrent} />}
 					<Tool label="Show the whole roadmap" icon="fit" onClick={() => camera.current?.fit()} />
@@ -290,7 +291,7 @@ export default function JourneyMap({ plan, title = "Your roadmap", back, backLab
 
 			{panel && (
 				<div
-					className="journey-panel-dock pointer-events-none absolute inset-x-0 bottom-0 flex max-h-[50%] flex-col md:inset-x-auto md:bottom-4 md:right-4 md:top-4 md:max-h-none md:w-(--panel)"
+					className="journey-panel-dock pointer-events-none absolute inset-x-0 bottom-0 flex max-h-[50%] flex-col md:inset-x-auto md:bottom-[68px] md:right-4 md:top-4 md:max-h-none md:w-(--panel)"
 					style={{ "--panel": `${PANEL_WIDTH}px` } as CSSProperties}
 				>
 					<div className="pointer-events-auto flex min-h-0 flex-col">

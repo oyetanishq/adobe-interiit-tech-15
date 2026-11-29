@@ -225,3 +225,57 @@ export function atlasLayout(count: number, columns = rowLength(count)): { size: 
 	});
 	return { size, positions };
 }
+
+/** The smallest and largest island on a line map, against the template's island width. */
+export const ISLAND_SCALE = { min: 0.7, max: 1.4 };
+
+/**
+ * How big each island is drawn, from its number of topics: the island with the fewest topics on the
+ * roadmap is the smallest, the one with the most the largest. The square root keeps the middle sizes
+ * apart, so one very full island does not make every other one look the same.
+ */
+export function islandScales(topicCounts: number[]): number[] {
+	const fewest = Math.min(...topicCounts);
+	const most = Math.max(...topicCounts);
+	if (most === fewest) return topicCounts.map(() => 1);
+	const span = Math.sqrt(most) - Math.sqrt(fewest);
+	return topicCounts.map((count) => ISLAND_SCALE.min + ((Math.sqrt(count) - Math.sqrt(fewest)) / span) * (ISLAND_SCALE.max - ISLAND_SCALE.min));
+}
+
+/** A number in [0, 1) from a string, the same every time: a fixed "random" for each island. */
+export function seeded(text: string): number {
+	let hash = 2166136261;
+	for (let i = 0; i < text.length; i++) hash = Math.imul(hash ^ text.charCodeAt(i), 16777619);
+	return ((hash >>> 0) % 10007) / 10007;
+}
+
+/**
+ * Islands in one line, left to right in study order, each its own size, rising and falling like a wave:
+ * every other island is above the middle line and the rest below, each by its own fixed amount, so the
+ * line looks loose and not ruled. Neighbours keep the template's gap between them.
+ */
+export function lineLayout(scales: number[], seeds: string[]): { size: [number, number]; positions: [number, number][] } {
+	const islandHeight = (GRID.islandWidth * 2) / 3;
+	const gap = GRID.cellWidth - GRID.islandWidth;
+	const margin = 80;
+	const amplitude = islandHeight * 0.42;
+	const positions: [number, number][] = [];
+	let right = margin;
+	let top = Infinity;
+	let bottom = -Infinity;
+	scales.forEach((scale, index) => {
+		const width = GRID.islandWidth * scale;
+		const x = right + (index ? gap : 0) + width / 2;
+		right = x + width / 2;
+		const lift = (index % 2 ? 1 : -1) * amplitude * (0.35 + 0.65 * seeded(seeds[index]));
+		positions.push([x, lift]);
+		top = Math.min(top, lift - (islandHeight * scale) / 2);
+		bottom = Math.max(bottom, lift + (islandHeight * scale) / 2);
+	});
+	// Move the line down so its highest island sits a margin below the top
+	const shift = margin - top;
+	return {
+		size: [right + margin, bottom - top + 2 * margin],
+		positions: positions.map(([x, y]) => [x, y + shift]),
+	};
+}

@@ -95,6 +95,29 @@ test("rows grow with the roadmap, and islands never share a cell", () => {
 	}
 });
 
+test("on the line map islands grow with their topics, go left to right, and rise and fall in turn", () => {
+	const world = buildWorld(sample);
+	const { islands } = world;
+	for (let i = 1; i < islands.length; i++) {
+		assert(islands[i].box.x0 > islands[i - 1].box.x1, `${islands[i].id} overlaps the island before it`);
+		const [a, b] = [islands[i - 1], islands[i]];
+		if (a.topics.length < b.topics.length) assert(a.width < b.width, `${a.id} has fewer topics but is not smaller`);
+		if (a.topics.length === b.topics.length) assert.equal(a.width, b.width);
+	}
+	const widths = islands.map((island) => island.width / ISLAND_WIDTH);
+	assert(Math.abs(Math.min(...widths) - 0.7) < 0.01 && Math.abs(Math.max(...widths) - 1.4) < 0.01);
+	// every other island is above the line through the middles, the rest below
+	const middle = (Math.min(...islands.map((island) => island.y)) + Math.max(...islands.map((island) => island.y))) / 2;
+	assert(islands.every((island, i) => (i % 2 ? island.y > middle - 1 : island.y < middle + 1)));
+	assert.deepEqual(buildWorld(sample).islands.map((island) => [island.x, island.y]), islands.map((island) => [island.x, island.y]), "the same roadmap gives the same wave");
+});
+
+test("switched back to rows, every island is the template's size", () => {
+	const world = buildWorld(sample, undefined, "rows");
+	assert(world.islands.every((island) => island.width === ISLAND_WIDTH));
+	assert(world.islands.every((island) => island.box.x0 >= 0 && island.box.x1 <= world.width && island.box.y1 <= world.height));
+});
+
 test("the sample roadmap becomes twelve islands in study order, each with its own picture", () => {
 	const world = buildWorld(sample);
 	assert.equal(world.islands.length, 12);
@@ -132,7 +155,7 @@ test("an opened island has one stop for each topic, on its picture, and a trail 
 		// a topic's modules are counted on its stop, not drawn
 		assert.equal(stops.reduce((all, stop) => all + stop.total, 0), island.total);
 		// the map can be zoomed in far enough for the island to open
-		if (stops.length > 1) assert(STOP_GAP / gap <= WIDEST_ISLAND / ISLAND_WIDTH, `${island.id} has stops too close together to open`);
+		if (stops.length > 1) assert(STOP_GAP / gap <= WIDEST_ISLAND / Math.min(...world.islands.map((other) => other.width)), `${island.id} has stops too close together to open`);
 		assert.equal(detailOf(island), detailOf(island), "the stops are worked out once");
 	}
 	const dsa = world.islands.find((island) => island.id === "dsa")!;

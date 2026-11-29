@@ -1,7 +1,7 @@
 import { memo, type CSSProperties } from "react";
 import { formatMinutes } from "./plan";
 import { Icon } from "./icons";
-import { detailOf, ISLAND_HEIGHT, ISLAND_WIDTH, type Island, type Stop, type World } from "./world";
+import { detailOf, type Island, type Stop, type World } from "./world";
 
 type Props = {
 	world: World;
@@ -32,7 +32,7 @@ export const Scene = memo(function Scene({ world, open, selectedStop, headed, bu
 	const here = world.current;
 	// The buddy stands by the topic being studied, or on the left of its island, clear of the label, while that is closed
 	const hereStop = here && opened.includes(here.island) ? detailOf(here.island).stops.find((stop) => stop.id === here.topic.id) : undefined;
-	const guide = hereStop ? { x: hereStop.x, y: hereStop.y } : here ? { x: here.island.x - ISLAND_WIDTH * 0.18, y: here.island.box.y0 + ISLAND_HEIGHT * 0.6 } : null;
+	const guide = hereStop ? { x: hereStop.x, y: hereStop.y } : here ? { x: here.island.x - here.island.width * 0.18, y: here.island.box.y0 + here.island.height * 0.6 } : null;
 
 	return (
 		<>
@@ -73,7 +73,7 @@ const IslandPicture = memo(function IslandPicture({ island, open, tagged, onIsla
 	const { box, terrain } = island;
 	const progress = `${island.done} of ${island.total} done`;
 	return (
-		<div className={`journey-isle map-${island.status}${open ? " is-open" : ""}`} data-island={island.id} style={{ left: box.x0, top: box.y0, width: ISLAND_WIDTH, height: ISLAND_HEIGHT }}>
+		<div className={`journey-isle map-${island.status}${open ? " is-open" : ""}`} data-island={island.id} style={{ left: box.x0, top: box.y0, width: island.width, height: island.height }}>
 			<button type="button" className="journey-isle-button" aria-label={`${island.name}, ${progress}`} onClick={() => onIsland(island)}>
 				<img className="journey-isle-art" src={`/fork/journey/${terrain.asset}.webp`} alt="" width={terrain.width} height={terrain.height} draggable={false} decoding="async" />
 				{!open && (
