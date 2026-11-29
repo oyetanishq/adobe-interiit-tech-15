@@ -6,7 +6,7 @@
  *   1. put the skills in study order
  *   2. split a skill that has more topics than one island holds
  *   3. give each island a picture
- *   4. place the islands in rows
+ *   4. size each island by its topics and place them in one wavy line (or, switched back, in rows)
  *   5. place a stop for each topic on its island   (worked out only when an island is opened)
  *   6. walk a trail between the stops               (the same)
  *
@@ -18,7 +18,7 @@
  */
 import type { ModuleStatus, Plan, PlanModule, PlanSkill, PlanTopic } from "./plan";
 import { choosePictures, splitSkill, type Part } from "./islands.ts";
-import { atlasLayout, GRID, type Spot } from "./placement.ts";
+import { atlasLayout, GRID, islandScales, lineLayout, type Spot } from "./placement.ts";
 import type { Terrain } from "./terrain.ts";
 import { layStops } from "./walks.ts";
 
@@ -27,8 +27,16 @@ import { layStops } from "./walks.ts";
  * window, so the view's zoom stays near 1 when one island fills it.
  */
 const UNIT = 4;
+/** An island at the template's size. On the line map each island is drawn bigger or smaller than this. */
 export const ISLAND_WIDTH = GRID.islandWidth * UNIT;
 export const ISLAND_HEIGHT = (ISLAND_WIDTH * 2) / 3; // every picture is 3:2
+
+/**
+ * How the islands are laid out. "line": one wavy line, each island sized by its number of topics.
+ * "rows": the template's rows, every island the same size. Flip this to go back to the rows.
+ */
+export type Layout = "line" | "rows";
+export const LAYOUT: Layout = "line";
 
 export type Box = { x0: number; y0: number; x1: number; y1: number };
 
@@ -68,9 +76,11 @@ export type Island = Progress & {
 	/** Position on the route, from 0 */
 	index: number;
 	terrain: Terrain;
-	/** The middle of the picture, and the picture's edges */
+	/** The middle of the picture, its size on the map, and its edges */
 	x: number;
 	y: number;
+	width: number;
+	height: number;
 	box: Box;
 	/** The island's stops, in the order its trail visits them */
 	topics: Topic[];
@@ -140,20 +150,34 @@ function progress(modules: PlanModule[]): Progress {
 
 const round = (value: number) => Math.round(value * 10) / 10;
 
-/** The template's sea route between two islands: a sagging curve, or an S where one is right below the other. */
+/** Where an island's ground reaches furthest to one side, on the map: the rope leaves or lands there. */
+function groundEdge(island: Island, side: "left" | "right"): Spot {
+	const pick = side === "right" ? Math.max : Math.min;
+	const edge = pick(...island.terrain.polygon.map(([x]) => x));
+	// Of the points on that edge, the one in the middle of its height
+	const ys = island.terrain.polygon.filter(([x]) => Math.abs(x - edge) < 2).map(([, y]) => y);
+	const y = (Math.min(...ys) + Math.max(...ys)) / 2;
+	return { x: island.box.x0 + (island.width * edge) / 100, y: island.box.y0 + (island.height * y) / 100 };
+}
+
+/**
+ * The rope between two islands: from the far end of one island's ground to the near end of the next,
+ * leaving and landing level and sagging a little between, as a rope would.
+ */
 function seaRoute(from: Island, to: Island): string {
-	const [ax, ay, bx, by] = [from.x, from.y + 18 * UNIT, to.x, to.y + 18 * UNIT].map(round);
-	const midX = round((ax + bx) / 2);
-	const midY = round((ay + by) / 2);
-	const sag = 76 * UNIT;
-	return Math.abs(ax - bx) < 80 * UNIT ? `M${ax} ${ay} C${ax} ${midY} ${bx} ${midY} ${bx} ${by}` : `M${ax} ${ay} C${midX} ${ay + sag} ${midX} ${by + sag} ${bx} ${by}`;
+	const a = groundEdge(from, "right");
+	const b = groundEdge(to, "left");
+	const pull = Math.max(0, b.x - a.x) * 0.45;
+	const sag = Math.max(0, b.x - a.x) * 0.25;
+	const [ax, ay, bx, by, c1x, c1y, c2x, c2y] = [a.x, a.y, b.x, b.y, a.x + pull, a.y + sag, b.x - pull, b.y + sag].map(round);
+	return `M${ax} ${ay} C${c1x} ${c1y} ${c2x} ${c2y} ${bx} ${by}`;
 }
 
 /**
  * The whole map for a roadmap. `previous` is the map this one replaces, if any: an island whose skill
  * did not change is handed over as it is, with the stops already worked out for it.
  */
-export function buildWorld(plan: Plan, previous?: World): World {
+export function buildWorld(plan: Plan, previous?: World, layout: Layout = LAYOUT): World {
 	const variant = plan.goal.variant;
 	const parts: Part[] = variant.skills.flatMap((skill) => splitSkill(skill));
 	// Study order decides the order of the islands, whatever order the roadmap lists its skills in
@@ -164,16 +188,22 @@ export function buildWorld(plan: Plan, previous?: World): World {
 	const numberOf = new Map(numbered.map((item, index) => [item.topic, index + 1]));
 
 	const pictures = choosePictures(parts, plan.goal.goal_id ?? "");
-	// The grid's first cell, top left, is left empty: the header card sits there when the whole map is in view
-	const grid = atlasLayout(parts.length + 1);
+	const scales = layout === "line" ? islandScales(parts.map((part) => part.topics.length)) : parts.map(() => 1);
+	// On the rows, the grid's first cell, top left, is left empty: the header card sits there when the whole map is in view
+	const grid =
+		layout === "line"
+			? lineLayout(scales, parts.map((part) => `${part.skill.skill_id}#${part.part}`))
+			: (({ size, positions }) => ({ size, positions: positions.slice(1) }))(atlasLayout(parts.length + 1));
 	const kept = new Map(previous?.islands.map((island) => [island.key, island]));
 
 	const islands = parts.map((part, index): Island => {
 		const terrain = pictures[index];
-		const x = grid.positions[index + 1][0] * UNIT;
-		const y = grid.positions[index + 1][1] * UNIT;
+		const x = grid.positions[index][0] * UNIT;
+		const y = grid.positions[index][1] * UNIT;
+		const width = round(ISLAND_WIDTH * scales[index]);
+		const height = round(ISLAND_HEIGHT * scales[index]);
 		const numbers = part.topics.map((item) => numberOf.get(item.topic)!);
-		const key = JSON.stringify([part.skill.skill_id, part.part, part.parts, part.skill.name, part.skill.importance, part.skill.required_level, terrain.asset, index, x, y, numbers, part.topics]);
+		const key = JSON.stringify([part.skill.skill_id, part.part, part.parts, part.skill.name, part.skill.importance, part.skill.required_level, terrain.asset, index, x, y, width, numbers, part.topics]);
 		const same = kept.get(key);
 		if (same) return same;
 
@@ -187,7 +217,9 @@ export function buildWorld(plan: Plan, previous?: World): World {
 			terrain,
 			x,
 			y,
-			box: { x0: x - ISLAND_WIDTH / 2, y0: y - ISLAND_HEIGHT / 2, x1: x + ISLAND_WIDTH / 2, y1: y + ISLAND_HEIGHT / 2 },
+			width,
+			height,
+			box: { x0: x - width / 2, y0: y - height / 2, x1: x + width / 2, y1: y + height / 2 },
 			topics: [],
 			modules: part.modules,
 			...progress(part.modules),
@@ -234,8 +266,8 @@ export function detailOf(island: Island): IslandDetail {
 	const known = details.get(island);
 	if (known) return known;
 
-	const { terrain, box } = island;
-	const onMap = (spot: Spot): Spot => ({ x: round(box.x0 + (ISLAND_WIDTH * spot.x) / 100), y: round(box.y0 + (ISLAND_HEIGHT * spot.y) / 100) });
+	const { terrain, box, width, height } = island;
+	const onMap = (spot: Spot): Spot => ({ x: round(box.x0 + (width * spot.x) / 100), y: round(box.y0 + (height * spot.y) / 100) });
 	// Along the walk marked on the picture, if it has one; otherwise on places worked out from its ground
 	const laid = layStops(terrain, island.topics.length);
 	const stops = island.topics.map((topic, i): Stop => ({ ...topic, ...onMap(laid.stops[i]) }));

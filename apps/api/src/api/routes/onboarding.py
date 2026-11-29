@@ -159,8 +159,8 @@ def save_settings(body: SettingsIn, user: CurrentStudent, db: Db) -> dict[str, s
         conf = fields["skill_confidence"]
         if any(k not in kb().skills or not -1 <= v <= 4 for k, v in conf.items()):
             raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Confidence is 0 to 4 (or -1, not sure) for a known skill")
-        # The engine's 3-step rating, from the 5-step scale: 0-1 new (the skill check skips it), 2 some, 3-4 confident.
-        # "Not sure" (-1) gives no rating, so the skill check covers it.
+        # The older 3-step rating is kept in step with the 5-step scale. The skill check reads the 5-step scale
+        # itself (api/diagnostic.py): it decides the topic each skill starts at. No rating skips a skill.
         fields["self_rating"] = {k: "new" if v <= 1 else "some" if v == 2 else "confident" for k, v in conf.items() if v >= 0}
     if "practice_style" in fields and (set(fields["practice_style"]) - STYLE_KEYS):
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, f"practice_style takes {', '.join(sorted(STYLE_KEYS))}")
@@ -172,6 +172,8 @@ def save_settings(body: SettingsIn, user: CurrentStudent, db: Db) -> dict[str, s
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "The target date must be after today")
     if fields:
         engine.update_settings(db, uid, **fields)
+    if "skill_confidence" in fields or "overall_level" in fields:
+        diagnostic.apply_ratings(db, uid)  # a check in progress follows the new rating for skills not asked yet
     if screen is not None:
         draft = dict(engine.settings_row(db, uid)["onboarding_draft"] or {})
         draft["screen"] = screen
@@ -214,30 +216,43 @@ def preview(body: PreviewIn, user: CurrentStudent, db: Db) -> dict[str, Any]:
 
 
 def _diag_view(db: Db, uid: int, diag: dict[str, Any]) -> dict[str, Any]:
-    q = diagnostic.next_question(diag)
+    q = diagnostic.next_question(db, uid, diag)
     if q is None and not diag.get("finished"):
         diagnostic.finish(db, uid, diag)
     diagnostic._save(db, uid, diag)
     return {"progress": diagnostic.progress(diag), "question": public(q) if q is not None and not diag.get("finished") else None}
 
 
-@router.post("/diagnostic/start")
-def diag_start(user: CurrentStudent, db: Db) -> dict[str, Any]:
-    uid = user["id"]
+def _require_goal(db: Db, uid: int) -> None:
     if not engine.settings_row(db, uid)["goal_variant_id"]:
         raise HTTPException(status.HTTP_409_CONFLICT, "Choose a goal first")
+
+
+@router.post("/diagnostic/start")
+def diag_start(user: CurrentStudent, db: Db) -> dict[str, Any]:
+    """Start the skill check, or carry on with the one in progress. A finished one stays finished: use
+    /diagnostic/restart for another round."""
+    uid = user["id"]
+    _require_goal(db, uid)
     diag = diagnostic.load(db, uid)
-    if diag is None or not diag.get("finished"):
-        diag = diag or diagnostic.start(db, uid)
+    if not diagnostic.is_current(diag) or diag.get("variant_id") != engine.settings_row(db, uid)["goal_variant_id"]:
+        diag = diagnostic.start(db, uid)  # none yet, one from before the check adapted by topic, or another goal's
     return _diag_view(db, uid, diag)
 
 
 @router.get("/diagnostic")
 def diag_get(user: CurrentStudent, db: Db) -> dict[str, Any]:
     diag = diagnostic.load(db, user["id"])
-    if diag is None:
+    if not diagnostic.is_current(diag):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Not started")
     return _diag_view(db, user["id"], diag)
+
+
+@router.get("/diagnostic/summary")
+def diag_summary(user: CurrentStudent, db: Db) -> dict[str, Any]:
+    """Per goal skill: what the student said, what the check found, and what the roadmap does about it."""
+    _require_goal(db, user["id"])
+    return diagnostic.summary(db, user["id"], diagnostic.load(db, user["id"]))
 
 
 class AnswerIn(BaseModel):
@@ -261,9 +276,9 @@ def diag_answer(body: AnswerIn, user: CurrentStudent, db: Db) -> dict[str, Any]:
 
 @router.post("/diagnostic/restart")
 def diag_restart(user: CurrentStudent, db: Db) -> dict[str, Any]:
-    """Only before onboarding is finished: the scores it already sent stay in the event log."""
-    if user["onboarded"]:
-        raise HTTPException(status.HTTP_409_CONFLICT, "Onboarding is finished")
+    """Another round of the check, at any time. It asks only questions the student has never met, and every
+    earlier answer stays as evidence."""
+    _require_goal(db, user["id"])
     return _diag_view(db, user["id"], diagnostic.start(db, user["id"]))
 
 
@@ -277,9 +292,12 @@ def finish(user: CurrentStudent, db: Db) -> dict[str, Any]:
     if not s["goal_variant_id"] or not s["hard_date"]:
         raise HTTPException(status.HTTP_409_CONFLICT, "Choose a goal and a target date first")
     diag = diagnostic.load(db, uid)
-    if diag is not None and not diag.get("finished"):
-        diagnostic.finish(db, uid, diag)
-        diagnostic._save(db, uid, diag)
+    if diagnostic.is_current(diag) and not diag.get("finished") and not diag["asked"]:
+        # "Do this later": nothing was answered, so it is not a check. Home keeps offering it.
+        draft = dict(s["onboarding_draft"] or {})
+        draft.pop("diagnostic", None)
+        engine.update_settings(db, uid, onboarding_draft=draft)
+    # A check left halfway stays open: what was answered already counts, and Home offers to continue it.
     with db.transaction():
         engine.lock_student(db, uid)
         if engine.current_plan(db, uid) is None:

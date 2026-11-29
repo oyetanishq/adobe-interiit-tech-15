@@ -5,7 +5,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Markdown } from "@/components/markdown";
 import { ANIMALS, buddySrc, type Pose } from "@/lib/buddy";
-import { learnApi, type ChatPage, type Proposal } from "@/lib/learn";
+import { CHAT_TITLE_MAX, learnApi, type ChatPage, type ChatSession, type Proposal } from "@/lib/learn";
 import type { BuddyChat, Item } from "./use-chat";
 import { useMyBuddy } from "@/lib/use-my-buddy";
 
@@ -181,22 +181,28 @@ export function Room({ chat, page, prompts, pose, inDrawer = false, name }: { ch
 /** History: past conversations, newest first; opening one continues it. The page adds "New conversation" under
  * the list; the drawer has its own in its top bar. */
 export function HistoryList({ chat, onDone, withNew = true }: { chat: BuddyChat; onDone: () => void; withNew?: boolean }) {
+	const [editing, setEditing] = useState<number | null>(null);
 	const day = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 	return (
 		<div className="buddy-history">
 			{chat.sessions.length ? (
-				chat.sessions.map((s) => (
-					<button
-						key={s.id}
-						type="button"
-						className="buddy-history-item"
-						aria-current={s.id === chat.sessionId ? "true" : undefined}
-						onClick={() => void chat.reopen(s.id).then(onDone)}
-					>
-						<span>{s.first || "Conversation"}</span>
-						<small>{day(s.last_at)}</small>
-					</button>
-				))
+				chat.sessions.map((s) =>
+					s.id === editing ? (
+						<TitleEditor key={s.id} session={s} onSave={(title) => void chat.rename(s.id, title)} onClose={() => setEditing(null)} />
+					) : (
+						<div key={s.id} className="buddy-history-row">
+							<button type="button" className="buddy-history-item" aria-current={s.id === chat.sessionId ? "true" : undefined} onClick={() => void chat.reopen(s.id).then(onDone)}>
+								<span>{s.title || s.first || "Conversation"}</span>
+								<small>{day(s.last_at)}</small>
+							</button>
+							<button type="button" className="buddy-history-rename" aria-label={`Rename “${s.title || s.first || "Conversation"}”`} title="Rename" onClick={() => setEditing(s.id)}>
+								<svg viewBox="0 0 20 20" width="14" height="14" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+									<path d="M13.5 3.5l3 3L7 16H4v-3z" />
+								</svg>
+							</button>
+						</div>
+					),
+				)
 			) : (
 				<p>Your conversations will appear here.</p>
 			)}
@@ -206,6 +212,46 @@ export function HistoryList({ chat, onDone, withNew = true }: { chat: BuddyChat;
 				</button>
 			)}
 		</div>
+	);
+}
+
+/** A conversation's name as a text box: Enter or leaving the box saves, Esc cancels. Empty brings back the first question. */
+export function TitleEditor({ session, onSave, onClose, className = "" }: { session: ChatSession; onSave: (title: string) => void; onClose: () => void; className?: string }) {
+	const [value, setValue] = useState(session.title ?? session.first.slice(0, CHAT_TITLE_MAX));
+	const done = useRef(false);
+	const finish = (save: boolean) => {
+		if (done.current) return;
+		done.current = true;
+		if (save && value.trim() !== (session.title ?? session.first.slice(0, CHAT_TITLE_MAX)).trim()) onSave(value);
+		onClose();
+	};
+	return (
+		<form
+			className={`buddy-history-edit ${className}`}
+			onSubmit={(e) => {
+				e.preventDefault();
+				finish(true);
+			}}
+		>
+			<input
+				autoFocus
+				onFocus={(e) => e.currentTarget.select()}
+				value={value}
+				maxLength={CHAT_TITLE_MAX}
+				aria-label="Conversation name"
+				placeholder={session.first.slice(0, CHAT_TITLE_MAX) || "Conversation"}
+				onChange={(e) => setValue(e.target.value)}
+				onBlur={() => finish(true)}
+				onKeyDown={(e) => {
+					if (e.key === "Escape") {
+						e.preventDefault();
+						e.stopPropagation();
+						finish(false);
+					}
+				}}
+			/>
+			<small>Enter to save · Esc to cancel · empty shows the first question</small>
+		</form>
 	);
 }
 

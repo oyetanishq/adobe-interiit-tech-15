@@ -39,6 +39,9 @@ class Question:
     explanation: str | None = None
     difficulty: str | None = None
     languages: list[str] = field(default_factory=list)  # coding tasks: e.g. ["cpp", "python"]
+    # written tasks: the marking guide (marking.yaml), when one is written. Checks worth a point each, and example
+    # answers already scored. It stays on the server, like an MCQ's answer.
+    marking: dict[str, Any] | None = None
 
     @property
     def kind(self) -> str:
@@ -84,6 +87,8 @@ def bank() -> Bank:
             meta = yaml.safe_load(meta_file.read_text()) or {}
             q.title = meta.get("title", q.title)
             q.options = [{"id": str(o["id"]), "text": str(o["text"])} for o in meta.get("options", [])]
+        if q.software == "manual" and (q.folder / "marking.yaml").exists():
+            q.marking = yaml.safe_load((q.folder / "marking.yaml").read_text()) or None
         if q.software == "mcq":
             ans = q.folder / "answer.yaml"
             if not ans.exists() or not q.options:

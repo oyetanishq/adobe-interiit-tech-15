@@ -8,6 +8,7 @@ from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
 
+from .evidence import GATEWAY_DEPENDENTS
 from .policy import class_of, load_policy
 
 
@@ -132,6 +133,10 @@ class KB:
     timetable: dict[str, list[dict]] = field(default_factory=dict)
     # minors and double majors with their rules (minors.json)
     minors: list[dict] = field(default_factory=list)
+    # gateway topics: three or more topics depend on them, so they are held to the higher mastery bar
+    gateway: frozenset[str] = frozenset()
+    # topics the question bank has a hands-on task for (set by the caller; the seed does not know the bank)
+    hands_on: frozenset[str] = frozenset()
 
     def last_module_up_to(self, topic_id: str, level: int) -> Module | None:
         best = None
@@ -405,6 +410,10 @@ def _derive(kb: KB) -> None:
         visit(mid, [])
 
     kb.prereqs = {mid: tuple(sorted(ps)) for mid, ps in prereqs.items()}
+    needs: dict[str, set[str]] = {}
+    for e in kb.edges:
+        needs.setdefault(e.src, set()).add(e.dst)
+    kb.gateway = frozenset(t for t, ds in needs.items() if len(ds) >= GATEWAY_DEPENDENTS)
     dependents: dict[str, set[str]] = {mid: set() for mid in kb.modules}
     for mid, ps in prereqs.items():
         for p in ps:

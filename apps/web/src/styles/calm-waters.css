@@ -714,3 +714,40 @@ a.cw-wordmark { text-decoration: none; }
 .cw-day-form .cw-day-fields label { justify-items: center; }
 .cw-day-form .cw-button { justify-self: center; }
 .cw-day-form .cw-day-fields input { text-align: center; }
+
+/* A skill check question's body: the bank's own markdown (lists, tables, code) under the title */
+.cw-statement { margin: 0 0 10px; color: var(--cw-ink); font-size: 13.3px; line-height: 1.55; }
+.cw-statement > * + * { margin-top: .6em; }
+.cw-statement :is(ul, ol) { padding-left: 1.3em; list-style: disc; }
+.cw-statement ol { list-style: decimal; }
+.cw-statement table { display: block; overflow-x: auto; border-collapse: collapse; font-size: 12.3px; }
+.cw-statement :is(th, td) { padding: 5px 12px; border: 1px solid var(--cw-line); text-align: left; background: var(--cw-white); }
+.cw-statement th { background: #eaf0e8; font-weight: 650; }
+.cw-statement pre { padding: 9px 12px; overflow: auto; color: var(--cw-ink); background: #eaf0e8; border: 1px solid var(--cw-line); border-radius: 10px; font-size: 11.48px; line-height: 1.5; }
+.cw-statement code { font-size: .92em; }
+/* The results summary now carries a few short sentences beside the big number */
+.cw-readiness strong { white-space: nowrap; }
+.cw-readiness span { font-size: 13.3px; line-height: 1.5; }
+
+/* The skill check, once an answer is checked: the right option and a wrong pick are marked, so nobody has to guess */
+.cw-answer small { margin-left: auto; font-size: 10.5px; font-weight: 650; white-space: nowrap; }
+.cw-answer.is-right, .cw-answer.is-right:has(:checked) { border-color: #6f9a85; background: #e2efe6; }
+.cw-answer.is-right small { color: #2f6b4b; }
+.cw-answer.is-wrong, .cw-answer.is-wrong:has(:checked) { border-color: #cf9f8d; background: #f8ebe5; }
+.cw-answer.is-wrong small { color: #a4442f; }
+/* On the results screen: each question answered wrong, with the right answer */
+.cw-evidence-card .cw-missed { display: block; margin-top: 4px; padding-left: 9px; border-left: 2px solid #cf9f8d; color: var(--cw-ink); }
+
+/* A chosen answer is grey, not green: green means "right", and only once the answer is checked */
+.cw-question .cw-answer:has(:checked) { background: #efeeea; border-color: #4a4f4c; box-shadow: inset 0 0 0 1px #4a4f4c; }
+.cw-question .cw-answer.is-right, .cw-question .cw-answer.is-right:has(:checked) { border-color: #6f9a85; background: #e2efe6; box-shadow: none; }
+.cw-question .cw-answer.is-wrong, .cw-question .cw-answer.is-wrong:has(:checked) { border-color: #cf9f8d; background: #f8ebe5; box-shadow: none; }
+.cw-answer-feedback.is-right { border-color: #6f9a85; background: #e2efe6; }
+.cw-answer-feedback.is-wrong { border-color: #cf9f8d; background: #f8ebe5; }
+
+/* The results screen: room between the summary, the note and the skill cards, and a closed card keeps its
+   own height when the card beside it is opened */
+.cw-readiness ~ .cw-note, .cw-readiness ~ .cw-evidence { margin-top: 12px; }
+.cw-evidence { align-items: start; }
+.cw-evidence-card summary { min-height: 67px; box-sizing: border-box; }
+.cw-evidence-col { display: grid; gap: 8px; align-content: start; min-width: 0; }

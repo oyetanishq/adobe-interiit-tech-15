@@ -9,6 +9,7 @@ from fastapi import APIRouter, HTTPException, status
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel, Field
 
+from api import answers as evidence
 from api import bank, engine, semester
 from api.db import Db
 from api.engine import kb
@@ -193,8 +194,15 @@ def advance_clock(body: ClockIn, user: CurrentStudent, db: Db) -> dict[str, str]
 
 @router.post("/clock/reset")
 def reset_clock(user: CurrentStudent, db: Db) -> dict[str, str]:
-    engine.update_settings(db, user["id"], clock_offset_days=0)
-    return {"today": engine.today_for(db, user["id"]).isoformat()}
+    """Demo only: back to the first day. A roadmap accepted while the clock was ahead starts on that later
+    day, so from the first day it would show nothing until then: it is rebuilt from today."""
+    uid = user["id"]
+    engine.update_settings(db, uid, clock_offset_days=0)
+    today = engine.today_for(db, uid)
+    cur = engine.current_plan(db, uid)
+    if cur is not None and cur["plan"].get("today", "") > today.isoformat():
+        engine.rebuild_and_save(db, uid, "Demo clock moved back: roadmap rebuilt from today")
+    return {"today": today.isoformat()}
 
 
 
@@ -391,7 +399,8 @@ def verified(db: Db, uid: int) -> dict[str, Any]:
 
 @router.get("/plan/check/{module_id}")
 def check_questions(module_id: str, user: CurrentStudent, db: Db) -> dict[str, Any]:
-    """Three questions on the module's topic, unseen first, then ones answered wrong."""
+    """Three questions on the module's topic: ones never met first (only those count as evidence), then ones
+    answered wrong."""
     uid = user["id"]
     m = kb().modules.get(module_id)
     if m is None:
@@ -400,7 +409,8 @@ def check_questions(module_id: str, user: CurrentStudent, db: Db) -> dict[str, A
     if not pool:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "No check for this module: mark it complete yourself")
     seen = _attempted(db, uid)
-    pool.sort(key=lambda q: (q.id in seen, bool(seen.get(q.id, {}).get("correct")), q.id))
+    met = evidence.met(db, uid)
+    pool.sort(key=lambda q: (q.id in met, bool(seen.get(q.id, {}).get("correct")), q.id))
     return {"module_id": module_id, "title": m.title, "topic": kb().topics[m.topic_id].name, "pass": _pass_mark(min(CHECK_QUESTIONS, len(pool))), "questions": [bank.public(q) for q in pool[:CHECK_QUESTIONS]]}
 
 
@@ -419,8 +429,9 @@ class CheckIn(BaseModel):
 
 @router.post("/plan/check/{module_id}")
 def check_answer(module_id: str, body: CheckIn, user: CurrentStudent, db: Db) -> dict[str, Any]:
-    """Grade the check. Each answer is practice evidence and the score reaches the roadmap like any quiz.
-    Passing completes the module (all of its entry's modules) as verified."""
+    """Grade the check. Passing completes this module (with the others of its one-shot, when it is merged
+    into one) and nothing more: it never skips later modules by itself. Each answer is saved, and a first
+    attempt at a question moves the topic's mastery estimate like any other counted answer."""
     uid = user["id"]
     m = kb().modules.get(module_id)
     if m is None:
@@ -431,13 +442,9 @@ def check_answer(module_id: str, body: CheckIn, user: CurrentStudent, db: Db) ->
         q = pool.get(a.question_id)
         if q is None:
             raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Not a question of this module's topic")
-        graded = bank.grade_mcq(q, a.option_id)
+        graded = evidence.save_mcq(db, uid, q, a.option_id, "checkpoint", engine.engine_now(db, uid))
         public = bank.public(q)
-        db.execute(
-            "INSERT INTO attempts (user_id, question_id, kind, topic_id, context, answer, correct, score) VALUES (%s, %s, 'mcq', %s, 'checkpoint', %s, %s, %s)",
-            (uid, q.id, q.topic_id, a.option_id, graded["correct"], 1.0 if graded["correct"] else 0.0),
-        )
-        answers.append({"question_id": q.id, "prompt": public["statement_md"] or q.title, "options": public["options"], "chosen": a.option_id, "answer": graded["correct_option_id"], "correct": graded["correct"], "why": graded["explanation"] or ""})
+        answers.append({"question_id": q.id, "prompt": public["statement_md"] or q.title, "options": public["options"], "chosen": a.option_id, "answer": graded["correct_option_id"], "correct": graded["correct"], "why": graded["explanation"] or "", "counted": graded["counted"]})
     correct = sum(1 for a in answers if a["correct"])
     total = len(answers)
     passed = correct >= _pass_mark(total)
@@ -450,11 +457,12 @@ def check_answer(module_id: str, body: CheckIn, user: CurrentStudent, db: Db) ->
         for mid in members:
             if mid in done:
                 continue
-            payload: dict[str, Any] = {"module_id": mid, "spent_minutes": (entry or {}).get("minutes") or None}
+            # no time spent is recorded: we do not measure it, and planned minutes are not a measurement
+            payload: dict[str, Any] = {"module_id": mid}
             planned = (cur or {}).get("plan", {}).get("modules", {}).get(mid) or {}
             if planned.get("form") == "one_shot":
                 payload |= {"form": "one_shot", "base_minutes": planned.get("minutes")}
-            engine.add_event(db, uid, "finished", {k: v for k, v in payload.items() if v is not None}, "student")
+            engine.add_event(db, uid, "finished", payload, "student")
         record = {"correct": correct, "total": total, "at": engine.engine_now(db, uid)}
         db.execute(
             "INSERT INTO dashboard_state (user_id, data) VALUES (%s, jsonb_build_object('verified', jsonb_build_object(%s::text, %s::jsonb))) "

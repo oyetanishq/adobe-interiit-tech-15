@@ -5,6 +5,8 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
+import { Breadcrumb } from "@/components/breadcrumb";
+import { topicCrumbs } from "@/lib/crumbs";
 import { Markdown } from "@/components/markdown";
 import { buddySrc } from "@/lib/buddy";
 import { learnApi, type Graded, type Question, type Quiz, type QuizGraded } from "@/lib/learn";
@@ -16,7 +18,8 @@ export default function QuizPage() {
 	const { topicId = "" } = useParams();
 	const [params] = useSearchParams();
 	const task = params.get("task") ?? undefined;
-	const count = Number(params.get("count") ?? 5);
+	// no ?count: the session length the student chose at onboarding decides (5 by default)
+	const count = params.get("count") ? Number(params.get("count")) : undefined;
 	const [quiz, setQuiz] = useState<Quiz | null>(null);
 	const [index, setIndex] = useState(0);
 	const [last, setLast] = useState<QuizGraded | null>(null);
@@ -32,7 +35,7 @@ export default function QuizPage() {
 	}, [topicId, count, task]);
 
 	const q = quiz?.questions[index];
-	const topic = (quiz?.questions[0]?.title ?? "").split(" · ")[0] || "this topic";
+	const topic = quiz?.topic_name || "this topic";
 
 	return (
 		<div className="fork-container">
@@ -43,13 +46,13 @@ export default function QuizPage() {
 					<>
 						<div className="view-header">
 							<div>
-								<div className="eyebrow">
-									<span className="dot" />
-									{task ? "Planned test" : "Practice"} / {topic}
-								</div>
+								<Breadcrumb items={quiz ? [...topicCrumbs(quiz.skill_name, quiz.topic_name, topicId), { label: task ? "Planned test" : "Quiz" }] : [{ label: task ? "Planned test" : "Quiz" }]} />
 								<h1 className="h1">Give it a try.</h1>
 								<p className="sub" style={{ margin: "4px 0 8px" }}>
-									{task ? "This test is on your roadmap: finishing it completes the step, and your score counts as evidence." : "Unseen questions first, then the ones you missed. Your score counts as evidence for this topic."}
+									{task ? "This test is on your roadmap: finishing it completes the step. " : ""}
+									{quiz && quiz.new < quiz.questions.length
+										? `${quiz.new} of these ${quiz.questions.length} questions are new to you. Only a first attempt counts as evidence; the ones you have seen are practice.`
+										: "New questions first. Each first attempt counts as evidence for this topic."}
 								</p>
 							</div>
 							<Link to="/journey" className="btn ghost sm">
@@ -158,7 +161,7 @@ function QuestionCard({
 			{graded && (
 				<div className={`practice-feedback ${graded.correct ? "is-right" : "is-wrong"}`} role="status">
 					<strong>{graded.correct ? "Correct" : `Not quite: the answer is ${graded.correct_option_id}`}</strong>
-					{graded.counted === false && <p>That was very quick, so it isn’t counted.</p>}
+					{graded.counted === false && <p>{graded.why ?? "This answer isn’t counted"}.</p>}
 					{graded.explanation && <p>{graded.explanation}</p>}
 				</div>
 			)}
@@ -211,12 +214,10 @@ function Steps({ quiz, index, results, topic }: { quiz: Quiz; index: number; res
 function Result({ done, results, task, topic, topicId }: { done: QuizGraded; results: (boolean | null)[]; task: boolean; topic: string; topicId: string }) {
 	const buddy = useMyBuddy();
 	const score = Math.round((done.score ?? 0) * 100);
-	const [title, line] =
-		(done.score ?? 0) >= 0.8
-			? ["Strong result.", "This topic now counts as shown, so your roadmap can skip what you already know."]
-			: (done.score ?? 0) < 0.5
-				? ["This one needs more work.", "Updating your roadmap will add a review of what comes before it."]
-				: ["Getting there.", "Keep practising, then test yourself again."];
+	// What the answers did is the topic's state, not the quiz's score: one quiz never masters or fails a topic by itself
+	const state = done.topic?.state;
+	const title = state === "mastered" ? "Mastered." : state === "stuck" ? "Time for another way in." : (done.score ?? 0) >= 0.8 ? "Strong result." : (done.score ?? 0) < 0.5 ? "This one needs more work." : "Getting there.";
+	const line = done.topic ? `${done.topic.state_label}: ${done.topic.reason}.` : "Keep practising, then test yourself again.";
 	return (
 		<div className="practice-done">
 			<div className="practice-mascot">
@@ -240,9 +241,9 @@ function Result({ done, results, task, topic, topicId }: { done: QuizGraded; res
 					<div className="annot">Correct, of those counted</div>
 				</div>
 				<div className="card lav">
-					<div className="caption">Evidence</div>
-					<div className="stat">Saved</div>
-					<div className="annot">{task ? "The roadmap step is complete" : "Counts toward My Growth"}</div>
+					<div className="caption">This topic</div>
+					<div className="stat">{done.topic?.state_label ?? "Saved"}</div>
+					<div className="annot">{task ? "The roadmap step is complete" : "First attempts count toward My Growth"}</div>
 				</div>
 			</div>
 			<div className="row">
@@ -252,6 +253,11 @@ function Result({ done, results, task, topic, topicId }: { done: QuizGraded; res
 				<Link to={`/practice/quiz/${encodeURIComponent(topicId)}?count=5`} reloadDocument className="btn ghost">
 					Try another quiz
 				</Link>
+				{(done.topic?.task_count ?? 0) > 0 && (
+					<Link to={`/practice/tasks/${encodeURIComponent(topicId)}`} className="btn ghost">
+						Try a hands-on task ({done.topic?.task_count})
+					</Link>
+				)}
 				<Link to="/mastery" className="link">
 					My Growth ↗
 				</Link>

@@ -159,3 +159,20 @@
 .fork-app .fork-page .work-pre.is-error { background: #fbeee9; color: #a4442f; white-space: pre-wrap; }
 .fork-app .fork-page .work-table.is-tall { max-height: 28rem; }
 .fork-app .fork-page .work-result details summary { cursor: pointer; }
+
+/* A timed set (pages/practice/set.tsx): the clock, and a row per task or per reviewed question */
+.fork-app .practice-steps .set-clock { margin: 8px 0 14px; font-size: 30px; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.fork-app .practice-steps .check { color: #fff; }
+.fork-app .set-task { align-items: flex-start; gap: 12px; padding: 13px 0; }
+.fork-app .set-task > div { flex: 1; min-width: 0; }
+.fork-app .set-task b { display: block; font-size: 12.5px; }
+.fork-app .set-task .check.is-wrong { background: #c0533b; }
+.fork-app .set-task .check.is-right { background: #4f8f6a; }
+.fork-app .set-review { margin: 0 0 4px; font-size: 13px; }
+.fork-app .set-review p:first-child { font-size: 13px; line-height: 1.5; letter-spacing: 0; }
+
+/* The breadcrumb at the top of a practice page (components/breadcrumb.tsx): skill / topic / activity */
+.fork-app .practice-crumbs { flex-wrap: wrap; row-gap: 3px; }
+.fork-app .practice-crumbs a { color: inherit; text-decoration: none; border-bottom: 1px solid transparent; }
+.fork-app .practice-crumbs a:hover, .fork-app .practice-crumbs a:focus-visible { border-bottom-color: currentColor; }
+.fork-app .practice-crumbs [aria-current="page"] { color: var(--ink); }

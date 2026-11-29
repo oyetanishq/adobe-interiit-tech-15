@@ -1,9 +1,11 @@
-import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
+import { useContext, useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 import { Actions, CalmButton, CalmObject, Choice, DialogueLine, Heading, Mascot, Note } from "@/components/calm";
 import { levels } from "@/lib/calm-catalog";
 import { sliderPose } from "@/lib/calm";
-import { learnApi, type DiagView, type Graded, type OverallLevel } from "@/lib/learn";
+import { hm, learnApi, type DiagSummary, type DiagView, type Graded, type OverallLevel } from "@/lib/learn";
+import { Markdown } from "@/components/markdown";
 import { Frame } from "./parts";
+import { StandaloneExit } from "./standalone";
 import type { ScreenProps } from "./types";
 
 // ── diagnostic-intro: overall level ──────────────────────────────────────────
@@ -196,21 +198,20 @@ export function CheckIntro({ go, back }: ScreenProps) {
 				</Actions>
 			}
 		>
-			<Heading id="check-intro" title="Try a small skill check." intro="A few short questions help us choose a better starting point. You can ask to do this later." />
-			<Note icon="notebook">Try each question at your pace. You can say “I’m not sure yet” or go straight to your starting plan.</Note>
+			<Heading id="check-intro" title="Try a small skill check." intro="A few short questions on each skill, starting where you said you are. Pass a topic and the check moves deeper; miss one and it moves back." />
+			<Note icon="notebook">Try each question at your pace. “I’m not sure yet” is an honest answer, and it counts. A pass skips a topic’s first module; the rest stay to confirm it.</Note>
 		</Frame>
 	);
 }
 
 // ── diagnostic: the adaptive check ───────────────────────────────────────────
 
-/** A bank question's statement, split as the template shows it: the prompt as the title, any code below it. */
-function splitStatement(md: string): { prompt: string; more: string; code: string | null } {
-	const fence = md.match(/```[\w-]*\n([\s\S]*?)```/);
-	const prose = md.replace(/```[\s\S]*?```/g, "").trim();
-	const [prompt, ...rest] = prose.split(/\n\s*\n/);
+/** A bank question's statement, split as the template shows it: the first paragraph as the title the buddy says,
+ * the rest (lists, tables, code) below it as the bank's own markdown. */
+function splitStatement(md: string): { prompt: string; more: string } {
+	const [prompt, ...rest] = md.trim().split(/\n\s*\n/);
 	const plain = (s: string) => s.replace(/\*\*|__|`/g, "").replace(/^#+\s*/gm, "").trim();
-	return { prompt: plain(prompt ?? ""), more: plain(rest.join(" ")), code: fence ? fence[1].trimEnd() : null };
+	return { prompt: plain(prompt ?? ""), more: rest.join("\n\n").trim() };
 }
 
 export function Diagnostic({ go, back, setError }: ScreenProps) {
@@ -262,7 +263,7 @@ export function Diagnostic({ go, back, setError }: ScreenProps) {
 	};
 
 	const p = view.progress;
-	const { prompt, more, code } = splitStatement(question.statement_md);
+	const { prompt, more } = splitStatement(question.statement_md);
 	const unknown = graded?.answer === "not_sure";
 	return (
 		<Frame
@@ -288,12 +289,8 @@ export function Diagnostic({ go, back, setError }: ScreenProps) {
 				</Actions>
 			}
 		>
-			<Heading id={`diagnostic:${question.id}`} kicker={`Quick check · ${p.asked + 1} of about ${p.max}`} title={prompt} intro={more || undefined} />
-			{code && (
-				<pre className="cw-code">
-					<code>{code}</code>
-				</pre>
-			)}
+			<Heading id={`diagnostic:${question.id}`} kicker={`${p.topic?.skill ?? "Quick check"} · question ${p.asked + 1} of about ${p.max}`} title={prompt} />
+			{more && <Markdown className="cw-statement">{more}</Markdown>}
 			<form
 				id="cw-step-form"
 				className="cw-form cw-question"
@@ -304,24 +301,30 @@ export function Diagnostic({ go, back, setError }: ScreenProps) {
 			>
 				<fieldset disabled={Boolean(graded)}>
 					<legend className="cw-visually-hidden">Choose one answer</legend>
-					{question.options.map((o) => (
-						<label key={o.id} className="cw-answer">
-							<input name="answer" type="radio" value={o.id} checked={picked === o.id} onChange={() => setPicked(o.id)} />
-							<span>{o.text}</span>
-						</label>
-					))}
+					{question.options.map((o) => {
+						// once checked: the right option is marked, and so is a wrong pick
+						const mark = !graded ? "" : o.id === graded.correct_option_id ? " is-right" : o.id === graded.answer ? " is-wrong" : "";
+						return (
+							<label key={o.id} className={`cw-answer${mark}`}>
+								<input name="answer" type="radio" value={o.id} checked={picked === o.id} onChange={() => setPicked(o.id)} />
+								<span>{o.text}</span>
+								{mark && <small>{mark === " is-right" ? "Right answer" : "Your answer"}</small>}
+							</label>
+						);
+					})}
 				</fieldset>
 				{graded && (
-					<div className="cw-answer-feedback cw-fold" role="status">
+					<div className={`cw-answer-feedback cw-fold${graded.correct ? " is-right" : unknown ? "" : " is-wrong"}`} role="status">
 						<CalmObject name={graded.correct ? "review" : "notebook"} />
 						<p>
-							<strong>{unknown ? "That’s fine." : graded.correct ? "That’s right." : "Here’s how it works."}</strong>{" "}
+							<strong>{unknown ? "That’s fine." : graded.correct ? "That’s right." : "Not quite."}</strong>{" "}
 							<DialogueLine
 								id={`quick-check:${question.id}`}
 								text={
 									(unknown ? "We’ll start this topic from its basics. " : "") +
-									(graded.counted === false ? "That was quick, so it won’t count; you’ll get another question on this topic. " : "") +
-									(graded.explanation ?? `The answer is ${question.options.find((o) => o.id === graded.correct_option_id)?.text ?? ""}.`)
+									(graded.counted === false ? `${graded.why ?? "This one isn’t counted"}. You’ll get another question on this topic. ` : "") +
+									(graded.correct ? "" : `The right answer is “${question.options.find((o) => o.id === graded.correct_option_id)?.text ?? ""}”. `) +
+									(graded.explanation ?? "")
 								}
 							/>
 						</p>
@@ -352,30 +355,35 @@ export function CheckDone({ go, back }: ScreenProps) {
 
 // ── results: the starting point ──────────────────────────────────────────────
 
-export function Results({ state, go, back, show }: ScreenProps) {
-	const [diag, setDiag] = useState<DiagView | null | undefined>(undefined);
+// A pass is three right out of three. A topic the check was left in the middle of is neither a pass nor a miss.
+const OUTCOME = { pass: "passed", miss: "not passed (a pass is 3 of 3)", untested: "not asked", open: "not finished (a pass is 3 of 3)" } as const;
+const BASIS: Record<string, string> = { check: "you passed its topic", grade: "a strong course grade", inferred: "a later topic passed the check" };
+
+/** Per skill: what the student said, what the check found, and what the plan does about it. */
+export function Results({ go, back, show, setError }: ScreenProps) {
+	const [sum, setSum] = useState<DiagSummary | null | undefined>(undefined);
+	const [busy, setBusy] = useState(false);
+	const standalone = useContext(StandaloneExit) !== null;
 	useEffect(() => {
 		learnApi
-			.diagGet()
-			.then(setDiag)
-			.catch(() => setDiag(null)); // never started
+			.diagSummary()
+			.then(setSum)
+			.catch(() => setSum(null));
 	}, []);
-	const goal = state.goals.find((g) => g.variant_id === state.settings.goal_variant_id);
-	const tested = (diag?.progress.results ?? []).filter((r) => r.asked > 0);
-	const count = tested.reduce((n, r) => n + r.asked, 0);
-	const correct = tested.reduce((n, r) => n + r.correct, 0);
 
-	// One card per goal skill the check touched (template `model.evidence`)
-	const evidence = (goal?.skills ?? [])
-		.map((s) => {
-			const rows = tested.filter((r) => r.skill_id === s.skill_id);
-			const asked = rows.reduce((n, r) => n + r.asked, 0);
-			const right = rows.reduce((n, r) => n + r.correct, 0);
-			const c = state.settings.skill_confidence[s.skill_id];
-			return { ...s, asked, right, rows, reported: c === undefined ? "No rating yet" : c < 0 ? "Not sure" : levels[c] };
-		})
-		.filter((e) => e.asked > 0);
-	const firstUp = (goal?.skills ?? []).filter((s) => s.importance === "MUST").slice(0, 2);
+	// Skills the check touched, or where a course grade already sets the starting point
+	const cards = (sum?.skills ?? []).filter((s) => s.tested.length || s.skipped.length);
+	const again = async () => {
+		setBusy(true);
+		try {
+			await learnApi.diagRestart();
+			show("diagnostic");
+		} catch (e) {
+			setError(e instanceof Error ? e.message : "Couldn’t start another round");
+		} finally {
+			setBusy(false);
+		}
+	};
 
 	return (
 		<Frame
@@ -383,61 +391,112 @@ export function Results({ state, go, back, show }: ScreenProps) {
 			back={back}
 			actions={
 				<Actions>
-					<CalmButton onClick={() => void go("preferences")}>Next</CalmButton>
-					<CalmButton kind="text" onClick={() => show("skills-setup")}>
-						Review confidence
-					</CalmButton>
+					<CalmButton onClick={() => void go("preferences")}>{standalone ? "Back to Home" : "Next"}</CalmButton>
+					{standalone ? (
+						<CalmButton kind="text" disabled={busy} onClick={() => (sum?.taken && !sum.finished ? show("diagnostic") : void again())}>
+							{!sum?.taken ? "Start the check" : sum.finished ? "Take another round" : "Continue the check"}
+						</CalmButton>
+					) : (
+						<>
+							{sum?.taken && !sum.finished && (
+								<CalmButton kind="text" onClick={() => show("diagnostic")}>
+									Continue the check
+								</CalmButton>
+							)}
+							<CalmButton kind="text" onClick={() => show("skills-setup")}>
+								Review confidence
+							</CalmButton>
+						</>
+					)}
 				</Actions>
 			}
 		>
 			<Heading
 				id="results"
 				title="Here’s where we can begin."
-				intro={count ? `${count} quick-check ${count === 1 ? "answer" : "answers"} informed this starting point. We’ll gather more evidence as you learn.` : "Your initial path can start with what you shared. A short check later can make the starting point more precise."}
+				intro={
+					sum?.taken
+						? `${sum.asked} ${sum.asked === 1 ? "answer" : "answers"} across ${sum.topics_tested} ${sum.topics_tested === 1 ? "topic" : "topics"}: ${sum.correct} right, ${sum.asked - sum.correct} wrong. For each skill: what you said, what the check found, and what your plan does about it.`
+						: "Your first plan can start from what you shared. The skill check stays on your Home page: take it any time for a more precise starting point."
+				}
 			/>
-			{diag !== undefined && (
+			{sum && (
 				<>
 					<div className="cw-readiness">
-						<strong>{count ? `${Math.round((100 * correct) / count)}%` : "Pending"}</strong>
-						<span>Starting readiness · {count ? "share of checked answers you demonstrated" : "take a quick check for an estimate"}</span>
+						<strong>{sum.taken ? `${sum.topics_passed} of ${sum.topics_tested}` : "Pending"}</strong>
+						<span>
+							{sum.taken ? `topics passed in the check. A pass is 3 right out of 3${sum.topics_open ? `; ${sum.topics_open} ${sum.topics_open === 1 ? "topic was" : "topics were"} not finished` : ""}.` : "No skill check yet."}
+							{sum.skipped_by_check.modules > 0 && ` Because of your answers, your plan skips ${sum.skipped_by_check.modules} ${sum.skipped_by_check.modules === 1 ? "module" : "modules"} (${hm(sum.skipped_by_check.minutes)}).`}
+							{sum.skipped_by_grade.modules > 0 && ` Because of your course grades, your plan skips ${sum.skipped_by_grade.modules} ${sum.skipped_by_grade.modules === 1 ? "module" : "modules"} (${hm(sum.skipped_by_grade.minutes)}).`}
+							{sum.modules_to_confirm > 0 && ` Your plan keeps ${sum.modules_to_confirm} later ${sum.modules_to_confirm === 1 ? "module" : "modules"} of those topics, to confirm them.`}
+						</span>
 					</div>
-					<h2>Next milestones</h2>
-					<ol>
-						{firstUp.map((s) => (
-							<li key={s.skill_id}>Build {s.name.toLowerCase()} with short, regular practice.</li>
-						))}
-					</ol>
-					{evidence.length ? (
+					{sum.taken && !sum.finished && (
+						<Note icon="notebook">
+							You left the check early: {sum.skills_left} of {sum.skills_total} skills still have questions to ask. Nothing is skipped for a skill until it is checked. You can continue now, or later from your Home page.
+						</Note>
+					)}
+					{cards.length ? (
 						<div className="cw-evidence">
-							{evidence.map((e) => (
+							{/* two columns that do not share rows: opening a card moves only the cards under it */}
+							{[0, 1].map((col) => (
+								<div key={col} className="cw-evidence-col">
+							{cards.filter((_, i) => i % 2 === col).map((e) => (
 								<details key={e.skill_id} className="cw-evidence-card">
 									<summary>
 										<CalmObject name="review" />
 										<span>
 											<strong>{e.name}</strong>
-											<small>{e.right / e.asked >= 0.8 ? "A strong start" : e.right / e.asked >= 0.5 ? "Getting there" : "Worth a review first"}</small>
+											<small>{e.tested.length ? `You said “${e.said_label}” · the check: ${e.found}` : `You said “${e.said_label}” · not checked, a course grade sets the start`}</small>
 										</span>
 									</summary>
 									<div className="cw-fold">
 										<dl>
-											<dt>You reported</dt>
-											<dd>{e.reported}</dd>
-											<dt>Quick check</dt>
-											<dd>
-												{e.right} of {e.asked} answered correctly. Estimate only.
-											</dd>
+											{e.started_at && (
+												<>
+													<dt>Where the check started</dt>
+													<dd>
+														{e.started_at}, because {e.start_why}.
+													</dd>
+												</>
+											)}
+											{e.tested.length > 0 && (
+												<>
+													<dt>What it found</dt>
+													{e.tested.map((t) => (
+														<dd key={t.topic_id}>
+															{t.name}: {t.correct} of {t.asked} right, {OUTCOME[t.outcome ?? "open"]}. {t.reason}.
+															{t.missed.map((m) => (
+																<span key={m.question_id} className="cw-missed">
+																	Wrong: “{m.prompt}” You chose “{m.chosen}”. The right answer is “{m.answer}”.
+																</span>
+															))}
+														</dd>
+													))}
+												</>
+											)}
+											<dt>What your plan does</dt>
+											{e.skipped.map((k) => (
+												<dd key={k.module}>
+													Skips “{k.module}” ({hm(k.minutes)}): {BASIS[k.basis] ?? "the topic is mastered"}.
+												</dd>
+											))}
+											{e.kept_to_confirm > 0 && (
+												<dd>
+													Keeps {e.kept_to_confirm} later {e.kept_to_confirm === 1 ? "module" : "modules"} of those topics: the short check at the end of each one confirms it.
+												</dd>
+											)}
+											{e.starts_from_basics.length > 0 && <dd>Starts from the first module: {e.starts_from_basics.join(", ")}.</dd>}
+											{!e.skipped.length && !e.starts_from_basics.length && <dd>Nothing is skipped here yet.</dd>}
 										</dl>
-										{e.rows.map((r) => (
-											<p key={r.topic_id}>
-												{r.name}: {r.correct} of {r.asked}
-											</p>
-										))}
 									</div>
 								</details>
 							))}
+								</div>
+							))}
 						</div>
 					) : (
-						<Note icon="notebook">Practice from your dashboard keeps refining this starting point.</Note>
+						<Note icon="notebook">Nothing is skipped yet. Practice from your dashboard, and the skill check on Home, refine this starting point.</Note>
 					)}
 				</>
 			)}

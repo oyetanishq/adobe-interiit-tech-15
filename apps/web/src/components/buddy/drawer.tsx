@@ -6,8 +6,8 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router";
-import { History as HistoryIcon, SquarePen } from "lucide-react";
-import { HistoryList, Mascot, Panel, Room } from "@/components/buddy/chat";
+import { History as HistoryIcon, Pencil, SquarePen } from "lucide-react";
+import { HistoryList, Mascot, Panel, Room, TitleEditor } from "@/components/buddy/chat";
 import { pageFor, useBuddyChat } from "@/components/buddy/use-chat";
 import { useAuthStore } from "@/store/auth";
 
@@ -75,8 +75,10 @@ function DrawerBody({ path, close }: { path: string; close: () => void }) {
 	const chat = useBuddyChat(page);
 	const user = useAuthStore((s) => s.user);
 	const [history, setHistory] = useState(false);
-	// the conversation's first question names it, as in History; a new one has none yet
-	const title = chat.sessions.find((s) => s.id === chat.sessionId)?.first || chat.items.find((i) => i.role === "user")?.content || "New conversation";
+	const [renaming, setRenaming] = useState(false);
+	// the conversation's name, as in History: the one the student gave it, else its first question; a new one has none yet
+	const current = chat.sessions.find((s) => s.id === chat.sessionId);
+	const title = current?.title || current?.first || chat.items.find((i) => i.role === "user")?.content || "New conversation";
 
 	return (
 		<>
@@ -92,10 +94,20 @@ function DrawerBody({ path, close }: { path: string; close: () => void }) {
 				</div>
 			</header>
 			<div className="buddy-drawer-bar">
-				<p className="buddy-drawer-convo" title={title}>
-					{title}
-				</p>
+				{renaming && current ? (
+					<TitleEditor className="in-bar" session={current} onSave={(name) => void chat.rename(current.id, name)} onClose={() => setRenaming(false)} />
+				) : (
+					<p className="buddy-drawer-convo" title={title}>
+						{title}
+					</p>
+				)}
 				<div>
+					{/* A conversation can be renamed once it is saved, after its first message */}
+					{current && !renaming && (
+						<button type="button" className="buddy-icon" aria-label="Rename conversation" title="Rename conversation" onClick={() => setRenaming(true)}>
+							<Pencil size={15} strokeWidth={1.75} aria-hidden />
+						</button>
+					)}
 					<button type="button" className="buddy-icon" aria-label="Conversation history" title="Conversation history" aria-haspopup="dialog" onClick={() => setHistory(true)}>
 						<HistoryIcon size={17} strokeWidth={1.75} aria-hidden />
 					</button>

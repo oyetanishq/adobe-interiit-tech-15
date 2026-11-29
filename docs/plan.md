@@ -127,6 +127,12 @@ scores. If the scores change whether it fits, step 8 says so.
 ✅ Built as planned. One difference: each skill is tested from its first topic and stops at the first weak one, and
 "new" skips the skill. Up to 24 questions; topics already shown by a grade are skipped.
 
+**Replaced on 29 November 2026** (see `docs/personalisation/README.md`). The check now adapts by topic: each skill
+starts at the topic the student's rating points to, three correct of three is a pass, a pass moves deeper and a miss
+moves back, and the skills take turns. No rating skips a skill. Every answer is saved as an attempt, and the engine
+reads one `answer` event per counted answer (a first attempt, not rushed) in place of a score per topic. A pass makes
+the topic provisional: its first module is skipped and the rest stay to confirm it.
+
 ## 7. After onboarding: pages ✅
 
 | Route | Content |
@@ -145,6 +151,11 @@ scores. If the scores change whether it fits, step 8 says so.
   ("grade B in CH2-03", "diagnostic 2/3", "practical 85%"). This keeps "completed the course" apart from
   "demonstrated the level".
 - A "what's left for the goal" list (remaining modules with hours) and a "practise this" link per weak topic.
+
+**Changed on 29 November 2026** (see `docs/personalisation/README.md`). Mastery now has three levels. A topic has one
+estimate from its counted answers and one of six states, each shown with its reason. A skill has four rules (coverage,
+prerequisites, retention, transfer). The goal has its own checks, with timed sets as evidence (`/practice/set/:id`).
+A graded attempt no longer becomes a score at the topic's level: one `score` row per sitting is kept for the history.
 
 Also built:
 - ✅ Written interview answers, graded by the LLM against their rubric.

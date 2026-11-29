@@ -20,6 +20,7 @@ from api.roadmap.replan import fit_options, replan
 from api.roadmap.state import build_state
 from api.roadmap.verify import verify
 
+from api.bank import bank
 from api.config import get_settings
 
 Conn = psycopg.Connection[DictRow]
@@ -27,7 +28,10 @@ Conn = psycopg.Connection[DictRow]
 
 @lru_cache
 def kb() -> KB:
-    return load_kb(get_settings().engine_seed_dir)
+    k = load_kb(get_settings().engine_seed_dir)
+    # the seed does not know the question bank: tell the engine which topics have a hands-on task
+    k.hands_on = frozenset(q.topic_id for q in bank().questions.values() if q.kind == "practical")
+    return k
 
 
 # ---------------------------------------------------------------- clock
@@ -125,12 +129,17 @@ def engine_profile(db: Conn, user_id: int, overrides: dict[str, Any] | None = No
 
 
 def events(db: Conn, user_id: int) -> list[dict[str, Any]]:
-    # only the events the engine knows; course_block (semester self-study done) is the api's own
+    """The engine's event log: what the student started, finished and claimed, plus one `answer` event per
+    counted answer (api/answers.py decides which count). `score` rows (one per sitting) stay in the table for
+    the history pages and the streak; mastery no longer reads them. course_block is the api's own."""
+    from api import answers  # imported here: answers reads the bank, which this module's kb() also loads
+
     rows = db.execute(
-        "SELECT type, payload, at, source FROM learner_events WHERE user_id = %s AND type IN ('score', 'started', 'finished', 'claim') ORDER BY id",
+        "SELECT type, payload, at, source FROM learner_events WHERE user_id = %s AND type IN ('started', 'finished', 'claim') ORDER BY id",
         (user_id,),
     ).fetchall()
-    return [{**r["payload"], "type": r["type"], "at": r["at"].isoformat(), "source": r["payload"].get("source", r["source"])} for r in rows]
+    log = [{**r["payload"], "type": r["type"], "at": r["at"].isoformat(), "source": r["payload"].get("source", r["source"])} for r in rows]
+    return log + answers.events(db, user_id)
 
 
 def add_event(db: Conn, user_id: int, type_: str, payload: dict[str, Any], source: str) -> None:

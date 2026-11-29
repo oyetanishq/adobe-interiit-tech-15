@@ -48,12 +48,10 @@ def diff(kb: KB, prev: dict, new: dict, state: State) -> list[dict]:
             elif a["kind"] == "prerequisite":
                 change, reason = "skipped", "nothing left in the roadmap needs it"
             else:
-                change, reason = "skipped", f"{module.topic_id} is now shown at level {state.level(module.topic_id)}"
+                change, reason = "skipped", state.why(module.topic_id)
         elif a is None and b is not None:
             change = "added"
-            reason = b["reason"] or (
-                f"weak score on {module.topic_id}" if module.topic_id in state.weak else "now needed for the goal"
-            )
+            reason = b["reason"] or (state.why(module.topic_id) if module.topic_id in state.topics else "now needed for the goal")
         elif a is None and b is None:
             continue  # cut in both roadmaps
         elif a["form"] != b["form"]:

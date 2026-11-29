@@ -46,6 +46,9 @@ import NotFound from "@/pages/not-found";
 import Profile from "@/pages/profile";
 import Register from "@/pages/register";
 import Sessions from "@/pages/sessions";
+import SetPage from "@/pages/practice/set";
+import TopicTasks from "@/pages/practice/tasks";
+import SkillCheck from "@/pages/skill-check";
 import { useAuthStore } from "@/store/auth";
 
 // Check the session cookie once per page load (outside React, so StrictMode can't run it twice)
@@ -67,6 +70,8 @@ createRoot(document.getElementById("root")!).render(
 					{/* Full-window student page: first-login onboarding */}
 					<Route element={<RequireAuth role="student" />}>
 						<Route path="/onboarding" element={<Onboarding />} />
+						{/* The skill check after onboarding (skipped then, or another round): the same calm frame */}
+						<Route path="/skill-check" element={<SkillCheck />} />
 					</Route>
 					<Route element={<AppLayout />}>
 						<Route element={<RequireAuth role="student" />}>
@@ -81,6 +86,10 @@ createRoot(document.getElementById("root")!).render(
 							{/* Practice runs from the dashboard, My Journey and My Growth: a topic's quiz and a hands-on task */}
 							<Route path="/practice/quiz/:topicId" element={<QuizPage />} />
 							<Route path="/practice/q/:questionId" element={<QuestionPage />} />
+							{/* A timed set: a coding mock, a mock-interview set or a timed quiz (the goal's own evidence) */}
+							<Route path="/practice/set/:setId" element={<SetPage />} />
+							{/* A topic's hands-on and written tasks, as a list */}
+							<Route path="/practice/tasks/:topicId" element={<TopicTasks />} />
 							<Route path="/practice" element={<Navigate to="/journey" replace />} />
 							<Route path="/practice/:topicId" element={<TopicQuiz />} />
 							<Route path="/playground" element={<PlaygroundPage />} />

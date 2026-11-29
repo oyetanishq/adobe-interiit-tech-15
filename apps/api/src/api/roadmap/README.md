@@ -51,21 +51,31 @@ topic edges it derives which module blocks which: inside a topic each module nee
 it, and an edge between topics attaches to the first module of the later topic.
 
 **2. Work out the student's state.** State is recomputed from the profile's grades and the event
-log every time. `S001` has no events yet, only grades. The B in Computer Programming supports
-level 2 on the four topics that course covers:
+log every time. `S001` has no events yet, only grades. The B in Computer Programming makes the four
+topics that course covers provisional: a grade is a starting point, not mastery.
 
 ```
-programming.syntax_control_flow   level 2   (grade: CH2-03 grade B)
-programming.functions_recursion   level 2
-programming.collections_strings   level 2
-programming.io_files_errors       level 2
+programming.syntax_control_flow   provisional   (CH2-03 grade B: a strong pass)
+programming.functions_recursion   provisional
+programming.collections_strings   provisional
+programming.io_files_errors       provisional
 ```
+
+Each topic has one estimate, the probability that the student knows it, moved by every counted
+answer (`evidence.py`), and one of five states. The api decides which answers count: a first
+attempt at a question, not rushed, not seen as a worked example. The rules and the reason for each
+number are in `docs/personalisation/README.md`.
 
 | Evidence | What it does to the state |
 | --- | --- |
-| Course grade | Supports at most level 2 on the topics the course covers; a C or D supports level 1 |
-| Score of 0.8 or more | Sets the topic to the tested level |
-| Score under 0.5 | Lowers the topic to one below the tested level and marks it weak. A score outranks a grade |
+| Course grade of B- or better | The course's topics are provisional and their estimate starts at 0.45, not 0.20. The first module of each is skipped; the rest stay to confirm it |
+| Course grade of C to D | Nothing is skipped. The topic is flagged as a weak pass |
+| Three correct of three in the skill check | The topic is provisional, and so are the topics it builds on. One wrong counted answer later ends that |
+| Counted answers | Mastered when the estimate reaches 0.95 (0.98 for a gateway topic, one that three or more topics depend on), the last three counted answers are correct and there are three or more. The level shown is then 2 |
+| A hands-on task passed at its first full submit, on a mastered topic | The level shown is 3. Where the bank has no hands-on task for the topic, an estimate of 0.98 does the same |
+| Estimate under 0.40 after three or more answers | The topic is weak: its prerequisite is reviewed first |
+| Ten counted answers without mastery | The topic is stuck, until the student tries another way in (a `method` event) |
+| A mastered topic answered wrong when its re-check is due (7, 14, then 28 days) | Back to learning, with one review of the topic's last finished module |
 | Finished module | Exposure only. It never raises the level by itself |
 | Claim ("I already know this") | Removes the module, and is kept as a claim |
 | Time spent on finished modules | Sets the pace once five modules are done: the median of time spent over planned time for the last ten, kept between 0.7 and 1.5 |
@@ -85,16 +95,18 @@ while it is undecided.
 
 **4. Pick the goal modules still needed.** A module is needed when its topic belongs to a skill of
 the goal, its level is at or below the level the goal requires for that skill, and nothing already
-covers it. Covered means finished, claimed, shown at that level by a grade or a score, or taught
-by one of this term's courses. Prerequisites that are not covered are then pulled in, even from
-outside the goal.
+covers it. Covered means finished, claimed, shown at that level by the answers, or taught by one
+of this term's courses. The first module of a provisional or mastered topic is covered too, but
+only while a later module of the same topic stays in the roadmap to confirm it: a pass never
+removes a whole topic. Prerequisites that are not covered are then pulled in, even from outside
+the goal.
 
 ```
-137 modules in the knowledge base
+137 modules in the goal's skills
 - 53 above the level the goal requires
--  8 already shown by the programming grade
+-  4 first modules of the four topics the programming grade makes provisional
 +  1 pulled in as a prerequisite (the HTTP and DNS module from networks, needed before web backend)
-= 77 modules to do, 200 hours
+= 81 modules to do, 206 hours
 ```
 
 **5. Weigh and order them.** A module's weight is the necessity of its skill for this goal,
@@ -103,7 +115,7 @@ The weight gives the class.
 
 | Class | Weight | `S001` | Hours |
 | --- | --- | --- | --- |
-| MUST | 0.75 and up | 46 modules | 106.5 |
+| MUST | 0.75 and up | 50 modules | 112.5 |
 | SHOULD | 0.50 to 0.74 | 26 modules | 75.5 |
 | COULD | below 0.50 | 5 modules | 18 |
 
@@ -112,7 +124,7 @@ is SHOULD at 0.64, so the module is raised to 0.64 and becomes SHOULD.
 
 Study order: a module already started comes first, then higher weight, then the most necessary
 skill, then topic order and level. A module never comes before its prerequisites. For `S001` the
-roadmap opens with the two programming topics the grade did not cover, then DSA.
+roadmap opens with the programming modules the grade left to confirm, then DSA.
 
 **6. Work out each day's minutes.** The calendar decides what kind of day it is, and the kind
 decides how the self-study minutes split.
@@ -141,13 +153,11 @@ a day is split into parts of at least 30 minutes.
 2025-08-04 teaching  semester 1h30, goal 1h30
     sem  1h00  Essentials of Biochemistry: self-study
     sem  0h30  Chemical Technology: self-study
-    goal 1h00  Reading errors and debugging
-    goal 0h30  Writing tests (part 1/2)
+    goal 1h30  Conditionals and loops
 2025-08-05 teaching  semester 1h30, goal 1h30
     sem  1h00  Equipment Design: self-study
     sem  0h30  New Separation Process: self-study
-    goal 1h00  Writing tests (part 2/2)
-    goal 0h30  Breaking a problem into functions (part 1/2)
+    goal 1h30  Recursion and the call stack (part 1/2)
 ```
 
 **8. Check the fit.** Time per module is the module's minutes times the student's pace, which is
@@ -157,11 +167,11 @@ larger of 10% of the goal work and 1.28 times the combined spread of the module 
 module's spread starts at 30% of its minutes and later follows the student's own timings.
 
 ```
-goal work          200h00
+goal work          206h00
 room for goal work 465h30   (4 Aug 2025 to 31 Mar 2026)
-buffer              20h00
-finishes           2025-12-03
-free after finish  265h30   -> fits
+buffer              20h40
+finishes           2025-12-04
+free after finish  259h30   -> fits
 ```
 
 When it does not fit, mode `full` returns the roadmap marked `does_not_fit` with the shortfall,
@@ -198,38 +208,41 @@ flowchart TD
 `replan` never replaces the roadmap itself. It returns both choices as complete roadmaps, each
 with a list of what changed and why, and the caller stores the one the student picks.
 
-**Missed work.** `S001` follows the roadmap for ten days, then does nothing for three. Three
+**Missed work.** `S001` follows the roadmap for ten days, then does nothing for three. Four
 modules are missed.
 
 | Choice | Result |
 | --- | --- |
-| Shift | Offered. Every module stays; the finish moves from 3 to 4 December |
-| Compress | Offered. The finish stays on 3 December; one COULD module is shortened from 240 to 100 minutes |
+| Shift | Offered. Every module stays; the finish moves from 4 to 5 December |
+| Compress | Offered. The finish stays on 4 December; two COULD modules are shortened from 240 to 100 minutes each |
 
 Compress first tries to keep the previous finish date. If even the MUST modules cannot finish by
 then, it cuts against the hard date instead and says so.
 
-**Scores.** A score from outside the engine changes the roadmap at the next replan.
+**Answers.** Counted answers change the roadmap at the next replan. Graphs has four modules: one
+at level 2 (2.5 hours) and three at level 3 (6.5 hours).
 
-| Event | What changes |
+| Answers on graphs | What changes |
 | --- | --- |
-| Strong score (0.9) on graphs at level 3 | The four graph modules are skipped: 9 hours less, and the finish moves two days earlier |
-| Weak score (0.3) on graphs at level 2 | "Recursion and the call stack", the prerequisite of graphs, is put back in front as a 2-hour review, although the grade had covered it |
+| Three correct of three in the skill check | Provisional. The first graph module is skipped (2.5 hours less); the three others stay to confirm it |
+| Four correct in a row | Mastered at level 2. The same module is skipped; level 3 waits for a hands-on task |
+| The same, then a hands-on graph task passed at the first full submit | Level 3. All four graph modules are skipped: 9 hours less |
+| Three wrong | Weak. "Recursion and the call stack", the last module of the topic graphs builds on, is placed in front of graphs. Once finished, it comes back as a review |
 
-A weak score on a topic with no prerequisite repeats the topic's own module at that level instead.
+A weak topic with no prerequisite repeats its own finished module instead.
 
 **A hard date that is too close.** With the hard date moved to 20 October 2025:
 
 ```
-full roadmap      does_not_fit, short by 83 hours
-would fit with    150 more minutes a day, or a hard date of 2025-12-07
-compress          fits: 117 hours in 54 modules, finishes 2025-10-11
-                  8 modules shortened, 23 dropped, all 46 MUST modules untouched
+full roadmap      does_not_fit, short by 90 hours
+would fit with    165 more minutes a day, or a hard date of 2025-12-08
+compress          fits: 114.5 hours in 51 modules, finishes 2025-10-09
+                  30 modules dropped, all 50 MUST modules untouched
 ```
 
 Three weeks into that roadmap with nothing done, neither choice is offered: the MUST modules
 alone no longer fit. The engine says so and reports what would work (300 more minutes a day, or
-14 December).
+16 December).
 
 ### How compress chooses
 
@@ -357,10 +370,12 @@ and every unfinished extra task is placed in full.
 | Event | Fields | Effect |
 | --- | --- | --- |
 | `started` | `module_id`, `at` | Marks the module in progress |
-| `finished` | `module_id`, `unit_id` or `task_id`, `at`, optional `spent_minutes`, optional `form: "one_shot"` | Exposure only, never mastery. Time spent feeds the pace |
-| `score` | `topic_id`, `level`, `score` (0 to 1), `source`, `at` | 0.8 or more sets the level shown. Under 0.5 lowers it and marks the topic weak |
+| `finished` | `module_id`, `unit_id` or `task_id`, `at`, optional `spent_minutes`, optional `form: "one_shot"` | Exposure only, never mastery. Time spent feeds the pace; the app sends none yet, because it does not measure it, so pace stays 1.00 |
+| `answer` | `topic_id`, `question_id`, `kind` (`mcq`, `practical`, `written`), `correct`, `source`, `at`, `seq` | One counted answer: one update of the topic's estimate. `source: "diagnostic"` marks the skill check. `seq` keeps answers saved in the same second in order |
+| `method` | `topic_id`, `method`, `at` | The student tried another way in (a worked example). A stuck topic goes back to learning |
+| `score` | `topic_id`, `score`, `source`, `at` | Ignored. The app keeps one per sitting for its history pages |
 | `claim` | `module_id`, `at` | Removes the module, recorded as a claim |
-| `grade` | `course_id`, `grade`, `at` | Supports at most level 2 on the topics the course covers |
+| `grade` | `course_id`, `grade`, `at` | As a grade in the profile: provisional (B- or better) or a flagged weak pass |
 
 ## Where things live
 
@@ -369,7 +384,8 @@ and every unfinished extra task is placed in full.
 | `kb.py` | Loads and validates the seed; derives the module prerequisite graph |
 | `daycap.py` | Minutes in a day and the split between semester and goal work |
 | `enrol.py` | Which courses a student takes in each term, from the catalogue, and the credit-limit check |
-| `state.py` | Event log to state: level shown per topic, pace, claims, weak topics |
+| `evidence.py` | The mastery model: one estimate per topic from counted answers, the states, the re-check intervals |
+| `state.py` | Event log to state: each topic's state and level shown, which first modules are covered, pace, claims, weak topics |
 | `build.py` | Needed modules, weights, study order, placement on days, the fit check |
 | `compress.py` | Exact choice of what to shorten or drop (OR-Tools CP-SAT, one worker) |
 | `replan.py` | Missed work, the shift and compress choices, the change list, "what would make it fit" |

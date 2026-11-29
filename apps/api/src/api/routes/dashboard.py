@@ -21,10 +21,12 @@ from fastapi import APIRouter, HTTPException, status
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel, Field
 
-from api import bank, engine, semester
+from api import answers as evidence
+from api import bank, diagnostic, engine, semester
 from api.db import Db
 from api.engine import kb
 from api.roadmap.replan import replan
+from api.roadmap.state import build_state
 from api.routes.plan import _decorate, _done_ids, needs_check, verified
 from api.routes.practice import _attempted, _score_event
 from api.security import CurrentStudent
@@ -37,6 +39,7 @@ FRICTIONS = ["time", "difficulty", "resource", "planning", "initiation", "goal"]
 MILESTONES = [3, 7, 14, 30, 60, 100]
 WEEKLY_TOPICS = 4  # topics in a week's learning check
 WEEKLY_QUESTIONS = 2  # questions per topic, "about 6 minutes" in all
+WEEKLY_RECHECKS = 3  # mastered topics whose re-check is due, one question each, added to the week's check
 OPENS_ON = 5  # Saturday (Monday is 0)
 
 
@@ -128,8 +131,9 @@ def _learning_days(db: Db, uid: int, today: date) -> set[str]:
     """Days with learning on record: finished work, a scored quiz or check, a weekly check topic."""
     rows = db.execute(
         "SELECT DISTINCT at::date AS d FROM learner_events WHERE user_id = %s AND type IN ('finished', 'score') "
-        "UNION SELECT DISTINCT at::date FROM weekly_checks WHERE user_id = %s",
-        (uid, uid),
+        "UNION SELECT DISTINCT at::date FROM weekly_checks WHERE user_id = %s "
+        "UNION SELECT DISTINCT finished_at::date FROM assessment_sets WHERE user_id = %s AND finished_at IS NOT NULL",
+        (uid, uid, uid),
     ).fetchall()
     return {r["d"].isoformat() for r in rows if r["d"] <= today}
 
@@ -189,20 +193,39 @@ def _week_topics(days: list[dict[str, Any]], monday: date) -> list[str]:
     return picked[:WEEKLY_TOPICS]
 
 
+def _rechecks_due(db: Db, uid: int, today: date) -> list[str]:
+    """Mastered topics whose re-check has fallen due (7, 14 or 28 days after the last successful check) and
+    that still have a question the student has not met. Longest overdue first."""
+    try:
+        state = build_state(kb(), engine.engine_profile(db, uid), engine.events(db, uid))
+    except LookupError:
+        return []
+    met = evidence.met(db, uid)
+    due = [ts for ts in state.topics.values() if ts.needs_refresh(today) and any(q.id not in met for q in bank.topic_questions(ts.topic_id, "mcq"))]
+    return [ts.topic_id for ts in sorted(due, key=lambda ts: (ts.due, ts.topic_id))]
+
+
 def _assessment(db: Db, uid: int, days: list[dict[str, Any]], today: date, data: dict[str, Any], goal: str) -> dict[str, Any]:
     monday = _monday(today)
     rows = db.execute("SELECT * FROM weekly_checks WHERE user_id = %s AND monday >= %s ORDER BY at", (uid, monday - timedelta(days=7))).fetchall()
     this = {r["topic_id"]: r for r in rows if r["monday"] == monday}
     last = {r["topic_id"]: r for r in rows if r["monday"] < monday}
-    ids = list(dict.fromkeys([*this, *_week_topics(days, monday)]))[: max(WEEKLY_TOPICS, len(this))]
+    # re-checks ride along with the week's check, beside its own topics: one question on each mastered topic
+    # that is due. The ones already answered this week stay in the list.
+    rechecked = [t for t, r in this.items() if any(a.get("recheck") for a in r["answers"])]
+    checked = [t for t in this if t not in rechecked]
+    ids = list(dict.fromkeys([*checked, *_week_topics(days, monday)]))[: max(WEEKLY_TOPICS, len(checked))]
+    due = [t for t in _rechecks_due(db, uid, today) if t not in ids and t not in rechecked]
+    rechecks = [*rechecked, *due[: max(0, WEEKLY_RECHECKS - len(rechecked))]]
     topics = []
-    for tid in ids:
+    for tid in [*ids, *rechecks]:
         r = this.get(tid)
         p = last.get(tid)
         topics.append({
             "id": tid,
             "name": kb().topics[tid].name if tid in kb().topics else tid,
             "route": f"/practice/quiz/{quote(tid)}?count=5",
+            "recheck": tid in rechecks,
             "result": {"correct": r["correct"], "total": r["total"], "answers": r["answers"], "at": r["at"].isoformat()} if r else None,
             "previous": {"correct": p["correct"], "total": p["total"]} if p else None,
         })
@@ -309,7 +332,7 @@ def _learned_topics(db: Db, uid: int, today: date, assessment: dict[str, Any]) -
         t = out.setdefault(m.topic_id, {"id": m.topic_id, "name": kb().topics[m.topic_id].name if m.topic_id in kb().topics else m.topic_id, "modules": [], "minutes": 0})
         if m.title not in t["modules"]:
             t["modules"].append(m.title)
-            t["minutes"] += int(r["payload"].get("spent_minutes") or 0)
+            t["minutes"] += int(r["payload"].get("spent_minutes") or 0)  # only when the time was really measured
     for t in out.values():
         c = checks.get(t["id"])
         t["check"] = {"correct": c["correct"], "total": c["total"]} if c else None
@@ -373,7 +396,29 @@ def dashboard(user: CurrentStudent, db: Db) -> dict[str, Any]:
         "ratings": data["ratings"],
         "celebrated": data["celebrated"],
         "missed_count": missed,
+        "skill_check": _skill_check(db, uid),
     })
+
+
+def _skill_check(db: Db, uid: int) -> dict[str, Any]:
+    """Whether the skill check was taken. Skipped at onboarding ("Do this later"), it stays on offer here,
+    until the student takes it or says "Not now" (`hidden`). My Growth keeps a link to it either way."""
+    diag = diagnostic.load(db, uid)
+    hidden = bool(_state(db, uid).get("skill_check_hidden"))
+    if not diagnostic.is_current(diag) or not diag["asked"]:
+        return {"status": "in_progress" if diagnostic.is_current(diag) and not diag.get("finished") and diag.get("pending") else "none", "asked": 0, "hidden": hidden}
+    return {"status": "done" if diag.get("finished") else "in_progress", "asked": len(diag["asked"]), "attempt": diag.get("attempt", 1), "at": diag.get("finished_at") or diag.get("started_at"), "hidden": hidden}
+
+
+@router.post("/skill-check/hide")
+def hide_skill_check(user: CurrentStudent, db: Db) -> dict[str, str]:
+    """"Not now" on Home's skill check card: the card goes, the check stays available from My Growth."""
+    uid = user["id"]
+    data = _state(db, uid)
+    data.pop("_recent_checkins", None)
+    data["skill_check_hidden"] = True
+    _save_state(db, uid, data)
+    return {"status": "saved"}
 
 
 # ---------------------------------------------------------------- activities
@@ -403,7 +448,8 @@ def _finish(db: Db, uid: int, e: dict[str, Any]) -> None:
         engine.add_event(db, uid, "finished", {"task_id": e["task_id"]}, "student")
         return
     for mid in e.get("modules") or [e["module_id"]]:
-        payload: dict[str, Any] = {"module_id": mid, "spent_minutes": e["minutes"]}
+        # no time spent is recorded: planned minutes are not a measurement, and pace must not learn from them
+        payload: dict[str, Any] = {"module_id": mid}
         if e["kind"] == "one_shot":
             payload |= {"form": "one_shot", "base_minutes": e["minutes"]}
         engine.add_event(db, uid, "finished", payload, "student")
@@ -539,11 +585,23 @@ def _weekly_open(db: Db, uid: int) -> None:
 
 @router.get("/weekly/{topic_id}")
 def weekly_questions(topic_id: str, user: CurrentStudent, db: Db) -> dict[str, Any]:
-    """This topic's questions for the weekly check: unseen first, then ones answered wrong."""
-    _weekly_open(db, user["id"])
-    done = _attempted(db, user["id"])
-    pool = sorted(_topic(topic_id), key=lambda q: (q.id in done, bool(done.get(q.id, {}).get("correct")), q.id))
-    return {"topic_id": topic_id, "questions": [bank.public(q) for q in pool[:WEEKLY_QUESTIONS]]}
+    """This topic's questions for the weekly check: ones never met first (only those count), then ones
+    answered wrong. A topic that is only here for its re-check gets one question."""
+    uid = user["id"]
+    _weekly_open(db, uid)
+    done = _attempted(db, uid)
+    met = evidence.met(db, uid)
+    pool = sorted(_topic(topic_id), key=lambda q: (q.id in met, bool(done.get(q.id, {}).get("correct")), q.id))
+    recheck = _is_recheck(db, uid, topic_id)
+    return {"topic_id": topic_id, "recheck": recheck, "questions": [bank.public(q) for q in pool[: 1 if recheck else WEEKLY_QUESTIONS]]}
+
+
+def _is_recheck(db: Db, uid: int, topic_id: str) -> bool:
+    """Is this topic in the week's check only because its re-check is due?"""
+    cur = engine.current_plan(db, uid)
+    today = engine.today_for(db, uid)
+    week = _week_topics(_days(db, uid, cur["plan"]), _monday(today)) if cur else []
+    return topic_id not in week and topic_id in _rechecks_due(db, uid, today)
 
 
 class Answer(BaseModel):
@@ -565,17 +623,14 @@ def weekly_answer(topic_id: str, body: WeeklyIn, user: CurrentStudent, db: Db) -
     if db.execute("SELECT 1 FROM weekly_checks WHERE user_id = %s AND monday = %s AND topic_id = %s", (uid, monday, topic_id)).fetchone():
         raise HTTPException(status.HTTP_409_CONFLICT, "This topic is already checked this week")
     pool = {q.id: q for q in _topic(topic_id)}
+    recheck = _is_recheck(db, uid, topic_id)
     answers = []
     for a in body.answers:
         q = pool.get(a.question_id)
         if q is None:
             raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Not a question of this topic")
-        graded = bank.grade_mcq(q, a.option_id)
+        graded = evidence.save_mcq(db, uid, q, a.option_id, "practice", engine.engine_now(db, uid))
         public = bank.public(q)
-        db.execute(
-            "INSERT INTO attempts (user_id, question_id, kind, topic_id, context, answer, correct, score) VALUES (%s, %s, 'mcq', %s, 'practice', %s, %s, %s)",
-            (uid, q.id, q.topic_id, a.option_id, graded["correct"], 1.0 if graded["correct"] else 0.0),
-        )
         answers.append({
             "question_id": q.id,
             "prompt": public["statement_md"] or q.title,
@@ -584,9 +639,11 @@ def weekly_answer(topic_id: str, body: WeeklyIn, user: CurrentStudent, db: Db) -
             "answer": graded["correct_option_id"],
             "correct": graded["correct"],
             "why": graded["explanation"] or "",
+            "counted": graded["counted"],
+            **({"recheck": True} if recheck else {}),
         })
     correct = sum(1 for a in answers if a["correct"])
-    _score_event(db, uid, topic_id, correct / len(answers), "weekly check")
+    _score_event(db, uid, topic_id, correct / len(answers), "re-check" if recheck else "weekly check")
     db.execute(
         "INSERT INTO weekly_checks (user_id, monday, topic_id, correct, total, answers, at) VALUES (%s, %s, %s, %s, %s, %s, %s)",
         (uid, monday, topic_id, correct, len(answers), Jsonb(answers), engine.engine_now(db, uid)),
@@ -597,12 +654,17 @@ def weekly_answer(topic_id: str, body: WeeklyIn, user: CurrentStudent, db: Db) -
 
 @router.get("/example/{topic_id}")
 def worked_example(topic_id: str, user: CurrentStudent, db: Db) -> dict[str, Any]:
-    """A worked example for a topic: a question with its answer and explanation, preferring one with an
-    explanation and one the student hasn't just been asked."""
+    """A worked example for a topic: a question with its answer and explanation. It prefers a question the
+    student has already answered, so no fresh question is used up: one shown here with its answer never counts
+    as evidence afterwards (it is remembered in dashboard_state.examples)."""
     uid = user["id"]
-    asked = {a["question_id"] for r in db.execute("SELECT answers FROM weekly_checks WHERE user_id = %s AND topic_id = %s", (uid, topic_id)).fetchall() for a in r["answers"]}
-    pool = sorted(_topic(topic_id), key=lambda q: (q.id in asked, not q.explanation, q.id))
+    shown = evidence.examples(db, uid)
+    met = evidence.met(db, uid)
+    pool = sorted(_topic(topic_id), key=lambda q: (q.id not in shown, q.id not in met, not q.explanation, q.id))
     q = pool[0]
+    now = engine.engine_now(db, uid)
+    evidence.note_example(db, uid, q.id, now)
+    evidence.note_method(db, uid, topic_id, now)  # another way in: it is what moves a stuck topic on
     public = bank.public(q)
     name = kb().topics[topic_id].name if topic_id in kb().topics else topic_id
     return {"topic_id": topic_id, "name": name, "prompt": public["statement_md"] or q.title, "answer": next((o["text"] for o in public["options"] if o["id"] == q.answer), ""), "why": q.explanation or ""}
@@ -788,6 +850,7 @@ SOURCES = {
     "practice quiz": "Practice quiz",
     "checkpoint quiz": "Test",
     "weekly check": "Weekly check",
+    "re-check": "Re-check",
     "module check": "Module check",
     "practical": "Practical",
     "diagnostic": "Skill check (onboarding)",

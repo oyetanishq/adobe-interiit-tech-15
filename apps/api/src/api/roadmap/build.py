@@ -96,19 +96,35 @@ def goal_items(kb: KB, variant: Variant, state: State, covered: dict[str, int]) 
         if m.topic_id in required and m.level <= required[m.topic_id] and not satisfied(m):
             needed[m.module_id] = ("goal", "")
 
-    # a weak score puts the topic's prerequisite (or a repeat) back in front of the topic
+    # a provisional or mastered topic: its first module is covered, as long as a later module of the
+    # topic is still to do (or was done) to confirm it. A pass never removes a whole topic.
+    for topic in sorted(state.skip_first):
+        chain = kb.chain.get(topic) or []
+        if not chain or chain[0].module_id not in needed:
+            continue
+        later = [m for m in chain[1:] if m.level <= required.get(topic, 0)]
+        if any(m.module_id in needed or m.module_id in state.finished_at for m in later):
+            del needed[chain[0].module_id]
+
+    # a weak estimate puts the topic's prerequisite (or a repeat) back in front of the topic;
+    # a missed re-check adds one review of the topic's own last finished module
     extra_edges: set[tuple[str, str]] = set()
     floor_weight: dict[str, int] = {}
     for topic, (level, at) in sorted(state.weak.items()):
         targets = []
-        for e in sorted((e for e in kb.edges if e.dst == topic), key=lambda e: e.src):
-            m = kb.last_module_up_to(e.src, e.level)
-            if m is not None:
-                targets.append((m, "review", f"weak score on {topic}: review its prerequisite"))
-        if not targets:
-            for m in kb.chain.get(topic, []):
-                if m.level == level and m.module_id in state.finished_at:
-                    targets.append((m, "repeat", f"weak score on {topic}: repeat"))
+        if topic in state.recall:
+            done = [m for m in kb.chain.get(topic, []) if m.module_id in state.finished_at]
+            if done:
+                targets.append((done[-1], "repeat", f"missed re-check on {topic}: one review"))
+        else:
+            for e in sorted((e for e in kb.edges if e.dst == topic), key=lambda e: e.src):
+                m = kb.last_module_up_to(e.src, e.level)
+                if m is not None:
+                    targets.append((m, "review", f"weak estimate on {topic}: review its prerequisite"))
+            if not targets:
+                for m in kb.chain.get(topic, []):
+                    if m.level == level and m.module_id in state.finished_at:
+                        targets.append((m, "repeat", f"weak estimate on {topic}: repeat"))
         for m, kind, reason in targets:
             done = state.finished_at.get(m.module_id)
             if done is not None and done > at:
@@ -130,6 +146,9 @@ def goal_items(kb: KB, variant: Variant, state: State, covered: dict[str, int]) 
         mid = stack.pop()
         for p in kb.prereqs[mid]:
             if p in needed or satisfied(kb.modules[p]):
+                continue
+            # the covered first module of the same topic: this later module is what confirms it
+            if state.covers_first(kb, kb.modules[p]) and kb.modules[p].topic_id == kb.modules[mid].topic_id:
                 continue
             needed[p] = ("prerequisite", "")
             stack.append(p)

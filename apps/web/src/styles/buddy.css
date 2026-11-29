@@ -216,3 +216,17 @@
 @media (prefers-reduced-motion: reduce) { .fork-app .buddy-history-item { transition: none; } }
 /* The hidden "You" labels are absolutely positioned: keep them inside the scrolling list, not the page */
 .fork-app .buddy-log { position: relative; }
+
+/* Renaming a conversation: a pencil on each row (on hover or focus; always on touch screens), and the name as a text box */
+.fork-app .buddy-history-row { position: relative; display: grid; }
+.fork-app .buddy-history-row .buddy-history-item { padding-right: 38px; }
+.fork-app .buddy-history-rename { position: absolute; top: 50%; right: 5px; display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 7px; background: transparent; color: var(--buddy-muted); cursor: pointer; opacity: 0; transform: translateY(-50%); transition: opacity .16s, background-color .16s; }
+.fork-app .buddy-history-row:hover .buddy-history-rename, .fork-app .buddy-history-rename:focus-visible { opacity: 1; }
+.fork-app .buddy-history-rename:hover { background: #d6d9e1; color: var(--buddy-accent); }
+@media (hover: none) { .fork-app .buddy-history-rename { opacity: 1; } }
+.fork-app .buddy-history-edit { display: grid; gap: 4px; padding: 6px; border-radius: 8px; background: #e0e2e8; }
+.fork-app .buddy-history-edit input { min-height: 32px; padding: 5px 8px; border: 1px solid var(--buddy-accent); border-radius: 6px; background: #fff; color: var(--ink); font: 650 11.9px/1.45 var(--sans); outline: none; }
+.fork-app .buddy-history-edit small { padding: 0 2px; color: var(--buddy-muted); font: 400 10.5px/1.35 var(--sans); }
+@media (prefers-reduced-motion: reduce) { .fork-app .buddy-history-rename { transition: none; } }
+/* The same text box in the floating buddy's bar, where the conversation's name was */
+.fork-app .buddy-history-edit.in-bar { flex: 1; min-width: 0; padding: 0; background: transparent; }

@@ -1151,6 +1151,17 @@
 	font-weight: 500;
 }
 
+/* The map runs under the sidebar when the sidebar is folded to its floating rail: the cards on the left
+   (title, next up) and the camera's view step right of the rail by this much */
+.fork-app.rail.full-bleed {
+	--map-left: 72px;
+}
+@media (min-width: 761px) and (max-width: 1050px) {
+	.fork-app.full-bleed {
+		--map-left: 72px;
+	}
+}
+
 /* Inside the app (My Journey) the floating "Ask your buddy" button sits bottom right: the controls stand above it,
    as the template's journey-map-bottom does, and so does the foot of the details panel */
 .fork-app .journey-map-bottom {
@@ -1166,7 +1177,7 @@
 @media (min-width: 768px) {
 	.fork-app .journey-panel-dock {
 		top: 68px; /* below the notification bell */
-		bottom: 76px;
+		bottom: 128px; /* above the zoom controls, which stand above the "Ask your buddy" button */
 	}
 }
 .fork-map .journey-practicals > .journey-text-action {
