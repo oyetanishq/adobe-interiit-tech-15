@@ -1,7 +1,7 @@
 /**
- * Interview Studio and Study Circles, "coming soon" for now (docs/fork-redesign, Phase 6): a hero like the
+ * Interview Studio, "coming soon" for now (docs/fork-redesign, Phase 6): a hero like the
  * template's studio header with a "Coming soon" chip, and what each will have, in the template's room cards
- * (interview-studio.js rooms, study-circles.js meeting room), shown but not clickable. Styled by styles/soon.css.
+ * (interview-studio.js rooms), shown but not clickable. Styled by styles/soon.css.
  */
 import { CalmObject } from "@/components/calm";
 
@@ -49,25 +49,6 @@ export function InterviewStudio() {
 				["notebook", "Practice Room", "Try a few questions with hints and explanations.", "5–10 min · Guided"],
 				["chat", "Interview Room", "Answer independently and review your feedback.", "10–20 min · Independent"],
 				["hourglass", "Simulation Room", "Practise under a placement-style time limit.", "20 min · Timed"],
-			]}
-		/>
-	);
-}
-
-export function StudyCircles() {
-	return (
-		<Soon
-			kicker="People make progress easier"
-			title="A small circle makes a big difference."
-			lede="Study with a few students working through similar questions, not an endless social feed."
-			heading="What a circle will have"
-			cards={[
-				["puzzle", "Skill Exchange", "Find someone who can help, or share what you know."],
-				["calendar", "Study Together", "Plan a study session and see what’s coming up."],
-				["book", "Circle Library", "Share notes, practice sheets and useful links."],
-				["clipboard", "Shared Commitments", "Choose one goal and offer each other help."],
-				["chat", "Doubt Board", "Ask a question and work through it together."],
-				["lantern", "Weekly Reflection", "Review what worked and what you’ll try next."],
 			]}
 		/>
 	);

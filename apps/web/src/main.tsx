@@ -26,7 +26,9 @@ import AppLayout from "@/layouts/app-layout";
 import AuthLayout from "@/layouts/auth-layout";
 import Acads from "@/pages/acads";
 import CalendarPage from "@/pages/calendar";
-import { InterviewStudio, StudyCircles } from "@/pages/soon";
+import { InterviewStudio } from "@/pages/soon";
+import StudyCircles from "@/pages/circles";
+import CircleRoom from "@/pages/circles/room";
 import ProjectStudio from "@/pages/studio";
 import StudioItemPage from "@/pages/studio/item";
 import AdminStudents from "@/pages/admin";
@@ -100,6 +102,7 @@ createRoot(document.getElementById("root")!).render(
 							<Route path="/project-studio" element={<ProjectStudio />} />
 							<Route path="/project-studio/:id" element={<StudioItemPage />} />
 							<Route path="/study-circles" element={<StudyCircles />} />
+							<Route path="/study-circles/:id" element={<CircleRoom />} />
 						</Route>
 						<Route element={<RequireAuth role="admin" />}>
 							<Route path="/admin" element={<AdminStudents />} />

@@ -1,0 +1,251 @@
+/**
+ * Study Circles (routes/circles.py, docs/study-circles.md): types, API calls, and the live connection that keeps an
+ * open circle up to date. Changes are always sent with the API; the socket only brings other people's changes in.
+ */
+import { useEffect, useRef, useState } from "react";
+import { ApiError, BASE_URL, request } from "@/lib/api";
+
+export type Goal = "academic" | "career" | "both" | "project";
+export type Visibility = "open" | "private";
+export type LinkKind = "notes" | "past_questions" | "revision" | "project" | "video" | "other";
+
+export const GOALS: Record<Goal, string> = { career: "Career prep", academic: "Coursework", project: "Projects", both: "Coursework + career" };
+export const LINK_KINDS: Record<LinkKind, string> = {
+	notes: "Notes",
+	past_questions: "Past questions",
+	revision: "Revision sheet",
+	project: "Project reference",
+	video: "Video",
+	other: "Other",
+};
+
+export interface Person {
+	id: number;
+	name: string;
+	avatar: number | null;
+	semester?: number | null;
+}
+
+export interface Member extends Person {
+	role: "owner" | "member";
+	joined_at: string;
+}
+
+export interface SkillItem {
+	key: string;
+	label: string;
+	group: string;
+	source?: "mastery" | "grade" | "you";
+	detail?: string;
+	hidden?: boolean;
+}
+
+export type Skills = { offer: SkillItem[]; need: SkillItem[] };
+
+export interface CircleSummary {
+	id: number;
+	name: string;
+	about: string;
+	goal: Goal;
+	size: number;
+	visibility: Visibility;
+	color: number;
+	members: Member[];
+	open_seats: number;
+	my_role: "owner" | "member" | null;
+	open_doubts: number;
+	links: number;
+	last_post: { author: string | null; body: string; doubt: boolean; created_at: string } | null;
+	created_at: string;
+}
+
+export interface Reason {
+	kind: "helps_you" | "you_help" | "semester";
+	text: string;
+}
+
+export interface Discovered extends CircleSummary {
+	match: { score: number; reasons: Reason[]; helps_you: number; you_help: number };
+	request: "pending" | "declined" | null;
+}
+
+export interface Home {
+	circles: CircleSummary[];
+	invites: { circle: CircleSummary; invited_by: string | null; expires_at: string }[];
+	requests: { circle: CircleSummary; created_at: string }[];
+}
+
+export interface Pair {
+	user_id: number;
+	they_help: { key: string; label: string }[];
+	you_help: { key: string; label: string }[];
+}
+
+export interface CircleDetail extends Omit<CircleSummary, "members"> {
+	members: (Member & { skills: Skills })[];
+	pairs: Pair[];
+	blocked: number[];
+	me: number;
+	requests?: (Person & { note: string; created_at: string })[];
+	invites?: (Person & { expires_at: string })[];
+}
+
+export interface Post {
+	id: number;
+	parent_id: number | null;
+	author: Person | null;
+	body: string;
+	doubt: boolean;
+	topic: { key: string; label: string; group: string } | null;
+	solved_at: string | null;
+	solved_by: string | null;
+	replies: number;
+	last_reply_at: string | null;
+	created_at: string;
+	edited_at: string | null;
+}
+
+export interface Link {
+	id: number;
+	title: string;
+	url: string;
+	kind: LinkKind;
+	note: string;
+	topic: { key: string; label: string; group: string } | null;
+	author: Person | null;
+	created_at: string;
+}
+
+export type CircleDraft = { name: string; about: string; goal: Goal; size: number; visibility: Visibility };
+
+const base = (id: number) => `/api/circles/${id}`;
+
+export const circlesApi = {
+	home: () => request<Home>("/api/circles"),
+	discover: (goal?: Goal) => request<Discovered[]>(`/api/circles/discover${goal ? `?goal=${goal}` : ""}`),
+	create: (d: CircleDraft) => request<CircleSummary>("/api/circles", { method: "POST", body: d }),
+	get: (id: number) => request<CircleDetail>(base(id)),
+	edit: (id: number, d: Partial<CircleDraft>) => request<CircleSummary>(base(id), { method: "PATCH", body: d }),
+	remove: (id: number) => request<void>(base(id), { method: "DELETE" }),
+	leave: (id: number) => request<void>(`${base(id)}/leave`, { method: "POST" }),
+	removeMember: (id: number, uid: number) => request<void>(`${base(id)}/members/${uid}`, { method: "DELETE" }),
+	ask: (id: number, note: string) => request<void>(`${base(id)}/requests`, { method: "POST", body: { note } }),
+	withdraw: (id: number) => request<void>(`${base(id)}/requests`, { method: "DELETE" }),
+	answerRequest: (id: number, uid: number, accept: boolean) => request<void>(`${base(id)}/requests/${uid}`, { method: "POST", body: { accept } }),
+	people: (id: number, q: string) => request<Person[]>(`${base(id)}/people?q=${encodeURIComponent(q)}`),
+	invite: (id: number, uid: number) => request<void>(`${base(id)}/invites`, { method: "POST", body: { user_id: uid } }),
+	cancelInvite: (id: number, uid: number) => request<void>(`${base(id)}/invites/${uid}`, { method: "DELETE" }),
+	answerInvite: (id: number, accept: boolean) => request<void>(`${base(id)}/invite`, { method: "POST", body: { accept } }),
+	feed: (id: number, show: "all" | "open" | "solved" = "all", before?: number) =>
+		request<{ posts: Post[]; more: boolean }>(`${base(id)}/posts?show=${show}${before ? `&before=${before}` : ""}`),
+	thread: (id: number, pid: number) => request<{ post: Post; replies: Post[] }>(`${base(id)}/posts/${pid}`),
+	send: (id: number, body: string, doubt: boolean, topic: string | null) => request<Post>(`${base(id)}/posts`, { method: "POST", body: { body, doubt, topic } }),
+	reply: (id: number, pid: number, body: string) => request<Post>(`${base(id)}/posts/${pid}/replies`, { method: "POST", body: { body } }),
+	changePost: (id: number, pid: number, change: { doubt?: boolean; solved?: boolean; topic?: string | null }) =>
+		request<Post>(`${base(id)}/posts/${pid}`, { method: "PATCH", body: change }),
+	deletePost: (id: number, pid: number) => request<void>(`${base(id)}/posts/${pid}`, { method: "DELETE" }),
+	links: (id: number) => request<Link[]>(`${base(id)}/links`),
+	addLink: (id: number, l: { title: string; url: string; kind: LinkKind; note: string; topic: string | null }) => request<Link>(`${base(id)}/links`, { method: "POST", body: l }),
+	removeLink: (id: number, lid: number) => request<void>(`${base(id)}/links/${lid}`, { method: "DELETE" }),
+	mySkills: () => request<{ skills: Skills; catalogue: SkillItem[] }>("/api/circles/me/skills"),
+	changeSkill: (key: string, side: "offer" | "need", action: "add" | "hide" | "reset") =>
+		request<{ skills: Skills }>("/api/circles/me/skills", { method: "PUT", body: { key, side, action } }),
+	block: (id: number, uid: number) => request<{ blocked: boolean }>(`${base(id)}/members/${uid}/block`, { method: "POST" }),
+	report: (id: number, r: { member_id?: number; post_id?: number; note: string }) => request<void>(`${base(id)}/reports`, { method: "POST", body: r }),
+};
+
+export type LiveEvent =
+	| { type: "post" | "post_update"; post: Post }
+	| { type: "reply"; reply: Post; post: Post }
+	| { type: "post_deleted"; id: number; parent_id: number | null; post?: Post }
+	| { type: "members" | "requests" | "links" | "circle" | "removed" };
+
+export type LiveState = "connecting" | "live" | "offline" | "closed";
+
+/**
+ * Keeps a websocket open to one circle and hands each event to `onEvent`. It reconnects after a drop (waiting a
+ * little longer each time, up to 15 s) and calls `onReconnect` so the page can fetch what it missed. A 4403 close
+ * means you're not in the circle (any more): it stops for good.
+ */
+export function useCircleLive(circleId: number, onEvent: (e: LiveEvent) => void, onReconnect: () => void): LiveState {
+	const [state, setState] = useState<LiveState>("connecting");
+	const handlers = useRef({ onEvent, onReconnect });
+	useEffect(() => {
+		handlers.current = { onEvent, onReconnect };
+	});
+	useEffect(() => {
+		let ws: WebSocket | null = null;
+		let stopped = false;
+		let tries = 0;
+		let retry: ReturnType<typeof setTimeout> | undefined;
+		let ping: ReturnType<typeof setInterval> | undefined;
+		const url = `${BASE_URL.replace(/^http/, "ws")}/api/circles/${circleId}/live`;
+		const open = () => {
+			setState("connecting");
+			ws = new WebSocket(url);
+			ws.onopen = () => {
+				if (tries > 0) handlers.current.onReconnect();
+				tries = 0;
+				setState("live");
+				ping = setInterval(() => ws?.readyState === WebSocket.OPEN && ws.send("ping"), 25000);
+			};
+			ws.onmessage = (m) => {
+				try {
+					handlers.current.onEvent(JSON.parse(m.data as string) as LiveEvent);
+				} catch {
+					/* not an event */
+				}
+			};
+			ws.onclose = (e) => {
+				clearInterval(ping);
+				if (stopped) return;
+				if (e.code === 4403) {
+					setState("closed");
+					return;
+				}
+				setState("offline");
+				tries += 1;
+				retry = setTimeout(open, Math.min(15000, 1000 * 2 ** Math.min(tries, 4)));
+			};
+		};
+		open();
+		return () => {
+			stopped = true;
+			clearTimeout(retry);
+			clearInterval(ping);
+			ws?.close();
+		};
+	}, [circleId]);
+	return state;
+}
+
+/** "now", "5m", "3h", "Yesterday", "Mon", or "12 Nov". */
+export function ago(iso: string, now = Date.now()): string {
+	const t = new Date(iso);
+	const s = Math.max(0, (now - t.getTime()) / 1000);
+	if (s < 60) return "now";
+	if (s < 3600) return `${Math.floor(s / 60)}m`;
+	if (s < 86400) return `${Math.floor(s / 3600)}h`;
+	if (s < 2 * 86400) return "Yesterday";
+	if (s < 7 * 86400) return t.toLocaleDateString(undefined, { weekday: "short" });
+	return t.toLocaleDateString(undefined, { day: "numeric", month: "short" });
+}
+
+export function firstName(name: string | null | undefined): string {
+	return (name ?? "Someone").split(/\s+/)[0];
+}
+
+/** Each circle's accent: a soft wash, the ring's line, and a deeper ink for small text. */
+export const TONES = [
+	{ wash: "#e6f1fc", line: "#9cc7ee", ink: "#28567f" }, // sky
+	{ wash: "#e8f3ec", line: "#9fcbb0", ink: "#2f6b4b" }, // sage
+	{ wash: "#f6ecdf", line: "#dfbb8f", ink: "#7a5126" }, // sand
+	{ wash: "#eeeaf8", line: "#b9addf", ink: "#4f4386" }, // lilac
+	{ wash: "#fbe9ea", line: "#e5a9ad", ink: "#8a3940" }, // rose
+	{ wash: "#e4f4f3", line: "#93cdc8", ink: "#24635e" }, // teal
+];
+
+export const tone = (color: number) => TONES[((color % TONES.length) + TONES.length) % TONES.length];
+
+/** An API error's message, or a general one. */
+export const message = (e: unknown) => (e instanceof ApiError ? e.message : "Something went wrong. Try again.");
