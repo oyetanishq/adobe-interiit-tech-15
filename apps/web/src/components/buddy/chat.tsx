@@ -7,11 +7,32 @@ import { Markdown } from "@/components/markdown";
 import { ANIMALS, buddySrc, type Pose } from "@/lib/buddy";
 import { CHAT_TITLE_MAX, learnApi, type ChatPage, type ChatSession, type Proposal } from "@/lib/learn";
 import type { BuddyChat, Item } from "./use-chat";
+import { DECIDED } from "./mood";
 import { useMyBuddy } from "@/lib/use-my-buddy";
 
-export function Mascot({ pose = "idle", className = "", animal }: { pose?: Pose; className?: string; animal?: (typeof ANIMALS)[number] }) {
+/**
+ * The buddy's picture. `live` gives it a slow breath and a soft fade each time its pose changes (./mood, styles/buddy.css);
+ * `onPoke` makes it clickable, for a short reaction.
+ */
+export function Mascot({ pose = "idle", className = "", animal, live = false, onPoke }: { pose?: Pose; className?: string; animal?: (typeof ANIMALS)[number]; live?: boolean; onPoke?: () => void }) {
 	const mine = useMyBuddy();
-	return <img src={buddySrc(pose, animal ?? mine)} className={`fork-mascot ${className}`} alt="" width={144} height={144} decoding="async" />;
+	const src = buddySrc(pose, animal ?? mine);
+	const poke = onPoke
+		? {
+				role: "button",
+				tabIndex: 0,
+				title: "Say hi",
+				"aria-label": "Say hi to your buddy",
+				onClick: onPoke,
+				onKeyDown: (e: React.KeyboardEvent) => {
+					if (e.key !== "Enter" && e.key !== " ") return;
+					e.preventDefault();
+					onPoke();
+				},
+			}
+		: {};
+	// A new pose is a new picture: keyed by it, so it fades in rather than swapping in a blink
+	return <img key={live ? src : undefined} src={src} className={`fork-mascot${live ? " buddy-live" : ""}${onPoke ? " buddy-poke" : ""} ${className}`} alt="" width={144} height={144} decoding="async" {...poke} />;
 }
 
 /** A change the buddy prepared (a proposal), as the template's decision card: apply it or keep the current plan.
@@ -27,6 +48,7 @@ export function Decision({ proposal, applyOnly = false, onDecided }: { proposal:
 			const res = await learnApi.decide(p.id, accept);
 			setP({ ...p, status: res.status as Proposal["status"] });
 			onDecided?.(accept);
+			window.dispatchEvent(new CustomEvent(DECIDED, { detail: { accepted: accept } }));
 			if (accept) window.dispatchEvent(new Event("plan-changed"));
 		} catch (e) {
 			setError(e instanceof Error ? e.message : "Couldn’t save your decision");
@@ -102,7 +124,7 @@ function Message({ item }: { item: Item }) {
 
 /** The conversation: the template's buddy-room (log with intro and starter questions, compose). The starter
  * questions show only before the first message: there's no "Suggested questions" under a conversation. */
-export function Room({ chat, page, prompts, pose, inDrawer = false, name }: { chat: BuddyChat; page?: ChatPage; prompts: string[]; pose: Pose; inDrawer?: boolean; name: string }) {
+export function Room({ chat, page, prompts, pose, inDrawer = false, name, onPoke }: { chat: BuddyChat; page?: ChatPage; prompts: string[]; pose: Pose; inDrawer?: boolean; name: string; onPoke?: () => void }) {
 	const [draft, setDraft] = useState("");
 	const log = useRef<HTMLDivElement>(null);
 	useEffect(() => {
@@ -113,6 +135,7 @@ export function Room({ chat, page, prompts, pose, inDrawer = false, name }: { ch
 		const text = draft.trim();
 		if (!text) return;
 		setDraft("");
+		chat.setTyping(false);
 		void chat.send(text);
 	};
 	const subject = page?.label && inDrawer ? page.label : "";
@@ -131,7 +154,7 @@ export function Room({ chat, page, prompts, pose, inDrawer = false, name }: { ch
 			<div className="buddy-log" id="chat-scroll" ref={log} tabIndex={0} aria-label="Conversation messages">
 				{chat.items.length === 0 && chat.loaded && (
 					<div className="buddy-intro">
-						{inDrawer && <Mascot pose={pose} className="buddy-drawer-character" />}
+						{inDrawer && <Mascot pose={pose} live onPoke={onPoke} className="buddy-drawer-character" />}
 						<h2>{subject ? "Let’s look at this together." : `What’s on your mind, ${name}?`}</h2>
 						<p>{subject ? `About ${subject}${page?.activity ? ` · ${page.activity}` : ""}` : "Pick up your learning, plan your week or explore what’s next."}</p>
 						{promptList}
@@ -167,7 +190,12 @@ export function Room({ chat, page, prompts, pose, inDrawer = false, name }: { ch
 					placeholder={inDrawer && subject ? "Ask about this page…" : "Ask a question…"}
 					value={draft}
 					disabled={!chat.enabled}
-					onChange={(e) => setDraft(e.target.value)}
+					onChange={(e) => {
+						setDraft(e.target.value);
+						chat.setTyping(e.target.value.trim() !== "");
+					}}
+					onFocus={(e) => chat.setTyping(e.target.value.trim() !== "")}
+					onBlur={() => chat.setTyping(false)}
 				/>
 				<button type="submit" className="btn buddy-send" disabled={chat.busy || !chat.enabled || !draft.trim()}>
 					<span>Send</span>

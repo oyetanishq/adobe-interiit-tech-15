@@ -44,6 +44,8 @@ export function useBuddyChat(page?: ChatPage) {
 	const [busy, setBusy] = useState(false);
 	const [status, setStatus] = useState<string | null>(null);
 	const [error, setError] = useState<string | null>(null);
+	/** The student is writing a message (the buddy listens) */
+	const [typing, setTyping] = useState(false);
 	const seq = useRef(0);
 
 	const load = useCallback(async () => {
@@ -144,7 +146,7 @@ export function useBuddyChat(page?: ChatPage) {
 		}
 	};
 
-	return { items, sessions, sessionId, enabled, loaded, busy, status, error, send, fresh, reopen, rename, load };
+	return { items, sessions, sessionId, enabled, loaded, busy, status, error, typing, setTyping, send, fresh, reopen, rename, load };
 }
 export type BuddyChat = ReturnType<typeof useBuddyChat>;
 

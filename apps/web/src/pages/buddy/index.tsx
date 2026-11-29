@@ -4,6 +4,7 @@
  * conversations sit under the buddy, and opening one continues it. Styled by styles/buddy.css.
  */
 import { HistoryList, Mascot, Room } from "@/components/buddy/chat";
+import { useBuddyMood } from "@/components/buddy/mood";
 import { pageFor, useBuddyChat } from "@/components/buddy/use-chat";
 import type { Pose } from "@/lib/buddy";
 import { useAuthStore } from "@/store/auth";
@@ -13,8 +14,9 @@ export default function MyBuddy() {
 	const chat = useBuddyChat();
 	const { prompts } = pageFor("");
 	const name = user?.name.split(" ")[0] ?? "";
-	// The stage follows the conversation, as the template's poses do
-	const [pose, line]: [Pose, string] = chat.busy ? ["thinking", "Let’s check the details."] : chat.items.some((i) => i.proposals.length) ? ["planning", "Let’s make room for what matters."] : ["welcoming", "Ready when you are."];
+	// At rest the stage follows the conversation, as the template's poses do; ./mood adds listening, thinking, explaining and reactions
+	const [base, rest]: [Pose, string] = chat.items.some((i) => i.proposals.length) ? ["planning", "Let’s make room for what matters."] : ["welcoming", "Ready when you are."];
+	const { pose, line, poke } = useBuddyMood(chat, base, rest);
 
 	return (
 		<section className="buddy-page" id="buddy-page" aria-labelledby="buddy-heading">
@@ -28,8 +30,10 @@ export default function MyBuddy() {
 			<div className="buddy-layout">
 				<aside className="buddy-side">
 					<figure className="buddy-stage">
-						<figcaption className="buddy-speech">{line}</figcaption>
-						<Mascot pose={pose} className="buddy-character" />
+						<figcaption className="buddy-speech" key={line} aria-live="polite">
+							{line}
+						</figcaption>
+						<Mascot pose={pose} live onPoke={poke} className="buddy-character" />
 						<span className="buddy-ground" aria-hidden />
 					</figure>
 					<section aria-labelledby="buddy-history-title">

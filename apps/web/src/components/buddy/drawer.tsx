@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router";
 import { History as HistoryIcon, Pencil, SquarePen } from "lucide-react";
 import { HistoryList, Mascot, Panel, Room, TitleEditor } from "@/components/buddy/chat";
+import { useBuddyMood } from "@/components/buddy/mood";
 import { pageFor, useBuddyChat } from "@/components/buddy/use-chat";
 import { useAuthStore } from "@/store/auth";
 
@@ -38,7 +39,7 @@ export default function BuddyDrawer() {
 		<>
 			{path !== "/buddy" && phase === "closed" && (
 				<button type="button" className="buddy-launcher" aria-label="Ask your buddy" aria-haspopup="dialog" aria-controls="buddy-drawer" onClick={() => setPhase("open")}>
-					<Mascot />
+					<Mascot live />
 					<span>Ask your buddy</span>
 				</button>
 			)}
@@ -73,6 +74,7 @@ export default function BuddyDrawer() {
 function DrawerBody({ path, close }: { path: string; close: () => void }) {
 	const { page, prompts, pose } = pageFor(path);
 	const chat = useBuddyChat(page);
+	const mood = useBuddyMood(chat, pose, "");
 	const user = useAuthStore((s) => s.user);
 	const [history, setHistory] = useState(false);
 	const [renaming, setRenaming] = useState(false);
@@ -84,8 +86,13 @@ function DrawerBody({ path, close }: { path: string; close: () => void }) {
 		<>
 			<header className="buddy-drawer-heading">
 				<div>
-					<Mascot />
+					<Mascot pose={mood.pose} live onPoke={mood.poke} />
 					<h2 id="buddy-drawer-title">My Buddy</h2>
+					{mood.reacting && (
+						<span className="buddy-drawer-say" key={mood.line} aria-live="polite">
+							{mood.line}
+						</span>
+					)}
 				</div>
 				<div>
 					<button type="button" className="buddy-icon" aria-label="Close My Buddy" onClick={close}>
@@ -118,7 +125,7 @@ function DrawerBody({ path, close }: { path: string; close: () => void }) {
 			</div>
 			<div data-buddy-body="">
 				<div className="buddy-layout">
-					<Room chat={chat} page={page} prompts={prompts} pose={pose} inDrawer name={user?.name.split(" ")[0] ?? ""} />
+					<Room chat={chat} page={page} prompts={prompts} pose={mood.pose} onPoke={mood.poke} inDrawer name={user?.name.split(" ")[0] ?? ""} />
 				</div>
 			</div>
 			<Panel title="Conversation history" open={history} onClose={() => setHistory(false)}>
