@@ -5,7 +5,7 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
-import { Markdown } from "@/components/learn";
+import { Markdown } from "@/components/markdown";
 import { buddySrc } from "@/lib/buddy";
 import { learnApi, type Graded, type Question, type Quiz, type QuizGraded } from "@/lib/learn";
 import { useMyBuddy } from "@/lib/use-my-buddy";

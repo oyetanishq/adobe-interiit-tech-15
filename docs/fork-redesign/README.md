@@ -289,8 +289,14 @@ Each item needs its own short design pass first. Open questions are below.
     - `components/academic-record.tsx` is shared with the student's Profile page, so it takes `look="fork" | "map"`: admin passes `"fork"`, and Profile keeps the poster look until its move in Phase 2. Then `"map"` goes.
     - `components/profile-fields.tsx` is admin-only, so it's FORK only.
   - **Cleanup so far:** exports nothing used any more are deleted (`labelClass` in `lib/styles.ts`; `starters` and `enjoy` in `lib/calm-catalog.ts`).
+  - **Leftovers cleared (2026-11-29):**
+    - **Sessions** (`/sessions`, the admin's "Sessions →"): a FORK page with the same "Where you're logged in" card as the student's Profile (`components/sessions-card.tsx`). A student opening `/sessions` is taken to `/profile#sessions`.
+    - `components/academic-record.tsx` has only the FORK look (no `look` prop): Profile and admin both used it.
+    - `components/plan-bits.tsx` deleted (nothing used it); `Markdown` moved to `components/markdown.tsx`; `IMPORTANCE_TONE` moved from `lib/learn.ts` into My Growth, so `lib/` no longer imports the old components.
+    - The old map legend's rules (`.key-area`, `.key-trail`, `.key-pin`, `.key-shared`) deleted from `journey.css`; the pin flag and the markdown styles have their colours written out instead of reading the poster tokens.
+    - `/design` (the Phase 0 design-system page) stays as a reference.
   - **Still waiting on other phases:**
-    - Deleting the old theme (`lib/styles.ts`, `components/ui.tsx`, the `--color-map-*` and `--font-map-*` tokens): the Roadmap, Practice, My Growth, Profile, Sessions and map pages still use it.
+    - Deleting the old theme (`lib/styles.ts`, `components/ui.tsx`, the `--color-map-*` and `--font-map-*` tokens, and the poster font on `<main>` in the app layout): only My Growth (`pages/mastery`, with its pieces in `components/learn.tsx`) still uses it, until Phase 4.
     - The contrast and keyboard pass over every page.
 
 ## Open questions (for later phases)

@@ -1,17 +1,11 @@
 import { type ReactNode } from "react";
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
 import { Chip, type ChipTone } from "@/components/ui";
 import type { Band, GapBand } from "@/lib/learn";
 
-/** Markdown from the bank or the buddy, in the poster style. */
-export function Markdown({ children, className = "" }: { children: string; className?: string }) {
-	return (
-		<div className={`md text-[13px] leading-relaxed ${className}`}>
-			<ReactMarkdown remarkPlugins={[remarkGfm]}>{children}</ReactMarkdown>
-		</div>
-	);
-}
+/*
+ * My Growth's pieces in the old poster look (pages/mastery). They go when Phase 4 replaces that page
+ * (docs/fork-redesign); Markdown, which other pages use, is in components/markdown.tsx.
+ */
 
 /** A big number with a label, for summary rows. */
 export function Stat({ label, value, hint, tone }: { label: ReactNode; value: ReactNode; hint?: ReactNode; tone?: "route" | "done" }) {

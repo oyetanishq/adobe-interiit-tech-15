@@ -94,7 +94,6 @@ export default function AdminStudent() {
 
 			{profile && record ? (
 				<AcademicRecord
-					look="fork"
 					profile={profile}
 					record={record}
 					edit={{

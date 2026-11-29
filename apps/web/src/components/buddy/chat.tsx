@@ -3,7 +3,7 @@
  * buddy-room markup (template/fork-react/my-buddy.js body()), on our live chat. Styled by styles/buddy.css.
  */
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Markdown } from "@/components/learn";
+import { Markdown } from "@/components/markdown";
 import { ANIMALS, buddySrc, type Pose } from "@/lib/buddy";
 import { learnApi, type ChatPage, type Proposal } from "@/lib/learn";
 import type { BuddyChat, Item } from "./use-chat";

@@ -5,7 +5,7 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router";
 import { Download, FolderOpen, Play, RotateCcw, Send, Upload } from "lucide-react";
-import { Markdown } from "@/components/learn";
+import { Markdown } from "@/components/markdown";
 import { NotebookCells } from "@/components/notebook-cells";
 import { Box, Note, Tag, type Tone } from "@/components/work-ui";
 import { learnApi, type AttemptView, type Language, type QuestionDetail, type SqlDataset, type SqlTable, type WrittenGrade } from "@/lib/learn";

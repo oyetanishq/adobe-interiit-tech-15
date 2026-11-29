@@ -14,13 +14,13 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Camera } from "lucide-react";
 import AcademicRecord from "@/components/academic-record";
 import Avatar from "@/components/avatar";
+import SessionsCard from "@/components/sessions-card";
 import { CalmButton, CalmDialog, Choice } from "@/components/calm";
 import { ANIMALS, buddySrc, COMPANIONS, type Animal } from "@/lib/buddy";
 import { domainFor, practiceOptions, preferenceOptions } from "@/lib/calm-catalog";
 import { dashboardApi } from "@/lib/dashboard";
-import { describeDevice } from "@/lib/device";
 import { learnApi, type OnboardingState, type SettingsUpdate } from "@/lib/learn";
-import { profileApi, sessionsApi, type Session, type StudentProfile, type WeekChange } from "@/lib/api";
+import { profileApi, type StudentProfile, type WeekChange } from "@/lib/api";
 import { useMyBuddy } from "@/lib/use-my-buddy";
 import { DayTargets } from "@/pages/onboarding/week";
 import { useAuthStore } from "@/store/auth";
@@ -140,7 +140,7 @@ function Body({ student, state, onSettings }: { student: StudentProfile; state: 
 						</dl>
 					</div>
 					{/* where the template has Discovery interests (no Project Studio yet) */}
-					<Sessions />
+					<SessionsCard />
 				</div>
 				<div className="vstack">
 					<Tools state={state} onSettings={onSettings} />
@@ -149,7 +149,7 @@ function Body({ student, state, onSettings }: { student: StudentProfile; state: 
 			</div>
 			{profile && student.record && (
 				<div className="profile-record">
-					<AcademicRecord look="fork" profile={profile} record={student.record} />
+					<AcademicRecord profile={profile} record={student.record} />
 				</div>
 			)}
 			<DangerZone />
@@ -547,66 +547,3 @@ function BuddyChoice() {
 	);
 }
 
-/** Where you're logged in (was its own Sessions page) */
-function Sessions() {
-	const logout = useAuthStore((s) => s.logout);
-	const [sessions, setSessions] = useState<Session[] | null>(null);
-	const [error, setError] = useState<string | null>(null);
-	useEffect(() => {
-		sessionsApi.list().then(setSessions, (err: unknown) => setError(message(err, "Could not load where you’re logged in")));
-	}, []);
-	const logOut = async (s: Session) => {
-		if (s.current) return logout(); // this browser: a normal logout
-		setError(null);
-		try {
-			await sessionsApi.logOut(s.id);
-			setSessions((list) => (list ?? []).filter((x) => x.id !== s.id));
-		} catch (err) {
-			setError(message(err, "Could not log out that session"));
-		}
-	};
-	const others = sessions?.filter((s) => !s.current).length ?? 0;
-	return (
-		<div className="card">
-			<h3>Where you’re logged in</h3>
-			{sessions && (
-				<ul className="session-list">
-					{sessions.map((s) => (
-						<li key={s.id} className="listline">
-							<div>
-								<strong title={s.user_agent}>{describeDevice(s.user_agent)}</strong>
-								{s.current && <span className="pill" style={{ marginLeft: 8 }}>This device</span>}
-								<small>{`Since ${new Date(s.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}${s.ip ? ` · ${s.ip}` : ""}`}</small>
-							</div>
-							<button type="button" className="link" onClick={() => void logOut(s)}>
-								Log out
-							</button>
-						</li>
-					))}
-				</ul>
-			)}
-			<div className="row" style={{ marginTop: 8 }}>
-				<button
-					type="button"
-					className="btn secondary sm"
-					disabled={others === 0}
-					onClick={() => {
-						if (!window.confirm("Log out everywhere else? You’ll stay logged in here.")) return;
-						setError(null);
-						sessionsApi.logOutOthers().then(
-							() => sessionsApi.list().then(setSessions),
-							(err: unknown) => setError(message(err, "Could not log out the other sessions")),
-						);
-					}}
-				>
-					Log out everywhere else
-				</button>
-			</div>
-			{error && (
-				<p className="profile-note" role="alert">
-					{error}
-				</p>
-			)}
-		</div>
-	);
-}
