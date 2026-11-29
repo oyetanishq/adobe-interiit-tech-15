@@ -570,7 +570,12 @@ export interface ChatSession {
 	last_at: string;
 	messages: number;
 	first: string;
+	/** The name the student gave it; null shows `first` */
+	title: string | null;
 }
+
+/** The longest name a conversation can be given */
+export const CHAT_TITLE_MAX = 80;
 
 export interface ChatView {
 	enabled: boolean;
@@ -685,6 +690,7 @@ export const learnApi = {
 	newChat: () => request<{ session_id: number }>("/api/me/chat/new", { method: "POST" }),
 	/** Clear buddy memory (Profile): what it remembers about the student and every conversation */
 	forgetChat: () => request<{ status: string }>("/api/me/chat", { method: "DELETE" }),
+	renameChat: (id: number, title: string) => request<{ id: number; title: string | null }>(`/api/me/chat/sessions/${id}`, { method: "PATCH", body: { title } }),
 	openChat: (id: number) => request<{ session_id: number; messages: ChatMessage[] }>(`/api/me/chat/sessions/${id}/open`, { method: "POST" }),
 	decide: (id: number, accept: boolean) => request<{ status: string }>(`/api/me/proposals/${id}`, { method: "POST", body: { accept } }),
 };

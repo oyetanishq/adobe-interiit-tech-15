@@ -1,7 +1,7 @@
 /** My Buddy's conversation state and the page-aware helpers, shared by the page and the drawer (./chat.tsx). */
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Pose } from "@/lib/buddy";
-import { learnApi, streamChat, type ChatMessage, type ChatPage, type ChatSession, type Proposal } from "@/lib/learn";
+import { CHAT_TITLE_MAX, learnApi, streamChat, type ChatMessage, type ChatPage, type ChatSession, type Proposal } from "@/lib/learn";
 
 export type Item = { key: string; role: "user" | "assistant"; content: string; proposals: Proposal[]; streaming?: boolean };
 
@@ -30,6 +30,9 @@ function fromMessages(messages: ChatMessage[]): Item[] {
 	}
 	return out;
 }
+
+/** Sent on window when a conversation is renamed, so every open copy of the list shows the new name */
+const RENAMED = "buddy-chat-renamed";
 
 /** The current conversation, the past ones, and the actions on them */
 export function useBuddyChat(page?: ChatPage) {
@@ -68,6 +71,16 @@ export function useBuddyChat(page?: ChatPage) {
 		return () => {
 			live = false;
 		};
+	}, []);
+
+	// The page and the floating buddy each hold the list: a rename in one is applied in the other
+	useEffect(() => {
+		const onRenamed = (e: Event) => {
+			const { id, title } = (e as CustomEvent<{ id: number; title: string | null }>).detail;
+			setSessions((all) => all.map((s) => (s.id === id ? { ...s, title } : s)));
+		};
+		window.addEventListener(RENAMED, onRenamed);
+		return () => window.removeEventListener(RENAMED, onRenamed);
 	}, []);
 
 	const send = async (message: string) => {
@@ -117,7 +130,21 @@ export function useBuddyChat(page?: ChatPage) {
 		void learnApi.chat().then((c) => setSessions(c.sessions), () => undefined);
 	};
 
-	return { items, sessions, sessionId, enabled, loaded, busy, status, error, send, fresh, reopen, load };
+	/** Rename a conversation; an empty name brings back its first question. Shown at once, undone if the save fails. */
+	const rename = async (id: number, title: string) => {
+		const name = title.trim().replace(/\s+/g, " ").slice(0, CHAT_TITLE_MAX) || null;
+		const before = sessions.find((s) => s.id === id)?.title ?? null;
+		const set = (value: string | null) => window.dispatchEvent(new CustomEvent(RENAMED, { detail: { id, title: value } }));
+		set(name);
+		try {
+			const r = await learnApi.renameChat(id, name ?? "");
+			set(r.title);
+		} catch {
+			set(before);
+		}
+	};
+
+	return { items, sessions, sessionId, enabled, loaded, busy, status, error, send, fresh, reopen, rename, load };
 }
 export type BuddyChat = ReturnType<typeof useBuddyChat>;
 

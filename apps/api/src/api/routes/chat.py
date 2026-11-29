@@ -34,17 +34,17 @@ def _messages(db: Db, session_id: int) -> list[dict[str, Any]]:
 
 
 def _sessions(db: Db, uid: int) -> list[dict[str, Any]]:
-    """Past conversations for My Buddy's History, each with its first question. Ordered by their last message,
+    """Past conversations for My Buddy's History, each with its first question and the title the student gave it, if any. Ordered by their last message,
     newest first, so the list stays put when a conversation is only opened (opening bumps chat_sessions.last_at to
     make it current); writing in one moves it to the top. `last_at` here is that last message's time."""
     rows = db.execute(
-        "SELECT s.id, s.started_at, max(m.created_at) AS last_at, count(m.id) AS messages, "
+        "SELECT s.id, s.started_at, s.title, max(m.created_at) AS last_at, count(m.id) AS messages, "
         "(SELECT content FROM chat_messages WHERE session_id = s.id AND role = 'user' ORDER BY id LIMIT 1) AS first "
         "FROM chat_sessions s JOIN chat_messages m ON m.session_id = s.id WHERE s.user_id = %s "
-        "GROUP BY s.id ORDER BY max(m.created_at) DESC, s.id DESC LIMIT 50",
+        "GROUP BY s.id, s.title ORDER BY max(m.created_at) DESC, s.id DESC LIMIT 50",
         (uid,),
     ).fetchall()
-    return [{"id": r["id"], "started_at": r["started_at"].isoformat(), "last_at": r["last_at"].isoformat(), "messages": r["messages"], "first": (r["first"] or "")[:140]} for r in rows]
+    return [{"id": r["id"], "started_at": r["started_at"].isoformat(), "last_at": r["last_at"].isoformat(), "messages": r["messages"], "first": (r["first"] or "")[:140], "title": r["title"]} for r in rows]
 
 
 @router.get("/chat")
@@ -63,6 +63,25 @@ def open_session(session_id: int, user: CurrentStudent, db: Db) -> dict[str, Any
     except LookupError as exc:
         raise HTTPException(status.HTTP_404_NOT_FOUND, str(exc)) from None
     return {"session_id": sid, "messages": _messages(db, sid)}
+
+
+TITLE_MAX = 80
+
+
+class TitleIn(BaseModel):
+    """A conversation's new name. Empty clears it, and the list shows the first question again."""
+
+    title: str = Field(default="", max_length=TITLE_MAX)
+
+
+@router.patch("/chat/sessions/{session_id}")
+def rename_session(session_id: int, body: TitleIn, user: CurrentStudent, db: Db) -> dict[str, Any]:
+    """Rename one of the student's conversations."""
+    title = " ".join(body.title.split()) or None
+    row = db.execute("UPDATE chat_sessions SET title = %s WHERE id = %s AND user_id = %s RETURNING id", (title, session_id, user["id"])).fetchone()
+    if row is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "No such conversation")
+    return {"id": session_id, "title": title}
 
 
 class PageIn(BaseModel):
