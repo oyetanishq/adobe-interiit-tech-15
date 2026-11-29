@@ -12,9 +12,6 @@ export const inputClass =
 export const cellSelectClass =
 	"max-w-full cursor-pointer border-2 border-map-ink bg-white/60 px-1.5 py-1 text-xs text-map-ink outline-none focus:border-map-route disabled:cursor-default disabled:opacity-60";
 
-/** The label wrapped around a form input. */
-export const labelClass = "flex flex-col gap-1.5 text-[11px] font-bold uppercase tracking-wider";
-
 export const linkClass = "font-bold text-map-ink underline decoration-2 underline-offset-2 hover:text-map-route";
 
 /** The one main action of a form. */

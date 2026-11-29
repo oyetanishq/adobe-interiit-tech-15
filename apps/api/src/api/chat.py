@@ -6,8 +6,8 @@ Context for every turn, built fresh so nothing important depends on the model re
 3. the memory's <profile> and <memory_index> for this student, and the top keyword hits for the message
 4. the last turns of the current chat session
 
-Long-term memory: when a session goes idle (or the student starts a new chat), its transcript is consolidated
-into the student's own memory store in the background.
+Long-term memory: when the student ends a conversation ("New conversation", or reopening an older one), its
+transcript is consolidated into the student's own memory store in the background. Conversations never end on their own.
 """
 
 from __future__ import annotations
@@ -27,7 +27,6 @@ from api.memory.tools import TOOL_SCHEMAS as MEMORY_TOOLS
 from api.memory.tools import dispatch as memory_dispatch
 
 from api import engine, llm, tools
-from api.config import get_settings
 from api.db import connect
 from api.engine import Conn, kb
 
@@ -104,12 +103,10 @@ def consolidate_async(user_id: int, session_id: int) -> None:
 
 
 def current_session(db: Conn, user_id: int, new: bool = False) -> int:
-    idle = get_settings().chat_idle_minutes
-    row = db.execute(
-        "SELECT id, last_at < now() - make_interval(mins => %s) AS idle FROM chat_sessions WHERE user_id = %s ORDER BY id DESC LIMIT 1",
-        (idle, user_id),
-    ).fetchone()
-    if row and not row["idle"] and not new:
+    """The conversation in use: the one used last. It never ends on its own; the student ends it with "New
+    conversation" (`new=True`) or by reopening an older one (open_session). Then it's saved to memory."""
+    row = db.execute("SELECT id FROM chat_sessions WHERE user_id = %s ORDER BY last_at DESC, id DESC LIMIT 1", (user_id,)).fetchone()
+    if row and not new:
         return row["id"]
     if row:
         has = db.execute("SELECT 1 FROM chat_messages WHERE session_id = %s LIMIT 1", (row["id"],)).fetchone()
@@ -121,10 +118,42 @@ def current_session(db: Conn, user_id: int, new: bool = False) -> int:
     return db.execute("INSERT INTO chat_sessions (user_id) VALUES (%s) RETURNING id", (user_id,)).fetchone()["id"]
 
 
+def open_session(db: Conn, user_id: int, session_id: int) -> int:
+    """Reopen a past conversation and continue it. The one being left is saved to memory as usual. Memory saves
+    only the part of a transcript it hasn't seen (store.unconsolidated_text), so a reopened conversation adds only
+    its new messages when it ends again."""
+    row = db.execute("SELECT id FROM chat_sessions WHERE id = %s AND user_id = %s", (session_id, user_id)).fetchone()
+    if row is None:
+        raise LookupError("No such conversation")
+    current = db.execute("SELECT id FROM chat_sessions WHERE user_id = %s ORDER BY last_at DESC, id DESC LIMIT 1", (user_id,)).fetchone()
+    if current and current["id"] != session_id:
+        has = db.execute("SELECT 1 FROM chat_messages WHERE session_id = %s LIMIT 1", (current["id"],)).fetchone()
+        if has and llm.enabled():
+            consolidate_async(user_id, current["id"])
+    db.execute("UPDATE chat_sessions SET last_at = now(), consolidated = false WHERE id = %s", (session_id,))
+    return session_id
+
+
+def forget(db: Conn, user_id: int) -> None:
+    """Profile's "Clear buddy memory": everything the buddy has about the student goes. Its long-term memory
+    (notes, history, profile, saved transcripts), every conversation, and what onboarding noted for it. Change
+    previews the chat made stay: they belong to the roadmap's history."""
+    with db.transaction():
+        for table in ("memory.notes", "memory.events", "memory.profiles", "memory.transcripts"):
+            db.execute(f"DELETE FROM {table} WHERE user_id = %s", (user_id,))  # noqa: S608 - fixed table names
+        db.execute("DELETE FROM chat_sessions WHERE user_id = %s", (user_id,))
+        engine.update_settings(db, user_id, preference_notes={})
+
+
 # ---------------------------------------------------------------- context
 
 
-def learner_state(db: Conn, user_id: int) -> str:
+def learner_state(db: Conn, user_id: int, page: dict[str, Any] | None = None) -> str:
+    return json.dumps(engine.to_json(state_parts(db, user_id, page)), indent=1)
+
+
+def state_parts(db: Conn, user_id: int, page: dict[str, Any] | None = None) -> dict[str, Any]:
+    """The facts sent to the model with every message."""
     s = engine.settings_row(db, user_id)
     cur = engine.current_plan(db, user_id)
     parts: dict[str, Any] = {}
@@ -158,10 +187,21 @@ def learner_state(db: Conn, user_id: int) -> str:
         "SELECT type, payload, at FROM learner_events WHERE user_id = %s AND type IN ('score', 'finished') ORDER BY id DESC LIMIT 5", (user_id,)
     ).fetchall()
     parts["recent_evidence"] = [f"{e['at'].date()} {e['type']} {json.dumps(e['payload'])}" for e in ev]
+    # the evening check-ins from the dashboard: how learning felt, and why work was left unfinished
+    moods = ["draining", "difficult", "okay", "good", "great"]
+    checkins = db.execute("SELECT day, mood, note, reasons FROM check_ins WHERE user_id = %s ORDER BY day DESC LIMIT 3", (user_id,)).fetchall()
+    if checkins:
+        parts["recent_check_ins"] = [
+            {"day": c["day"].isoformat(), "felt": moods[c["mood"]] if c["mood"] is not None else None, "note": c["note"] or None, "unfinished_because": list(c["reasons"].values()) or None}
+            for c in checkins
+        ]
     pending = db.execute("SELECT id, preview->>'label' AS label FROM proposals WHERE user_id = %s AND status = 'pending' ORDER BY id DESC LIMIT 3", (user_id,)).fetchall()
     if pending:
         parts["previews_waiting_for_the_student"] = [p["label"] for p in pending]
-    return json.dumps(engine.to_json(parts), indent=1)
+    if page and page.get("label"):
+        # the page the student opened the buddy from (My Buddy's drawer), so "this" means that page
+        parts["asked_from"] = {k: str(v)[:200] for k, v in page.items() if k in ("label", "path", "activity") and v}
+    return parts
 
 
 def history(db: Conn, session_id: int) -> list[dict[str, str]]:
@@ -196,7 +236,7 @@ def run_tool(db: Conn, user_id: int, name: str, raw_args: str, store, proposals:
     return f"Error: unknown tool {name}"
 
 
-def turn(user_id: int, name: str, message: str) -> Iterator[str]:
+def turn(user_id: int, name: str, message: str, page: dict[str, Any] | None = None) -> Iterator[str]:
     """Server-sent events: `text` deltas, `proposal` cards, then `done` (or `error`)."""
     from api.memory.llm import stream_turn
     from api.memory.jsonx import strip_reasoning
@@ -215,7 +255,7 @@ def turn(user_id: int, name: str, message: str) -> Iterator[str]:
                     name=name,
                     today=engine.today_for(db, user_id).isoformat(),
                     memory_block=system_block("", store=st),
-                    learner_state=learner_state(db, user_id),
+                    learner_state=learner_state(db, user_id, page),
                 )
                 msgs: list[dict[str, Any]] = [{"role": "system", "content": system}]
                 if hits:

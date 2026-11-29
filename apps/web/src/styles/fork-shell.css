@@ -29,7 +29,7 @@
 .fork-app .nav-item:hover, .fork-app .nav-item.active { background: var(--hover); color: var(--ink); }
 .fork-app .nav-item.active { font-weight: 600; }
 .fork-app .nav-item:focus-visible, .fork-app .user-row:focus-visible, .fork-app .mark:focus-visible { outline: 2px solid var(--deep); outline-offset: 1px; }
-.fork-app .navico { font-size: 17px; width: 19px; text-align: center; font-weight: 400; }
+.fork-app .navico { font-size: 17px; width: 19px; flex: none; text-align: center; font-weight: 400; }
 .fork-app .aside-bottom { margin-top: auto; padding: 13px; background: var(--section-cool); border: 1px solid transparent; border-radius: 15px; color: var(--deep); }
 .fork-app .aside-bottom .caption { font-size: 10px; text-transform: uppercase; letter-spacing: .09em; color: var(--muted); font-weight: 700; }
 .fork-app .aside-bottom b { display: block; font-size: 12px; margin: 7px 0 4px; }
@@ -94,3 +94,7 @@
   .fork-app .mobile-primary a { flex: none; white-space: nowrap; min-height: 35px; display: inline-flex; align-items: center; padding: 4px 9px; border: 1px solid transparent; border-radius: 8px; background: var(--paper); color: var(--ink); font-size: 11.5px; }
   .fork-app .mobile-primary a[aria-current="page"] { color: var(--deep); background: var(--section-active); border-color: var(--line); font-weight: 650; }
 }
+/* "Soon" beside a sidebar page that isn't built yet (Interview Studio, Study Circles); hidden with the labels on the rail */
+.fork-app .nav-item .nav-soon { flex: none; margin: 0 -8px 0 auto; padding: 0 5px; border-radius: 999px; background: #eceef3; color: #5b6476; font-size: 9px; font-weight: 650; line-height: 1.7; }
+/* half the usual gap between a label and its badge, so "Interview Studio  Soon" fits the row, bold too */
+.fork-app .nav-item span:has(+ .nav-soon) { margin-right: -6px; }

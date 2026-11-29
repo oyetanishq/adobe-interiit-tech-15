@@ -13,6 +13,8 @@ interface AuthState {
 	markOnboarded: () => void;
 	/** Save the companion character, then show it everywhere at once. */
 	setBuddy: (buddy: string) => Promise<void>;
+	/** A new profile photo version (or null once removed), so every avatar shows it at once. */
+	setAvatar: (avatar: number | null) => void;
 }
 
 /**
@@ -51,6 +53,8 @@ export const useAuthStore = create<AuthState>((set) => ({
 		await profileApi.setBuddy(buddy);
 		set((s) => ({ user: s.user ? { ...s.user, buddy } : null }));
 	},
+
+	setAvatar: (avatar) => set((s) => ({ user: s.user ? { ...s.user, avatar } : null })),
 
 	logout: async () => {
 		await authApi.logout().catch(() => {}); // log out locally even if the server can't be reached

@@ -1,21 +1,19 @@
 import { useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router";
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
-import ChatDrawer from "@/components/chat-drawer";
+import Avatar from "@/components/avatar";
+import BuddyDrawer from "@/components/buddy/drawer";
 import { NotificationBell, Toaster } from "@/components/fork/buddy";
 import type { Role } from "@/lib/api";
-import { buddySrc } from "@/lib/buddy";
-import { useMyBuddy } from "@/lib/use-my-buddy";
 import { homeFor, useAuthStore } from "@/store/auth";
 
 /** A page in the sidebar: where it goes, its name, and the template's glyph for it */
-type NavItem = { to: string; label: string; icon: string; end?: boolean };
+type NavItem = { to: string; label: string; icon: string; end?: boolean; soon?: boolean };
 type NavSection = { title: string; items: NavItem[] };
 
 /**
- * The pages each role can go to, in the template's sections and with its glyphs. Roadmap and Practice
- * stay until Journey and Learn replace them (docs/fork-redesign, Phase 3); Academics and Beyond classes
- * appear with their pages.
+ * The pages each role can go to, in the template's sections and with its glyphs. Interview Studio and Study
+ * Circles are "coming soon" pages for now (docs/fork-redesign, Phase 6), marked Soon.
  */
 const NAV: Record<Role, NavSection[]> = {
 	student: [
@@ -23,27 +21,30 @@ const NAV: Record<Role, NavSection[]> = {
 			title: "Your space",
 			items: [
 				{ to: "/", label: "Dashboard", icon: "⌂", end: true },
-				{ to: "/roadmap/map", label: "My Journey", icon: "⌁" },
-				{ to: "/roadmap", label: "Roadmap", icon: "▤", end: true },
+				{ to: "/journey", label: "My Journey", icon: "⌁" },
+				{ to: "/buddy", label: "My Buddy", icon: "✳" },
 				{ to: "/mastery", label: "My Growth", icon: "◈" },
-				{ to: "/practice", label: "Practice", icon: "✎" },
 				{ to: "/playground", label: "Playground", icon: "▱" },
+			],
+		},
+		{
+			title: "Academics",
+			items: [
+				{ to: "/acads", label: "Acads", icon: "▤" },
+				{ to: "/calendar", label: "Calendar", icon: "▣" },
+			],
+		},
+		{
+			title: "Beyond classes",
+			items: [
+				{ to: "/interview-studio", label: "Interview Studio", icon: "◳", soon: true },
+				{ to: "/project-studio", label: "Project Studio", icon: "◫" },
+				{ to: "/study-circles", label: "Study Circles", icon: "◎", soon: true },
 			],
 		},
 	],
 	admin: [{ title: "Admin", items: [{ to: "/admin", label: "Students", icon: "◎" }] }],
 };
-
-// The template's "A note for today": one a day, the same all day
-const NOTES: [string, string][] = [
-	["You don't have to do it all.", "The best plan is one you can return to."],
-	["Small steps count.", "Twenty focused minutes beat a perfect plan you never start."],
-	["Rest is part of the plan.", "A tired evening is a good evening to stop early."],
-	["Curiosity first.", "Ask one good question today; the answers can wait."],
-	["Progress, not perfection.", "Unfinished is fine. Coming back is what matters."],
-	["One thing at a time.", "Pick the next small step and let the rest sit."],
-	["Be kind to future you.", "Leave a note on where you stopped."],
-];
 
 // Remembered in this browser: "collapsed" when the sidebar is folded to its icon rail
 const STORAGE_KEY = "lb_sidebar";
@@ -56,11 +57,6 @@ function wasCollapsed(): boolean {
 	}
 }
 
-function initials(name: string): string {
-	const parts = name.trim().split(/\s+/);
-	return ((parts[0]?.[0] ?? "") + (parts.length > 1 ? parts[parts.length - 1][0] : "")).toUpperCase();
-}
-
 /**
  * The logged-in pages in the template's app shell (template/fork-react/react/app-shell.jsx): the sidebar
  * (sections, a note for today, who is logged in), the bell, the page, and the buddy launcher. The sidebar is
@@ -69,10 +65,11 @@ function initials(name: string): string {
  */
 export default function AppLayout() {
 	const user = useAuthStore((s) => s.user);
-	const animal = useMyBuddy();
 	const path = useLocation().pathname;
 	// The map fills everything beside the sidebar, with no page margins (and runs under the folded, floating rail)
-	const fullBleed = path === "/roadmap/map";
+	const fullBleed = path === "/journey";
+	// The dashboard is a FORK page with the template's own page width and padding (styles/dashboard.css)
+	const dashboard = user?.role === "student" && path === "/";
 	const [folded, setFolded] = useState(wasCollapsed);
 	const toggleFolded = () => {
 		setFolded(!folded);
@@ -82,7 +79,6 @@ export default function AppLayout() {
 			// storage blocked: the choice just won't be remembered
 		}
 	};
-	const [[noteTitle, noteText]] = useState(() => NOTES[Math.floor(Date.now() / 86_400_000) % NOTES.length]); // picked once per visit
 
 	const sections = user ? NAV[user.role] : [];
 	const profileTo = user?.role === "student" ? "/profile" : "/sessions";
@@ -115,25 +111,15 @@ export default function AppLayout() {
 										{item.icon}
 									</span>
 									<span>{item.label}</span>
+									{item.soon && <span className="nav-soon">Soon</span>}
 								</NavLink>
 							))}
 						</div>
 					))}
 				</nav>
-				{user?.role === "student" && (
-					<div className="aside-bottom">
-						<div className="caption">A NOTE FOR TODAY</div>
-						<b>{noteTitle}</b>
-						<p>{noteText}</p>
-						<div className="row">
-							<img src={buddySrc("idle", animal)} className="fork-mascot mori small" alt="" width={144} height={144} decoding="async" />
-							<span style={{ fontSize: 10, color: "#6f727c" }}>— FORK</span>
-						</div>
-					</div>
-				)}
 				{user && (
-					<Link to={profileTo} className="user-row cw-sidebar-profile" style={user.role === "admin" ? { marginTop: "auto" } : undefined}>
-						<span className="avatar">{initials(user.name)}</span>
+					<Link to={profileTo} className="user-row cw-sidebar-profile" style={{ marginTop: "auto" }}>
+						<Avatar user={user} />
 						<span>
 							<b>{user.name}</b>
 							<small>{user.role === "student" ? "View profile →" : "Sessions →"}</small>
@@ -158,13 +144,19 @@ export default function AppLayout() {
 					className={
 						fullBleed
 							? "relative h-dvh min-w-0 flex-1 overflow-hidden"
-							: "mx-auto flex w-full max-w-[1170px] min-w-0 flex-1 flex-col gap-7 px-4 pt-3 pb-20 font-map-mono text-sm sm:px-8 md:px-[51px] md:pt-[45px]"
+							: dashboard
+								? "dash-layout min-w-0 flex-1"
+								: path === "/buddy"
+									? "buddy-main min-w-0 flex-1"
+									: user?.role === "student" && (path === "/profile" || path === "/playground" || path === "/acads" || path === "/calendar" || path === "/interview-studio" || path === "/study-circles" || path.startsWith("/project-studio") || path.startsWith("/practice/"))
+										? "fork-main flex-1"
+								: "mx-auto flex w-full max-w-[1170px] min-w-0 flex-1 flex-col gap-7 px-4 pt-3 pb-20 font-map-mono text-sm sm:px-8 md:px-[51px] md:pt-[45px]"
 					}
 				>
 					<Outlet />
 				</main>
 			</div>
-			{user?.role === "student" && <ChatDrawer />}
+			{user?.role === "student" && <BuddyDrawer />}
 			<Toaster />
 		</div>
 	);

@@ -1,0 +1,69 @@
+/*
+ * Profile & settings, ported from template/fork-react (react/profile-view.jsx; its rules from styles.css,
+ * calm-experience.css). The template's generic page classes (card, split, btn, pill…) are in fork-page.css; the
+ * cw-* rules it shares with onboarding are in calm-waters.css. rem values are converted to px at the template's
+ * 14px root.
+ */
+
+/* calm-experience.css */
+.fork-app .cw-student-profile { margin-top: 24px; }
+.fork-app .cw-profile-identity { gap: 11px; }
+.fork-app .cw-profile-identity .avatar { width: 55px; height: 55px; font-size: 15.4px; }
+.fork-app .cw-profile-identity h2 { margin: 0; }
+.fork-app .cw-profile-identity p { margin: 5px 0; }
+.fork-app .cw-profile-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0; }
+.fork-app .cw-profile-facts dt { color: var(--cw-muted); font-size: 10.08px; }
+.fork-app .cw-profile-facts dd { margin: 3px 0 0; font-size: 12.04px; line-height: 1.4; font-weight: 600; overflow-wrap: anywhere; }
+
+/* Not in the template's Profile: our additions in its classes */
+/* the weekly capacity's day-by-day line under the total */
+.fork-app .cw-profile-facts dd small { display: block; margin-top: 2px; color: var(--cw-muted); font-size: 10.08px; font-weight: 450; }
+/* the outcome of a change (weekly time, memory) under its card's buttons */
+.fork-app .fork-profile .profile-note { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; margin: 10px 0 0; color: var(--cw-ink); font-size: 11.5px; line-height: 1.5; }
+.fork-app .fork-profile .profile-note[role="alert"] { color: #a4442f; }
+/* the mascot picker (template my-buddy.js settings panel), in a card */
+.fork-app .fork-profile .buddy-mascots { margin: 12px 0 0; }
+/* where you're logged in */
+.fork-app .fork-profile .session-list { margin: 6px 0 0; padding: 0; list-style: none; }
+.fork-app .fork-profile .session-list .listline { padding: 10px 0; justify-content: space-between; font-size: 12px; }
+.fork-app .fork-profile .session-list .listline > div { min-width: 0; }
+.fork-app .fork-profile .session-list strong { font-weight: 650; }
+.fork-app .fork-profile .session-list small { display: block; margin-top: 2px; color: var(--muted); font-size: 10.5px; }
+/* the academic record, under the profile: its stats, notes and each semester spaced apart */
+.fork-app .fork-profile .profile-record { display: flex; flex-direction: column; gap: 21px; margin-top: 34px; }
+/* the danger zone, last on the page: red outline, its action in red */
+.fork-app .fork-profile .danger-zone { margin-top: 34px; border-color: #f0d3cc; background: #fffaf8; }
+.fork-app .fork-profile .danger-zone h3 { margin: 0 0 14px; color: #a4442f; }
+.fork-app .fork-profile .danger-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.fork-app .fork-profile .danger-row strong { font-size: 13px; font-weight: 650; }
+.fork-app .fork-profile .danger-row .sub { margin: 2px 0 0; }
+.fork-app .fork-profile .btn.danger { flex: none; border-color: #e3b4a8; background: white; color: #a4442f; }
+.fork-app .fork-profile .btn.danger:hover { border-color: #c0533b; background: #fbeee9; }
+@media (max-width: 720px) { .fork-app .fork-profile .danger-row { flex-direction: column; align-items: flex-start; } }
+/* its confirmation: type the phrase, then the red button arms */
+.fork-app .cw-dialog .danger-form { display: grid; gap: 8px; }
+.fork-app .cw-dialog .danger-form p { margin: 0 0 6px; }
+.fork-app .cw-dialog .danger-form label b { color: #a4442f; font-weight: 700; }
+.fork-app .cw-dialog .danger-form .cw-actions { margin-top: 8px; }
+.fork-app .cw-dialog .cw-button.danger { color: white; background: #a4442f; border-color: #a4442f; box-shadow: none; }
+.fork-app .cw-dialog .cw-button.danger:hover:not(:disabled) { background: #8e3726; border-color: #8e3726; }
+/* Profile's preference dialogs: the practice settings' selects look as they do on the onboarding screen (.cw-shell select) */
+.fork-app .cw-dialog .cw-settings-grid { margin: 14px 0 16px; }
+.fork-app .cw-dialog .cw-settings-grid select { width: 100%; min-width: 0; min-height: 41px; padding: 9px 11px; border: 1px solid var(--cw-line); border-radius: 9px; background: var(--cw-white); color: var(--cw-ink); font: 450 12.32px/1.4 var(--sans); }
+/* A picked choice in those dialogs, in the app's blue (onboarding keeps its green; the template shows choices only there) */
+.fork-app .cw-dialog .cw-choice[aria-pressed="true"] { background: var(--cw-water); border-color: #98a9d3; }
+.fork-app .cw-dialog .cw-choice[aria-pressed="true"] .cw-tick { background: var(--cw-forest); border-color: var(--cw-forest); }
+/* Profile photos: an avatar shows the photo, cropped to its circle (sidebar, Profile) */
+.fork-app .avatar { overflow: hidden; }
+.fork-app .avatar > img { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* the learner card's avatar opens the photo dialog: a camera badge, and a slight dim on hover */
+.fork-app .fork-profile .avatar-edit { position: relative; flex: none; padding: 0; border: 0; border-radius: 50%; background: none; }
+.fork-app .fork-profile .avatar-edit .avatar { transition: filter .15s; }
+.fork-app .fork-profile .avatar-edit:hover .avatar { filter: brightness(.92); }
+.fork-app .fork-profile .avatar-badge { position: absolute; right: -2px; bottom: -2px; display: grid; place-items: center; width: 22px; height: 22px; border: 1px solid var(--line); border-radius: 50%; background: white; color: var(--deep); box-shadow: 0 1px 3px #20212314; }
+.fork-app .fork-profile .avatar-edit:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+/* the photo dialog: a large preview, then its buttons */
+.fork-app .cw-dialog .photo-dialog { display: grid; justify-items: center; gap: 4px; text-align: center; }
+.fork-app .cw-dialog .photo-preview { width: 128px; height: 128px; margin: 4px 0 10px; font-size: 34px; object-fit: cover; }
+.fork-app .cw-dialog .photo-dialog p { margin: 0; }
+.fork-app .cw-dialog .photo-dialog .cw-actions { justify-content: center; margin-top: 14px; }

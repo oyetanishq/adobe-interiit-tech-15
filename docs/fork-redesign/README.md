@@ -9,10 +9,10 @@ The student app moves to the design in `template/index.html`: a calmer look, a n
 | Name | **FORK in the UI only.** Logo, page titles and copy say FORK. Code, folders, compose project, images and database names stay "learning-buddy", so nothing breaks. |
 | Pages with no backend yet | **Real data first.** The early phases restyle what already works and add Calendar and Acads from data we already have. Project Studio, Study Circles, Interview Studio and the origami islands come last, each with a real backend. Nothing ships with fake data. |
 | Onboarding directions | **Our 3 goals:** Entry-level SDE, Backend SDE and Chemical core graduate trainee, shown with the template's card layout. More directions arrive as `data/seed/roadmap/goals.json` grows. |
-| Practice and Playground | **Practice moves inside Journey → Learn.** Each stop opens Watch · Read · Practice, and Practice is our real quizzes and coding, SQL and notebook tasks. **Playground** stays as its own sidebar item. The separate Practice pages go away. |
+| Practice and Playground | **Practice opens from where you are** (changed 2026-11-29, when Learn was dropped): a topic's quiz and its hands-on tasks open from the dashboard, My Journey and My Growth, restyled as the template's "Active practice". **Playground** stays as its own sidebar item. The Practice list and topic pages go away. |
 | Art | **The template's 151 illustrations are ours.** They are extracted into `apps/web/public/fork/` as `.webp` files (about 9 MB), in git. |
 | Look | **Both looks, as designed.** Onboarding is warm cream and sage with watercolour lake scenes ("calm waters"). The app is cool grey and white with soft blue gradients. One shared set of fonts, buttons, cards and spacing underneath. |
-| Journey | **For now, keep today's map, restyled to the new colours, without the semester courses** (it shows only roadmap work). The template's origami island journey is a later phase. |
+| Journey | **The template's origami islands on the live roadmap** (changed 2026-11-29): each island a skill, each stop a topic, the topic's modules in its details. Only roadmap work, without the semester courses. |
 | Admin | A simple restyle in the last phase: the same components, no buddy or illustrations. |
 
 ## What the template contains
@@ -43,13 +43,13 @@ It's a single-file concept: 17 onboarding screens and 18 app screens, switched b
 | Template screen | What it shows | Our source |
 | --- | --- | --- |
 | **Dashboard** (`today`) | Greeting, **next best step** hero with the buddy, today's plan, this week, weekly learning check, evening check-in, "What got in the way?" | `/api/me/today`, `/plan`, the mastery quiz, plus new check-ins |
-| **My Journey** | Origami islands with a path of stops, pan and zoom, "Continue learning" | For now: today's map, restyled (see Decisions) |
+| **My Journey** | Origami islands with a path of stops, pan and zoom, "Continue learning" | `/api/me/plan/map` through `<JourneyMap>` (Phase 3) |
 | **My Buddy** | Full-page chat with the buddy, suggested prompts, "What I'm using right now", History, Settings | The chat drawer, moved to a page |
 | **My Growth** | Skills Atlas (skill branches with progress), Achievements, Portfolio, **Compare two career paths** | `/api/me/mastery`, graded attempts |
 | **Interview Studio** | Practice Room, Interview Room and Simulation Room; competencies | Later phase |
-| Milestone, **Learn** (Watch · Read · Practice), Complete | One stop of the journey as a short lesson, then a celebration | Roadmap modules, the question bank, Playground |
-| **Acads** | This semester's courses, relevant electives, credit transfer (NPTEL), minors | `student_courses`, `courses.csv`, `course_topics.csv` |
-| **Semester Planning**, Elective explorer, Course details | Credit plan, timetable, shortlist, course pages | The catalogue (`slots`, `credits`, `kind`) |
+| Milestone, **Learn** (Watch · Read · Practice), Complete | One stop of the journey as a short lesson, then a celebration | Dropped 2026-11-29. Its "Active practice" and "Lesson complete" looks dress the quiz page |
+| **Acads** | This semester's courses, relevant electives, credit transfer (NPTEL), minors | `student_courses`, `courses.csv`, `course_topics.csv`; tabs, no credit transfer (Phase 5) |
+| **Semester Planning**, Elective explorer, Course details | Credit plan, timetable, shortlist, course pages | Left out for now (2026-11-29) |
 | **Calendar** | Day/Week/Month; classes, sleep, practice sessions, tasks, events | Roadmap sessions + class slots + new events |
 | **Project Studio**, **Study Circles** | Projects, professors, internships; small peer groups | Later phase |
 | Profile & settings | Learner details, "Make FORK work for you", calm-waters settings, skill evidence | `/api/me/profile` + new preferences |
@@ -180,18 +180,55 @@ The 17 template screens, adapted to our flow and data:
   - the chat keeps everything it has today: tools, proposals and memory.
 - **Profile & settings:** learner details, direction, weekly capacity, learning and practice preferences (each opens its onboarding screen to edit), buddy, skill evidence. Sessions moves under Profile.
 - **Done when:** Today, Profile and the chat drawer are replaced, and the old pages are deleted.
+- **Status:** **phase 2 is done** (2026-11-29): the old home page, Profile page and chat drawer are replaced.
+  - **Profile & settings: done** (2026-11-29). A port of the template's `profile` screen (`react/profile-view.jsx`, the profile tools in `onboarding.js`; CSS in `styles/profile.css`, which also carries the template's blue `--cw-*` palette for the app), on our data: `pages/profile`, `POST /api/me/profile/week`, `DELETE /api/me/chat`.
+    - **The learner card:** name, programme and semester, roll number and batch; direction (the goal), weekly capacity (a total and the days by time), learning and practice preferences.
+    - **Make FORK work for you** (decided 2026-11-29): Learning formats, Practice preferences (with feedback, difficulty, session length and on a mistake) and Weekly availability open dialogs on the page, with onboarding's choice cards and day form. **A new time for each day re-plans the roadmap from tomorrow**, keeping all its work (today stays as it is); it's refused, with nothing saved, if the goal would no longer fit before the target date. Undo, on Profile or the dashboard's plan band, restores the old roadmap and the old times.
+    - **Clear buddy memory** (decided 2026-11-29): in a Danger zone at the bottom of the page, confirmed by typing "clear memory". It deletes what My Buddy remembers (its notes, history, profile and saved transcripts), every conversation, and the onboarding notes for it. The roadmap, progress and the chat's change previews stay.
+    - **Profile photo** (decided 2026-11-29): the learner card's avatar (with a camera badge) opens a dialog to add, change or remove a photo. The browser crops the middle square to 256 px; the API checks it's a real JPEG, PNG or WebP (under 2 MB) and re-encodes it with Pillow to a 256 px WebP, so no photo metadata is kept. Stored in Postgres (`user_avatars`, migration 0017; about 20 KB a student at most), served at `GET /api/users/{id}/avatar?v=<version>` to the user and admins, and cached by the browser until it changes. It shows in the sidebar and on Profile; initials stay when there's no photo.
+    - **Also on Profile:** choose your mascot (the template's My Buddy settings picker), where you're logged in (log out one device or everywhere else; it was the Sessions page), and the academic record below, in its FORK look, with space between its stats, notes and each semester. Admins keep the Sessions page.
+    - **Left out** (decided 2026-11-29): "Change learning goal" (preview only in the template; the goal and target date change through My Buddy), Calm Waters settings, the semester reflection, Discovery interests (no Project Studio yet; "Where you're logged in" takes its place), and (2026-11-29) the card's Learning setup (skill-check score and answers) and the Skill evidence card.
+  - **My Buddy: done** (2026-11-28). A port of the template's `my-buddy` screen and drawer (`my-buddy.js`, CSS in `styles/buddy.css`), on our live chat: `components/buddy/` (`chat.tsx`, `use-chat.ts`, `drawer.tsx`) and `pages/buddy`. It's in the sidebar after My Journey.
+    - **Conversations** (decided 2026-11-28): the page shows one conversation, with past ones listed under the buddy; opening one reopens it to continue (`POST /api/me/chat/sessions/{id}/open`; the current conversation is the one used last). Memory saves only the part of a transcript it hasn't seen, so a reopened conversation adds just its new messages. "New conversation" is under the list. **A conversation never ends on its own** (decided 2026-11-29): it stays current until the student starts a new one or reopens an older one. The old 15-minute idle timeout and its `CHAT_IDLE_MINUTES` setting are gone.
+    - **Page aware:** "Ask your buddy" on any page opens the drawer with that page as context: the chat sends it with each message (`asked_from` in the model's learner state) and suggests questions for it.
+    - **Kept simpler than the template** (2026-11-29): the drawer is the conversation, under a bar that names it (its first question, cut short when long) with History and New conversation as icon buttons on the right (no "What I'm using right now" or "Open full page"); the page has no History or Settings buttons and no "What I'm using right now". Neither shows "Suggested questions" under a conversation: the starter questions appear only before the first message. The conversation list is ordered by each conversation's last message, so opening one doesn't move it; writing in one moves it to the top. Choosing a buddy moves to Profile & settings.
+    - **Change previews** from the chat use the template's decision card (Apply change / Keep current plan). The old chat drawer is deleted.
+    - **Left out** (not chosen): guidance suggestion cards, hiding the mascot, and practice questions in the chat. Also the template's "Guidance preview" note, because our buddy is a live model.
+  - **Dashboard: done.** A port of the template's `today` screen (`template/fork-react` `dashboard*.js`, CSS in `styles/dashboard.css`), on our data through `GET /api/me/dashboard` (`routes/dashboard.py`, migration 0016: `check_ins`, `weekly_checks`, `dashboard_state`). Header and streak popover (grace day, repair), next best step with "Why this?" (an evening check-in after 5 pm, "Tomorrow is ready" once saved), today's plan with the activity panel (open its material, take the short check or mark it done, partly done, skip, feedback, and the topic's test and quiz history), this week with the weekly learning check (topics from this week's roadmap, two bank questions each, answer review, recap), the check-in and plan bands, and the dialogs behind them.
+  - Differences, because our roadmap is planned in days, not clock times:
+    - Activities have no start times, so there's no "Fits at 7:30".
+    - **Reschedule unfinished** (one name wherever it appears) moves all unfinished work, today's and any missed, to the coming days with the replanner: keep everything and finish later, or keep the finish date. Undo restores the previous roadmap version.
+    - "Make it fit better" adds a first step to the activity (a worked example from the bank, a five-minute start, a goal check) instead of moving it to another time.
+    - "Calendar" links go to the Roadmap until Phase 5.
+    - Finished roadmap work can't be reopened; skipped work and course self-study can.
+  - **Completing work needs proof** (decided 2026-11-28):
+    - A learning module is completed by passing a short check: 3 bank questions on its topic, 2 correct (`GET/POST /api/me/plan/check/{module}`). Passing marks it "Verified mastery"; failing shows the answers and records it as partly done. Every answer is practice evidence.
+    - A practice test is completed only by taking it.
+    - Course self-study, and modules whose topic has no questions yet, are still marked done by the student.
+    - The server enforces this: `/plan/done` and the dashboard refuse to tick a module or test done, and "Did it elsewhere" in the check-in doesn't complete them. The Roadmap page's button and onboarding's first step open the check on the dashboard (`/?check=<module>`).
+  - Check-ins reach the buddy: the chat's learner state has the last three.
+  - Changed from the template (2026-11-28):
+    - **Reschedule unfinished** sits under Today's plan, and in the evening check-in once it's saved. It's not in the streak popup or an activity's panel.
+    - **The weekly check opens on Saturday** (the demo clock's date), because it's a test of the week. The server refuses answers before then. There's no "Do it later".
+    - **The weekly recap** shows check accuracy, topics assessed, days with learning, and the topics learned this week (modules finished this week, by topic, with each topic's check score). Its insights, check history and "Open weekly check" are gone.
+    - **An activity's panel** has no "Make it fit better" or "Open in Roadmap". Instead it lists the student's tests and quizzes on that topic (every `score` event: practice quiz, test, module check, weekly check, practical, onboarding skill check), with date and score. "Make it fit better" is still under "Adjust my plan".
+  - Kept from the old home page: the demo clock (in the dashboard's footer) and "your results change your roadmap" (a band). The optional course-practice suggestions stay on the Practice page.
 
-### Phase 3: Journey and Learn
+### Phase 3: Journey, practice and Playground
 
-- **Journey (for now):** today's map, restyled in the new colours, **showing only roadmap work, not semester courses**.
-- **Milestone → Learn → Complete** for one roadmap stop (a module):
-  - **Watch:** the module's recommended video, if one is recorded. Otherwise the tab is hidden. The plan adds a `resources` list per module, and the student's learning formats decide what is shown first.
-  - **Read:** a short reading for the module, written by the buddy (LLM) from the module title, topic and level, and cached per module. Marked "written by your buddy".
-  - **Practice:** the real practice for the module's topic: a quiz, a coding/SQL/notebook task (the existing editors) or a written answer. Ordered by the student's practice types.
-  - **Complete:** time spent, the skill change (from mastery) and the next stop.
-- **Playground:** restyled and in the sidebar under Your space.
-- **Remove** the old Practice, Roadmap and Map pages, after checking every route that linked to them.
-- **Done when:** a student can go Dashboard → next step → Watch/Read/Practice → Complete, and the practice counts as evidence as it does today.
+Decided 2026-11-29: the Learn flow (Milestone → Watch · Read · Practice → Complete) is dropped, and so is this phase's "done when".
+
+- **My Journey** is the origami islands (`<JourneyMap>`, [journey-islands.md](journey-islands.md)) on the student's live roadmap, at `/journey`: each island is a skill, each stop a topic, and a topic's modules are listed in the details panel. Only roadmap work is shown, not semester courses. `/roadmap` and `/roadmap/map` redirect to it.
+- **Practice:** the quiz and practical pages stay, restyled in the template's "Active practice" look, and open from the dashboard, My Journey and My Growth. The Practice list and topic pages, and the sidebar's Practice link, go.
+- **Playground:** restyled, in the sidebar under Your space.
+- **Removed:** the Roadmap page, the old map (`/recommended-plan`, the poster look, and the FORK restyle at `/recommended-plan-3`), after checking every route that linked to them. `/recommended-plan-2` stays as the public sample of the islands.
+- **Status: done** (2026-11-29).
+  - **My Journey** (`pages/journey`): `<JourneyMap>` on `/api/me/plan/map`, the student's buddy, reloaded when the plan changes. A module's details offer Check & complete (the dashboard's short check), Take a quiz (or Start the test), and the topic's hands-on tasks (the first four, then all). `/journey?module=<id>` opens a module: the dashboard's activities link there. The shared roadmap types moved into `components/journey-map/plan.ts`.
+  - **Only the goal's skills on the map** (decided 2026-11-29): `/api/me/plan/map` leaves out anything from a skill outside the goal. That is course work: tests on course topics, and the reviews a low course-topic score adds from other skills (Flowsheet design after a chemical-technology test, for example). The planner still schedules them, so they stay in the dashboard's daily tasks; their button opens My Journey without picking a stop. None of the three goals needs a prerequisite from another skill, so no goal work is hidden.
+  - **In the app:** the map's controls and details panel stand clear of the bell and the floating buddy; on a phone the controls sit above the next-up card. A fix in the islands' camera: the start-up resize no longer stops a flight already under way.
+  - **Practice** (`pages/practice`): the quiz is the template's Active practice (a question card with lettered answers and a side card of the quiz's questions) and, at the end, Lesson complete (score, answers, evidence). The hands-on task page and Playground use the same page frame, cards and pill buttons; the code editor and notebook cells are in the FORK colours. The template's generic page classes are in `styles/fork-page.css`, shared with Profile; the practice pieces in `styles/practice.css`.
+  - **Links:** every link to the old pages now points to My Journey or a quiz: the sidebar (Roadmap and Practice are gone), the dashboard (and the activity routes the API gives it), onboarding's last step, My Growth and the buddy's page awareness. `/roadmap`, `/roadmap/map`, `/practice` and `/practice/<topic>` redirect.
+  - **Removed with them:** the d3 libraries only the old map used, the old sample file, and client code only the old pages used.
 
 ### Phase 4: My Growth
 
@@ -206,37 +243,55 @@ The 17 template screens, adapted to our flow and data:
 
 ### Phase 5: Academics and Calendar
 
-- **Acads:** this semester's courses (from `student_courses` and the catalogue), each with its topics; electives ranked by relevance to the goal (`course_topics.csv`), with prerequisites and credits.
-  - **Left out until there is data:** credit transfer (NPTEL), minors and double majors.
-- **Semester Planning / Elective explorer / Course details:**
-  - a credit plan (pinned + shortlisted credits against the normal load);
-  - a timetable from course `slots`, with clash detection;
-  - a shortlist.
-  - Course pages show catalogue facts only, with no reviews or grade charts until we have them.
-  - Needs a slot-to-time table in `data/seed`, added if it's missing.
-- **Calendar (Day/Week/Month):**
-  - roadmap sessions, class slots, plus the student's own events and tasks (a new `calendar_items` table);
-  - sleep and busy blocks feed the replanner as unavailable time;
-  - reminders through the bell.
-- **Done when:** a student can shortlist electives, see them on the timetable, and see their week's classes and roadmap sessions together.
+Decided 2026-11-29. Semester Planning (with the elective explorer and course pages) is left out for now, and so is credit transfer (we don't offer it).
+
+- **Acads**, in tabs instead of one long page:
+  - **Your courses:** this semester's courses from the record and the catalogue, each with its credits, kind and the topics it teaches (`course_topics.csv`); a course's topics open in a dialog. The credit card shows this semester's credits only, because the institute's credit limit isn't in `rules.json` yet.
+  - **Electives:** two tabs. **This term** lists this term's elective slots (department, flexi core, open) with what's chosen; a dropdown picks a course, which first shows the roadmap change card (Apply / Keep current plan), like the buddy's. A slot already registered in the record is locked. **All electives** lists every elective course with search and filters for elective type, semester, and not taken yet.
+  - **Minors & double majors:** each with its rules (CPI, backlogs, prerequisites, credits, when to apply) and whether the student meets them today, from the record. No applying.
+- **Calendar (Day / Week / Month):** classes from the timetable; mid-sems, end-sems and recess from the academic calendar; each day's roadmap work in the row above the hours (roadmap work is planned by day, not at clock times); the student's own events and tasks (a new `calendar_items` table, no reminders yet); sleep shown and editable, without changing the roadmap yet.
+- **Status: done** (2026-11-29).
+  - **Acads** (`/acads`, `pages/acads`, `routes/acads.py`, `styles/acads.css`): a port of the template's acads screen (hero, credit card, course and elective cards, pathway rows) in three tabs. Your courses are rows in the Minors tab's layout (decided 2026-11-29, in place of the template's carousel), each with its class times and the skills its topics cover; topics open in a dialog. Electives' This term has a dropdown per slot that posts `POST /api/me/acads/electives` and shows the buddy's decision card in a dialog; All electives has search, type, semester and "Not taken yet". Minors check CPI, active backlogs, "never failed", prerequisite courses and the application semester against the record.
+  - **Calendar** (`/calendar`, `pages/calendar`, `routes/calendar.py`, `styles/calendar.css`, migration 0018): a port of the template's calendar (toolbar, week grid, day agenda, month grid, Protected time and weekly cards, entry and routine dialogs). `GET /api/me/calendar?start=&end=` gives each day's classes, academic markers, roadmap work and own items; events and tasks are added, edited, ticked and deleted through `/api/me/calendar/items`; sleep through `PUT /api/me/calendar/routine`. No "Ask your buddy" button: the floating buddy is on every page (decided 2026-11-29). The weekly card counts the roadmap's minutes for the week and links missed work to the dashboard's reschedule.
+  - Academics joins the sidebar (Acads, Calendar).
+- **Placeholder data, to be replaced by the institute's** (asked for 2026-11-29): class times for every course (`data/seed/roadmap/timetable.json`), open-elective courses from other departments, and a few minors and double majors with their rules (`minors.json`). Each file says it is a placeholder.
 
 ### Phase 6: Beyond classes
 
 Each item needs its own short design pass first. Open questions are below.
 
-- **Journey islands:** the origami islands; each island is a roadmap phase and each stop is a module, with pan and zoom. It replaces the restyled map.
+- **Journey islands:** done early, in Phase 3 (2026-11-29): My Journey is the islands. The template's 30 origami islands; each island is a skill, and zooming into one opens its trail into topics, then modules. One reusable component builds the islands from the roadmap it is given, so any goal or student's roadmap gets its own with nothing drawn by hand. The plan, with a public sample page first, is in [journey-islands.md](journey-islands.md).
 - **Interview Studio:**
   - Practice Room: quizzes with hints;
   - Interview Room: spoken or written answers, LLM-graded against a rubric;
   - Simulation Room: timed mixed sets.
 - **Project Studio:** projects, professors and internships matched to interests and goal.
 - **Study Circles:** small private groups with a doubt board, shared commitments and a library.
+- **Decisions (2026-11-29):**
+  - **Interview Studio and Study Circles:** "coming soon" pages for now: the template's hero with a "Coming soon" chip and a short list of what each will do. The sidebar gets a Beyond classes section (Interview Studio, Project Studio, Study Circles), the two unfinished ones marked "Soon".
+  - **Project Studio** (`/project-studio`): a port of the template's studio on placeholder seed data (`data/seed/studio.json`, made-up professors with `@example.edu` emails, to be replaced by the institute's list).
+    - Tabs: For you · Projects · Institutional projects · Professors · Internships/research. Exchanges, University partnerships, Fellowships and the separate Research tab are left out, and so are "Why this fits", the goal-fit percentages, bookmarks, My Studio and "Check readiness".
+    - **Projects** are project ideas professors offer students (semester or BTech projects); **Institutional projects** are funded research projects at the institute that take student assistants; **Internships/research** are openings elsewhere (labs, institutes, companies). Each has a professor or coordinator to email.
+    - **Apply** opens an email draft to that person, filled in with the student's name, programme, semester and the project. Nothing is saved in the app.
+    - "For you" and each list are ordered by how many of the student's goal skills an item uses. A project's page lists its prerequisite courses, ticked when the record shows them passed.
+  - **Status: built** (2026-11-29).
+    - **Project Studio** (`/project-studio`, `/project-studio/<id>`; `pages/studio`, `lib/studio.ts`, `routes/studio.py`, `styles/studio.css`): `GET /api/me/studio` reads `data/seed/studio.json` (6 professors, 6 project ideas, 3 institutional projects, 6 internships/research openings) and gives each item the goal skills it uses and its prerequisite courses against the record. The page ports the template's hero, search, category tabs, discovery cards, the "For you" feed and the project, professor and programme pages. Apply opens a `mailto:` draft to the professors or the opening's contact with the student's name, programme, semester, roll number and passed prerequisites, and a bracketed line for them to fill in. The styles are every template rule naming a studio class that its studio pages use, taken from the rendered page in cascade order.
+    - **Interview Studio** (`/interview-studio`) and **Study Circles** (`/study-circles`): `pages/soon`, `styles/soon.css`, with the template's room cards (three rooms; the six meeting-room tools) shown but not clickable.
+    - The sidebar's Beyond classes section: Interview Studio (Soon), Project Studio, Study Circles (Soon).
 
 ### Phase 7: admin and cleanup
 
 - The admin student list and editor in the new components.
 - Delete the old theme (`lib/styles.ts`, map-poster components and colours) and anything else no page uses.
 - Check text contrast and keyboard use on every page, and that the layout works down to a laptop width.
+- **Status (2026-11-28):**
+  - **Admin: done.** The student list (add, delete) and the student editor (profile, academic record) use the FORK components (`components/fork/ui.tsx`, which gained `Loading` and `ErrorNote`). The template has no admin screens.
+    - `components/academic-record.tsx` is shared with the student's Profile page, so it takes `look="fork" | "map"`: admin passes `"fork"`, and Profile keeps the poster look until its move in Phase 2. Then `"map"` goes.
+    - `components/profile-fields.tsx` is admin-only, so it's FORK only.
+  - **Cleanup so far:** exports nothing used any more are deleted (`labelClass` in `lib/styles.ts`; `starters` and `enjoy` in `lib/calm-catalog.ts`).
+  - **Still waiting on other phases:**
+    - Deleting the old theme (`lib/styles.ts`, `components/ui.tsx`, the `--color-map-*` and `--font-map-*` tokens): the Roadmap, Practice, My Growth, Profile, Sessions and map pages still use it.
+    - The contrast and keyboard pass over every page.
 
 ## Open questions (for later phases)
 

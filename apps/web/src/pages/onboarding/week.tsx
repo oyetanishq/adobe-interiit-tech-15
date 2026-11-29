@@ -211,7 +211,7 @@ export function WeekSetup({ state, go, back, setError }: ScreenProps) {
 }
 
 /** Minutes per day (template `day-targets` form). */
-function DayTargets({ mins, onSave }: { mins: number[]; onSave: (m: number[]) => void }) {
+export function DayTargets({ mins, onSave }: { mins: number[]; onSave: (m: number[]) => void }) {
 	const [draft, setDraft] = useState(mins.map(String));
 	return (
 		<form

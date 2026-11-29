@@ -1,0 +1,139 @@
+/** My Buddy's conversation state and the page-aware helpers, shared by the page and the drawer (./chat.tsx). */
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { Pose } from "@/lib/buddy";
+import { learnApi, streamChat, type ChatMessage, type ChatPage, type ChatSession, type Proposal } from "@/lib/learn";
+
+export type Item = { key: string; role: "user" | "assistant"; content: string; proposals: Proposal[]; streaming?: boolean };
+
+const TOOL_LABEL: Record<string, string> = {
+	get_plan: "Reading your roadmap…",
+	get_mastery: "Checking your skills…",
+	explain_module: "Looking up the module…",
+	find_topic: "Finding the topic…",
+	list_goals: "Listing goals…",
+	list_electives: "Listing electives…",
+	memory_search: "Remembering…",
+	memory_read: "Remembering…",
+	memory_list: "Remembering…",
+};
+
+function fromMessages(messages: ChatMessage[]): Item[] {
+	const out: Item[] = [];
+	for (const m of messages) {
+		const prev = out[out.length - 1];
+		// one reply can carry several change previews, stored as extra rows with no text
+		if (m.role === "assistant" && !m.content && prev?.role === "assistant") {
+			if (m.proposal) prev.proposals.push(m.proposal);
+			continue;
+		}
+		out.push({ key: String(m.id), role: m.role, content: m.content, proposals: m.proposal ? [m.proposal] : [] });
+	}
+	return out;
+}
+
+/** The current conversation, the past ones, and the actions on them */
+export function useBuddyChat(page?: ChatPage) {
+	const [items, setItems] = useState<Item[]>([]);
+	const [sessions, setSessions] = useState<ChatSession[]>([]);
+	const [sessionId, setSessionId] = useState<number | null>(null);
+	const [enabled, setEnabled] = useState(true);
+	const [loaded, setLoaded] = useState(false);
+	const [busy, setBusy] = useState(false);
+	const [status, setStatus] = useState<string | null>(null);
+	const [error, setError] = useState<string | null>(null);
+	const seq = useRef(0);
+
+	const load = useCallback(async () => {
+		const c = await learnApi.chat();
+		setItems(fromMessages(c.messages));
+		setSessions(c.sessions);
+		setSessionId(c.session_id);
+		setEnabled(c.enabled);
+		setLoaded(true);
+	}, []);
+
+	useEffect(() => {
+		let live = true;
+		learnApi.chat().then(
+			(c) => {
+				if (!live) return;
+				setItems(fromMessages(c.messages));
+				setSessions(c.sessions);
+				setSessionId(c.session_id);
+				setEnabled(c.enabled);
+				setLoaded(true);
+			},
+			(e: Error) => live && setError(e.message),
+		);
+		return () => {
+			live = false;
+		};
+	}, []);
+
+	const send = async (message: string) => {
+		if (!message.trim() || busy) return;
+		setError(null);
+		setBusy(true);
+		const n = ++seq.current;
+		const reply: Item = { key: `a-new-${n}`, role: "assistant", content: "", proposals: [], streaming: true };
+		setItems((xs) => [...xs, { key: `u-new-${n}`, role: "user", content: message, proposals: [] }, reply]);
+		const patch = (fn: (r: Item) => Item) => setItems((xs) => xs.map((x) => (x.key === reply.key ? fn(x) : x)));
+		try {
+			await streamChat(
+				message,
+				(ev) => {
+					if (ev.type === "text") {
+						setStatus(null);
+						patch((r) => ({ ...r, content: r.content + ev.data }));
+					} else if (ev.type === "tool") setStatus(TOOL_LABEL[ev.data] ?? "Preparing a preview…");
+					else if (ev.type === "proposal") patch((r) => ({ ...r, proposals: [...r.proposals, ev.data] }));
+					else if (ev.type === "error") setError(ev.data);
+				},
+				page?.label ? page : undefined,
+			);
+		} catch (e) {
+			setError(e instanceof Error ? e.message : "Your buddy couldn’t answer");
+		} finally {
+			patch((r) => ({ ...r, streaming: false }));
+			setStatus(null);
+			setBusy(false);
+			void learnApi.chat().then((c) => setSessions(c.sessions), () => undefined);
+		}
+	};
+
+	/** Start a new conversation; the one left is saved to memory */
+	const fresh = async () => {
+		const r = await learnApi.newChat();
+		setSessionId(r.session_id);
+		setItems([]);
+		void learnApi.chat().then((c) => setSessions(c.sessions), () => undefined);
+	};
+
+	/** Reopen a past conversation and continue it */
+	const reopen = async (id: number) => {
+		const r = await learnApi.openChat(id);
+		setSessionId(r.session_id);
+		setItems(fromMessages(r.messages));
+		void learnApi.chat().then((c) => setSessions(c.sessions), () => undefined);
+	};
+
+	return { items, sessions, sessionId, enabled, loaded, busy, status, error, send, fresh, reopen, load };
+}
+export type BuddyChat = ReturnType<typeof useBuddyChat>;
+
+/** The page the buddy is opened from: its name, suggested questions and the buddy's pose (buddy-guidance.js) */
+export function pageFor(path: string): { page: ChatPage | undefined; prompts: string[]; pose: Pose; line: string } {
+	const general = ["What should I learn next?", "Help me plan a lighter week", "Can I finish my goal earlier?"];
+	const quiz = path.match(/^\/practice\/quiz\/([^/?]+)/);
+	const task = path.match(/^\/practice\/q\/([^/?]+)/);
+	if (path === "/" || path === "")
+		return { page: { path: "/", label: "Dashboard" }, prompts: ["What should I do today?", "Help me plan a lighter week", "How am I doing this week?"], pose: "welcoming", line: "Ready when you are." };
+	if (path.startsWith("/journey")) return { page: { path, label: "My Journey" }, prompts: ["What should I learn next?", "Why is this first on my roadmap?", "I already know this topic"], pose: "exploring", line: "Here’s a place to start." };
+	if (path.startsWith("/mastery")) return { page: { path, label: "My Growth" }, prompts: ["What skills should I work on?", "How close am I to my goal?", "Which topic is weakest?"], pose: "thinking", line: "Let’s check the details." };
+	if (quiz) return { page: { path, label: "Practice quiz", activity: decodeURIComponent(quiz[1]) }, prompts: ["How did I do in my practice?", "Help me revise the tricky part", "I already know this topic"], pose: "focused", line: "One question at a time." };
+	if (task) return { page: { path, label: "Hands-on task", activity: decodeURIComponent(task[1]) }, prompts: ["Explain this task", "Help me get started", "Why did my answer fail?"], pose: "explaining", line: "Let’s work through a small example." };
+	if (path.startsWith("/playground")) return { page: { path, label: "Playground" }, prompts: ["Explain this error", "What should I try next?", "Give me a small exercise"], pose: "curious", line: "Ready when you are." };
+	if (path.startsWith("/profile")) return { page: { path, label: "Profile" }, prompts: ["What SPI do I need for my target CPI?", "Which electives fit my goal?", "How are my backlogs affecting my plan?"], pose: "thinking", line: "Let’s check what fits your semester." };
+	return { page: undefined, prompts: general, pose: "welcoming", line: "Ready when you are." };
+}
+

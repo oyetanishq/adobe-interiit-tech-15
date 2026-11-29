@@ -1,0 +1,99 @@
+/*
+ * The template's generic page classes (template/fork-react styles.css, then theme.css and fork-app-blue.css, in its
+ * load order): the page column, header, cards, buttons, pills, lists, and the lesson screens' pieces. Scoped under
+ * .fork-page so they can't touch pages not yet in the FORK look. Used by Profile, the practice pages and
+ * Playground. rem values are converted to px at the template's 14px root.
+ */
+
+/* fork-app-blue.css: the main app uses the blue FORK palette; onboarding keeps its own */
+.fork-app {
+  --cw-paper: #f7f9fe;
+  --cw-white: #fff;
+  --cw-water: #eaf0fb;
+  --cw-sage: #a8b9df;
+  --cw-forest: #34436c;
+  --cw-ink: #252b3b;
+  --cw-muted: #586174;
+  --cw-line: #d8deeb;
+  --cw-focus: #586aab;
+}
+
+/* The template's .container inside its .workspace (styles.css, then theme.css: 18px on top, room on the right
+   for the notification bell), inside our main column */
+.fork-app main.fork-main { min-width: 0; }
+.fork-app .fork-container { max-width: 1170px; margin: 0 auto; padding: 18px max(64px, 4vw) 80px 51px; }
+@media (max-width: 1050px) { .fork-app .fork-container { padding-bottom: 36px; padding-left: 30px; } }
+@media (max-width: 720px) { .fork-app .fork-container { padding-bottom: 50px; padding-left: 17px; } }
+/* our phone layout puts the bell in the top strip (fork-shell.css), so no room is kept for it on the right */
+@media (max-width: 760px) { .fork-app .fork-container { padding-right: 17px; } }
+
+/* The template's page base (html, body) and the browser defaults Tailwind's reset removes, at zero specificity */
+.fork-app .fork-page { color: var(--ink); font-family: var(--sans); font-size: 14px; line-height: normal; -webkit-font-smoothing: antialiased;
+  --buddy-accent: var(--ink); --buddy-accent-quiet: #f1f1f3; --buddy-muted: var(--muted); --buddy-line: var(--line); }
+:where(.fork-page) :where(h1) { font-size: 2em; font-weight: bold; margin: .67em 0; }
+:where(.fork-page) :where(h2) { font-size: 1.5em; font-weight: bold; margin: .83em 0; }
+:where(.fork-page) :where(h3) { font-size: 1.17em; font-weight: bold; margin: 1em 0; }
+:where(.fork-page) :where(p, dl) { margin: 1em 0; }
+:where(.fork-page) :where(dd) { margin-left: 40px; }
+:where(.fork-page) :where(summary) { display: list-item; cursor: pointer; }
+:where(.fork-page) :where(button) { cursor: pointer; }
+
+/* styles.css, then theme.css */
+.fork-app .fork-page .view-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 30px; }
+.fork-app .fork-page .eyebrow { display: flex; align-items: center; gap: 8px; text-transform: uppercase; font-weight: 700; font-size: 10px; letter-spacing: .09em; color: var(--muted); }
+.fork-app .fork-page .eyebrow .dot { width: 6px; height: 6px; border-radius: 50%; background: #717684; }
+.fork-app .fork-page .h1 { font-family: var(--serif); font-size: 46px; line-height: 1.12; font-weight: 540; letter-spacing: -.048em; margin: 13px 0; }
+.fork-app .fork-page .sub { font-size: 13px; color: var(--muted); line-height: 1.75; max-width: 550px; }
+.fork-app .fork-page .btn { border: 1px solid var(--ink); color: white; background: var(--ink); border-radius: 999px; padding: 13px 19px; font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; gap: 12px; transition: .2s; justify-content: center; }
+.fork-app .fork-page .btn:hover { background: #38393d; }
+.fork-app .fork-page .btn.sm { padding: 9px 13px; font-size: 11px; }
+.fork-app .fork-page .btn.secondary { background: white; color: var(--ink); border-color: #dcdce0; }
+.fork-app .fork-page .btn.secondary:hover { background: var(--surface); border-color: #bfc0c7; }
+.fork-app .fork-page .btn:disabled { opacity: .5; cursor: default; }
+.fork-app .fork-page .arrow { font-size: 16px; font-weight: 400; }
+.fork-app .fork-page .split { display: grid; grid-template-columns: 1.55fr 1fr; gap: 21px; }
+.fork-app .fork-page .vstack { display: flex; flex-direction: column; gap: 13px; }
+.fork-app .fork-page .card { border: 1px solid transparent; background-color: var(--section-paper); border-radius: 17px; padding: 23px; box-shadow: none; }
+.fork-app .fork-page .row { display: flex; align-items: center; gap: 10px; }
+.fork-app .fork-page .avatar { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: #eadccc; color: #655443; font-size: 11px; font-weight: 700; }
+.fork-app .fork-page .pill { display: inline-flex; align-items: center; gap: 7px; border: 1px solid var(--line); border-radius: 20px; padding: 6px 10px; color: var(--deep); background: var(--surface); font-size: 10px; font-weight: 600; white-space: nowrap; }
+.fork-app .fork-page .rule { height: 1px; background: transparent; margin: 18px 0; }
+.fork-app .fork-page .listline { padding: 15px 0; border-bottom: 1px solid transparent; display: flex; align-items: center; gap: 12px; }
+.fork-app .fork-page .annot { font-size: 11px; color: var(--muted); line-height: 1.7; }
+.fork-app .fork-page .link { border: 0; background: none; color: var(--deep); font-size: 11px; font-weight: 700; padding: 4px; }
+.fork-app .fork-page .link:hover { text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 720px) {
+  .fork-app .fork-page .h1 { font-size: 36px; }
+  .fork-app .fork-page .split { grid-template-columns: 1fr; }
+  .fork-app .fork-page .view-header { flex-direction: column; gap: 10px; }
+}
+
+/* The template's lesson and lesson-complete screens (styles.css, then theme.css): Active practice and its result */
+.fork-app .fork-page .display { font-family: var(--serif); font-weight: 540; line-height: 1.08; font-size: 54px; letter-spacing: -.048em; margin: 16px 0 17px; }
+.fork-app .fork-page .grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 15px; }
+.fork-app .fork-page .caption { font-size: 10px; text-transform: uppercase; letter-spacing: .09em; color: var(--muted); font-weight: 700; }
+.fork-app .fork-page .stat { font-family: var(--serif); font-size: 34px; letter-spacing: -.5px; }
+.fork-app .fork-page .card.soft { background: #f4f4f7; border-color: #dcdde3; }
+.fork-app .fork-page .card.lav { background: #f1eff6; border-color: #ebe6f2; }
+.fork-app .fork-page .spaced { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+.fork-app .fork-page .muted { color: var(--muted); }
+.fork-app .fork-page .tiny { font-size: 10px; }
+.fork-app .fork-page .small { font-size: 11px; }
+.fork-app .fork-page .btn.ghost { background: white; color: var(--ink); border-color: #dcdce0; }
+.fork-app .fork-page .btn.ghost:hover { background: var(--surface); border-color: #bfc0c7; }
+.fork-app .fork-page .lesson-panel { display: grid; grid-template-columns: 1fr 295px; gap: 22px; margin-top: 23px; }
+.fork-app .fork-page .question-option { padding: 17px 18px; background: #fffefa; border: 1px solid var(--line); border-radius: 12px; margin-top: 11px; cursor: pointer; display: flex; gap: 14px; align-items: center; font-size: 12px; width: 100%; text-align: left; color: var(--ink); }
+.fork-app .fork-page .option-letter { flex: none; height: 27px; width: 27px; background: #eeeff1; display: grid; place-items: center; border-radius: 8px; color: #6e7078; font-size: 11px; font-weight: 700; }
+.fork-app .fork-page .opencheck { display: grid; place-items: center; width: 20px; height: 20px; border: 1.5px solid #c6c8ce; border-radius: 50%; color: #8b8f9c; flex-shrink: 0; font-size: 10px; }
+.fork-app .fork-page .check { display: grid; place-items: center; width: 19px; height: 19px; background: #a5a9b7; border-radius: 50%; color: white; font-size: 11px; flex-shrink: 0; }
+@media (max-width: 1000px) { .fork-app .fork-page .lesson-panel { grid-template-columns: 1fr; } }
+@media (max-width: 720px) {
+  .fork-app .fork-page .display { font-size: 38px; }
+  .fork-app .fork-page .grid3 { grid-template-columns: 1fr; }
+}
+
+/* The template's lesson tabs (styles.css, then theme.css): Playground's language picker */
+.fork-app .fork-page .lesson-nav { display: flex; flex-wrap: wrap; gap: 8px; margin: 30px 0 0; }
+.fork-app .fork-page .step-tab { padding: 11px 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--deep); font-size: 11px; cursor: pointer; }
+.fork-app .fork-page .step-tab.active { background: #f4f4f7; border-color: #dcdde3; color: var(--ink); font-weight: 700; }
+.fork-app .fork-page .step-tab:disabled { cursor: default; }

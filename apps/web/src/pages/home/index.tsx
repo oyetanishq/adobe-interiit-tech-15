@@ -1,299 +1,461 @@
-import { useEffect, useState } from "react";
-import { Link } from "react-router";
-import { CalendarClock, Check, FastForward, PlayCircle, RotateCcw } from "lucide-react";
-import { Stat } from "@/components/learn";
-import { ChangeList, ProposalCard } from "@/components/plan-bits";
-import { Chip, ErrorNote, Loading, PageHeader, Panel } from "@/components/ui";
-import { fmtDate, fmtDay, hm, learnApi, type PlanDay, type PlanEntry, type ReplanView, type TodayView, type UpdatePreview, type Proposal, type Suggestion } from "@/lib/learn";
-import { buttonClass, linkClass, primaryButtonClass } from "@/lib/styles";
+/**
+ * Student dashboard: template/fork-react's `today` screen (dashboard.js), on our roadmap. A greeting with
+ * the learning streak, the next best step (an evening check-in after 5 pm), today's plan, this week with
+ * its learning check, the check-in and plan bands, and the dialogs behind them (./panels). The demo clock
+ * sits at the bottom, where the template keeps "Continue setting up FORK".
+ */
+import { useCallback, useEffect, useRef, useState } from "react";
+import { CalmObject } from "@/components/calm";
+import { learnApi, type UpdatePreview } from "@/lib/learn";
+import { toast } from "@/lib/toast";
 import { useAuthStore } from "@/store/auth";
+import { dashboardApi, duration, formatDate, MILESTONES, STATUSES, type Activity, type DashboardView } from "@/lib/dashboard";
+import DashPanel, { NextButton, type Mode } from "./panels";
+import { Bar, DashButton, DashLink, Icon, Marker, Mascot, WeekDays, WeeklyTopics } from "./parts";
 
-/** Student home: today's work, anything missed, and whether new results change the roadmap. */
+const message = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong");
+
 export default function Home() {
 	const user = useAuthStore((s) => s.user);
-	const [today, setToday] = useState<TodayView | null>(null);
+	const [view, setView] = useState<DashboardView | null>(null);
 	const [update, setUpdate] = useState<UpdatePreview | null>(null);
-	const [replan, setReplan] = useState<ReplanView | null>(null);
 	const [error, setError] = useState<string | null>(null);
+	// "/?check=<module>" (from the Roadmap page or onboarding's first step) opens that module's short check
+	const [mode, setMode] = useState<Mode | null>(() => {
+		const id = new URLSearchParams(window.location.search).get("check");
+		return id ? { mode: "check", id } : null;
+	});
 	const [busy, setBusy] = useState(false);
-	const [tick, setTick] = useState(0); // bump to reload
+	const streakButton = useRef<HTMLButtonElement>(null);
+	const streakPanel = useRef<HTMLElement>(null);
+
+	const reload = useCallback(async () => {
+		const [v, u] = await Promise.all([dashboardApi.get(), learnApi.updatePreview().catch(() => null)]);
+		setView(v);
+		setUpdate(u);
+		setError(null);
+		return v;
+	}, []);
 
 	useEffect(() => {
 		let live = true;
-		(async () => {
-			const t = await learnApi.today();
-			const u = await learnApi.updatePreview();
-			const r = t.missed_count ? await learnApi.replanOptions() : null;
-			if (!live) return;
-			setToday(t);
-			setUpdate(u);
-			setReplan(r);
-			setError(null);
-		})().catch((e: Error) => live && setError(e.message));
+		Promise.all([dashboardApi.get(), learnApi.updatePreview().catch(() => null)]).then(
+			([v, u]) => {
+				if (!live) return;
+				setView(v);
+				setUpdate(u);
+			},
+			(e) => live && setError(message(e)),
+		);
+		const onChange = () => void reload().catch(() => undefined);
+		window.addEventListener("plan-changed", onChange);
 		return () => {
 			live = false;
+			window.removeEventListener("plan-changed", onChange);
 		};
-	}, [tick]);
+	}, [reload]);
 
+	// dashboard.js celebrate(): a toast and a pulse on the streak button at 3, 7, 14, 30, 60 and 100 days
+	const count = view?.streak.learning ?? 0;
+	const milestone = Boolean(view?.streak.learned_today && MILESTONES.includes(count) && !view.celebrated.includes(count));
 	useEffect(() => {
-		const reload = () => setTick((t) => t + 1);
-		window.addEventListener("plan-changed", reload);
-		return () => window.removeEventListener("plan-changed", reload);
-	}, []);
+		if (!milestone) return;
+		toast(`${count} learning days in a row. Well done!`);
+		void dashboardApi.celebrated(count);
+	}, [milestone, count]);
 
-	const act = async (fn: () => Promise<unknown>) => {
+	const act = async (fn: () => Promise<unknown>, done?: string) => {
 		setBusy(true);
 		try {
 			await fn();
-			setTick((t) => t + 1);
+			await reload();
+			if (done) toast(done);
 		} catch (e) {
-			setError(e instanceof Error ? e.message : "That didn't work");
+			toast(message(e));
 		} finally {
 			setBusy(false);
 		}
 	};
 
-	if (!today) return <>{error ? <ErrorNote>{error}</ErrorNote> : <Loading />}</>;
-	const s = today.summary;
+	if (!view)
+		return (
+			<div id="fork-dashboard" className="dash-ui">
+				{error ? <p className="dash-message">{error}</p> : <p className="dash-helper">Loading your day…</p>}
+			</div>
+		);
+
+	const hour = Number(view.now.slice(11, 13));
+	const phase = view.record ? "closed" : hour >= 17 ? "evening" : hour >= 12 ? "afternoon" : "morning";
+	const open = (m: Mode) => setMode(m);
+	const name = user?.name.split(" ")[0] ?? "";
+	const hello = hour >= 17 ? "Good evening" : hour >= 12 ? "Good afternoon" : "Good morning";
+
+	const placeStreak = () => {
+		const r = streakButton.current?.getBoundingClientRect();
+		if (!r || !streakPanel.current) return;
+		streakPanel.current.style.setProperty("--dash-streak-top", `${Math.max(8, r.bottom + 8)}px`);
+		streakPanel.current.style.setProperty("--dash-streak-right", `${Math.max(10, document.documentElement.clientWidth - r.right)}px`);
+	};
 
 	return (
-		<>
-			<PageHeader
-				eyebrow={`${fmtDay(today.today)} · roadmap v${today.version}`}
-				title={<>Hi, {user?.name.split(" ")[0]}</>}
-				actions={
-					<div className="flex flex-col items-end gap-1.5">
-						<span className="text-[10px] font-bold uppercase tracking-wider text-map-muted">Demo clock</span>
-						<div className="flex gap-1.5">
-							<button type="button" disabled={busy} onClick={() => void act(() => learnApi.advanceClock(1))} className={`${buttonClass} bg-map-paper`} title="Simulate the next day">
-								<FastForward size={14} /> Next day
-							</button>
-							<button type="button" disabled={busy} onClick={() => void act(() => learnApi.advanceClock(7))} className={`${buttonClass} bg-map-paper`}>
-								+7
-							</button>
-							<button type="button" disabled={busy} onClick={() => void act(() => learnApi.resetClock())} className={`${buttonClass} bg-map-paper`} title="Back to the start date">
-								<RotateCcw size={14} />
-							</button>
-						</div>
-					</div>
-				}
-			/>
-			{error && <ErrorNote>{error}</ErrorNote>}
-
-			<Panel>
-				<div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-					<Stat label="On track?" value={s.status === "fits" ? "Yes" : "At risk"} tone={s.status === "fits" ? "done" : "route"} hint={s.status === "fits" ? `${s.slack_hours}h spare` : `short by ${s.shortfall_hours}h`} />
-					<Stat label="Finishes" value={<span className="text-2xl">{fmtDate(s.finish_date)}</span>} hint={`target ${fmtDate(s.hard_date)}`} />
-					<Stat label="Goal work left" value={`${s.goal_hours}h`} hint={`${s.modules} modules`} />
-					<Stat label="Mode" value={<span className="text-2xl">{s.mode === "compress" ? "Trimmed" : "Full"}</span>} hint={s.cuts ? `${s.cuts} modules cut` : "nothing cut"} />
+		<div id="fork-dashboard" className="dash-ui" data-phase={phase} data-day={view.today}>
+			<header className="dash-header">
+				<div>
+					<p className="dash-kicker dash-date">
+						<time dateTime={view.today}>{formatDate(view.today, { weekday: "long", day: "numeric", month: "long" })}</time>
+					</p>
+					<h1 id="dash-heading" tabIndex={-1}>
+						{hello}, {name}.
+					</h1>
 				</div>
-			</Panel>
-
-			{replan && today.missed_count > 0 && <MissedPanel view={replan} count={today.missed_count} busy={busy} onPick={(o) => void act(() => learnApi.replan(o))} />}
-			{update?.changed && <UpdatePanel update={update} busy={busy} onApply={() => void act(() => learnApi.applyUpdate())} />}
-
-			<PracticeSuggestions tick={tick} />
-
-			<div className="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-				<Panel title={`Today · ${fmtDay(today.today)}`} aside={today.day && <span className="text-[11px] text-map-muted">{hm(today.day.minutes.available)} planned · {today.day.kind}</span>}>
-					{today.day ? <DayEntries day={today.day} busy={busy} onDone={(e) => void act(() => (e.block_id ? learnApi.courseBlock(e.block_id, !e.done) : learnApi.done(doneBody(e))))} /> : <p className="text-xs text-map-muted">Nothing planned today. Enjoy the break, or practise something on the Practice page.</p>}
-				</Panel>
-				<Panel title="Coming up" aside={<Link to="/roadmap" className={linkClass}>Full roadmap</Link>}>
-					<div className="flex flex-col gap-4">
-						{today.upcoming.map((d) => (
-							<div key={d.date}>
-								<p className="text-[11px] font-bold uppercase">
-									{fmtDay(d.date)} <span className="font-normal text-map-muted">· {d.kind}</span>
-								</p>
-								<ul className="mt-1 flex flex-col gap-0.5 text-xs">
-									{d.entries.map((e, i) => (
-										<li key={i} className={`flex justify-between gap-2 ${e.kind === "semester" ? "text-map-muted" : ""}`}>
-											<span className="min-w-0 truncate">{e.title}</span>
-											<span className="shrink-0">{hm(e.minutes)}</span>
-										</li>
-									))}
-								</ul>
-							</div>
-						))}
-						{today.upcoming.length === 0 && <p className="text-xs text-map-muted">Nothing else planned: you're at the end of the roadmap.</p>}
-					</div>
-				</Panel>
-			</div>
-		</>
-	);
-}
-
-function doneBody(e: PlanEntry) {
-	if (e.task_id) return { task_id: e.task_id };
-	return { module_id: e.module_id ?? e.modules?.[0], spent_minutes: e.minutes };
-}
-
-function DayEntries({ day, busy, onDone }: { day: PlanDay; busy: boolean; onDone: (e: PlanEntry) => void }) {
-	return (
-		<ul className="flex flex-col gap-2">
-			{day.entries.map((e, i) => (
-				<li key={i} className={`flex items-center gap-3 border-2 px-3 py-2 ${e.done ? "border-map-done/50 bg-map-done/10" : e.kind === "semester" ? "border-dashed border-map-ink/30" : "border-map-ink"}`}>
-					<div className="min-w-0 flex-1">
-						<p className={`text-[13px] ${e.done ? "line-through decoration-2" : ""} ${e.kind === "semester" ? "text-map-muted" : "font-bold"}`}>
-							{e.title}
-							{e.part && <span className="font-normal text-map-muted"> · part {e.part}</span>}
-						</p>
-						<p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-map-muted">
-							<span>{hm(e.minutes)}</span>
-							{e.kind === "semester" && <Chip tone="faint">course</Chip>}
-							{e.kind === "extra" && <Chip tone="upcoming">test</Chip>}
-							{e.kind === "one_shot" && <Chip tone="faint">quick version</Chip>}
-							{e.class && <Chip tone={e.class === "MUST" ? "alert" : "plain"}>{e.class}</Chip>}
-						</p>
-					</div>
-					{e.kind === "extra" && e.task_id && e.topic_id && !e.done && (
-						<Link to={`/practice/quiz/${encodeURIComponent(e.topic_id)}?task=${encodeURIComponent(e.task_id)}`} className={`${buttonClass} bg-map-could`}>
-							<PlayCircle size={14} /> Start
-						</Link>
-					)}
-					{e.kind !== "semester" && e.kind !== "extra" && e.topic_id && !e.done && (
-						<Link to={`/practice/${encodeURIComponent(e.topic_id)}`} className={linkClass} title="Practise this topic">
-							<span className="text-[11px]">practise</span>
-						</Link>
-					)}
-					{e.kind === "semester" && e.block_id && (
-						<button type="button" disabled={busy} onClick={() => onDone(e)} className={`${buttonClass} ${e.done ? "bg-map-done/15" : "bg-map-paper"}`} title={e.done ? "Mark as not done" : "Mark this self-study block as done"}>
-							<Check size={14} /> {e.done ? "Undo" : "Done"}
-						</button>
-					)}
-					{e.kind !== "semester" && e.kind !== "extra" && !e.done && (
-						<button type="button" disabled={busy} onClick={() => onDone(e)} className={`${buttonClass} bg-map-paper`} title="Mark as done">
-							<Check size={14} /> Done
-						</button>
-					)}
-					{e.done && e.kind !== "semester" && <Chip tone="done">done</Chip>}
-				</li>
-			))}
-		</ul>
-	);
-}
-
-function MissedPanel({ view, count, busy, onPick }: { view: ReplanView; count: number; busy: boolean; onPick: (o: "shift" | "compress") => void }) {
-	return (
-		<Panel title={<span className="flex items-center gap-2"><CalendarClock size={14} /> {count} planned items were missed</span>}>
-			<p className="text-xs leading-relaxed">No problem: pick how to catch up. Nothing changes until you choose.</p>
-			<div className="mt-3 grid gap-3 sm:grid-cols-2">
-				<Choice
-					title="Shift"
-					offered={view.shift.offered}
-					text={view.shift.offered ? `Keep all the work and finish on ${fmtDate(view.shift.finish_date)}.` : `Not possible: ${view.shift.why_not}.`}
-					onPick={() => onPick("shift")}
-					busy={busy}
-				/>
-				<Choice
-					title="Compress"
-					offered={view.compress.offered}
-					text={
-						view.compress.offered
-							? `Finish on ${fmtDate(view.compress.finish_date)}${view.compress.keeps_previous_finish_date ? " as before" : ""}: ${view.compress.shortened ?? 0} optional modules shortened, ${view.compress.dropped ?? 0} dropped. Must-haves untouched.`
-							: `Not possible: ${view.compress.why_not ?? "even the must-have work doesn't fit"}.`
-					}
-					onPick={() => onPick("compress")}
-					busy={busy}
-				/>
-			</div>
-			{view.other_options && (
-				<p className="mt-3 text-[11px] text-map-muted">
-					Other ways to fit everything: {view.other_options.more_minutes_per_day ? `${hm(view.other_options.more_minutes_per_day)} more a day` : null}
-					{view.other_options.more_minutes_per_day && view.other_options.later_date ? ", or " : null}
-					{view.other_options.later_date ? `a target date of ${fmtDate(view.other_options.later_date)}` : null}. Ask the buddy to set it up.
-				</p>
-			)}
-		</Panel>
-	);
-}
-
-function Choice({ title, text, offered, onPick, busy }: { title: string; text: string; offered: boolean; onPick: () => void; busy: boolean }) {
-	return (
-		<div className={`flex flex-col gap-2 border-2 p-3 ${offered ? "border-map-ink" : "border-dashed border-map-ink/40 text-map-muted"}`}>
-			<p className="text-xs font-bold uppercase">{title}</p>
-			<p className="flex-1 text-[11px] leading-relaxed">{text}</p>
-			{offered && (
-				<button type="button" disabled={busy} onClick={onPick} className={primaryButtonClass}>
-					Choose {title.toLowerCase()}
+				<button
+					ref={streakButton}
+					type="button"
+					className={`dash-streak-button${milestone ? " is-milestone" : ""}`}
+					id="dash-streak-button"
+					popoverTarget="dash-streak"
+					onClick={placeStreak}
+					aria-label={count ? `${count}-day learning streak` : "Learning streak"}
+				>
+					<Icon name="flame" size={17} />
+					<span>{count ? `${count}-day streak` : "Learning streak"}</span>
+					<Icon name="chevron" size={13} />
 				</button>
+				<section ref={streakPanel} className="dash-streak-popover" id="dash-streak" popover="auto" aria-label="Learning streak details">
+					<StreakBody view={view} onProtect={(kind) => void act(() => dashboardApi.streak(kind), kind === "grace" ? "Grace day applied." : "Learning streak repaired.")} />
+				</section>
+			</header>
+
+			<Hero view={view} phase={phase} open={open} />
+
+			<div className="dash-grid">
+				<TodayPlan view={view} open={open} />
+				<ThisWeek view={view} open={open} />
+			</div>
+
+			{phase !== "evening" && phase !== "closed" && (
+				<section className="dash-band dash-reflection" aria-labelledby="dash-reflection-title">
+					<span className="dash-band-icon">
+						<Icon name={view.record ? "check" : "moon"} size={21} />
+					</span>
+					<div>
+						<h2 id="dash-reflection-title">{view.record ? "Today’s reflection is saved" : "Evening check-in"}</h2>
+						<p>{view.record ? "Review your answers or make room in tomorrow’s plan." : "Review what you finished and tell FORK how learning felt."}</p>
+					</div>
+					<DashButton kind="secondary" arrow="arrow" onClick={() => open({ mode: "checkin" })}>
+						{view.record ? "Review reflection" : "Check in"}
+					</DashButton>
+				</section>
 			)}
+
+			<PlanBand view={view} open={open} />
+
+			{update?.changed && (
+				<section className="dash-band dash-plan-band" aria-labelledby="dash-update-title">
+					<span className="dash-band-icon">
+						<Icon name="chart" size={21} />
+					</span>
+					<div>
+						<h2 id="dash-update-title">Your recent results change your roadmap</h2>
+						<p>
+							{update.new_scores ? `${update.new_scores} new result${update.new_scores > 1 ? "s" : ""} since this version. ` : "Your progress changed since this version. "}
+							With them you’d finish on {formatDate(update.proposed.finish_date ?? view.today, { day: "numeric", month: "short" })}, with {update.proposed.goal_hours}h of goal work ({update.current.goal_hours}h now).
+						</p>
+					</div>
+					<div className="dash-actions">
+						<DashButton kind="secondary" arrow="chevron" disabled={busy} onClick={() => void act(() => learnApi.applyUpdate(), "Roadmap updated.")}>
+							Update my roadmap
+						</DashButton>
+					</div>
+				</section>
+			)}
+
+			<details className="dash-setup">
+				<summary>Demo clock · {formatDate(view.today, { weekday: "short", day: "numeric", month: "short", year: "numeric" })}</summary>
+				<p className="dash-helper">Move your day forward to see missed work, streaks and weekly checks change.</p>
+				<div className="dash-actions" style={{ marginTop: 8 }}>
+					<DashButton kind="secondary" disabled={busy} onClick={() => void act(() => learnApi.advanceClock(1))}>
+						Next day
+					</DashButton>
+					<DashButton kind="secondary" disabled={busy} onClick={() => void act(() => learnApi.advanceClock(7))}>
+						+7 days
+					</DashButton>
+					<DashButton disabled={busy} onClick={() => void act(() => learnApi.resetClock())}>
+						Back to the start
+					</DashButton>
+				</div>
+			</details>
+
+			<DashPanel
+				view={view}
+				mode={mode}
+				open={open}
+				close={() => {
+					setMode(null);
+					if (window.location.search.includes("check=")) window.history.replaceState(window.history.state, "", "/");
+				}}
+				reload={reload}
+			/>
 		</div>
 	);
 }
 
-function UpdatePanel({ update, busy, onApply }: { update: UpdatePreview; busy: boolean; onApply: () => void }) {
-	const [open, setOpen] = useState(false);
+function StreakBody({ view, onProtect }: { view: DashboardView; onProtect: (kind: "grace" | "repair") => void }) {
+	const { learning, reflection, grace, repair } = view.streak;
+	const line = (kind: "grace" | "repair", item: typeof grace, heading: string, icon: "sprout" | "shield", allowance: string) => (
+		<li>
+			<span className="dash-streak-icon">
+				<Icon name={icon} />
+			</span>
+			<div>
+				<strong>{heading}</strong>
+				<small>
+					{item.used
+						? `Used for ${formatDate(item.used, { weekday: "long", day: "numeric", month: "short" })}`
+						: item.eligible
+							? `Available for ${formatDate(item.eligible, { weekday: "long", day: "numeric", month: "short" })}`
+							: allowance}
+				</small>
+			</div>
+			{!item.used && item.eligible && (
+				<DashButton kind="quiet" onClick={() => onProtect(kind)}>
+					{kind === "grace" ? "Use grace day" : "Repair streak"}
+				</DashButton>
+			)}
+		</li>
+	);
 	return (
-		<Panel title="Your recent results change your roadmap">
-			<p className="text-xs leading-relaxed">
-				{update.new_scores ? `${update.new_scores} new test result${update.new_scores > 1 ? "s" : ""} since this version. ` : "Your record or progress changed since this version. "}
-				With them, the roadmap finishes on <b>{fmtDate(update.proposed.finish_date)}</b> instead of {fmtDate(update.current.finish_date)}, with {update.proposed.goal_hours}h of goal work ({update.current.goal_hours}h now).
-			</p>
-			<div className="mt-3 flex flex-wrap gap-2">
-				<button type="button" onClick={() => setOpen(!open)} className={buttonClass}>
-					{open ? "Hide" : "See"} the {update.changes.length} changes
-				</button>
-				<button type="button" disabled={busy} onClick={onApply} className={primaryButtonClass}>
-					Update my roadmap
+		<>
+			<div className="dash-panel-top">
+				<div>
+					<h2>{learning ? `${learning}-day learning streak` : "Build your learning rhythm"}</h2>
+				</div>
+				<button type="button" className="dash-button dash-icon-button" popoverTarget="dash-streak" popoverTargetAction="hide" aria-label="Close streak details">
+					<Icon name="close" />
 				</button>
 			</div>
-			{open && <div className="mt-3"><ChangeList changes={update.changes} /></div>}
-		</Panel>
+			<WeekDays streak={view.streak} today={view.today} />
+			<p className="dash-pop-note">
+				{reflection ? `${reflection} ${reflection === 1 ? "day" : "days"} in a row checking in.` : "Your reflection streak starts with your first check-in."} A learning day comes from completed work or a check you attempted.
+			</p>
+			<ul className="dash-streak-options">
+				{line("grace", grace, "Grace day", "sprout", "1 per calendar week")}
+				{line("repair", repair, "Streak repair", "shield", "1 per month · last 7 days")}
+			</ul>
+		</>
 	);
 }
 
-/** Optional practice on this term's course topics: ranked by nearest exam, weakest topic and staleness. */
-function PracticeSuggestions({ tick }: { tick: number }) {
-	const [items, setItems] = useState<Suggestion[]>([]);
-	const [proposals, setProposals] = useState<Record<string, Proposal>>({});
-	const [error, setError] = useState<string | null>(null);
-
-	useEffect(() => {
-		let live = true;
-		learnApi
-			.suggestions(2)
-			.then((s) => live && setItems(s.enabled ? s.items : []))
-			.catch(() => live && setItems([]));
-		return () => {
-			live = false;
-		};
-	}, [tick]);
-
-	if (!items.length) return null;
-	const add = async (topic: string) => {
-		setError(null);
-		try {
-			const p = await learnApi.addTestToPlan(topic);
-			setProposals((ps) => ({ ...ps, [topic]: p }));
-		} catch (e) {
-			setError(e instanceof Error ? e.message : "Could not prepare it");
-		}
-	};
+function Hero({ view, phase, open }: { view: DashboardView; phase: string; open: (m: Mode) => void }) {
+	const next = view.recommendation;
+	const closed = phase === "closed";
+	const evening = phase === "evening";
+	const tomorrow = view.tomorrow_tasks;
+	let title = next?.title || "You’re on track.";
+	let tag = "Your next best step";
+	let description = next ? next.why[0] || next.description : "You have room to revisit your learning or look at the week ahead.";
+	if (closed || evening) {
+		title = closed ? "Tomorrow is ready." : "How did today go?";
+		tag = closed ? "Check-in complete" : "Evening check-in";
+		description = closed
+			? tomorrow.length
+				? `${tomorrow.length} ${tomorrow.length === 1 ? "activity" : "activities"} planned. First up: ${tomorrow[0].title}.`
+				: "There are no activities scheduled for tomorrow. Take the time you need."
+			: "Reflect on what worked and make space for anything you want to carry forward.";
+	}
+	const pose = closed ? "calm-pleased" : evening ? "calm-reflective" : "calm-planning";
 	return (
-		<Panel title="Optional practice for your courses" aside={<Link to="/roadmap/map" className={linkClass}>See the semester island</Link>}>
-			<p className="mb-3 text-[11px] text-map-muted">Not scheduled, so it doesn't take time from your plan. Results count as evidence.</p>
-			<ul className="grid gap-3 md:grid-cols-2">
-				{items.map((s) => (
-					<li key={s.topic_id} className="flex flex-col gap-2 border-2 border-dashed border-map-ink/50 p-3">
-						<p className="text-[10px] font-bold uppercase tracking-wider text-map-route">{s.course}</p>
-						<p className="text-[13px] font-bold">{s.topic}</p>
-						<p className="text-[11px] text-map-muted">{s.why}</p>
-						<div className="mt-auto flex flex-wrap gap-2">
-							<Link to={`/practice/quiz/${encodeURIComponent(s.topic_id)}?count=${s.questions}`} className={`${buttonClass} bg-map-could`}>
-								<PlayCircle size={14} /> {s.questions} questions · ~{s.minutes} min
-							</Link>
-							{!proposals[s.topic_id] && (
-								<button type="button" onClick={() => void add(s.topic_id)} className={`${buttonClass} bg-map-paper`}>
-									Add to my plan
-								</button>
-							)}
-						</div>
-						{proposals[s.topic_id] && <ProposalCard proposal={proposals[s.topic_id]} />}
-					</li>
-				))}
-			</ul>
-			{error && <p className="mt-2 text-xs font-bold text-map-route">{error}</p>}
-		</Panel>
+		<section className={`dash-hero${closed || evening ? " is-evening" : ""}`} aria-labelledby="dash-hero-title">
+			<div className="dash-hero-art" aria-hidden>
+				<Mascot pose={pose} className="dash-hero-buddy" />
+			</div>
+			<div className="dash-hero-copy">
+				<p className="dash-kicker">
+					<Icon name={closed ? "check" : evening ? "moon" : "spark"} size={15} /> {tag}
+				</p>
+				<h2 id="dash-hero-title">{title}</h2>
+				<p className="dash-hero-description">{description}</p>
+				{next && !closed && !evening && (
+					<div className="dash-hero-meta">
+						<span>
+							<Icon name="clock" size={15} />
+							{duration(next.minutes)}
+						</span>
+						<span>
+							<Icon name="calendar" size={15} />
+							{next.timing}
+						</span>
+					</div>
+				)}
+				<div className="dash-actions">
+					{closed ? (
+						<>
+							<DashLink to="/journey" kind="primary" arrow="arrow">
+								See what’s next
+							</DashLink>
+							<DashButton onClick={() => open({ mode: "checkin" })}>Review check-in</DashButton>
+						</>
+					) : evening ? (
+						<>
+							<DashButton kind="primary" arrow="arrow" onClick={() => open({ mode: "checkin" })}>
+								Start check-in
+							</DashButton>
+							{next && <NextButton next={next} kind="text" label="See next activity" open={open} />}
+						</>
+					) : next ? (
+						<>
+							<NextButton next={next} open={open} label={view.activities.find((a) => a.id === next.task)?.status === "partial" ? "Resume activity" : undefined} />
+							<DashButton arrow="info" onClick={() => open({ mode: "why" })}>
+								Why this?
+							</DashButton>
+						</>
+					) : (
+						<DashLink to="/journey" kind="primary" arrow="arrow">
+							Open My Journey
+						</DashLink>
+					)}
+				</div>
+			</div>
+		</section>
+	);
+}
+
+function TaskRow({ task, nextId, open }: { task: Activity; nextId?: string; open: (m: Mode) => void }) {
+	const status = task.status === "upcoming" && task.id === nextId ? "next" : task.status;
+	const text = status === "moved" ? "Moved to the coming days" : STATUSES[status];
+	const sub = [task.category, duration(task.minutes)].join(" · ");
+	return (
+		<li className={`dash-task is-${status}`}>
+			<Marker status={status} />
+			<button type="button" className="dash-task-button" aria-label={`${task.title}, ${text}`} onClick={() => open({ mode: "task", id: task.id })}>
+				<span>
+					<strong>{task.title}</strong>
+					<small>{sub}</small>
+				</span>
+				<span className="dash-task-state">{text}</span>
+				<Icon name="chevron" size={14} />
+			</button>
+		</li>
+	);
+}
+
+function TodayPlan({ view, open }: { view: DashboardView; open: (m: Mode) => void }) {
+	const all = view.activities;
+	const completed = all.filter((a) => a.status === "done" || a.status === "verified").length;
+	const remaining = all.filter((a) => a.status === "upcoming" || a.status === "partial");
+	const timeLeft = remaining.reduce((m, a) => m + a.minutes, 0);
+	const nextId = view.recommendation?.task;
+	const nextIndex = all.findIndex((a) => a.id === nextId);
+	const visible = all.length <= 5 ? all : nextIndex > 3 ? [...all.slice(0, 3), all[nextIndex]] : all.slice(0, 4);
+	const extra = all.filter((a) => !visible.includes(a));
+	const timeline = (rows: Activity[]) => (
+		<ol className="dash-timeline" aria-label="Today’s activities">
+			{rows.map((t) => (
+				<TaskRow key={t.id} task={t} nextId={nextId} open={open} />
+			))}
+		</ol>
+	);
+	return (
+		<section className="dash-card dash-plan" aria-labelledby="dash-plan-title">
+			<header className="dash-card-heading">
+				<div>
+					<h2 id="dash-plan-title">Today’s plan</h2>
+					<p>{all.length ? `${completed} of ${all.length} complete${timeLeft ? ` · ${duration(timeLeft)} planned time left` : ""}` : "Nothing scheduled today."}</p>
+				</div>
+				<DashLink to="/journey" kind="quiet">
+					My Journey
+				</DashLink>
+			</header>
+			{all.length ? (
+				<>
+					<Bar value={completed} max={all.length} label="Today’s progress" />
+					{timeline(visible)}
+					{extra.length > 0 && (
+						<details className="dash-more">
+							<summary>{extra.length} more activities</summary>
+							{timeline(extra)}
+						</details>
+					)}
+				</>
+			) : (
+				<div className="dash-empty">
+					<CalmObject name="notebook" />
+					<p>Use a free moment for your next Journey activity, or look ahead on your roadmap.</p>
+				</div>
+			)}
+			{(remaining.length > 0 || view.missed_count > 0) && (
+				<div className="dash-card-foot">
+					<DashButton arrow="time" onClick={() => open({ mode: "schedule" })}>
+						Reschedule unfinished
+					</DashButton>
+				</div>
+			)}
+		</section>
+	);
+}
+
+function ThisWeek({ view, open }: { view: DashboardView; open: (m: Mode) => void }) {
+	const a = view.assessment;
+	const days = view.streak.days.filter((d) => d.state === "learned").length;
+	const due = a.unlocked && Boolean(a.open);
+	const last = view.streak.days.at(-1)?.key ?? view.today;
+	return (
+		<section className={`dash-card dash-week${due ? " is-due" : ""}`} aria-labelledby="dash-week-title">
+			<header className="dash-card-heading">
+				<div>
+					<h2 id="dash-week-title">This week</h2>
+					<p>{days === 0 ? "Your first learning day is still ahead." : `You learned on ${days} ${days === 1 ? "day" : "days"} this week.`}</p>
+				</div>
+				<span className="dash-chip">
+					{formatDate(a.monday, { day: "numeric", month: "short" })} – {formatDate(last, { day: "numeric", month: "short" })}
+				</span>
+			</header>
+			<div className="dash-week-summary">
+				<WeekDays streak={view.streak} today={view.today} />
+			</div>
+			<div className="dash-subheading">
+				<h3>Weekly learning check</h3>
+				<span>
+					{a.done} of {a.topics.length} checked
+				</span>
+			</div>
+			{a.topics.length ? <WeeklyTopics assessment={a} /> : <p className="dash-helper">Your weekly check appears once your roadmap has topics this week.</p>}
+			<div className="dash-card-foot dash-week-actions">
+				{a.unlocked || !a.open ? (
+					<DashButton kind={due ? "primary" : "secondary"} arrow="arrow" disabled={!a.topics.length} onClick={() => open({ mode: "weekly" })}>
+						{!a.open ? "Review check" : a.done ? "Continue check" : "Start check"}
+					</DashButton>
+				) : (
+					<DashButton kind="secondary" disabled title="The week’s check is a test of the week: it opens on Saturday">
+						Opens {formatDate(a.opens, { weekday: "long" })}
+					</DashButton>
+				)}
+				<DashButton arrow="chevron" onClick={() => open({ mode: "recap" })}>
+					Weekly recap
+				</DashButton>
+			</div>
+		</section>
+	);
+}
+
+function PlanBand({ view, open }: { view: DashboardView; open: (m: Mode) => void }) {
+	const needsReview = Boolean(view.pattern && view.dismissal !== view.pattern.signature);
+	const adjustment = view.adjustment;
+	return (
+		<section className="dash-band dash-plan-band" aria-labelledby="dash-adjust-title">
+			<span className="dash-band-icon">
+				<Icon name="time" size={21} />
+			</span>
+			<div>
+				<h2 id="dash-adjust-title">{needsReview ? "What got in the way?" : adjustment ? "Your latest plan change" : "Adjust your plan"}</h2>
+				<p>{needsReview ? view.pattern!.text : adjustment?.summary || "Ask FORK to adjust the timing, format, or first step of an activity."}</p>
+			</div>
+			<div className="dash-actions">
+				{adjustment && <DashButton onClick={() => open({ mode: "adjustment", id: adjustment.id })}>Review change</DashButton>}
+				<DashButton kind="secondary" arrow="chevron" onClick={() => open({ mode: "fit", id: needsReview ? view.pattern!.task : undefined })}>
+					{needsReview ? "Review pattern" : "Adjust my plan"}
+				</DashButton>
+			</div>
+		</section>
 	);
 }

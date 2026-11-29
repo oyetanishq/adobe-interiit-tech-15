@@ -1,0 +1,228 @@
+/*
+ * Acads (docs/fork-redesign, Phase 5), ported from template/fork-react acads.css: every rule as the template has
+ * it, rem converted to px at its 14px root, scoped under .fork-app. Credit transfer, the topic editor and the
+ * project entry are not used. Our additions (tabs, the electives grid, search and filters, the slot dropdown,
+ * the eligibility list) are at the end.
+ */
+.fork-app { --art-blue: url("/fork/atmospheres/pale-blue-glass.webp"); }
+.fork-app .fork-carousel { min-width: 0; scroll-margin-top: 18px; }
+.fork-app .fork-carousel-heading { display: flex; align-items: end; justify-content: space-between; gap: 14px; margin-bottom: 12px; }
+.fork-app .fork-carousel-heading h2 { margin: 0; font: 650 clamp(16.8px,2.2vw,23.52px)/1.15 var(--sans); letter-spacing: -.035em; }
+.fork-app .fork-carousel-heading p { margin: 6px 0 0; color: var(--cw-muted); font-size: 12.74px; line-height: 1.5; }
+.fork-app .fork-carousel-tools { display: flex; align-items: center; justify-content: end; gap: 8px; flex-wrap: wrap; flex: 0 0 auto; }
+.fork-app .fork-carousel-controls { display: flex; gap: 6px; }
+.fork-app .fork-carousel-controls button { width: 37px; height: 37px; border: 1px solid var(--cw-line); border-radius: 50%; background: white; color: var(--cw-forest); font: 500 22px/1 var(--sans); }
+.fork-app .fork-carousel-controls button:hover:not([aria-disabled=true]) { background: var(--cw-water); }
+.fork-app .fork-carousel-controls button[aria-disabled=true] { color: #a1a7b7; cursor: default; }
+.fork-app .fork-carousel-track { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: min(87%, 330px); gap: 12px; overflow-x: auto; overscroll-behavior-inline: contain; scroll-snap-type: x proximity; scroll-padding-inline: 2px; scrollbar-width: thin; scrollbar-color: #b4c0d8 transparent; padding: 2px 2px 9px; }
+.fork-app .fork-carousel-track > * { min-width: 0; scroll-snap-align: start; }
+.fork-app .fork-carousel-track:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 12px; }
+.fork-app .app .workspace > .container:has(.acads) { max-width: 1400px; }
+.fork-app .acads { color: var(--ink); }
+.fork-app .acads button, .fork-app .acads a { touch-action: manipulation; }
+.fork-app .acads h2, .fork-app .acads h3 { margin: 0; }
+.fork-app .acads p { margin: 0; }
+.fork-app .acads :is(p, h3, dd) { overflow-wrap: anywhere; }
+.fork-app .acads .btn, .fork-app .acads .btn.sm { min-height: 38px; font-size: 12.04px; }
+.fork-app .acads-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.fork-app .acads-hero { display: grid; grid-template-columns: minmax(0,1fr) minmax(255px, .6fr); align-items: end; gap: clamp(16px,3vw,38px); padding: clamp(21px,3.1vw,42px); border: 1px solid #d6e4f5; border-radius: 20px; background: #f1f7fd var(--art-blue) center / cover no-repeat; }
+.fork-app .acads-hero h1 { margin: 4px 0 5px; font: 590 clamp(35px,5vw,56px)/1 var(--sans); letter-spacing: -.068em; }
+.fork-app .acads-intro > p:not(.acads-kicker) { color: #374961; font: 450 clamp(13.58px,1.4vw,15.4px)/1.52 var(--sans); max-width: 43ch; }
+.fork-app .acads-kicker { color: #4a5f85; font: 650 10.5px/1.35 var(--sans); letter-spacing: .03em; }
+.fork-app .acads-profile-line { display: flex; gap: 8px 12px; flex-wrap: wrap; align-items: center; margin-top: 15px; }
+.fork-app .acads-profile-line > span { color: #314463; font-size: 12.04px; font-weight: 600; }
+.fork-app .acads-profile-button { border: 1px solid #a3b7d2; padding: 6px 11px; min-height: 36px; border-radius: 999px; background: #ffffffd9; color: #34476b; font-size: 11.62px; font-weight: 650; }
+.fork-app .acads-profile-button:hover { background: white; }
+.fork-app .acads-budget { border: 1px solid #d6e0f1; padding: 15px 17px; border-radius: 15px; color: #2f4268; background: #ffffffeb; }
+.fork-app .acads-budget-top, .fork-app .acads-budget-bottom { display: flex; justify-content: space-between; align-items: baseline; gap: 6px 14px; flex-wrap: wrap; }
+.fork-app .acads-budget-top > span { font-weight: 650; }
+.fork-app .acads-budget-top strong { font-size: 23.8px; font-variant-numeric: tabular-nums; letter-spacing: -.075em; }
+.fork-app .acads-budget-top small { font-size: 13.44px; color: var(--cw-muted); }
+.fork-app .acads-budget meter { display: block; width: 100%; height: 14px; margin: 4px 0 5px; }
+.fork-app .acads-budget meter::-webkit-meter-bar { background: #e6ecf7; border: 0; }
+.fork-app .acads-budget meter::-webkit-meter-optimum-value { background: linear-gradient(90deg,#5269a4,#7d9ec9); }
+.fork-app .acads-budget meter::-moz-meter-bar { background: linear-gradient(90deg,#5269a4,#7d9ec9); }
+.fork-app .acads-budget-bottom { font-size: 11.34px; }
+.fork-app .acads-budget-bottom span { color: var(--cw-muted); }
+.fork-app .acads-jump { display: flex; flex-wrap: wrap; gap: 5px; padding: 10px 0 12px; margin-bottom: 14px; border-bottom: 1px solid var(--cw-line); }
+.fork-app .acads-jump-item { padding: 7px 11px; min-height: 35px; border: 1px solid transparent; border-radius: 999px; color: #435676; background: transparent; font-weight: 620; font-size: 12.04px; }
+.fork-app .acads-jump-item:hover { background: var(--cw-water); border-color: var(--cw-line); }
+.fork-app .acads .fork-carousel-heading p { margin-top: 6px; }
+.fork-app .acads #acads-electives { margin-top: 31px; }
+.fork-app .acads-course-card, .fork-app .studio .studio-institution-card { display: flex; flex-direction: column; border: 1px solid var(--cw-line); border-radius: 15px; background: var(--paper); padding: 16px 17px; box-shadow: 0 2px 4px #243a6912; }
+.fork-app .acads-course-card.is-open { border-color: #8299ce; box-shadow: inset 0 0 0 1px #8299ce; }
+.fork-app .acads-card-top, .fork-app .acads-card-bottom, .fork-app .acads-score-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.fork-app .acads-card-top { color: #495d81; font-size: 10.78px; font-weight: 650; }
+.fork-app .acads-credits { display: inline-flex; align-items: baseline; gap: 4px; flex: none; border: 1px solid #dce4f6; border-radius: 10px; padding: 6px 9px; background: #edf3fd; color: #384d7d; font-size: 14.7px; font-variant-numeric: tabular-nums; }
+.fork-app .acads-credits small { font-size: 9.8px; letter-spacing: 0; }
+.fork-app .acads-course-card h3, .fork-app .acads-transfer-row h3, .fork-app .acads-pathway-row h3 { margin: 11px 0 2px; font: 700 16.66px/1.18 var(--sans); letter-spacing: -.028em; }
+.fork-app .acads .acads-department { color: var(--cw-muted); font-size: 11.62px; }
+.fork-app .acads-course-card .acads-objective { margin-top: 9px; min-height: 3.1em; font-size: 12.74px; line-height: 1.47; }
+.fork-app .acads-metadata, .fork-app .acads-offering { display: grid; gap: 9px; margin: 12px 0 13px; padding: 0; }
+.fork-app .acads-metadata dt, .fork-app .acads-offering dt, .fork-app .acads-transfer-facts dt { margin: 0 0 3px; color: #465c85; font-size: 10.92px; font-weight: 700; }
+.fork-app .acads-metadata dd, .fork-app .acads-offering dd, .fork-app .acads-transfer-facts dd { margin: 0; font-size: 11.62px; color: #434c5b; }
+.fork-app .acads-tags { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.fork-app .acads-tags li, .fork-app .acads-chip { border: 1px solid #dfe6f3; border-radius: 8px; padding: 3px 6px; background: #f1f5fc; color: #405783; font-size: 10.5px; line-height: 1.3; font-weight: 620; overflow-wrap: anywhere; }
+.fork-app .acads-metadata > div:first-child .acads-tags li { background: #f4f5f8; color: #545d6f; border-color: #e5e7ef; }
+.fork-app .acads-card-bottom { flex-wrap: wrap; margin-top: auto; padding-top: 11px; border-top: 1px solid #e9edf5; }
+.fork-app .acads-card-bottom > span { color: var(--cw-muted); font-size: 10.78px; }
+.fork-app .acads-card-bottom .btn:disabled { cursor: not-allowed; color: #586174; background: #eef0f5; border-color: #dce1ec; }
+.fork-app .acads-topic-editor { margin: 14px 2px 0; padding: clamp(14px,2vw,22px); border: 1px solid #a2b3db; border-radius: 15px; background: #f8faff; }
+.fork-app .acads-section-header { display: flex; align-items: start; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+.fork-app .acads-section-header h2, .fork-app .acads-project-entry h2 { font: 650 clamp(16.8px,2.2vw,23.52px)/1.15 var(--sans); letter-spacing: -.035em; }
+.fork-app .acads-section-header p, .fork-app .acads-project-entry p { margin-top: 6px; color: var(--cw-muted); font-size: 12.74px; line-height: 1.5; }
+.fork-app .acads-inline { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.fork-app .acads-topic-options { display: flex; flex-wrap: wrap; gap: 7px; }
+.fork-app .acads-topic-toggle { display: inline-flex; align-items: center; gap: 6px; padding: 7px 11px; min-height: 40px; border: 1px solid var(--cw-line); border-radius: 999px; color: #2f4166; background: white; font-weight: 620; text-align: left; }
+.fork-app .acads-topic-toggle::before { content: ''; width: 13px; height: 13px; border: 1px solid #9eaaca; border-radius: 3px; flex: none; }
+.fork-app .acads-topic-toggle[aria-pressed=true] { background: #e6edff; border-color: #8da3d2; }
+.fork-app .acads-topic-toggle[aria-pressed=true]::before { content: '✓'; color: white; background: #465d96; border-color: #465d96; font: 700 11px/12px var(--sans); text-align: center; }
+.fork-app .acads-add-topic { display: flex; flex-wrap: wrap; gap: 8px; margin: 13px 0 18px; }
+.fork-app .acads-add-topic input { flex: 1 1 185px; }
+.fork-app .acads :is(input, select, textarea) { min-width: 0; min-height: 40px; border: 1px solid #c9d4e7; border-radius: 9px; padding: 8px 10px; background: white; color: var(--ink); }
+.fork-app .acads :is(input, textarea)::placeholder { color: #677187; }
+.fork-app .acads-resource-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.fork-app .acads-resource-head h3 { font-size: 14.84px; letter-spacing: -.025em; }
+.fork-app .acads-resources { list-style: none; margin: 0; padding: 0; border: 1px solid var(--cw-line); border-radius: 11px; background: white; }
+.fork-app .acads-resources > li { display: flex; align-items: center; justify-content: space-between; gap: 8px 14px; padding: 10px 12px; }
+.fork-app .acads-resources > li + li { border-top: 1px solid #e8edf7; }
+.fork-app .acads-resources p { margin: 3px 0 0; color: var(--cw-muted); font-size: 11.9px; line-height: 1.45; }
+.fork-app .acads-resource-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 4px 9px; flex: 0 0 auto; }
+.fork-app .acads-resource-actions small { color: var(--cw-muted); }
+.fork-app .acads-link { display: inline-flex; align-items: center; gap: 5px; min-height: 34px; padding: 3px 0; border: 0; background: none; color: #415990; font-size: 11.9px; font-weight: 660; text-align: left; }
+.fork-app .acads-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+.fork-app .acads-filter { display: inline-flex; gap: 3px; padding: 3px; border: 1px solid #e3e8f4; border-radius: 999px; background: #f4f6fc; }
+.fork-app .acads-filter-button { padding: 6px 10px; min-height: 29px; border: 1px solid transparent; border-radius: 999px; background: transparent; color: #4b5870; font-size: 10.92px; font-weight: 650; }
+.fork-app .acads-filter-button[aria-pressed=true] { color: #344877; background: white; border-color: #d6dff3; }
+.fork-app .acads-elective-card .acads-score-row { margin-top: 11px; }
+.fork-app .acads-score-row small { color: var(--cw-muted); font-size: 10.22px; text-align: right; }
+.fork-app .acads-offering { grid-template-columns: 1fr 1fr; gap: 7px; padding: 8px; margin-bottom: 0; border-radius: 9px; background: #f4f7fd; }
+.fork-app .acads-relevance { color: #455a88; font-size: 11.48px; margin-bottom: 10px; }
+.fork-app .acads-relevance summary, .fork-app .acads-transfer-row summary { cursor: pointer; font-weight: 620; }
+.fork-app .acads-relevance p { margin-top: 6px; }
+.fork-app .acads-project-entry { display: flex; justify-content: space-between; align-items: center; gap: 14px; margin: 28px 0 0; padding: 16px 19px; border-radius: 14px; border: 1px solid #d4dff2; background: linear-gradient(110deg,#f3f8ff,#e5eefb); }
+.fork-app .acads-project-entry > div { display: flex; align-items: center; gap: 12px; }
+.fork-app .acads-project-entry .cw-object { width: 42px; height: 42px; flex: none; }
+.fork-app .acads-project-entry .btn { flex: none; }
+.fork-app .acads-transfer, .fork-app .acads-pathways { margin-top: 30px; scroll-margin-top: 14px; }
+.fork-app .acads-transfer-row, .fork-app .acads-pathway-row { padding: 13px 16px; margin: 7px 0; border: 1px solid var(--cw-line); border-radius: 12px; background: white; }
+.fork-app .acads-transfer-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.fork-app .acads-transfer-row h3, .fork-app .acads-pathway-row h3 { margin-top: 3px; }
+.fork-app .acads-transfer-top div > p:last-child, .fork-app .acads-pathway-row div > p:last-child { color: var(--cw-muted); font-size: 12.04px; line-height: 1.45; }
+.fork-app .acads-transfer-row details { margin: 8px 0 0; color: #354d7d; font-size: 11.76px; }
+.fork-app .acads-transfer-facts { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(180px,100%),1fr)); gap: 8px; margin: 8px 0 0; padding: 9px; border-radius: 9px; background: #f2f6fc; }
+.fork-app .acads-pathway-row { display: grid; grid-template-columns: 40px minmax(0,1.4fr) minmax(0,1fr) auto; align-items: center; gap: 9px 13px; }
+.fork-app .acads-pathway-icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 9px; background: #eef3fc; }
+.fork-app .acads-pathway-icon .cw-object { width: 31px; height: 31px; }
+.fork-app .acads-pathway-requirements strong { color: #405783; font-size: 11.2px; }
+.fork-app .acads-pathway-status { justify-self: end; display: grid; justify-items: end; gap: 4px; color: var(--cw-muted); }
+.fork-app .acads-empty { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 12px; border-radius: 10px; background: var(--cw-water); color: #435674; line-height: 1.5; }
+.fork-app .acads .acads-source-note { margin-top: 20px; color: var(--cw-muted); font-size: 11.06px; line-height: 1.5; }
+.fork-app .acads-dialog { width: min(560px,calc(100% - 24px)); max-height: calc(100dvh - 30px); padding: 18px; border: 1px solid #ccd6e9; border-radius: 16px; background: #fbfcff; color: var(--ink); box-shadow: 0 16px 55px #1f325d38; }
+.fork-app .acads-dialog::backdrop { background: #26365666; }
+.fork-app .acads-dialog-header { display: flex; justify-content: space-between; align-items: center; gap: 7px; margin-bottom: 10px; }
+.fork-app .acads-dialog-header h2 { font-size: 20.16px; letter-spacing: -.034em; }
+.fork-app .acads-form, .fork-app .acads-profile-fields { display: grid; gap: 9px; }
+.fork-app .acads-profile-fields { margin: 0; padding: 0; border: 0; min-width: 0; }
+.fork-app .acads-profile-fields[hidden] { display: none; }
+.fork-app .acads-form label { display: grid; gap: 4px; color: #374c72; font-weight: 620; font-size: 11.9px; }
+.fork-app .acads-form label :is(input, textarea, select) { width: 100%; font-weight: 450; }
+.fork-app .acads-field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.fork-app .acads-form .btn { justify-self: start; }
+.fork-app .acads-form-error { flex-basis: 100%; color: #913f33; font-size: 12.18px; }
+.fork-app .acads-meta { color: var(--cw-muted); font-size: 11.76px; }
+.fork-app .acads .cw-object, .fork-app .studio-institution-card .cw-object { stroke: #526589; }
+.fork-app .acads .cw-object [fill="#c9d8cc"], .fork-app .studio-institution-card .cw-object [fill="#c9d8cc"] { fill: #cbdaf2; }
+.fork-app .studio .studio-acads-context { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 5px 13px; margin: 4px 0; }
+.fork-app .studio .studio-acads-context p { margin: 0; font-size: 12.04px; color: var(--cw-muted); }
+.fork-app .studio .studio-institution-rows { display: grid; grid-template-columns: minmax(0,1fr); gap: 27px; margin-top: 17px; }
+.fork-app .studio-institution-card-top, .fork-app .studio-institution-actions { display: flex; justify-content: space-between; align-items: center; gap: 9px; }
+.fork-app .studio-institution-card-top > .studio-portrait, .fork-app .studio-institution-icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 11px; background: #eef3fc; }
+.fork-app .studio-institution-icon .cw-object { width: 32px; height: 32px; }
+.fork-app .studio .studio-institution-card h3 { margin-top: 10px; }
+.fork-app .studio .studio-institution-card .studio-item-link { font-size: 15.68px; line-height: 1.2; text-align: left; overflow-wrap: anywhere; }
+.fork-app .studio .studio-institution-card p { margin: 4px 0 6px; font-size: 12.32px; color: #4c566a; }
+.fork-app .studio .studio-institution-card .studio-institution-meta { color: #455b83; font-weight: 620; }
+.fork-app .studio-institution-topics { margin: 5px 0 9px; }
+.fork-app .studio-institution-topics > strong { display: block; color: #445983; font-size: 10.92px; margin-bottom: 4px; }
+.fork-app .studio .studio-institution-card .studio-skill-match { border-radius: 8px; padding: 6px; background: #edf3ff; color: #364c7d; font-size: 11.2px; }
+.fork-app .studio-institution-actions { margin-top: auto; padding-top: 8px; border-top: 1px solid #e8edf7; }
+.fork-app .studio-institution-actions .studio-text-link { min-height: 36px; }
+@media (max-width: 760px) {
+  .fork-app .fork-carousel-heading { align-items: flex-start; flex-wrap: wrap; gap: 8px; }
+  .fork-app .fork-carousel-tools { justify-content: flex-start; flex: 1 1 auto; }
+  .fork-app .fork-carousel-controls { margin-left: auto; }
+  .fork-app .fork-carousel-controls button { width: 40px; height: 40px; }
+  .fork-app .acads-hero { grid-template-columns: 1fr; padding: 17px; }
+  .fork-app .acads-jump { gap: 2px; }
+  .fork-app .acads-jump-item { padding-inline: 7px; font-size: 11.2px; }
+  .fork-app .acads-course-card, .fork-app .studio .studio-institution-card { padding: 13px; }
+  .fork-app .acads :is(.acads-resources > li, .acads-transfer-top, .acads-project-entry) { align-items: flex-start; flex-direction: column; }
+  .fork-app .acads-resource-actions { justify-content: flex-start; }
+  .fork-app .acads-pathway-row { grid-template-columns: 35px minmax(0,1fr); }
+  .fork-app .acads-pathway-icon { width: 34px; height: 34px; align-self: start; }
+  .fork-app .acads-pathway-requirements, .fork-app .acads-pathway-status { grid-column: 2; justify-self: start; justify-items: start; }
+  .fork-app .acads-form input, .fork-app .acads-add-topic input { font-size: 16px; }
+  .fork-app .studio:has(.studio-institution-rows) .studio-categories { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 5px; scrollbar-width: thin; }
+  .fork-app .studio:has(.studio-institution-rows) .studio-category { flex: none; white-space: nowrap; }
+}
+
+
+/* ── Our additions ── */
+/* the template widens its page for Acads (.workspace > .container:has(.acads)); ours is .fork-container */
+.fork-app .fork-container:has(.acads) { max-width: 1400px; }
+/* "Academic record" is a link where the template has a button: centre its text the way a button does */
+.fork-app a.acads-profile-button { display: inline-flex; align-items: center; }
+/* the jump links became tabs: the chosen one sits on the template's water blue */
+.fork-app .acads-jump-item[aria-selected="true"] { background: var(--cw-water); border-color: #c9d6ef; color: #2f4268; }
+.fork-app .acads-panel { margin-top: 4px; }
+/* cards that wrap instead of scrolling: this term's slots and the full elective list */
+.fork-app .acads-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 12px; }
+/* search and filters over all electives */
+.fork-app .acads-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 14px; }
+.fork-app .acads .acads-toolbar input[type="search"], .fork-app .acads .acads-toolbar select, .fork-app .acads .acads-select { min-height: 36px; padding: 6px 14px; border: 1px solid var(--cw-line); border-radius: 999px; background-color: white; color: var(--ink); font: 500 12.6px var(--sans); }
+/* dropdowns draw their own chevron, with room around it */
+.fork-app .acads .acads-toolbar select, .fork-app .acads .acads-select { appearance: none; padding-right: 36px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%2334436c' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; background-size: 12px 8px; cursor: pointer; }
+.fork-app .acads .acads-select:disabled { cursor: default; opacity: .75; }
+.fork-app .acads-toolbar input[type="search"] { flex: 1 1 240px; min-width: 0; }
+.fork-app .acads-check { display: inline-flex; align-items: center; gap: 6px; color: #435676; font-size: 12.6px; font-weight: 600; }
+.fork-app .acads-count { margin-left: auto; color: var(--cw-muted); font-size: 12px; }
+/* a slot's course: the dropdown and what it shows */
+.fork-app .acads .acads-select { width: 100%; border-radius: 10px; }
+.fork-app .acads .acads-select:disabled { background-color: #f4f6fa; color: #586174; }
+.fork-app .acads-field { display: grid; gap: 5px; margin-top: 12px; color: #465c85; font-size: 10.92px; font-weight: 700; }
+.fork-app .acads-chip.is-registered { border-color: #c9e0d1; background: #eef6f0; color: #2f6b4b; }
+.fork-app .acads-chip.is-plan { border-color: #c9d6ef; background: #e9effb; color: #2f4268; }
+.fork-app .acads-chip.is-open { border-color: #e7e2cf; background: #faf6e8; color: #6a5a2a; }
+.fork-app .acads-chip.is-muted { background: #f4f5f8; color: #545d6f; border-color: #e5e7ef; }
+/* a minor's rules, each met or not */
+.fork-app .acads-rules { display: grid; gap: 3px; margin: 4px 0 0; padding: 0; list-style: none; font-size: 11.9px; color: #434c5b; }
+.fork-app .acads-rules li { display: flex; gap: 6px; align-items: baseline; }
+.fork-app .acads-rules li::before { content: "✓"; flex: none; color: #2f6b4b; font-weight: 700; }
+.fork-app .acads-rules li.is-unmet::before { content: "✕"; color: #a4442f; }
+.fork-app .acads-rules small { color: var(--cw-muted); }
+.fork-app .acads-pathway-status .acads-chip.is-eligible { border-color: #c9e0d1; background: #eef6f0; color: #2f6b4b; }
+/* a course's topics, in its dialog */
+.fork-app .acads-dialog h2 { font: 650 18.2px/1.2 var(--sans); letter-spacing: -.03em; }
+.fork-app .acads-dialog-head { display: flex; justify-content: space-between; align-items: start; gap: 12px; margin-bottom: 10px; }
+.fork-app .acads-topic-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.fork-app .acads-topic-list li { display: flex; justify-content: space-between; gap: 10px; padding: 9px 11px; border: 1px solid var(--cw-line); border-radius: 10px; background: white; font-size: 12.6px; }
+.fork-app .acads-topic-list small { color: var(--cw-muted); }
+.fork-app .acads-close { width: 34px; height: 34px; border: 1px solid var(--cw-line); border-radius: 50%; background: white; color: var(--cw-forest); font-size: 18px; line-height: 1; }
+/* the roadmap change card from choosing a course, in the dialog (the buddy's decision card) */
+.fork-app .acads-dialog { --buddy-accent: var(--ink); --buddy-accent-quiet: #f1f1f3; --buddy-paper: var(--paper); --buddy-muted: var(--muted); --buddy-line: var(--line); margin: auto; }
+.fork-app .acads-dialog .buddy-decision { margin: 6px 0 0; }
+/* the template's `.acads :is(input, select, textarea)` is for text fields; keep the "Not taken yet" box a plain checkbox */
+.fork-app .acads .acads-check input[type="checkbox"] { min-height: 0; padding: 0; border-radius: 3px; }
+/* Your courses as rows: a fixed status column so "Class times" lines up from row to row */
+.fork-app .acads-pathway-row.acads-course-row { grid-template-columns: 40px minmax(0,1.35fr) minmax(0,1fr) 150px; }
+@media (max-width: 760px) { .fork-app .acads-pathway-row.acads-course-row { grid-template-columns: 35px minmax(0,1fr); } }
+/* Minors & double majors: the rules column centred in the row, the same width in every row.
+   Equal flexible tracks either side of it, and an empty 40px track on the right to balance the icon. */
+.fork-app .acads-pathways { container-type: inline-size; }
+@container (min-width: 960px) {
+  .fork-app .acads-pathway-row.acads-minor-row { grid-template-columns: 40px minmax(0,1fr) minmax(0,350px) minmax(0,1fr) 40px; }
+  .fork-app .acads-minor-row .acads-pathway-status { grid-column: 4 / -1; }
+}
+/* the elective popup has only "Apply change": it takes the full width */
+.fork-app .acads-dialog .buddy-response-actions.is-apply-only .btn { flex: 1; justify-content: center; width: 100%; }

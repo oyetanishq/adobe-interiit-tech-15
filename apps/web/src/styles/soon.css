@@ -1,0 +1,37 @@
+/*
+ * The "coming soon" pages (pages/soon, docs/fork-redesign Phase 6). The room cards are the template's (interview-
+ * studio and study circles), ported as for the other pages: rem to px at 14px, scoped under .fork-app. The hero
+ * follows the template's studio header (blue glass, 24px corners); the chips and the muted cards are ours.
+ */
+.fork-app .room-card-grid { display: grid; grid-template-columns: repeat(3, minmax(0px, 1fr)); gap: 11px; }
+.fork-app .room-card { position: relative; display: grid; align-content: start; justify-items: start; gap: 7px; min-width: 0px; min-height: 136px; padding: 15px; border: 1px solid var(--cw-line,#d7ded5); border-radius: 14px; background: var(--cw-white,#fffefb); color: var(--cw-forest,#243b35); text-align: left; transition: border-color 170ms, background-color 170ms, box-shadow 170ms; }
+.fork-app .room-card:hover { border-color: var(--cw-sage,#8ca89b); background: var(--cw-paper,#faf9f6); box-shadow: rgba(36, 59, 53, 0.063) 0px 3px 14px; }
+.fork-app .room-card strong { font-size: 13.86px; }
+.fork-app .room-card > span:not(.room-card-art, .room-card-arrow), .fork-app .room-card small { color: var(--cw-muted,#59635c); font-size: 11.34px; line-height: 1.42; }
+.fork-app .room-card small { margin-top: 2px; font-weight: 650; }
+.fork-app .room-card-art { display: grid; place-items: center; width: 42px; height: 42px; margin-bottom: 2px; border-radius: 10px; background: var(--cw-water,#e7ede8); }
+.fork-app .room-card .cw-object { width: 31px; height: 31px; }
+.fork-app .room-card-arrow { position: absolute; top: 14px; right: 15px; color: rgb(83, 115, 99); }
+@media (max-width: 760px) { .fork-app .room-card-grid { grid-template-columns: repeat(2, minmax(0px, 1fr)); gap: 8px; } }
+@media (max-width: 760px) { .fork-app .room-card { padding: 12px; } }
+@media (max-width: 355px) { .fork-app .room-card-grid { grid-template-columns: 1fr; } }
+.fork-app .room-card-art { background: rgb(234, 240, 251); }
+.fork-app .room-card-arrow { color: rgb(82, 105, 157); }
+.fork-app :is(.room-card:hover, .cr-meeting-room .room-card:hover) { border-color: rgb(152, 169, 211); background: rgb(243, 246, 253); }
+.fork-app :is(.room-card:focus-visible, .cr-meeting-room .room-card:focus-visible) { outline-color: rgb(88, 106, 171); }
+
+/* ── Our additions ── */
+.fork-app .soon { --art-blue: url("/fork/atmospheres/pale-blue-glass.webp"); color: var(--ink); }
+/* the same page width as Acads, so the banners line up across pages */
+.fork-app .fork-container:has(.soon) { max-width: 1400px; }
+.fork-app .soon-hero { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: clamp(22px, 3vw, 40px); border-radius: 24px; background: #edf4fb var(--art-blue) center / cover no-repeat; }
+.fork-app .soon-hero .h1 { margin: 0; font-size: clamp(36px, 4vw, 60px); line-height: 1.08; font-weight: 520; letter-spacing: -.055em; }
+.fork-app .soon-kicker { margin: 0; color: #34436c; font-size: 11.5px; font-weight: 650; letter-spacing: .04em; text-transform: uppercase; }
+.fork-app .soon-lede { max-width: 42rem; margin: 4px 0 6px; color: #202633; font-size: 14px; line-height: 1.55; }
+.fork-app .soon-chip { display: inline-flex; align-items: center; min-height: 30px; padding: 5px 13px; border-radius: 999px; background: #202123; color: white; font-size: 12px; font-weight: 650; }
+.fork-app .soon-section { margin-top: 26px; }
+.fork-app .soon-section h2 { margin: 8px 0 12px; color: var(--cw-forest, #34436c); font-size: 18.9px; font-weight: 650; letter-spacing: -.03em; }
+/* the cards are shown, not opened */
+.fork-app .room-card.is-soon { cursor: default; }
+.fork-app .room-card.is-soon:hover { border-color: var(--cw-line, #d8deeb); background: white; box-shadow: none; }
+.fork-app .soon-card-chip { position: absolute; top: 14px; right: 15px; padding: 2px 8px; border-radius: 999px; background: #eef1f7; color: #52699d; font-size: 10.5px; font-weight: 650; }

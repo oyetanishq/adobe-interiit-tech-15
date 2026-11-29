@@ -65,7 +65,7 @@ def update_settings(db: Conn, user_id: int, **fields: Any) -> None:
     vals: list[Any] = []
     for k, v in fields.items():
         cols.append(f"{k} = %s")
-        vals.append(Jsonb(v) if k in ("breaks", "extra_tasks", "self_rating", "onboarding_draft", "elective_choices", "skill_confidence", "practice_style", "preference_notes") else v)
+        vals.append(Jsonb(v) if k in ("breaks", "extra_tasks", "self_rating", "onboarding_draft", "elective_choices", "skill_confidence", "practice_style", "preference_notes", "routine") else v)
     db.execute(f"UPDATE learner_settings SET {', '.join(cols)}, updated_at = now() WHERE user_id = %s", (*vals, user_id))
 
 

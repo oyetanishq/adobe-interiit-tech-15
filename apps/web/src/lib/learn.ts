@@ -155,19 +155,6 @@ export interface Graded {
 
 // ── Roadmap ──────────────────────────────────────────────────────────────────
 
-export interface Suggestion {
-	topic_id: string;
-	topic: string;
-	course_id: string;
-	course: string;
-	score: number;
-	why: string;
-	questions: number;
-	minutes: number;
-	mcq_count: number;
-	practicals: number;
-}
-
 export interface PlanEntry {
 	kind: "semester" | "goal" | "one_shot" | "extra";
 	/** Semester self-study blocks: an id to mark them done */
@@ -202,28 +189,6 @@ export interface Change {
 	to: string[] | null;
 }
 
-export interface PlanView {
-	version: number;
-	reason: string;
-	created_at: string;
-	today: string;
-	goal: { variant_id: string; name: string };
-	summary: PlanSummary;
-	plan: { days: PlanDay[]; cuts: { title: string; action: string; class: Importance; minutes_before: number; minutes_after: number }[]; rule_checks: { term_id: string; credits: number; status: string }[]; extra_tasks?: Record<string, { title: string; topic_id: string }> };
-	skills: Record<string, string>;
-	topics: Record<string, { name: string; skill_id: string }>;
-	settings: { hard_date: string; mode: string; include_semester: boolean; weekday_minutes: number[]; breaks: { from: string; to: string; reason?: string }[]; extra_tasks: { id: string; topic_id: string; title: string; count?: number }[] };
-}
-
-export interface HistoryRow {
-	version: number;
-	reason: string;
-	created_at: string;
-	summary: { finish_date: string | null; goal_minutes: number };
-	status: string;
-	changes: Change[] | null;
-}
-
 export interface TodayView {
 	today: string;
 	version: number;
@@ -232,24 +197,6 @@ export interface TodayView {
 	upcoming: PlanDay[];
 	missed: (PlanEntry & { date: string })[];
 	missed_count: number;
-}
-
-export interface ReplanChoice {
-	offered: boolean;
-	finish_date: string | null;
-	why_not: string | null;
-	summary: PlanSummary;
-	changes: Change[];
-	keeps_previous_finish_date?: boolean;
-	shortened?: number;
-	dropped?: number;
-}
-
-export interface ReplanView {
-	missed: { id: string; kind: string; planned_for: string }[];
-	shift: ReplanChoice;
-	compress: ReplanChoice;
-	other_options: { more_minutes_per_day: number | null; later_date: string | null } | null;
 }
 
 export interface UpdatePreview {
@@ -308,15 +255,6 @@ export interface MasteryView {
 }
 
 // ── Practice ─────────────────────────────────────────────────────────────────
-
-export interface PracticeTopic {
-	topic_id: string;
-	name: string;
-	skill_id: string;
-	skill: string;
-	in_goal: boolean;
-	counts: Partial<Record<"mcq" | "practical" | "written", number>>;
-}
 
 export interface TopicPractice {
 	topic_id: string;
@@ -476,23 +414,41 @@ export interface ChatMessage {
 	proposal: Proposal | null;
 }
 
+/** A past conversation, for My Buddy's History */
+export interface ChatSession {
+	id: number;
+	started_at: string;
+	last_at: string;
+	messages: number;
+	first: string;
+}
+
 export interface ChatView {
 	enabled: boolean;
 	session_id: number;
+	/** The current conversation only; past ones are in `sessions` */
 	messages: ChatMessage[];
+	sessions: ChatSession[];
+}
+
+/** The page the buddy was opened from, sent with a message so "this" means that page */
+export interface ChatPage {
+	path: string;
+	label: string;
+	activity?: string;
 }
 
 export type ChatEvent = { type: "text"; data: string } | { type: "tool"; data: string } | { type: "proposal"; data: Proposal } | { type: "done"; data: unknown } | { type: "error"; data: string };
 
 /** Sends a message and calls `onEvent` for each server-sent event as it arrives. */
-export async function streamChat(message: string, onEvent: (e: ChatEvent) => void): Promise<void> {
+export async function streamChat(message: string, onEvent: (e: ChatEvent) => void, page?: ChatPage): Promise<void> {
 	let res: Response;
 	try {
 		res = await fetch(`${BASE_URL}/api/me/chat`, {
 			method: "POST",
 			credentials: "include",
 			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify({ message }),
+			body: JSON.stringify({ message, page }),
 		});
 	} catch {
 		throw new ApiError(0, "Can't reach the server.");
@@ -533,24 +489,17 @@ export const learnApi = {
 	diagGet: () => request<DiagView>("/api/me/onboarding/diagnostic"),
 	finish: () => request<{ summary: PlanSummary }>("/api/me/onboarding/finish", { method: "POST" }),
 
-	plan: () => request<PlanView>("/api/me/plan"),
 	planMap: () => request<unknown>("/api/me/plan/map"),
-	history: () => request<HistoryRow[]>("/api/me/plan/history"),
 	today: () => request<TodayView>("/api/me/today"),
 	done: (body: { module_id?: string; task_id?: string; unit_id?: string; spent_minutes?: number }) => request<{ status: string }>("/api/me/plan/done", { method: "POST", body }),
-	replanOptions: () => request<ReplanView>("/api/me/plan/replan"),
-	replan: (option: "shift" | "compress") => request<{ summary: PlanSummary }>("/api/me/plan/replan", { method: "POST", body: { option } }),
 	updatePreview: () => request<UpdatePreview>("/api/me/plan/update"),
 	applyUpdate: () => request<{ summary: PlanSummary }>("/api/me/plan/update", { method: "POST" }),
 	courseBlock: (block_id: string, done: boolean) => request<{ status: string }>("/api/me/plan/course-block", { method: "POST", body: { block_id, done } }),
-	suggestions: (limit = 2) => request<{ enabled: boolean; items: Suggestion[] }>(`/api/me/practice/suggestions?limit=${limit}`),
-	addTestToPlan: (topic_id: string, count = 5) => request<Proposal>("/api/me/proposals", { method: "POST", body: { topic_id, count } }),
 	advanceClock: (days: number) => request<{ today: string }>("/api/me/clock", { method: "POST", body: { days } }),
 	resetClock: () => request<{ today: string }>("/api/me/clock/reset", { method: "POST" }),
 
 	mastery: () => request<MasteryView>("/api/me/mastery"),
 
-	practiceTopics: () => request<PracticeTopic[]>("/api/me/practice/topics"),
 	practiceTopic: (id: string) => request<TopicPractice>(`/api/me/practice/topics/${encodeURIComponent(id)}`),
 	startQuiz: (topic_id: string, count = 5, task_id?: string) => request<Quiz>("/api/me/quiz", { method: "POST", body: { topic_id, count, task_id } }),
 	answerQuiz: (quiz_id: string, question_id: string, option_id: string, response_ms: number) =>
@@ -577,6 +526,9 @@ export const learnApi = {
 
 	chat: () => request<ChatView>("/api/me/chat"),
 	newChat: () => request<{ session_id: number }>("/api/me/chat/new", { method: "POST" }),
+	/** Clear buddy memory (Profile): what it remembers about the student and every conversation */
+	forgetChat: () => request<{ status: string }>("/api/me/chat", { method: "DELETE" }),
+	openChat: (id: number) => request<{ session_id: number; messages: ChatMessage[] }>(`/api/me/chat/sessions/${id}/open`, { method: "POST" }),
 	decide: (id: number, accept: boolean) => request<{ status: string }>(`/api/me/proposals/${id}`, { method: "POST", body: { accept } }),
 };
 

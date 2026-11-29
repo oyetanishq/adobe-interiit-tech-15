@@ -125,6 +125,13 @@ class KB:
     dependents: dict[str, tuple[str, ...]] = field(default_factory=dict)
     # institute rules (seed/rules.json): the grade scale and credit limits. policy.json holds the engine's own numbers
     rules: dict = field(default_factory=dict)
+    # Acads and Calendar (docs/fork-redesign Phase 5). Each comes from an optional file, placeholder data for now:
+    # extra facts about a course (department, description, placeholder) from open_electives.json,
+    course_meta: dict[str, dict] = field(default_factory=dict)
+    # weekly class sessions per course or elective slot (timetable.json): [{day, start, end, kind}],
+    timetable: dict[str, list[dict]] = field(default_factory=dict)
+    # minors and double majors with their rules (minors.json)
+    minors: list[dict] = field(default_factory=list)
 
     def last_module_up_to(self, topic_id: str, level: int) -> Module | None:
         best = None
@@ -153,6 +160,31 @@ def _d(value: str) -> date:
 
 def _span(pair) -> tuple[date, date]:
     return (_d(pair[0]), _d(pair[1]))
+
+
+def _load_academics(kb: KB, seed: Path) -> None:
+    """The optional Acads and Calendar files. Open electives join the catalogue as options of the slots they
+    name (in the slot's programme and semester); the timetable and the minors are kept as they are."""
+    oe_path = seed / "open_electives.json"
+    if oe_path.exists():
+        for c in json.loads(oe_path.read_text()).get("courses", []):
+            slots = tuple(c.get("slots", []))
+            first = kb.courses.get(slots[0]) if slots else None
+            if first is None:
+                raise KBError("BAD_ELECTIVE", f"open elective {c.get('course_id')} names no known slot")
+            kb.courses[c["course_id"]] = Course(
+                c["course_id"], first.programme, min(kb.courses[x].semester for x in slots if x in kb.courses), c["name"],
+                int(c["credits"]), c.get("ltp", ""), "option", slots, (),
+            )
+            if c.get("topics"):
+                kb.course_topics[c["course_id"]] = {t: int(level) for t, level in c["topics"].items()}
+            kb.course_meta[c["course_id"]] = {"department": c.get("department", ""), "description": c.get("description", ""), "placeholder": True}
+    tt_path = seed / "timetable.json"
+    if tt_path.exists():
+        kb.timetable = json.loads(tt_path.read_text()).get("times", {})
+    minors_path = seed / "minors.json"
+    if minors_path.exists():
+        kb.minors = json.loads(minors_path.read_text()).get("programmes", [])
 
 
 def load_kb(seed_dir: str | Path) -> KB:
@@ -264,6 +296,7 @@ def load_kb(seed_dir: str | Path) -> KB:
     rules_path = seed / "rules.json"
     if rules_path.exists():
         kb.rules = json.loads(rules_path.read_text())
+    _load_academics(kb, seed)
     _validate(kb)
     _derive(kb)
     return kb

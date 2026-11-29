@@ -53,8 +53,6 @@ class Settings(BaseSettings):
     llm_api_key: str = ""
     llm_api_base: str = ""
     llm_timeout_s: float = 60
-    # A chat idle this long is consolidated into memory and the next message starts a new session
-    chat_idle_minutes: int = 15
 
 
 @lru_cache

@@ -1,10 +1,9 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Play, RotateCcw } from "lucide-react";
 import { NotebookCells } from "@/components/notebook-cells";
-import { Chip, ErrorNote, Loading, PageHeader, Panel } from "@/components/ui";
+import { Box, Note, Tag } from "@/components/work-ui";
 import { learnApi, type PlaygroundInfo, type PlaygroundOutput, type PlaygroundRun, type PlaygroundTool } from "@/lib/learn";
 import { toIpynb } from "@/lib/notebook";
-import { buttonClass, inputClass, primaryButtonClass } from "@/lib/styles";
 
 // The editor brings CodeMirror, so it loads with the page rather than with the app
 const CodeEditor = lazy(() => import("@/components/code-editor"));
@@ -169,115 +168,130 @@ export default function PlaygroundPage() {
 			});
 	};
 
-	if (!info) return <Loading />;
 	const meta = TOOLS.find((t) => t.id === tool)!;
 	const program = tool === "cpp" || tool === "python";
 	const file = { cpp: "main.cpp", python: "main.py", sql: "query.sql", notebook: "notebook.ipynb" }[tool];
 
 	return (
-		<>
-			<PageHeader eyebrow="Try things out" title="Playground" intro="Write and run C++, Python, SQL or a notebook in the same sandbox that grades your practicals. Nothing here is marked or counted." />
-			{!info.available && <ErrorNote>The runner isn't available right now: {info.reason ?? "the grader is not configured"}.</ErrorNote>}
-			<div role="radiogroup" aria-label="Language" className="flex flex-wrap gap-2">
-				{TOOLS.map((t) => (
-					<button key={t.id} type="button" role="radio" aria-checked={t.id === tool} disabled={busy} onClick={() => pick(t.id)} className={`${buttonClass} ${t.id === tool ? "bg-map-ink text-map-paper" : ""}`}>
-						{t.label}
-					</button>
-				))}
-			</div>
-			<div className={`grid gap-6 ${tool === "notebook" ? "" : "xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"}`}>
-				<section className="flex min-w-0 flex-col border-[3px] border-map-ink bg-map-paper shadow-[4px_4px_0_var(--color-map-ink)]">
-					<div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-dashed border-map-ink/40 px-4 py-2">
-						<h2 className="text-xs font-bold uppercase tracking-wider text-map-route">{file}</h2>
-						<div className="flex items-center gap-2">
-							<span className="text-[10px] text-map-muted max-sm:hidden">{meta.note} · saved in this browser</span>
-							<button type="button" onClick={reset} title="Start again from the example" aria-label="Reset the code" className={`${buttonClass} px-2`}>
-								<RotateCcw size={13} />
-							</button>
+		<div className="fork-container">
+			<div className="fork-page playground-page">
+				<div className="view-header">
+					<div>
+						<div className="eyebrow">
+							<span className="dot" />
+							Try things out
 						</div>
+						<h1 className="h1">Playground</h1>
+						<p className="sub" style={{ margin: "4px 0 8px" }}>
+							Write and run C++, Python, SQL or a notebook in the same sandbox that grades your practicals. Nothing here is marked or counted.
+						</p>
 					</div>
-					{tool === "notebook" ? (
-						<NotebookCells
-							id="playground"
-							cells={cells}
-							docKey={docKey}
-							results={output?.kind === "notebook" ? output.cells : []}
-							onEdit={(i, t) => saveCells(cells.map((c, j) => (j === i ? t : c)))}
-							onAdd={(at) => {
-								saveCells([...cells.slice(0, at), "", ...cells.slice(at)]);
-								setDocKey((k) => k + 1);
-							}}
-							onRemove={(i) => {
-								if (cells.length === 1) return;
-								saveCells(cells.filter((_, j) => j !== i));
-								setDocKey((k) => k + 1);
-							}}
-							onRun={run}
-						/>
-					) : (
-						<div className="h-[30rem]">
-							<Suspense fallback={<p className="p-4 text-xs text-map-muted">Loading the editor…</p>}>
-								<CodeEditor docKey={`playground:${tool}:${docKey}`} value={code} onChange={changeCode} onRun={run} language={tool} />
-							</Suspense>
+				</div>
+				{!info && <Note>Getting the runner ready…</Note>}
+				{info && !info.available && <Note alert>The runner isn’t available right now: {info.reason ?? "the grader is not configured"}.</Note>}
+				{info && (
+					<>
+						<div role="radiogroup" aria-label="Language" className="lesson-nav">
+							{TOOLS.map((t) => (
+								<button key={t.id} type="button" role="radio" aria-checked={t.id === tool} disabled={busy} onClick={() => pick(t.id)} className={`step-tab${t.id === tool ? " active" : ""}`}>
+									{t.label}
+								</button>
+							))}
 						</div>
-					)}
-					<div className="flex flex-wrap items-center justify-between gap-2 border-t-2 border-dashed border-map-ink/40 px-4 py-3">
-						{tool === "sql" ? (
-							<label className="flex items-center gap-2 text-[11px]">
-								<span className="font-bold">Database</span>
-								<select value={dataset} onChange={(e) => setDataset(e.target.value)} className={`${inputClass} py-1`}>
-									{info.datasets.map((d) => (
-										<option key={d} value={d}>
-											{d === "empty" ? "empty (create your own tables)" : d}
-										</option>
-									))}
-								</select>
-							</label>
-						) : (
-							<p className="text-[10px] text-map-muted">{busy ? `${STAGE[stage ?? ""] ?? "Running"}…` : "Ctrl/⌘ + Enter runs it."}</p>
-						)}
-						<button type="button" disabled={busy || !info.available} onClick={run} className={`${primaryButtonClass} flex items-center gap-2`}>
-							<Play size={13} /> {busy ? "Running…" : tool === "notebook" ? "Run all" : "Run"}
-						</button>
-					</div>
-				</section>
+						<div className={`work-grid ${tool === "notebook" ? "is-single" : "is-editor-left"}`}>
+							<section className="card work-editor">
+								<div className="work-editor-head">
+									<h2>{file}</h2>
+									<div className="row">
+										<span className="muted tiny max-sm:hidden">{meta.note} · saved in this browser</span>
+										<button type="button" onClick={reset} title="Start again from the example" aria-label="Reset the code" className="work-icon">
+											<RotateCcw size={13} />
+										</button>
+									</div>
+								</div>
+								{tool === "notebook" ? (
+									<NotebookCells
+										id="playground"
+										cells={cells}
+										docKey={docKey}
+										results={output?.kind === "notebook" ? output.cells : []}
+										onEdit={(i, t) => saveCells(cells.map((c, j) => (j === i ? t : c)))}
+										onAdd={(at) => {
+											saveCells([...cells.slice(0, at), "", ...cells.slice(at)]);
+											setDocKey((k) => k + 1);
+										}}
+										onRemove={(i) => {
+											if (cells.length === 1) return;
+											saveCells(cells.filter((_, j) => j !== i));
+											setDocKey((k) => k + 1);
+										}}
+										onRun={run}
+									/>
+								) : (
+									<div className="h-[30rem]">
+										<Suspense fallback={<p className="nb-wait">Loading the editor…</p>}>
+											<CodeEditor docKey={`playground:${tool}:${docKey}`} value={code} onChange={changeCode} onRun={run} language={tool} />
+										</Suspense>
+									</div>
+								)}
+								<div className="work-runbar">
+									{tool === "sql" ? (
+										<label className="work-select">
+											<b>Database</b>
+											<select value={dataset} onChange={(e) => setDataset(e.target.value)}>
+												{info.datasets.map((d) => (
+													<option key={d} value={d}>
+														{d === "empty" ? "empty (create your own tables)" : d}
+													</option>
+												))}
+											</select>
+										</label>
+									) : (
+										<p className="muted">{busy ? `${STAGE[stage ?? ""] ?? "Running"}…` : "Ctrl/⌘ + Enter runs it."}</p>
+									)}
+									<button type="button" disabled={busy || !info.available} onClick={run} className="btn sm">
+										<Play size={13} /> {busy ? "Running…" : tool === "notebook" ? "Run all" : "Run"}
+									</button>
+								</div>
+							</section>
 
-				{tool !== "notebook" && (
-					<div className="flex min-w-0 flex-col gap-6">
-						{program && (
-							<Panel title="Input (stdin)">
-								<textarea value={stdin} onChange={(e) => changeStdin(e.target.value)} rows={5} spellCheck={false} className={`${inputClass} w-full font-mono text-xs`} placeholder="What the program reads from standard input" />
-							</Panel>
-						)}
-						{error && <ErrorNote>{error}</ErrorNote>}
-						<OutputPanel output={output} busy={busy} />
-					</div>
+							{tool !== "notebook" && (
+								<div className="work-side">
+									{program && (
+										<Box title="Input (stdin)">
+											<textarea value={stdin} onChange={(e) => changeStdin(e.target.value)} rows={5} spellCheck={false} className="work-textarea is-mono" placeholder="What the program reads from standard input" />
+										</Box>
+									)}
+									{error && <Note alert>{error}</Note>}
+									<OutputPanel output={output} busy={busy} />
+								</div>
+							)}
+						</div>
+						{tool === "notebook" && error && <Note alert>{error}</Note>}
+						{tool === "notebook" && output?.kind === "notebook" && <Note>{output.completed ? "Every cell ran. The output is under each cell." : "The notebook stopped at the error shown above."}</Note>}
+					</>
 				)}
 			</div>
-			{tool === "notebook" && error && <ErrorNote>{error}</ErrorNote>}
-			{tool === "notebook" && output?.kind === "notebook" && (
-				<p className="text-[11px] text-map-muted">{output.completed ? "Every cell ran. The output is under each cell." : "The notebook stopped at the error shown above."}</p>
-			)}
-		</>
+		</div>
 	);
 }
 
 function OutputPanel({ output, busy }: { output: PlaygroundOutput | null; busy: boolean }) {
 	if (!output) {
 		return (
-			<Panel title="Output">
-				<p className="text-xs text-map-muted">{busy ? "Running…" : "Run the code to see its output here."}</p>
-			</Panel>
+			<Box title="Output">
+				<Note>{busy ? "Running…" : "Run the code to see its output here."}</Note>
+			</Box>
 		);
 	}
 	if (output.kind === "program") {
 		const ok = output.compiled && output.status === "ok";
 		const status = !output.compiled ? (output.language === "python" ? "Syntax error" : "Didn't compile") : output.status === "runtime_error" && output.exit_code ? `Exit code ${output.exit_code}` : (STATUS[output.status ?? ""] ?? output.status);
 		return (
-			<Panel title="Output" aside={<Chip tone={ok ? "done" : "alert"}>{status}</Chip>}>
-				<div className="flex flex-col gap-3 text-xs">
+			<Box title="Output" aside={<Tag tone={ok ? "done" : "alert"}>{status}</Tag>}>
+				<div className="work-result">
 					{output.compiled && (
-						<p className="text-[11px] text-map-muted">
+						<p className="muted tiny">
 							{output.time_ms !== undefined && `${output.time_ms} ms`}
 							{output.memory_mb ? ` · ${Math.round(output.memory_mb)} MB` : ""}
 							{output.version ? ` · ${output.version}` : ""}
@@ -285,47 +299,49 @@ function OutputPanel({ output, busy }: { output: PlaygroundOutput | null; busy: 
 					)}
 					{output.diagnostics && (
 						<details open={!output.compiled}>
-							<summary className="cursor-pointer font-bold">{output.compiled ? "Compiler messages" : "Errors"}</summary>
-							<pre className="mt-1 max-h-64 overflow-auto bg-map-ink p-2 text-[11px] whitespace-pre-wrap text-map-paper">{output.diagnostics}</pre>
+							<summary>
+								<b>{output.compiled ? "Compiler messages" : "Errors"}</b>
+							</summary>
+							<pre className="work-pre is-dark">{output.diagnostics}</pre>
 						</details>
 					)}
 					{output.compiled && (
 						<div>
-							<p className="text-[10px] font-bold uppercase tracking-wider text-map-muted">stdout</p>
-							<pre className="mt-1 max-h-[24rem] min-h-12 overflow-auto bg-map-ink/5 p-2 text-[12px] whitespace-pre-wrap">{output.stdout || <span className="text-map-muted">(nothing printed)</span>}</pre>
+							<p className="caption">stdout</p>
+							<pre className="work-pre is-tall">{output.stdout || <span className="muted">(nothing printed)</span>}</pre>
 						</div>
 					)}
 					{output.stderr && (
 						<div>
-							<p className="text-[10px] font-bold uppercase tracking-wider text-map-route">stderr</p>
-							<pre className="mt-1 max-h-64 overflow-auto bg-map-route/10 p-2 text-[11px] whitespace-pre-wrap text-map-route">{output.stderr}</pre>
+							<p className="caption work-alert">stderr</p>
+							<pre className="work-pre is-error">{output.stderr}</pre>
 						</div>
 					)}
 				</div>
-			</Panel>
+			</Box>
 		);
 	}
 	if (output.kind === "sql") {
 		const ok = output.status === "ok";
 		return (
-			<Panel title="Result" aside={<Chip tone={ok ? "done" : "alert"}>{ok ? `${output.rows.length}${output.truncated ? "+" : ""} row${output.rows.length === 1 ? "" : "s"}` : "error"}</Chip>}>
-				<div className="flex flex-col gap-3 text-xs">
+			<Box title="Result" aside={<Tag tone={ok ? "done" : "alert"}>{ok ? `${output.rows.length}${output.truncated ? "+" : ""} row${output.rows.length === 1 ? "" : "s"}` : "error"}</Tag>}>
+				<div className="work-result">
 					{output.statements.length > 1 && (
-						<ol className="flex flex-col gap-0.5 text-[11px]">
+						<ol className="work-marks">
 							{output.statements.map((s, i) => (
-								<li key={i} className="flex justify-between gap-3">
+								<li key={i}>
 									<code className="truncate">{s.sql}</code>
-									<span className="shrink-0 text-map-muted">{s.rows === null ? "done" : `${s.rows} row${s.rows === 1 ? "" : "s"}`}</span>
+									<span className="muted">{s.rows === null ? "done" : `${s.rows} row${s.rows === 1 ? "" : "s"}`}</span>
 								</li>
 							))}
 						</ol>
 					)}
-					{output.error && <pre className="max-h-48 overflow-auto bg-map-ink p-2 text-[11px] whitespace-pre-wrap text-map-paper">{output.error}</pre>}
+					{output.error && <pre className="work-pre is-dark">{output.error}</pre>}
 					{output.columns.length > 0 && <ResultTable columns={output.columns} rows={output.rows} />}
-					{output.truncated && <p className="text-[11px] text-map-muted">Only the first {output.rows.length} rows are shown.</p>}
-					{ok && output.columns.length === 0 && <p className="text-[11px] text-map-muted">Done. End with a SELECT to see a table.</p>}
+					{output.truncated && <p className="muted tiny">Only the first {output.rows.length} rows are shown.</p>}
+					{ok && output.columns.length === 0 && <p className="muted tiny">Done. End with a SELECT to see a table.</p>}
 				</div>
-			</Panel>
+			</Box>
 		);
 	}
 	return null;
@@ -338,24 +354,20 @@ function cellText(v: unknown): string {
 
 function ResultTable({ columns, rows }: { columns: string[]; rows: unknown[][] }) {
 	return (
-		<div className="max-h-[28rem] overflow-auto bg-map-ink/5">
-			<table className="w-full text-[11px]">
-				<thead className="sticky top-0 bg-map-paper">
+		<div className="work-table is-tall">
+			<table>
+				<thead>
 					<tr>
 						{columns.map((c, i) => (
-							<th key={i} className="border-b-2 border-map-ink/30 px-1.5 py-0.5 text-left font-bold">
-								{c}
-							</th>
+							<th key={i}>{c}</th>
 						))}
 					</tr>
 				</thead>
 				<tbody>
 					{rows.map((r, i) => (
-						<tr key={i} className="odd:bg-map-ink/5">
+						<tr key={i}>
 							{r.map((v, j) => (
-								<td key={j} className="px-1.5 py-0.5 whitespace-nowrap">
-									{cellText(v)}
-								</td>
+								<td key={j}>{cellText(v)}</td>
 							))}
 						</tr>
 					))}

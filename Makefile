@@ -1,20 +1,22 @@
 .PHONY: dev web api up down reset grader migrate migration install listsize
 
-# Start Postgres + Redis and the grader in Docker, then web (:5173) and api (:8080) together.
-# Ctrl+C stops web and api; the containers keep running until `make down`.
+# Start Postgres + Redis, Adminer (:8088) and the grader in Docker, then web (:5173) and api (:8080) together.
+# Ctrl+C stops web and api, then the containers (`docker compose down`: data is kept).
+# The trap is a no-op handler, not an ignore, so web and api still get Ctrl+C and this shell lives on to clean up.
 dev: up grader
-	@$(MAKE) -j2 --no-print-directory web api
+	@trap ':' INT TERM; $(MAKE) -j2 --no-print-directory web api; echo "Stopping containers..."; docker compose down
 
 web:
 	cd apps/web && pnpm dev
 
+# Hot reload; on Ctrl+C give open requests (a chat reply waiting on the LLM, browser keep-alives) 2s, not forever
 api: up
-	cd apps/api && uv run fastapi dev src/api/main.py --port 8080
+	cd apps/api && uv run uvicorn api.main:app --app-dir src --reload --reload-dir src --port 8080 --timeout-graceful-shutdown 2
 
-# Postgres (127.0.0.1:5432) + Redis (127.0.0.1:6379) only, for `make dev`; returns once both are healthy.
+# Postgres (127.0.0.1:5432) + Redis (127.0.0.1:6379) + Adminer (127.0.0.1:8088), for `make dev`; returns once they're up.
 # (`docker compose up --build` runs the whole app in containers instead.)
 up:
-	docker compose up -d --wait db redis
+	docker compose up -d --wait db redis adminer
 
 # Stop all containers. Postgres data is kept; sessions are lost. `docker compose down -v` wipes everything.
 down:

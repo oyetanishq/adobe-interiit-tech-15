@@ -125,13 +125,18 @@ def revoke_user_sessions(user_id: int, keep: str | None = None) -> None:
         pipe.execute()
 
 
+# A user's profile photo version: when it last changed, in milliseconds (the photo's URL carries it, so a new
+# photo is never served from cache); null without one
+AVATAR_SQL = "(SELECT (extract(epoch FROM a.updated_at) * 1000)::bigint FROM user_avatars a WHERE a.user_id = users.id) AS avatar"
+
+
 def current_user(request: Request, db: Db) -> dict[str, Any]:
     """The logged-in user, read fresh from Postgres on every request; 401 otherwise."""
     sid = current_session_id(request)
     user_id = redis_client.hget(_key(sid), "user_id") if sid else None
     if sid and user_id:
         user = db.execute(
-            "SELECT id, email, name, role, buddy, (role <> 'student' OR onboarded_at IS NOT NULL) AS onboarded FROM users WHERE id = %s",
+            f"SELECT id, email, name, role, buddy, (role <> 'student' OR onboarded_at IS NOT NULL) AS onboarded, {AVATAR_SQL} FROM users WHERE id = %s",
             (int(user_id),),
         ).fetchone()
         if user:

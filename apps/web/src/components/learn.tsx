@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { type ReactNode } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { Chip, type ChipTone } from "@/components/ui";
-import type { Band, GapBand, Graded, Question } from "@/lib/learn";
+import type { Band, GapBand } from "@/lib/learn";
 
 /** Markdown from the bank or the buddy, in the poster style. */
 export function Markdown({ children, className = "" }: { children: string; className?: string }) {
@@ -57,90 +57,3 @@ export function ShareBar({ value, tone = "done" }: { value: number | null; tone?
 	);
 }
 
-/**
- * One multiple-choice question. The student picks an option and checks it; the answer and explanation
- * come back from the server (the page never has them before).
- */
-export function McqCard({
-	question,
-	onAnswer,
-	onNext,
-	nextLabel = "Next",
-	footer,
-}: {
-	question: Question;
-	onAnswer: (optionId: string, responseMs: number) => Promise<Graded>;
-	onNext: () => void;
-	nextLabel?: string;
-	footer?: ReactNode;
-}) {
-	const [picked, setPicked] = useState<string | null>(null);
-	const [graded, setGraded] = useState<Graded | null>(null);
-	const [busy, setBusy] = useState(false);
-	const [error, setError] = useState<string | null>(null);
-	const shownAt = useRef(0);
-
-	useEffect(() => {
-		shownAt.current = performance.now();
-	}, [question.id]);
-
-	const check = async () => {
-		if (!picked) return;
-		setBusy(true);
-		setError(null);
-		try {
-			setGraded(await onAnswer(picked, Math.round(performance.now() - shownAt.current)));
-		} catch (err) {
-			setError(err instanceof Error ? err.message : "Could not check the answer");
-		} finally {
-			setBusy(false);
-		}
-	};
-
-	const optionClass = (id: string) => {
-		const base = "flex w-full cursor-pointer items-start gap-3 border-2 px-3 py-2.5 text-left text-[13px] transition-colors disabled:cursor-default";
-		if (graded) {
-			if (id === graded.correct_option_id) return `${base} border-map-done bg-map-done/15`;
-			if (id === picked) return `${base} border-map-route bg-map-route/10`;
-			return `${base} border-map-ink/30 opacity-70`;
-		}
-		return `${base} ${id === picked ? "border-map-route bg-map-route/10 shadow-[2px_2px_0_var(--color-map-route)]" : "border-map-ink/50 hover:border-map-ink hover:bg-map-could/50"}`;
-	};
-
-	return (
-		<div className="flex flex-col gap-4">
-			<Markdown>{question.statement_md}</Markdown>
-			<div className="flex flex-col gap-2" role="radiogroup">
-				{question.options.map((o) => (
-					<button key={o.id} type="button" role="radio" aria-checked={picked === o.id} disabled={!!graded} onClick={() => setPicked(o.id)} className={optionClass(o.id)}>
-						<span className="flex size-6 shrink-0 items-center justify-center rounded-full border-2 border-map-ink text-[11px] font-bold">{o.id}</span>
-						<span className="min-w-0 pt-0.5 break-words">{o.text}</span>
-					</button>
-				))}
-			</div>
-			{error && <p className="text-xs font-bold text-map-route">{error}</p>}
-			{graded && (
-				<div className={`border-2 px-3 py-2 text-xs ${graded.correct ? "border-map-done bg-map-done/10" : "border-map-route bg-map-route/10"}`}>
-					<p className="font-bold uppercase tracking-wider">{graded.correct ? "Correct" : `Not quite: the answer is ${graded.correct_option_id}`}</p>
-					{graded.counted === false && <p className="mt-1">That was very quick, so it isn't counted. Here's another one.</p>}
-					{graded.explanation && <p className="mt-1 leading-relaxed">{graded.explanation}</p>}
-				</div>
-			)}
-			<div className="flex flex-wrap items-center justify-between gap-3">
-				<div className="text-[11px] text-map-muted">{footer}</div>
-				{graded ? (
-					<button type="button" onClick={onNext} className={PRIMARY}>
-						{nextLabel}
-					</button>
-				) : (
-					<button type="button" onClick={() => void check()} disabled={!picked || busy} className={PRIMARY}>
-						{busy ? "Checking…" : "Check"}
-					</button>
-				)}
-			</div>
-		</div>
-	);
-}
-
-const PRIMARY =
-	"cursor-pointer border-2 border-map-ink bg-map-route px-4 py-2 text-sm font-bold uppercase tracking-wider text-map-paper shadow-[3px_3px_0_var(--color-map-ink)] active:translate-[3px] active:shadow-none disabled:pointer-events-none disabled:opacity-60";
