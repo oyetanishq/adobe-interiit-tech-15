@@ -2,9 +2,11 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { BandChip, GapChip, LevelBar, ShareBar, Stat } from "@/components/learn";
-import { Chip, ErrorNote, Loading, PageHeader, Panel } from "@/components/ui";
-import { IMPORTANCE_TONE, fmtDate, hm, learnApi, type MasteryView, type SkillMastery } from "@/lib/learn";
+import { Chip, ErrorNote, Loading, PageHeader, Panel, type ChipTone } from "@/components/ui";
+import { fmtDate, hm, learnApi, type Importance, type MasteryView, type SkillMastery } from "@/lib/learn";
 import { linkClass } from "@/lib/styles";
+
+const IMPORTANCE_TONE: Record<Importance, ChipTone> = { MUST: "alert", SHOULD: "upcoming", COULD: "plain" };
 
 const SOURCE_LABEL: Record<string, string> = { grade: "course grade", score: "tested" };
 

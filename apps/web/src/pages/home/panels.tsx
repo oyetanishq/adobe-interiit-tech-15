@@ -4,7 +4,7 @@
  * modal (the weekly check, plan fit, feedback, check history). Styled by styles/dashboard.css.
  */
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { Markdown } from "@/components/learn";
+import { Markdown } from "@/components/markdown";
 import { COMPANIONS } from "@/lib/buddy";
 import { useMyBuddy } from "@/lib/use-my-buddy";
 import { toast } from "@/lib/toast";

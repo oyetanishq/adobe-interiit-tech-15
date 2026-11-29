@@ -1,5 +1,4 @@
 /** The student's learning journey: onboarding, roadmap, practice, mastery and the buddy chat. */
-import type { ChipTone } from "@/components/ui";
 import { ApiError, request } from "@/lib/api";
 
 const BASE_URL = import.meta.env.VITE_API_URL ?? "http://localhost:8080";
@@ -7,8 +6,6 @@ const BASE_URL = import.meta.env.VITE_API_URL ?? "http://localhost:8080";
 // ── Shared ───────────────────────────────────────────────────────────────────
 
 export type Importance = "MUST" | "SHOULD" | "COULD";
-
-export const IMPORTANCE_TONE: Record<Importance, ChipTone> = { MUST: "alert", SHOULD: "upcoming", COULD: "plain" };
 
 export interface PlanSummary {
 	status: "fits" | "does_not_fit";

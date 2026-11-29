@@ -252,62 +252,6 @@
 	place-items: center;
 	width: 20px;
 }
-.fork-map .key-area {
-	width: 12px;
-	height: 12px;
-	border-radius: 3px;
-}
-/* A stretch of trail on a patch of land, as on the map: a white stitch would not show on the card */
-.fork-map .key-trail {
-	display: grid;
-	place-items: center;
-	width: 20px;
-	height: 12px;
-	border-radius: 3px;
-	background: var(--color-map-must);
-}
-.fork-map .key-trail::after {
-	width: 14px;
-	border-top: 3px dotted var(--fork-map-walked);
-	content: "";
-}
-.fork-map .key-trail.is-ahead::after {
-	border-top-color: #fffdf8;
-}
-.fork-map .key-pin {
-	display: grid;
-	place-items: center;
-	width: 13px;
-	height: 13px;
-	border: 1px solid #b6c4df;
-	border-radius: 50%;
-	background: #fff;
-	color: var(--j-blue);
-}
-.fork-map .key-pin.is-done {
-	border-color: #c3d2ee;
-	background: #d7e3fa;
-}
-.fork-map .key-pin.is-current {
-	border-color: var(--j-blue);
-	background: var(--j-blue);
-}
-.fork-map .key-pin svg {
-	width: 9px;
-	height: 9px;
-	stroke-width: 2.6;
-}
-.fork-map .key-shared {
-	display: grid;
-	place-items: center;
-	width: 15px;
-	height: 15px;
-	border-radius: 50%;
-	background: var(--color-map-ink);
-	color: #fff;
-	font-size: 7.5px;
-	font-weight: 700;
-}
 .fork-map .journey-overline {
 	display: block;
 	color: var(--j-muted);
@@ -968,7 +912,7 @@
 	height: 17px;
 	border: 1.5px solid #fff;
 	border-radius: 50%;
-	background: var(--color-map-ink, #293858);
+	background: #26332f;
 	color: #fff;
 }
 .fork-map .journey-pin-flag svg {
