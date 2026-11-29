@@ -11,6 +11,8 @@ import "./styles/profile.css";
 import "./styles/practice.css";
 import "./styles/acads.css";
 import "./styles/calendar.css";
+import "./styles/studio.css";
+import "./styles/soon.css";
 // The poster lettering, used by the login pages and the pages not yet in the FORK look
 import "@fontsource/londrina-solid/latin-400.css";
 import "@fontsource/londrina-solid/latin-900.css";
@@ -24,6 +26,9 @@ import AppLayout from "@/layouts/app-layout";
 import AuthLayout from "@/layouts/auth-layout";
 import Acads from "@/pages/acads";
 import CalendarPage from "@/pages/calendar";
+import { InterviewStudio, StudyCircles } from "@/pages/soon";
+import ProjectStudio from "@/pages/studio";
+import StudioItemPage from "@/pages/studio/item";
 import AdminStudents from "@/pages/admin";
 import AdminStudent from "@/pages/admin/student";
 import DesignPage from "@/pages/design";
@@ -86,6 +91,10 @@ createRoot(document.getElementById("root")!).render(
 							{/* Academics (docs/fork-redesign, Phase 5) */}
 							<Route path="/acads" element={<Acads />} />
 							<Route path="/calendar" element={<CalendarPage />} />
+							<Route path="/interview-studio" element={<InterviewStudio />} />
+							<Route path="/project-studio" element={<ProjectStudio />} />
+							<Route path="/project-studio/:id" element={<StudioItemPage />} />
+							<Route path="/study-circles" element={<StudyCircles />} />
 						</Route>
 						<Route element={<RequireAuth role="admin" />}>
 							<Route path="/admin" element={<AdminStudents />} />

@@ -91,7 +91,15 @@
 .fork-app .buddy-drawer, .fork-app .buddy-panel { padding: 0; border: 1px solid var(--buddy-line); background: var(--buddy-paper); font-family: var(--sans); }
 .fork-app .buddy-drawer::backdrop, .fork-app .buddy-panel::backdrop { background: rgba(38,40,45, .25); }
 .fork-app .buddy-drawer { position: fixed; inset: 0 0 0 auto; width: min(434px, 100%); max-width: none; height: 100%; max-height: none; margin: 0; overflow: hidden; border-width: 0 0 0 1px; }
-.fork-app .buddy-drawer[open] { display: flex; flex-direction: column; animation: buddy-appear 170ms ease-out both; }
+.fork-app .buddy-drawer[open] { display: flex; flex-direction: column; animation: buddy-drawer-in 340ms cubic-bezier(.22, 1, .36, 1) both; }
+/* opening and closing slide from and back to the right edge, the backdrop fading with it (components/buddy/drawer.tsx) */
+@keyframes buddy-drawer-in { from { transform: translateX(100%); } to { transform: none; } }
+@keyframes buddy-drawer-out { from { transform: none; } to { transform: translateX(100%); } }
+@keyframes buddy-backdrop-in { from { opacity: 0; } }
+@keyframes buddy-backdrop-out { to { opacity: 0; } }
+.fork-app .buddy-drawer[open].is-closing { animation: buddy-drawer-out 260ms cubic-bezier(.55, 0, .7, .2) both; pointer-events: none; }
+.fork-app .buddy-drawer[open]::backdrop { animation: buddy-backdrop-in 340ms ease-out both; }
+.fork-app .buddy-drawer.is-closing::backdrop { animation: buddy-backdrop-out 260ms ease-in both; }
 .fork-app .buddy-drawer-heading, .fork-app .buddy-drawer-heading > div, .fork-app .buddy-drawer-bar, .fork-app .buddy-drawer-bar > div, .fork-app .buddy-panel-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .fork-app .buddy-drawer-heading, .fork-app .buddy-panel-heading { padding: 10px 16px; }
 .fork-app .buddy-drawer-heading { padding-top: max(10px, env(safe-area-inset-top)); border-bottom: 1px solid var(--buddy-line); }
@@ -145,7 +153,7 @@
 @media (max-width: 410px) { .fork-app .buddy-facts > div { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 410px) { .fork-app .buddy-drawer-heading { padding-inline: 10px; } }
 @media (max-width: 410px) { .fork-app .buddy-drawer-heading img { width: 27px; } }
-@media (prefers-reduced-motion: reduce) { .fork-app .buddy-character, .fork-app .buddy-drawer-character, .fork-app .buddy-drawer[open] { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .fork-app .buddy-character, .fork-app .buddy-drawer-character, .fork-app .buddy-drawer[open], .fork-app .buddy-drawer[open].is-closing, .fork-app .buddy-drawer::backdrop { animation: none; } }
 @media (prefers-reduced-motion: reduce) { .fork-app .buddy-launcher:active { transform: none; } }
 .fork-app .btn, .fork-app .head-btn, .fork-app .step-tab, .fork-app .buddy-compose .buddy-send { border-radius: 999px; }
 .fork-app .bubble, .fork-app .buddy-msg-content { background: transparent; color: var(--ink); }

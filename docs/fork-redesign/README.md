@@ -267,6 +267,17 @@ Each item needs its own short design pass first. Open questions are below.
   - Simulation Room: timed mixed sets.
 - **Project Studio:** projects, professors and internships matched to interests and goal.
 - **Study Circles:** small private groups with a doubt board, shared commitments and a library.
+- **Decisions (2026-11-29):**
+  - **Interview Studio and Study Circles:** "coming soon" pages for now: the template's hero with a "Coming soon" chip and a short list of what each will do. The sidebar gets a Beyond classes section (Interview Studio, Project Studio, Study Circles), the two unfinished ones marked "Soon".
+  - **Project Studio** (`/project-studio`): a port of the template's studio on placeholder seed data (`data/seed/studio.json`, made-up professors with `@example.edu` emails, to be replaced by the institute's list).
+    - Tabs: For you · Projects · Institutional projects · Professors · Internships/research. Exchanges, University partnerships, Fellowships and the separate Research tab are left out, and so are "Why this fits", the goal-fit percentages, bookmarks, My Studio and "Check readiness".
+    - **Projects** are project ideas professors offer students (semester or BTech projects); **Institutional projects** are funded research projects at the institute that take student assistants; **Internships/research** are openings elsewhere (labs, institutes, companies). Each has a professor or coordinator to email.
+    - **Apply** opens an email draft to that person, filled in with the student's name, programme, semester and the project. Nothing is saved in the app.
+    - "For you" and each list are ordered by how many of the student's goal skills an item uses. A project's page lists its prerequisite courses, ticked when the record shows them passed.
+  - **Status: built** (2026-11-29).
+    - **Project Studio** (`/project-studio`, `/project-studio/<id>`; `pages/studio`, `lib/studio.ts`, `routes/studio.py`, `styles/studio.css`): `GET /api/me/studio` reads `data/seed/studio.json` (6 professors, 6 project ideas, 3 institutional projects, 6 internships/research openings) and gives each item the goal skills it uses and its prerequisite courses against the record. The page ports the template's hero, search, category tabs, discovery cards, the "For you" feed and the project, professor and programme pages. Apply opens a `mailto:` draft to the professors or the opening's contact with the student's name, programme, semester, roll number and passed prerequisites, and a bracketed line for them to fill in. The styles are every template rule naming a studio class that its studio pages use, taken from the rendered page in cascade order.
+    - **Interview Studio** (`/interview-studio`) and **Study Circles** (`/study-circles`): `pages/soon`, `styles/soon.css`, with the template's room cards (three rooms; the six meeting-room tools) shown but not clickable.
+    - The sidebar's Beyond classes section: Interview Studio (Soon), Project Studio, Study Circles (Soon).
 
 ### Phase 7: admin and cleanup
 
