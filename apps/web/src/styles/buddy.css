@@ -218,7 +218,7 @@
 .fork-app .buddy-log { position: relative; }
 
 /* Renaming a conversation: a pencil on each row (on hover or focus; always on touch screens), and the name as a text box */
-.fork-app .buddy-history-row { position: relative; display: grid; }
+.fork-app .buddy-history-row { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; }
 .fork-app .buddy-history-row .buddy-history-item { padding-right: 38px; }
 .fork-app .buddy-history-rename { position: absolute; top: 50%; right: 5px; display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 7px; background: transparent; color: var(--buddy-muted); cursor: pointer; opacity: 0; transform: translateY(-50%); transition: opacity .16s, background-color .16s; }
 .fork-app .buddy-history-row:hover .buddy-history-rename, .fork-app .buddy-history-rename:focus-visible { opacity: 1; }
@@ -230,3 +230,17 @@
 @media (prefers-reduced-motion: reduce) { .fork-app .buddy-history-rename { transition: none; } }
 /* The same text box in the floating buddy's bar, where the conversation's name was */
 .fork-app .buddy-history-edit.in-bar { flex: 1; min-width: 0; padding: 0; background: transparent; }
+
+/* A live buddy (components/buddy/mood.ts): a slow, small breath, and a soft fade and rise each time its pose changes.
+   A clickable one says hi. Nothing moves for people who ask for reduced motion. */
+@keyframes buddy-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.018) translateY(-1px); } }
+@keyframes buddy-pose-in { from { opacity: .35; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+@keyframes buddy-say-in { from { opacity: 0; transform: translateY(2px); } to { opacity: 1; transform: none; } }
+.fork-app .fork-mascot.buddy-live { transform-origin: 50% 100%; animation: buddy-pose-in 320ms ease-out both, buddy-breathe 5.5s ease-in-out 320ms infinite; }
+.fork-app .fork-mascot.buddy-poke { cursor: pointer; border-radius: 12px; }
+.fork-app .fork-mascot.buddy-poke:focus-visible { outline: 2px solid #5c6274; outline-offset: 2px; }
+.fork-app .buddy-speech { animation: buddy-say-in 240ms ease-out both; }
+.fork-app .buddy-drawer-say { overflow: hidden; max-width: 210px; padding: 4px 10px; border: 1px solid #d5d7dd; border-radius: 10px; background: var(--buddy-paper); color: var(--buddy-accent); font: 500 11.2px/1.35 var(--sans); white-space: nowrap; text-overflow: ellipsis; animation: buddy-say-in 240ms ease-out both; }
+@media (prefers-reduced-motion: reduce) {
+	.fork-app .fork-mascot.buddy-live, .fork-app .buddy-speech, .fork-app .buddy-drawer-say { animation: none; }
+}

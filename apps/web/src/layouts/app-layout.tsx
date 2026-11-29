@@ -12,8 +12,8 @@ type NavItem = { to: string; label: string; icon: string; end?: boolean; soon?: 
 type NavSection = { title: string; items: NavItem[] };
 
 /**
- * The pages each role can go to, in the template's sections and with its glyphs. Interview Studio and Study
- * Circles are "coming soon" pages for now (docs/fork-redesign, Phase 6), marked Soon.
+ * The pages each role can go to, in the template's sections and with its glyphs. Interview Studio is a "coming
+ * soon" page for now (docs/fork-redesign, Phase 6), marked Soon.
  */
 const NAV: Record<Role, NavSection[]> = {
 	student: [
@@ -39,7 +39,7 @@ const NAV: Record<Role, NavSection[]> = {
 			items: [
 				{ to: "/interview-studio", label: "Interview Studio", icon: "◳", soon: true },
 				{ to: "/project-studio", label: "Project Studio", icon: "◫" },
-				{ to: "/study-circles", label: "Study Circles", icon: "◎", soon: true },
+				{ to: "/study-circles", label: "Study Circles", icon: "◎" },
 			],
 		},
 	],
