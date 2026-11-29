@@ -30,6 +30,13 @@ const NAV: Record<Role, NavSection[]> = {
 				{ to: "/playground", label: "Playground", icon: "▱" },
 			],
 		},
+		{
+			title: "Academics",
+			items: [
+				{ to: "/acads", label: "Acads", icon: "▤" },
+				{ to: "/calendar", label: "Calendar", icon: "▣" },
+			],
+		},
 	],
 	admin: [{ title: "Admin", items: [{ to: "/admin", label: "Students", icon: "◎" }] }],
 };
@@ -159,7 +166,7 @@ export default function AppLayout() {
 								? "dash-layout min-w-0 flex-1"
 								: path === "/buddy"
 									? "buddy-main min-w-0 flex-1"
-									: user?.role === "student" && (path === "/profile" || path === "/playground" || path.startsWith("/practice/"))
+									: user?.role === "student" && (path === "/profile" || path === "/playground" || path === "/acads" || path === "/calendar" || path.startsWith("/practice/"))
 										? "fork-main flex-1"
 								: "mx-auto flex w-full max-w-[1170px] min-w-0 flex-1 flex-col gap-7 px-4 pt-3 pb-20 font-map-mono text-sm sm:px-8 md:px-[51px] md:pt-[45px]"
 					}

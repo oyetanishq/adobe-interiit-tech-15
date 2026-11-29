@@ -9,6 +9,8 @@ import "./styles/buddy.css";
 import "./styles/fork-page.css";
 import "./styles/profile.css";
 import "./styles/practice.css";
+import "./styles/acads.css";
+import "./styles/calendar.css";
 // The poster lettering, used by the login pages and the pages not yet in the FORK look
 import "@fontsource/londrina-solid/latin-400.css";
 import "@fontsource/londrina-solid/latin-900.css";
@@ -20,6 +22,8 @@ import { BrowserRouter, Navigate, Route, Routes } from "react-router";
 import RequireAuth from "@/components/require-auth";
 import AppLayout from "@/layouts/app-layout";
 import AuthLayout from "@/layouts/auth-layout";
+import Acads from "@/pages/acads";
+import CalendarPage from "@/pages/calendar";
 import AdminStudents from "@/pages/admin";
 import AdminStudent from "@/pages/admin/student";
 import DesignPage from "@/pages/design";
@@ -79,6 +83,9 @@ createRoot(document.getElementById("root")!).render(
 							<Route path="/practice" element={<Navigate to="/journey" replace />} />
 							<Route path="/practice/:topicId" element={<TopicQuiz />} />
 							<Route path="/playground" element={<PlaygroundPage />} />
+							{/* Academics (docs/fork-redesign, Phase 5) */}
+							<Route path="/acads" element={<Acads />} />
+							<Route path="/calendar" element={<CalendarPage />} />
 						</Route>
 						<Route element={<RequireAuth role="admin" />}>
 							<Route path="/admin" element={<AdminStudents />} />

@@ -14,8 +14,9 @@ export function Mascot({ pose = "idle", className = "", animal }: { pose?: Pose;
 	return <img src={buddySrc(pose, animal ?? mine)} className={`fork-mascot ${className}`} alt="" width={144} height={144} decoding="async" />;
 }
 
-/** A change the buddy prepared (a proposal), as the template's decision card: apply it or keep the current plan */
-export function Decision({ proposal }: { proposal: Proposal }) {
+/** A change the buddy prepared (a proposal), as the template's decision card: apply it or keep the current plan.
+ * `applyOnly` shows just a full-width "Apply change" (Acads' elective popup, where closing it keeps the plan). */
+export function Decision({ proposal, applyOnly = false, onDecided }: { proposal: Proposal; applyOnly?: boolean; onDecided?: (accepted: boolean) => void }) {
 	const [p, setP] = useState(proposal);
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState<string | null>(null);
@@ -25,6 +26,7 @@ export function Decision({ proposal }: { proposal: Proposal }) {
 		try {
 			const res = await learnApi.decide(p.id, accept);
 			setP({ ...p, status: res.status as Proposal["status"] });
+			onDecided?.(accept);
 			if (accept) window.dispatchEvent(new Event("plan-changed"));
 		} catch (e) {
 			setError(e instanceof Error ? e.message : "Couldn’t save your decision");
@@ -56,13 +58,15 @@ export function Decision({ proposal }: { proposal: Proposal }) {
 				))}
 			</dl>
 			{p.status === "pending" && (
-				<div className="buddy-response-actions">
+				<div className={`buddy-response-actions${applyOnly ? " is-apply-only" : ""}`}>
 					<button type="button" className="btn sm" disabled={busy} onClick={() => void decide(true)}>
 						Apply change
 					</button>
-					<button type="button" className="buddy-link" disabled={busy} onClick={() => void decide(false)}>
-						Keep current plan
-					</button>
+					{!applyOnly && (
+						<button type="button" className="buddy-link" disabled={busy} onClick={() => void decide(false)}>
+							Keep current plan
+						</button>
+					)}
 				</div>
 			)}
 			{p.status === "stale" && <p>Your roadmap changed since this preview. Ask again for an up-to-date one.</p>}

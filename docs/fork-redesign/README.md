@@ -48,8 +48,8 @@ It's a single-file concept: 17 onboarding screens and 18 app screens, switched b
 | **My Growth** | Skills Atlas (skill branches with progress), Achievements, Portfolio, **Compare two career paths** | `/api/me/mastery`, graded attempts |
 | **Interview Studio** | Practice Room, Interview Room and Simulation Room; competencies | Later phase |
 | Milestone, **Learn** (Watch · Read · Practice), Complete | One stop of the journey as a short lesson, then a celebration | Dropped 2026-11-29. Its "Active practice" and "Lesson complete" looks dress the quiz page |
-| **Acads** | This semester's courses, relevant electives, credit transfer (NPTEL), minors | `student_courses`, `courses.csv`, `course_topics.csv` |
-| **Semester Planning**, Elective explorer, Course details | Credit plan, timetable, shortlist, course pages | The catalogue (`slots`, `credits`, `kind`) |
+| **Acads** | This semester's courses, relevant electives, credit transfer (NPTEL), minors | `student_courses`, `courses.csv`, `course_topics.csv`; tabs, no credit transfer (Phase 5) |
+| **Semester Planning**, Elective explorer, Course details | Credit plan, timetable, shortlist, course pages | Left out for now (2026-11-29) |
 | **Calendar** | Day/Week/Month; classes, sleep, practice sessions, tasks, events | Roadmap sessions + class slots + new events |
 | **Project Studio**, **Study Circles** | Projects, professors, internships; small peer groups | Later phase |
 | Profile & settings | Learner details, "Make FORK work for you", calm-waters settings, skill evidence | `/api/me/profile` + new preferences |
@@ -243,19 +243,18 @@ Decided 2026-11-29: the Learn flow (Milestone → Watch · Read · Practice → 
 
 ### Phase 5: Academics and Calendar
 
-- **Acads:** this semester's courses (from `student_courses` and the catalogue), each with its topics; electives ranked by relevance to the goal (`course_topics.csv`), with prerequisites and credits.
-  - **Left out until there is data:** credit transfer (NPTEL), minors and double majors.
-- **Semester Planning / Elective explorer / Course details:**
-  - a credit plan (pinned + shortlisted credits against the normal load);
-  - a timetable from course `slots`, with clash detection;
-  - a shortlist.
-  - Course pages show catalogue facts only, with no reviews or grade charts until we have them.
-  - Needs a slot-to-time table in `data/seed`, added if it's missing.
-- **Calendar (Day/Week/Month):**
-  - roadmap sessions, class slots, plus the student's own events and tasks (a new `calendar_items` table);
-  - sleep and busy blocks feed the replanner as unavailable time;
-  - reminders through the bell.
-- **Done when:** a student can shortlist electives, see them on the timetable, and see their week's classes and roadmap sessions together.
+Decided 2026-11-29. Semester Planning (with the elective explorer and course pages) is left out for now, and so is credit transfer (we don't offer it).
+
+- **Acads**, in tabs instead of one long page:
+  - **Your courses:** this semester's courses from the record and the catalogue, each with its credits, kind and the topics it teaches (`course_topics.csv`); a course's topics open in a dialog. The credit card shows this semester's credits only, because the institute's credit limit isn't in `rules.json` yet.
+  - **Electives:** two tabs. **This term** lists this term's elective slots (department, flexi core, open) with what's chosen; a dropdown picks a course, which first shows the roadmap change card (Apply / Keep current plan), like the buddy's. A slot already registered in the record is locked. **All electives** lists every elective course with search and filters for elective type, semester, and not taken yet.
+  - **Minors & double majors:** each with its rules (CPI, backlogs, prerequisites, credits, when to apply) and whether the student meets them today, from the record. No applying.
+- **Calendar (Day / Week / Month):** classes from the timetable; mid-sems, end-sems and recess from the academic calendar; each day's roadmap work in the row above the hours (roadmap work is planned by day, not at clock times); the student's own events and tasks (a new `calendar_items` table, no reminders yet); sleep shown and editable, without changing the roadmap yet.
+- **Status: done** (2026-11-29).
+  - **Acads** (`/acads`, `pages/acads`, `routes/acads.py`, `styles/acads.css`): a port of the template's acads screen (hero, credit card, course and elective cards, pathway rows) in three tabs. Your courses are rows in the Minors tab's layout (decided 2026-11-29, in place of the template's carousel), each with its class times and the skills its topics cover; topics open in a dialog. Electives' This term has a dropdown per slot that posts `POST /api/me/acads/electives` and shows the buddy's decision card in a dialog; All electives has search, type, semester and "Not taken yet". Minors check CPI, active backlogs, "never failed", prerequisite courses and the application semester against the record.
+  - **Calendar** (`/calendar`, `pages/calendar`, `routes/calendar.py`, `styles/calendar.css`, migration 0018): a port of the template's calendar (toolbar, week grid, day agenda, month grid, Protected time and weekly cards, entry and routine dialogs). `GET /api/me/calendar?start=&end=` gives each day's classes, academic markers, roadmap work and own items; events and tasks are added, edited, ticked and deleted through `/api/me/calendar/items`; sleep through `PUT /api/me/calendar/routine`. No "Ask your buddy" button: the floating buddy is on every page (decided 2026-11-29). The weekly card counts the roadmap's minutes for the week and links missed work to the dashboard's reschedule.
+  - Academics joins the sidebar (Acads, Calendar).
+- **Placeholder data, to be replaced by the institute's** (asked for 2026-11-29): class times for every course (`data/seed/roadmap/timetable.json`), open-elective courses from other departments, and a few minors and double majors with their rules (`minors.json`). Each file says it is a placeholder.
 
 ### Phase 6: Beyond classes
 
