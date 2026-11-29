@@ -9,7 +9,7 @@ suggestion becomes planned work only through the usual preview card ("Add to my 
 from __future__ import annotations
 
 from collections import defaultdict
-from datetime import date, datetime
+from datetime import date
 from typing import Any
 
 from api.roadmap.daycap import term_for
@@ -18,7 +18,8 @@ from api.roadmap.kb import Term
 
 from api import bank, engine
 from api.engine import Conn, kb
-from api.mastery import bkt, band, P0
+from api.mastery import band, student_state
+from api.roadmap.evidence import P0, TopicState
 
 QUIZ_MINUTES = 15
 
@@ -116,20 +117,9 @@ def mark_block(db: Conn, uid: int, block_id: str, done: bool) -> None:
 # ---------------------------------------------------------------- practice suggestions
 
 
-def _topic_state(db: Conn, uid: int) -> dict[str, dict[str, Any]]:
-    """BKT estimate and last practice per topic, from graded answers (editor runs excluded)."""
-    rows = db.execute(
-        "SELECT topic_id, correct, score, created_at FROM attempts WHERE user_id = %s AND status = 'graded' AND context <> 'run' ORDER BY id",
-        (uid,),
-    ).fetchall()
-    out: dict[str, dict[str, Any]] = {}
-    for r in rows:
-        s = out.setdefault(r["topic_id"], {"p": P0, "items": 0})
-        ok = bool(r["correct"]) if r["correct"] is not None else (r["score"] or 0) >= 0.7
-        s["p"] = bkt(s["p"], ok)
-        s["items"] += 1
-        s["last"] = r["created_at"]
-    return out
+def _topic_state(db: Conn, uid: int) -> dict[str, TopicState]:
+    """The mastery estimate per topic, from the counted answers: the same model the roadmap reads."""
+    return {t: ts for t, ts in student_state(db, uid).topics.items() if ts.answers}
 
 
 def _next_exam(term: Term, today: date) -> tuple[str, date] | None:
@@ -162,16 +152,16 @@ def suggestions(db: Conn, uid: int, limit: int | None = None, term: Term | None 
             if len(qs) < 3:
                 continue
             st = state.get(t)
-            p = st["p"] if st else None
-            if band(p, st["items"] if st else 0) == "READY":
+            p = st.estimate if st else None
+            if band(st) == "READY" and not st.needs_refresh(today):
                 continue
-            last = st.get("last") if st else None
-            stale_days = 14 if last is None else min(14, (datetime.now(last.tzinfo) - last).days)
-            score = 0.5 * (1 - (p if p is not None else 0.2)) + 0.3 * urgency + 0.2 * stale_days / 14
+            last = st.last_at if st else None
+            stale_days = 14 if last is None else max(0, min(14, (today - last.date()).days))
+            score = 0.5 * (1 - (p if p is not None else P0)) + 0.3 * urgency + 0.2 * stale_days / 14
             why = []
             if exam and days_to_exam is not None and days_to_exam <= 30:
                 why.append(f"{c['name']} {exam[0]} exams in {max(0, days_to_exam)} days" if days_to_exam > 0 else f"{c['name']} {exam[0]} exams are on")
-            why.append("not practised yet" if st is None else f"estimate {p:.2f} after {st['items']} answers")
+            why.append("not practised yet" if st is None else "mastered, and its re-check is due" if band(st) == "READY" else f"estimate {p:.2f} after {st.answers} counted answers")
             if last is not None and stale_days >= 7:
                 why.append(f"last practised {stale_days}+ days ago")
             out.append(
@@ -252,7 +242,7 @@ def island(db: Conn, uid: int, term: Term, current: bool) -> dict[str, Any]:
         for t in c["topics"]:
             qs = len(bank.topic_questions(t, "mcq"))
             st = state.get(t)
-            b = band(st["p"] if st else None, st["items"] if st else 0)
+            b = band(st)
             order += 1
             s = ranked.get(t)
             status = "done" if b == "READY" else ("current" if current and t == top else "upcoming")
@@ -276,7 +266,7 @@ def island(db: Conn, uid: int, term: Term, current: bool) -> dict[str, Any]:
                             "facts": [
                                 ["Optional", "practice, not scheduled time"],
                                 ["Questions", f"{qs} quiz questions" + (f", {len(bank.topic_questions(t, 'practical'))} hands-on" if bank.topic_questions(t, "practical") else "")],
-                                ["Your estimate", f"{b.lower()}" + (f" (p={st['p']:.2f}, {st['items']} answers)" if st else "")],
+                                ["Your estimate", f"{b.lower()}" + (f" (p={st.estimate:.2f}, {st.answers} counted answers)" if st else "")],
                             ],
                             "note": (f"Suggested: {s['why']}." if s else "Shown as ready: you have answered enough of these correctly.") if qs else "No quiz questions for this topic yet.",
                             "can_practise": qs >= 3,
@@ -306,7 +296,7 @@ def island(db: Conn, uid: int, term: Term, current: bool) -> dict[str, Any]:
         "hard_date": None,
         "finish_date": term.end.isoformat(),
         "exams": [{"what": "Mid-sem exams", "from": term.midsem[0].isoformat(), "to": term.midsem[1].isoformat()}, {"what": "End-sem exams", "from": term.endsem[0].isoformat(), "to": term.endsem[1].isoformat()}],
-        "fingerprint": f"sem:{term.term_id}:{cur['version']}:{len(blocks_done(db, uid))}:{sum(s['items'] for s in state.values())}",
+        "fingerprint": f"sem:{term.term_id}:{cur['version']}:{len(blocks_done(db, uid))}:{sum(s.answers for s in state.values())}",
         "goal": {
             "goal_id": term.term_id,
             "name": label,

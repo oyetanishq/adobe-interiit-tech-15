@@ -112,6 +112,15 @@ def verify(kb: KB, profile: dict, events: list[dict], plan: dict) -> list[str]:
         m = kb.modules[mid]
         return mid in state.finished_at or mid in state.claimed or state.level(m.topic_id) >= m.level
 
+    def confirmed_later(mid: str, up_to: int | None = None) -> bool:
+        """The first module of a provisional or mastered topic counts as covered while a later module of
+        the same topic is in the roadmap (or already finished) to confirm it."""
+        m = kb.modules[mid]
+        if not state.covers_first(kb, m):
+            return False
+        later = [x for x in kb.chain[m.topic_id][1:] if up_to is None or x.level <= up_to]
+        return any(x.module_id in modules or x.module_id in state.finished_at for x in later)
+
     covered: dict[str, int] = {}
     info_today = day_info(kb, profile, today)
     for cid, _, _ in enrolled.get(info_today.term_id or "") or []:
@@ -130,7 +139,7 @@ def verify(kb: KB, profile: dict, events: list[dict], plan: dict) -> list[str]:
                     problems.append(f"{mid} is placed before its prerequisite {p} is finished")
             elif p in cut_ids:
                 problems.append(f"{mid} is kept but its prerequisite {p} was dropped")
-            elif not (shown(p) or covered.get(kb.modules[p].topic_id, 0) >= kb.modules[p].level):
+            elif not (shown(p) or covered.get(kb.modules[p].topic_id, 0) >= kb.modules[p].level or (kb.modules[p].topic_id == m.topic_id and confirmed_later(p))):
                 problems.append(f"{mid} is placed but its prerequisite {p} is neither done nor in the roadmap")
         kind = modules[mid]["kind"]
         if kind in ("goal", "prerequisite"):
@@ -140,8 +149,10 @@ def verify(kb: KB, profile: dict, events: list[dict], plan: dict) -> list[str]:
                 problems.append(f"{mid}: {m.topic_id} is already shown at level {state.level(m.topic_id)}")
             elif covered.get(m.topic_id, 0) >= m.level:
                 problems.append(f"{mid}: this term's courses already cover it")
+            elif kind == "goal" and confirmed_later(mid):
+                problems.append(f"{mid}: the start of {m.topic_id} is already covered ({state.status(m.topic_id)})")
         elif m.topic_id not in state.weak and not any(e.dst in state.weak for e in kb.edges if e.src == m.topic_id):
-            problems.append(f"{mid}: marked {kind} but no weak score calls for it")
+            problems.append(f"{mid}: marked {kind} but no weak estimate calls for it")
         # one-shot rule
         info = modules[mid]
         full = max(5, r5(m.minutes * state.pace / 1000))
@@ -162,6 +173,8 @@ def verify(kb: KB, profile: dict, events: list[dict], plan: dict) -> list[str]:
                 continue
             needed_level = variant.topic_levels.get(m.topic_id, gs.required_level)
             if m.level > needed_level or shown(m.module_id) or covered.get(m.topic_id, 0) >= m.level:
+                continue
+            if confirmed_later(m.module_id, needed_level):
                 continue
             if modules.get(m.module_id, {}).get("form") != "full":
                 problems.append(f"{m.module_id}: a needed MUST module is missing or shortened")

@@ -165,7 +165,10 @@ export function WeeklyTopics({ assessment, onResult }: { assessment: Assessment;
 					<li key={topic.id} className={`dash-task is-${kind}`}>
 						<Marker status={kind} />
 						<div className="dash-topic-row">
-							<strong>{topic.name}</strong>
+							<strong>
+								{topic.name}
+								{topic.recheck && <small className="dash-task-state"> · Re-check, one question</small>}
+							</strong>
 							{onResult && r ? (
 								<DashButton kind="quiet" arrow="chevron" aria-label={`Review ${topic.name}`} onClick={() => onResult(topic.id)}>
 									{state}

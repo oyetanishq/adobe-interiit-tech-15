@@ -8,6 +8,7 @@ import { Markdown } from "@/components/markdown";
 import { COMPANIONS } from "@/lib/buddy";
 import { useMyBuddy } from "@/lib/use-my-buddy";
 import { toast } from "@/lib/toast";
+import { learnApi, type UpdatePreview } from "@/lib/learn";
 import {
 	dashboardApi,
 	dayLabel,
@@ -46,9 +47,10 @@ export type Mode =
 	| { mode: "fit"; id?: string; choice?: Friction; draft?: { kind: Friction; approach: string; task: FitTask; summary: string } }
 	| { mode: "adjustment"; id: string }
 	| { mode: "rate"; id: string; title: string }
-	| { mode: "check"; id: string };
+	| { mode: "check"; id: string }
+	| { mode: "update" };
 
-const DRAWERS = new Set(["task", "why", "checkin", "schedule", "recap", "adjustment", "check"]);
+const DRAWERS = new Set(["task", "why", "checkin", "schedule", "recap", "adjustment", "check", "update"]);
 const message = (e: unknown) => (e instanceof Error ? e.message : "That didn’t work. Try again.");
 const plain = (md: string) => md.replace(/[*_`#>]/g, "").replace(/\s+/g, " ").trim();
 
@@ -267,10 +269,93 @@ function View(props: ViewProps): { header: ReactNode; content: ReactNode } {
 			const a = props.view.activities.find((x) => x.id === mode.id);
 			return out("Check your understanding", a?.title ?? "Short check", <Check key={mode.id} {...props} id={mode.id} />, "Answer a few questions to complete this module.");
 		}
+		case "update":
+			return out("Roadmap update", "Here’s what would change.", <UpdateRoadmap {...props} />, "Nothing changes until you accept.");
 	}
 }
 
 type Out = (tag: ReactNode, title: ReactNode, content: ReactNode, intro?: ReactNode) => { header: ReactNode; content: ReactNode };
+
+// ---------------------------------------------------------------- roadmap update: preview, then accept
+
+const CHANGE_LABEL: Record<string, string> = { skipped: "Skipped", added: "Added", dropped: "Dropped", shortened: "Shortened", restored: "Restored", retimed: "New length", moved: "Moved" };
+
+/** What "Update my roadmap" would do: the plan now beside the plan after, and each module that changes with its
+ * reason. The roadmap is rebuilt and saved only when the student accepts. */
+function UpdateRoadmap({ close, reload, say }: ViewProps) {
+	const [preview, setPreview] = useState<UpdatePreview | null>(null);
+	const [busy, setBusy] = useState(false);
+	useEffect(() => {
+		let live = true;
+		learnApi.updatePreview().then(
+			(p) => live && setPreview(p),
+			(e) => live && say(message(e)),
+		);
+		return () => {
+			live = false;
+		};
+	}, [say]);
+	if (!preview) return <p className="dash-helper">Working out the changes…</p>;
+	const accept = async () => {
+		setBusy(true);
+		try {
+			await learnApi.applyUpdate();
+			await reload();
+			toast("Roadmap updated.");
+			close();
+		} catch (e) {
+			say(message(e));
+		} finally {
+			setBusy(false);
+		}
+	};
+	const date = (iso: string | null) => (iso ? formatDate(iso, { day: "numeric", month: "short", year: "numeric" }) : "no finish date");
+	const real = preview.changes.filter((c) => c.change !== "moved");
+	const moved = preview.changes_total - real.length;
+	const side = (label: string, s: UpdatePreview["current"], after = false) => (
+		<div className={after ? "dash-compare-after" : undefined}>
+			<span>{label}</span>
+			<strong>Finish on {date(s.finish_date)}</strong>
+			<p>
+				{s.goal_hours}h of goal work · {s.modules} modules{s.status === "fits" ? "" : ` · does not fit, short by ${s.shortfall_hours}h`}
+			</p>
+		</div>
+	);
+	return (
+		<>
+			{!preview.changed && <p className="dash-helper">Your roadmap is already up to date. Accepting would change nothing.</p>}
+			<div className="dash-compare">
+				{side("Your roadmap now", preview.current)}
+				{side("After the update", preview.proposed, true)}
+			</div>
+			<section className="dash-panel-rule">
+				<h3>What changes, and why</h3>
+				{real.length ? (
+					<ul className="dash-simple-list">
+						{real.map((c) => (
+							<li key={c.module_id}>
+								<strong>
+									{CHANGE_LABEL[c.change] ?? c.change} · {c.title}
+								</strong>
+								<span>{c.reason}</span>
+							</li>
+						))}
+					</ul>
+				) : (
+					<p className="dash-helper">No module is added or removed.</p>
+				)}
+				{moved > 0 && <p className="dash-helper">{moved} other {moved === 1 ? "module moves" : "modules move"} to a new day, because the plan is laid out again from today.</p>}
+			</section>
+			<p className="dash-helper">Your goal, target date and study hours stay the same. The roadmap you have now is kept in your version history.</p>
+			<Footer>
+				<DashButton kind="primary" arrow="check" disabled={busy || !preview.changed} onClick={() => void accept()}>
+					Accept and update
+				</DashButton>
+				<DashButton onClick={close}>Not now</DashButton>
+			</Footer>
+		</>
+	);
+}
 
 // ---------------------------------------------------------------- an activity
 
@@ -319,10 +404,10 @@ function TaskView({ view, open, close, reload, say, id, out }: ViewProps & { id:
 				</div>
 			)}
 			<Support view={view} activity={a} />
-			{!finished && a.route && (
+			{!finished && test && a.route && (
 				<Footer>
 					<DashLink to={a.route} kind="primary" arrow="arrow" onClick={close}>
-						{test ? "Start test" : "Open on My Journey"}
+						Start test
 					</DashLink>
 				</Footer>
 			)}
@@ -352,11 +437,6 @@ function TaskView({ view, open, close, reload, say, id, out }: ViewProps & { id:
 										Mark complete
 									</DashButton>
 								))}
-							{!test && a.status !== "partial" && (
-								<DashButton kind="secondary" onClick={() => void outcome("partial")}>
-									Mark partly done
-								</DashButton>
-							)}
 							<DashButton onClick={() => void outcome("skipped")}>Skip this activity</DashButton>
 						</Footer>
 					</section>
@@ -940,18 +1020,13 @@ const EXPLANATION: Record<string, string> = {
 	goal: "Review the learning goal",
 };
 
-function Fit({ view, open, close, reload, say, fit }: ViewProps & { fit: Extract<Mode, { mode: "fit" }> }) {
+function Fit({ view, open, reload, say, fit }: ViewProps & { fit: Extract<Mode, { mode: "fit" }> }) {
 	const animal = useMyBuddy();
 	const [choice, setChoice] = useState<Friction | undefined>(fit.choice);
 	const [busy, setBusy] = useState(false);
 	const pattern = view.pattern && view.pattern.signature !== view.dismissal ? view.pattern : null;
 	const description = pattern?.text || "Tell your buddy what’s making your learning plan hard to follow.";
 	const target = fit.id || pattern?.task;
-	const dismiss = async () => {
-		if (pattern) await dashboardApi.dismiss(pattern.signature).catch(() => undefined);
-		await reload();
-		close();
-	};
 	const preview = async (e: FormEvent) => {
 		e.preventDefault();
 		if (!choice) return;
@@ -1000,8 +1075,6 @@ function Fit({ view, open, close, reload, say, fit }: ViewProps & { fit: Extract
 					<DashButton kind="primary" arrow="arrow" disabled={busy} onClick={() => void apply()}>
 						Try the adjusted plan
 					</DashButton>
-					<DashButton onClick={() => void dismiss()}>Keep as is</DashButton>
-					<DashButton onClick={() => open({ mode: "fit", id: fit.id, choice: d.kind })}>Change my answer</DashButton>
 				</Footer>
 			</>
 		);
@@ -1029,7 +1102,6 @@ function Fit({ view, open, close, reload, say, fit }: ViewProps & { fit: Extract
 				</fieldset>
 				<Footer>
 					<Submit>Preview adjustment</Submit>
-					<DashButton onClick={() => void dismiss()}>Keep as is</DashButton>
 					{pattern?.weekly && <DashButton onClick={() => open({ mode: "weekly" })}>Open weekly check</DashButton>}
 				</Footer>
 			</form>

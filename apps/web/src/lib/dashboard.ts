@@ -52,11 +52,15 @@ export interface CheckedAnswer {
 	answer: string;
 	correct: boolean;
 	why: string;
+	/** false: saved as practice (the question was met before), not as evidence */
+	counted?: boolean;
 }
 export interface WeeklyTopic {
 	id: string;
 	name: string;
 	route: string;
+	/** A mastered topic whose re-check is due (7, 14 or 28 days after the last one): one question */
+	recheck?: boolean;
 	result: { correct: number; total: number; answers: CheckedAnswer[]; at: string } | null;
 	previous: { correct: number; total: number } | null;
 }
@@ -152,6 +156,8 @@ export interface DashboardView {
 	ratings: Record<string, Rating>;
 	celebrated: number[];
 	missed_count: number;
+	/** The skill check: "none" until it is taken (skipped at onboarding, it stays on offer on Home) */
+	skill_check: { status: "none" | "in_progress" | "done"; asked: number; attempt?: number; at?: string; hidden: boolean };
 }
 
 export interface RescheduleOption {
@@ -212,6 +218,8 @@ export const dashboardApi = {
 	weeklyQuestions: (topic: string) => request<WeeklyQuestions>(`${base}/weekly/${encodeURIComponent(topic)}`),
 	weeklyAnswer: (topic: string, answers: { question_id: string; option_id: string }[]) =>
 		post<{ correct: number; total: number; answers: CheckedAnswer[] }>(`/weekly/${encodeURIComponent(topic)}`, { answers }),
+	/** "Not now" on the skill check card: hides it on Home; My Growth still links to the check */
+	hideSkillCheck: () => post<{ status: string }>("/skill-check/hide", {}),
 	example: (topic: string) => request<WorkedExample>(`${base}/example/${encodeURIComponent(topic)}`),
 	topicHistory: (topic: string) => request<TopicScore[]>(`${base}/topic/${encodeURIComponent(topic)}/history`),
 	reschedulePreview: () => request<ReschedulePreview>(`${base}/reschedule`),

@@ -3,7 +3,9 @@
  * code, SQL or a notebook in the editor; other practicals by upload (graded in the grader); or a written answer.
  */
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
-import { Link, useParams } from "react-router";
+import { Link, useParams, useSearchParams } from "react-router";
+import { Breadcrumb } from "@/components/breadcrumb";
+import { topicCrumbs } from "@/lib/crumbs";
 import { Download, FolderOpen, Play, RotateCcw, Send, Upload } from "lucide-react";
 import { Markdown } from "@/components/markdown";
 import { NotebookCells } from "@/components/notebook-cells";
@@ -57,6 +59,8 @@ const EYEBROW: Record<string, string> = { code: "Coding", sql: "SQL", notebook: 
 /** A hands-on task: code, SQL or a notebook in the editor; other practicals by upload (graded in the grader); or a written answer. */
 export default function QuestionPage() {
 	const { questionId = "" } = useParams();
+	const [params] = useSearchParams();
+	const set = params.get("set"); // opened from a timed set: the way back leads there
 	const [q, setQ] = useState<QuestionDetail | null>(null);
 	const [error, setError] = useState<string | null>(null);
 
@@ -71,10 +75,17 @@ export default function QuestionPage() {
 			<div className="fork-page practice-page">
 				<div className="view-header">
 					<div>
-						<div className="eyebrow">
-							<span className="dot" />
-							{q ? `${eyebrow}${q.difficulty ? ` · ${q.difficulty}` : ""}` : "Hands-on task"}
-						</div>
+						<Breadcrumb
+							items={
+								q
+									? [
+											...(set ? [{ label: "Timed set", to: `/practice/set/${encodeURIComponent(set)}` }] : []),
+											...topicCrumbs(q.skill_name, q.topic_name, q.topic_id),
+											{ label: `${eyebrow}${q.difficulty ? ` · ${q.difficulty}` : ""}` },
+										]
+									: [{ label: "Hands-on task" }]
+							}
+						/>
 						<h1 className="h1 work-title">{q ? q.title.split(" · ")[0] : "Loading…"}</h1>
 						{q && q.title.includes(" · ") && (
 							<p className="sub" style={{ margin: "4px 0 8px" }}>
@@ -82,8 +93,8 @@ export default function QuestionPage() {
 							</p>
 						)}
 					</div>
-					<Link to="/journey" className="btn ghost sm">
-						Back to My Journey <span className="arrow">↗</span>
+					<Link to={set ? `/practice/set/${encodeURIComponent(set)}` : "/journey"} className="btn ghost sm">
+						{set ? "Back to the timed set" : "Back to My Journey"} <span className="arrow">↗</span>
 					</Link>
 				</div>
 				{error && <Note alert>{error}</Note>}
@@ -572,7 +583,9 @@ function ResultPanel({ attempt }: { attempt: AttemptView }) {
 					)
 				)}
 				{res?.feedback?.overall && <p>{res.feedback.overall}</p>}
-				<p className="muted tiny">{attempt.run ? "Not counted. Submit when it’s ready." : "Saved as evidence for this topic."}</p>
+				<p className="muted tiny">
+					{attempt.run ? "Not counted. Submit when it’s ready." : attempt.counted === false ? `${attempt.why ?? "Saved as practice"}.` : "Saved as evidence for this topic: the first full submit of a task is the one that counts."}
+				</p>
 			</div>
 		</Box>
 	);
@@ -685,7 +698,10 @@ function WrittenBox({ q }: { q: QuestionDetail }) {
 								</li>
 							))}
 						</ul>
-						<p className="muted tiny">Graded by the AI against the rubric only. Saved as evidence.</p>
+						<p className="muted tiny">
+							Graded by the AI against this task’s marking guide: it ticks each point and quotes your answer, and the points are counted from that.{" "}
+							{grade.counted === false ? `${grade.why ?? "Saved as practice"}.` : "Saved as evidence."}
+						</p>
 					</div>
 				</Box>
 			)}

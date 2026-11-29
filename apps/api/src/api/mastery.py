@@ -1,48 +1,60 @@
-"""Mastery: what the student has shown per topic and skill, against what their goal needs.
+"""Mastery at three levels: a topic, a skill, and ready for the goal (docs/personalisation, "The design").
 
-Two separate signals, as the brief asks:
-- "completed": modules finished (exposure only, never mastery)
-- "demonstrated": the level the engine accepts from grades and scored evidence, plus a BKT estimate
-  per topic from every graded answer (handoff F-005/F-011).
-The goal gap follows handoff F-065: missing evidence is UNKNOWN, never zero.
+- Topic: one estimate per topic from the counted answers, and one of six states (api/roadmap/evidence.py).
+  "Completed" (modules finished) is kept apart from "demonstrated" (the level the evidence supports).
+- Skill: every needed topic mastered, no gap in what it builds on, re-checks passed a week or more later,
+  and hands-on work passed (or a timed quiz, where the bank has no hands-on task for the skill).
+- Goal: the gap is small, nothing is unknown, the must-have skills are mastered, the plan passes the academic
+  rules, and the goal's own evidence is in (api/sets.py: timed mocks and sets).
+
+The goal gap follows handoff F-065: missing evidence is UNKNOWN, never zero. Nothing here is stored.
 """
 
 from __future__ import annotations
 
 from typing import Any
 
-from api.roadmap.state import build_state
+from api.roadmap.enrol import credit_checks
+from api.roadmap.evidence import LOW, TopicState, bkt  # noqa: F401 - bkt is re-exported for callers and tests
+from api.roadmap.state import State, build_state
 
-from api import engine
+from api import answers, bank, engine
 from api.engine import Conn, kb
 
-# F-005 parameters: prior, slip, guess, learn
-P0, SLIP, GUESS, LEARN = 0.20, 0.10, 0.20, 0.10
-P0_WITH_GRADE = 0.45  # a course grade is official but only sets a starting estimate
+SMALL_GAP = 0.20
+RETENTION_BAR = 0.70  # smoothed share of re-checks answered correctly: 3 of 3, or 4 of 5
+TRANSFER_BAR = 0.65  # smoothed share of hands-on tasks passed at the first full submit: 3 of 4
+MIN_SKILL_EVIDENCE = 3
+STATE_LABEL = {
+    "unknown": "Unknown",
+    "provisional": "Provisional",
+    "learning": "Learning",
+    "mastered": "Mastered",
+    "stuck": "Stuck",
+    "refresh": "Needs refresh",
+}
 
 
-def bkt(p: float, correct: bool) -> float:
-    if correct:
-        q = p * (1 - SLIP) / (p * (1 - SLIP) + (1 - p) * GUESS)
-    else:
-        q = p * SLIP / (p * SLIP + (1 - p) * (1 - GUESS))
-    return q + (1 - q) * LEARN
-
-
-def band(p: float | None, items: int) -> str:
-    if p is None:
+def band(ts: TopicState | None) -> str:
+    """The older five bands, kept for the pages that still show them."""
+    if ts is None or ts.status == "unknown":
         return "UNKNOWN"
-    if p < 0.40:
-        return "LOW"
-    if p < 0.80:
-        return "DEVELOPING"
-    return "READY" if items >= 3 else "PROVISIONAL"
+    if ts.status == "mastered":
+        return "READY"
+    if ts.status == "provisional":
+        return "PROVISIONAL"
+    return "LOW" if ts.answers >= MIN_SKILL_EVIDENCE and ts.estimate < LOW else "DEVELOPING"
 
 
 def gap_band(g: float | None) -> str:
     if g is None:
         return "UNKNOWN"
-    return "LARGE" if g >= 0.5 else "MODERATE" if g >= 0.2 else "SMALL"
+    return "LARGE" if g >= 0.5 else "MODERATE" if g >= SMALL_GAP else "SMALL"
+
+
+def smoothed(correct: int, asked: int) -> float:
+    """A rate that does not jump to 100% on one answer: (1 + correct) / (2 + asked)."""
+    return (1 + correct) / (2 + asked)
 
 
 def required_levels(variant_id: str) -> dict[str, int]:
@@ -55,37 +67,94 @@ def required_levels(variant_id: str) -> dict[str, int]:
     return out
 
 
-def topic_estimates(db: Conn, user_id: int, grade_topics: set[str]) -> dict[str, dict[str, Any]]:
-    rows = db.execute(
-        "SELECT topic_id, correct, score, kind, context, created_at FROM attempts "
-        "WHERE user_id = %s AND status = 'graded' AND context <> 'run' ORDER BY id",  # editor runs are not evidence
-        (user_id,),
-    ).fetchall()
-    est: dict[str, dict[str, Any]] = {}
-    for r in rows:
-        e = est.setdefault(r["topic_id"], {"p": P0_WITH_GRADE if r["topic_id"] in grade_topics else P0, "items": 0, "correct": 0})
-        ok = bool(r["correct"]) if r["correct"] is not None else (r["score"] or 0) >= 0.7
-        e["p"] = bkt(e["p"], ok)
-        e["items"] += 1
-        e["correct"] += int(ok)
-        e["last"] = r["created_at"].isoformat()
-    return est
+def needed_topics(variant_id: str) -> dict[str, int]:
+    """The topics a goal really asks for, with the level it needs: those with a module at or under that level."""
+    return {t: req for t, req in required_levels(variant_id).items() if any(m.level <= req for m in kb().chain.get(t, []))}
+
+
+def student_state(db: Conn, user_id: int) -> State:
+    """What the student has shown, from the record and every counted answer. Needs no goal."""
+    try:
+        profile = engine.engine_profile(db, user_id)
+    except LookupError:
+        profile = engine.academic_profile(db, user_id) or {}
+    return build_state(kb(), profile, engine.events(db, user_id))
+
+
+def _rule(rule_id: str, label: str, passed: bool | None, detail: str) -> dict[str, Any]:
+    """passed None means the evidence is missing, which is not the same as failing."""
+    return {"id": rule_id, "label": label, "pass": passed, "detail": detail}
+
+
+def skill_rules(skill_id: str, topics: list[dict[str, Any]], state: State, tasks: dict[str, list[bool]], quiz: dict[str, Any] | None) -> list[dict[str, Any]]:
+    """The four rules a skill has to pass. `topics` are the rows of the topics the goal needs in it,
+    `tasks` the hands-on results per topic (first full submits only), `quiz` the skill's best timed quiz."""
+    ids = {t["topic_id"] for t in topics}
+    mastered = [t for t in topics if t["state"] in ("mastered", "refresh")]
+    coverage = _rule("coverage", "Every topic mastered", len(mastered) == len(topics), f"{len(mastered)} of {len(topics)} topics mastered")
+
+    outside = sorted({e.src for e in kb().edges if e.dst in ids} - ids)
+    gaps = [kb().topics[t].name for t in outside if state.status(t) not in ("provisional", "mastered")]
+    prereq = _rule(
+        "prerequisites",
+        "No gap in what it builds on",
+        not gaps,
+        "nothing outside the skill is needed first" if not outside else "all prerequisite topics have evidence" if not gaps else "no evidence yet for: " + ", ".join(gaps[:4]),
+    )
+
+    right = sum(state.topics[t].retention()[0] for t in ids if t in state.topics)
+    asked = sum(state.topics[t].retention()[1] for t in ids if t in state.topics)
+    retention = _rule(
+        "retention",
+        "Remembered a week or more later",
+        None if asked < MIN_SKILL_EVIDENCE else smoothed(right, asked) >= RETENTION_BAR,
+        f"{right} of {asked} re-checks correct; needs 3 of 3 or 4 of 5" if asked else "no re-check answered yet: the first falls due 7 days after a topic is mastered",
+    )
+
+    done = [ok for t in ids for ok in tasks.get(t, [])]
+    has_tasks = any(bank.topic_questions(t, "practical") or bank.topic_questions(t, "written") for t in ids)
+    if has_tasks:
+        transfer = _rule(
+            "transfer",
+            "Hands-on tasks passed",
+            None if len(done) < MIN_SKILL_EVIDENCE else smoothed(sum(done), len(done)) >= TRANSFER_BAR,
+            f"{sum(done)} of {len(done)} tasks passed at the first full submit; needs 3 of 4" if done else "no hands-on task submitted yet; needs 3 of 4",
+        )
+    else:
+        transfer = _rule(
+            "transfer",
+            "A timed quiz across the skill at 70%",
+            None if quiz is None else bool(quiz["passed"]),
+            f"best timed quiz: {round(100 * quiz['score'])}%" if quiz else "no timed quiz taken yet (the bank has no hands-on task for this skill)",
+        )
+    return [coverage, prereq, retention, transfer]
 
 
 def mastery(db: Conn, user_id: int) -> dict[str, Any]:
+    from api import sets  # imported here: sets reads mastery's helpers
+
     s = engine.settings_row(db, user_id)
     variant_id = s["goal_variant_id"]
     if not variant_id:
         raise LookupError("no goal yet")
     profile = engine.engine_profile(db, user_id)
+    today = engine.today_for(db, user_id)
     state = build_state(kb(), profile, engine.events(db, user_id))
     required = required_levels(variant_id)
     variant = kb().variants[variant_id]
-    grade_topics = {t for t, ev in state.evidence.items() if any(x["source"] == "grade" for x in ev)}
-    est = topic_estimates(db, user_id, grade_topics)
     finished = set(state.finished_at)
     cur = engine.current_plan(db, user_id)
     planned = cur["plan"].get("modules", {}) if cur else {}
+
+    every = answers.all_answers(db, user_id)
+    practice: dict[str, int] = {}  # answers that did not count, per topic
+    tasks: dict[str, list[bool]] = {}  # hands-on results per topic, first full submits
+    for a in every:
+        if not a["counted"]:
+            practice[a["topic_id"]] = practice.get(a["topic_id"], 0) + 1
+        elif a["kind"] in ("practical", "written"):
+            tasks.setdefault(a["topic_id"], []).append(a["correct"])
+    taken = sets.finished_sets(db, user_id)
 
     skills = []
     total_w = sum(gs.necessity for gs in variant.skills.values()) or 1
@@ -102,12 +171,21 @@ def mastery(db: Conn, user_id: int) -> dict[str, Any]:
             if not mods:
                 continue
             level = state.level(t.topic_id)
-            e = est.get(t.topic_id)
+            ts = state.topics.get(t.topic_id)
             evidence = state.evidence.get(t.topic_id, [])
-            has_ev = bool(evidence) or e is not None
-            any_evidence |= has_ev
+            any_evidence |= bool(evidence) or ts is not None
             shown_parts.append(min(level, req) / req)
-            p = e["p"] if e else (P0_WITH_GRADE if t.topic_id in grade_topics else None)
+            status = ts.status if ts else "unknown"
+            if ts is not None and ts.needs_refresh(today):
+                status = "refresh"
+            hands_on = len(bank.topic_questions(t.topic_id, "practical"))
+            reason = state.why(t.topic_id)
+            if status == "refresh":
+                reason = f"Mastered, and its re-check fell due on {ts.due.strftime('%-d %b')}: one new question confirms it"
+            elif status == "mastered" and level < req:
+                reason += ". Level 3 needs a hands-on task passed at the first full submit" if hands_on else f". Level 3 needs an estimate of 0.98 (now {ts.estimate:.2f})"
+            elif status == "unknown" and t.topic_id in state.weak_grade:
+                reason = f"{state.weak_grade[t.topic_id]}: a weak pass, so nothing is skipped"
             rows.append(
                 {
                     "topic_id": t.topic_id,
@@ -116,10 +194,23 @@ def mastery(db: Conn, user_id: int) -> dict[str, Any]:
                     "shown_level": level,
                     "demonstrated": level >= req,
                     "weak": t.topic_id in state.weak,
-                    "p": round(p, 3) if p is not None else None,
-                    "band": band(p, e["items"] if e else 0),
-                    "items": e["items"] if e else 0,
-                    "correct": e["correct"] if e else 0,
+                    "weak_grade": t.topic_id in state.weak_grade,
+                    "state": status,
+                    "state_label": STATE_LABEL[status],
+                    "basis": ts.basis if ts else None,
+                    "reason": reason,
+                    "gateway": t.topic_id in kb().gateway,
+                    "p": round(ts.estimate, 3) if ts else None,
+                    "band": band(ts),
+                    "items": ts.answers if ts else 0,
+                    "correct": ts.correct if ts else 0,
+                    "practice": practice.get(t.topic_id, 0),
+                    "mastered_at": ts.mastered_at.isoformat() if ts and ts.status == "mastered" and ts.mastered_at else None,
+                    "next_check": ts.due.date().isoformat() if ts and ts.due else None,
+                    "first_module_skipped": t.topic_id in state.skip_first,
+                    "hands_on": {"tasks": hands_on, "passed": bool(ts and ts.hands_on)},
+                    # every task of the topic that is not a quiz question: code, SQL, simulations, written answers
+                    "task_count": hands_on + len(bank.topic_questions(t.topic_id, "written")),
                     "modules_total": len(mods),
                     "modules_finished": sum(1 for m in mods if m.module_id in finished),
                     "modules_left_minutes": sum(
@@ -138,6 +229,9 @@ def mastery(db: Conn, user_id: int) -> dict[str, Any]:
         if g_k is not None:
             gap_sum += w_k * g_k
             known_w += w_k
+        rules = skill_rules(gs.skill_id, rows, state, tasks, sets.best(taken, "skill_quiz", gs.skill_id))
+        passed = all(r["pass"] for r in rules)
+        status = "unknown" if not any_evidence else "refresh" if passed and any(r["state"] == "refresh" for r in rows) else "mastered" if passed else "in_progress"
         skills.append(
             {
                 "skill_id": gs.skill_id,
@@ -149,7 +243,12 @@ def mastery(db: Conn, user_id: int) -> dict[str, Any]:
                 "shown": None if m_k is None else round(m_k, 3),
                 "gap": None if g_k is None else round(g_k, 3),
                 "gap_band": gap_band(g_k),
+                "status": status,
+                "rules": rules,
+                "can_take_quiz": rules[3]["id"] == "transfer" and rules[3]["label"].startswith("A timed quiz"),
                 "topics_demonstrated": sum(1 for r in rows if r["demonstrated"]),
+                "topics_mastered": sum(1 for r in rows if r["state"] in ("mastered", "refresh")),
+                "topics_provisional": sum(1 for r in rows if r["state"] == "provisional"),
                 "topics": rows,
                 "modules_total": sum(r["modules_total"] for r in rows),
                 "modules_finished": sum(r["modules_finished"] for r in rows),
@@ -159,10 +258,30 @@ def mastery(db: Conn, user_id: int) -> dict[str, Any]:
     unknown = [s["skill_id"] for s in skills if s["gap"] is None]
     # G is only claimed over the skills with evidence; the unknown ones are listed, not counted as zero
     overall = round(gap_sum / known_w, 3) if known_w else None
+
+    must = [s for s in skills if s["importance"] == "MUST"]
+    must_done = [s for s in must if s["status"] in ("mastered", "refresh")]
+    credits = credit_checks(kb(), profile, today)
+    broken = [c for c in credits if c["status"] in ("over", "under")]
+    checks = [
+        _rule("gap", "The gap to the goal is small", None if overall is None else overall < SMALL_GAP, "no skill tested yet" if overall is None else f"weighted gap {round(100 * overall)}%; small is under {round(100 * SMALL_GAP)}%"),
+        _rule("unknown", "No skill is unknown", not unknown, "every skill has evidence" if not unknown else f"{len(unknown)} of {len(skills)} skills have no evidence yet"),
+        _rule("skills", "Every must-have skill is mastered", len(must_done) == len(must), f"{len(must_done)} of {len(must)} must-have skills mastered"),
+        _rule("rules", "The plan passes the academic rules", not broken and bool(cur), "credits are inside the institute's limits" if cur and not broken else "no roadmap yet" if not cur else f"{broken[0]['term_id']}: {broken[0]['credits']} credits is {broken[0]['status']} the limit"),
+        *sets.goal_bars(db, user_id, variant_id, every, taken),
+    ]
     return {
         "goal": {"variant_id": variant_id, "name": variant.name},
+        "today": today.isoformat(),
         "gap": overall,
         "gap_band": gap_band(overall),
         "unknown_skills": unknown,
         "skills": skills,
+        "ready": {"ready": all(c["pass"] for c in checks), "passed": sum(1 for c in checks if c["pass"]), "total": len(checks), "checks": checks},
+        "counts": {
+            "counted": sum(1 for a in every if a["counted"]),
+            "practice": sum(1 for a in every if not a["counted"]),
+            "rechecks_due": sum(1 for s in skills for r in s["topics"] if r["state"] == "refresh"),
+            "stuck": sum(1 for s in skills for r in s["topics"] if r["state"] == "stuck"),
+        },
     }

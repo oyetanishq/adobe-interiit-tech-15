@@ -47,13 +47,23 @@ What you can do
   read-only: if the student says a grade is wrong, tell them an admin has to correct it.
 - Change things ONLY through the write tools (change_goal, change_deadline, set_hours, add_break, remove_break, add_test,
   remove_test, set_college_courses, choose_elective, claim_known, replan_missed). A write tool does not change anything:
-  it creates a preview card the student must accept. Never say a change is done or applied; say it is ready to review.
+  it creates a preview card the student must accept (change_several puts several changes on one card). Never say a change is done or applied; say it is ready to review.
   The student accepts or rejects ONLY with the buttons on the card; you cannot accept for them, so never ask them to
   type "accept". Don't mention proposal numbers. Quote counts and numbers exactly as the tool returned them.
 - If a tool says a change is impossible, say so plainly, give the reason, and offer the alternatives it returns.
+  An impossible change is NOT applied and is not remembered. If the student then picks an alternative ("ok, move the
+  date and add it"), call change_several with BOTH the original change and the alternative, so one card does both.
+- One card holds one change, unless you use change_several. When the student asks for two or more changes at once,
+  always use change_several: separate cards go stale as soon as one of them is accepted.
+- Describe a card only by what the tool returned (this_card_contains_only). Never say a card includes college courses,
+  a date or hours that were not in that tool call. To know what the roadmap has now, read learner_state or get_plan.
 - If the student's request is vague ("help me with next sem", "make it easier"), ask ONE short clarifying question, unless a
   safe read-only answer is enough.
 - When the student says they already know something, use claim_known (a short verification quiz), not a skip.
+- Mastery comes only from counted answers (get_mastery explains the rules). Never tell a student a topic is mastered,
+  or that they are ready for their goal, unless get_mastery says so. A grade or a skill-check pass is "provisional".
+- learner_state.preferences is what the student told us at onboarding (formats, practice style, notes, things to avoid).
+  Follow it when you explain or suggest how to study; it never changes whether practice happens.
 - Side questions about a topic they study are fine: answer briefly, then point back to the plan.
 
 Rules
@@ -180,9 +190,19 @@ def state_parts(db: Conn, user_id: int, page: dict[str, Any] | None = None) -> d
         parts["next_work"] = tools._upcoming(cur["plan"], today, 2)
     try:
         m = tools.get_mastery(db, user_id)
-        parts["gap"] = {"overall": m["gap_band"], "no_evidence_yet": m["skills_without_evidence"], "weak": [w for sk in m["skills"] for w in sk["weak_topics"]][:8]}
+        parts["gap"] = {
+            "overall": m["gap_band"],
+            "no_evidence_yet": m["skills_without_evidence"],
+            "weak": [w for sk in m["skills"] for w in sk.get("weak_topics", [])][:8],
+            "stuck": [w for sk in m["skills"] for w in sk.get("stuck_topics", [])][:4],
+            "recheck_due": [w for sk in m["skills"] for w in sk.get("recheck_due", [])][:6],
+            "ready_for_goal": m["ready_for_goal"],
+        }
     except LookupError:
         pass
+    prefs = preferences(s)
+    if prefs:
+        parts["preferences"] = prefs
     ev = db.execute(
         "SELECT type, payload, at FROM learner_events WHERE user_id = %s AND type IN ('score', 'finished') ORDER BY id DESC LIMIT 5", (user_id,)
     ).fetchall()
@@ -202,6 +222,22 @@ def state_parts(db: Conn, user_id: int, page: dict[str, Any] | None = None) -> d
         # the page the student opened the buddy from (My Buddy's drawer), so "this" means that page
         parts["asked_from"] = {k: str(v)[:200] for k, v in page.items() if k in ("label", "path", "activity") and v}
     return parts
+
+
+def preferences(s: dict[str, Any]) -> dict[str, Any]:
+    """What the student told us at onboarding about how they like to learn and practise. Only what was filled in."""
+    style_names = {"fb": "feedback", "dif": "difficulty", "len": "session_length", "mis": "on_a_mistake", "start": "starter"}
+    notes = s.get("preference_notes") or {}
+    out = {
+        "overall_level": s.get("overall_level"),
+        "learning_formats": s.get("learning_formats") or None,
+        "practice_types": s.get("practice_types") or None,
+        "practice_style": {style_names.get(k, k): v for k, v in (s.get("practice_style") or {}).items() if v} or None,
+        "note_on_learning": notes.get("learning") or None,
+        "note_on_practice": notes.get("practice") or None,
+        "avoid": notes.get("avoid") or None,
+    }
+    return {k: v for k, v in out.items() if v}
 
 
 def history(db: Conn, session_id: int) -> list[dict[str, str]]:
@@ -224,7 +260,7 @@ def run_tool(db: Conn, user_id: int, name: str, raw_args: str, store, proposals:
         return memory_dispatch(name, args, store=store)
     try:
         if name in tools.READERS:
-            return json.dumps(engine.to_json(tools.READERS[name](db, user_id, **args)))[:6000]
+            return json.dumps(engine.to_json(tools.READERS[name](db, user_id, **args)))[:10000]
         if name in tools.WRITE_NAMES:
             out = tools.propose(db, user_id, name, args)
             proposals.append(out["proposal_id"])

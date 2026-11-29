@@ -1,6 +1,10 @@
 """Student state, recomputed from the event log every time.
 
 The log is append-only. Nothing here is stored: reset and admin edits are just a recompute.
+
+What the student has shown comes from one model per topic (evidence.py), fed by one `answer` event per
+counted answer. A course grade and a pass in the skill check only make a topic provisional: the first
+module is skipped and the rest stay, so the next module's check confirms it.
 """
 
 from __future__ import annotations
@@ -10,24 +14,43 @@ from dataclasses import dataclass, field
 from datetime import datetime
 
 from .canon import canonical
-from .kb import KB
+from .evidence import GATEWAY_MASTERY, MASTERY, P0, P0_STRONG_GRADE, TopicState, add_answer, level, new_method, reason
+from .kb import KB, Module
 
 
 @dataclass
 class State:
-    topic_level: dict[str, int] = field(default_factory=dict)  # level shown so far, 0-5
-    evidence: dict[str, list[dict]] = field(default_factory=dict)  # topic -> what set the level
+    topic_level: dict[str, int] = field(default_factory=dict)  # level shown so far: 2 mastered, 3 with a hands-on pass
+    topics: dict[str, TopicState] = field(default_factory=dict)  # every topic with any evidence
+    skip_first: dict[str, str] = field(default_factory=dict)  # topic -> why its first module is covered
+    evidence: dict[str, list[dict]] = field(default_factory=dict)  # topic -> what the state rests on
+    weak_grade: dict[str, str] = field(default_factory=dict)  # topic -> the weak pass (C to D) behind it
     exposure: dict[str, int] = field(default_factory=dict)  # topic -> level seen, never counted as shown
     started_at: dict[str, datetime] = field(default_factory=dict)
     finished_at: dict[str, datetime] = field(default_factory=dict)  # module, unit or extra task id
     claimed: set[str] = field(default_factory=set)  # module ids the student says they know
     weak: dict[str, tuple[int, datetime]] = field(default_factory=dict)  # topic -> (level, when)
+    recall: set[str] = field(default_factory=set)  # weak topics whose mark is a missed re-check, not a low estimate
     ratios: list[float] = field(default_factory=list)  # time spent / planned, in finish order
     pace: int = 1000  # per mille
     spread: int = 300  # per mille of a module's planned minutes
 
     def level(self, topic_id: str) -> int:
         return self.topic_level.get(topic_id, 0)
+
+    def status(self, topic_id: str) -> str:
+        ts = self.topics.get(topic_id)
+        return ts.status if ts else "unknown"
+
+    def covers_first(self, kb: KB, m: Module) -> bool:
+        """Is this the first module of a topic whose start is covered (provisional or mastered)?
+        The caller still has to check that a later module of the topic stays in the roadmap to confirm it."""
+        chain = kb.chain.get(m.topic_id) or []
+        return bool(chain) and chain[0].module_id == m.module_id and m.topic_id in self.skip_first
+
+    def why(self, topic_id: str) -> str:
+        ts = self.topics.get(topic_id)
+        return reason(ts) if ts else "No evidence yet"
 
     def summary(self) -> dict:
         return {
@@ -36,6 +59,8 @@ class State:
             "finished": sorted(self.finished_at),
             "claimed": sorted(self.claimed),
             "topic_level": dict(sorted(self.topic_level.items())),
+            "status": {t: ts.status for t, ts in sorted(self.topics.items())},
+            "skip_first": dict(sorted(self.skip_first.items())),
             "exposure": dict(sorted(self.exposure.items())),
             "weak": {t: lvl for t, (lvl, _) in sorted(self.weak.items())},
             "evidence": {t: self.evidence[t] for t in sorted(self.evidence)},
@@ -49,28 +74,47 @@ def _when(event: dict) -> datetime:
 def build_state(kb: KB, profile: dict, events: list[dict]) -> State:
     policy = kb.policy
     st = State(spread=int(policy["default_spread"] * 1000))
+    strong: dict[str, int] = {}  # topic -> the level a strongly passed course covers it to
 
-    def note(topic: str, source: str, level: int, detail: str, at: str | None = None) -> None:
-        st.evidence.setdefault(topic, []).append({"source": source, "level": level, "detail": detail, "at": at})
+    def note(topic: str, source: str, detail: str, at: str | None = None) -> None:
+        st.evidence.setdefault(topic, []).append({"source": source, "level": 0, "detail": detail, "at": at})
 
     def apply_grade(course_id: str, grade: str, at: str | None) -> None:
-        cap = policy["grade_levels"].get(grade, 0)
+        strength = policy["grade_levels"].get(grade, 0)
         for topic, covered in sorted(kb.course_topics.get(course_id, {}).items()):
-            level = min(cap, covered)
-            if level > st.level(topic):
-                st.topic_level[topic] = level
-            note(topic, "grade", level, f"{course_id} grade {grade}", at)
+            if strength >= 2:
+                strong[topic] = max(strong.get(topic, 0), covered)
+                st.weak_grade.pop(topic, None)
+                note(topic, "grade", f"{course_id} grade {grade}: a strong pass, it sets the starting point", at)
+            elif strength == 1:
+                if topic not in strong:
+                    st.weak_grade[topic] = f"{course_id} grade {grade}"
+                note(topic, "grade", f"{course_id} grade {grade}: a weak pass, nothing is skipped", at)
 
+    def topic_state(topic: str) -> TopicState:
+        ts = st.topics.get(topic)
+        if ts is None:
+            ts = st.topics[topic] = TopicState(
+                topic,
+                prior=P0_STRONG_GRADE if topic in strong else P0,
+                threshold=GATEWAY_MASTERY if topic in kb.gateway else MASTERY,
+            )
+        return ts
+
+    # grades first, wherever they sit in the log: they set the starting estimate of every answer
     for course_id, grade in sorted(profile.get("grades", {}).items()):
         apply_grade(course_id, grade, None)
+    # same events in any order give the same state; `seq` keeps answers saved in the same second in order
+    ordered = sorted(events, key=lambda e: (e["at"], e.get("seq", 0), canonical(e)))
+    for e in ordered:
+        if e["type"] == "grade":
+            apply_grade(e["course_id"], e["grade"], e["at"])
 
-    # same events in any order give the same state
-    ordered = sorted(events, key=lambda e: (e["at"], canonical(e)))
     for e in ordered:
         kind = e["type"]
         if kind == "grade":
-            apply_grade(e["course_id"], e["grade"], e["at"])
-        elif kind == "started":
+            continue
+        if kind == "started":
             st.started_at[e["module_id"]] = _when(e)
         elif kind == "finished":
             ident = e.get("module_id") or e.get("unit_id") or e["task_id"]
@@ -93,22 +137,63 @@ def build_state(kb: KB, profile: dict, events: list[dict]) -> State:
                     st.ratios.append(ratio)
         elif kind == "claim":
             st.claimed.add(e["module_id"])
+        elif kind == "answer":
+            add_answer(topic_state(e["topic_id"]), _when(e), bool(e["correct"]), e.get("kind", "mcq"), e.get("source", ""))
+        elif kind == "method":
+            if e["topic_id"] in st.topics:
+                new_method(st.topics[e["topic_id"]], _when(e))
         elif kind == "score":
-            topic, level, score = e["topic_id"], int(e["level"]), float(e["score"])
-            source = e.get("source", "outside")
-            if score >= policy["strong_score"]:
-                st.topic_level[topic] = max(st.level(topic), level)
-                st.weak.pop(topic, None)
-                note(topic, "score", level, f"{source}: {score:.2f} at level {level} (strong)", e["at"])
-            elif score < policy["weak_score"]:
-                # a tested result outranks a grade or a claim
-                st.topic_level[topic] = min(st.level(topic), level - 1)
-                st.weak[topic] = (level, _when(e))
-                note(topic, "score", level - 1, f"{source}: {score:.2f} at level {level} (weak)", e["at"])
-            else:
-                note(topic, "score", st.level(topic), f"{source}: {score:.2f} at level {level} (no change)", e["at"])
+            continue  # one score per sitting, kept for the history pages: mastery reads the answers
         else:
             raise ValueError(f"unknown event type: {kind}")
+
+    # A passed skill check also covers the start of what comes before it (marked "inferred"): the topics it
+    # builds on, and the earlier topics of the same skill that are not harder. Only their first module is
+    # skipped, and the first wrong answer on one of them ends it, so a wrong guess here costs little.
+    passed = {t for t, ts in st.topics.items() if ts.check_passed and (ts.status == "mastered" or ts.clean)}
+    sources: dict[str, list[str]] = {}
+    for e in kb.edges:
+        sources.setdefault(e.dst, []).append(e.src)
+    inferred: set[str] = set()
+    stack = sorted(passed)
+    while stack:
+        for src in sources.get(stack.pop(), []):
+            if src not in inferred:
+                inferred.add(src)
+                stack.append(src)
+    for topic in sorted(passed):
+        this = kb.topics.get(topic)
+        if this is not None:
+            inferred |= {t.topic_id for t in kb.topics.values() if t.skill_id == this.skill_id and t.order < this.order and t.level <= this.level}
+
+    for topic in sorted(set(strong) | inferred | set(st.topics)):
+        ts = topic_state(topic)
+        if ts.status in ("unknown", "learning") and ts.clean:
+            basis = "check" if ts.check_passed else "grade" if topic in strong else "inferred" if topic in inferred else None
+            if basis is not None:
+                ts.status, ts.basis = "provisional", basis
+        if ts.status == "unknown":
+            del st.topics[topic]  # a method change on a topic nothing else is known about
+            continue
+        shown = level(ts, topic in kb.hands_on)
+        if shown:
+            st.topic_level[topic] = shown
+        chain = kb.chain.get(topic) or []
+        if ts.status == "mastered" or (ts.status == "provisional" and (ts.basis != "grade" or (chain and strong[topic] >= chain[0].level))):
+            st.skip_first[topic] = reason(ts)
+        if ts.answers:
+            at = ts.last_at.isoformat() if ts.last_at else None
+            if ts.check_run:
+                note(topic, "check", f"{sum(ts.check_run)} of {len(ts.check_run)} correct", None)
+            note(topic, "answers", f"{ts.correct} of {ts.answers} counted answers correct, estimate {ts.estimate:.2f}", at)
+        if ts.status in ("learning", "stuck") and (ts.low_at or ts.missed_at):
+            done = [m.level for m in chain if m.module_id in st.finished_at]
+            lvl = max(done) if done else (chain[0].level if chain else 1)
+            if ts.low_at is not None:
+                st.weak[topic] = (lvl, ts.low_at)
+            else:
+                st.weak[topic] = (lvl, ts.missed_at)
+                st.recall.add(topic)
 
     window = st.ratios[-policy["pace_window"] :]
     if len(st.ratios) >= policy["pace_min_modules"]:

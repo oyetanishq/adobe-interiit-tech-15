@@ -133,21 +133,79 @@ export interface DiagTopic {
 	level: number;
 	asked: number;
 	correct: number;
+	/** pass: three of three correct. miss: anything else. untested: no question could be asked */
+	outcome: "pass" | "miss" | "untested" | null;
 	stopped: boolean;
-	score?: number;
 }
 
 export interface DiagView {
-	progress: { asked: number; max: number; topic: DiagTopic | null; finished: boolean; results: DiagTopic[] };
+	progress: {
+		asked: number;
+		max: number;
+		topic: { skill_id: string; skill: string; topic_id: string; name: string; level: number } | null;
+		finished: boolean;
+		/** 1 for the first check, 2 for a second round, … */
+		attempt: number;
+		results: DiagTopic[];
+	};
 	question: Question | null;
 	graded?: Graded;
+}
+
+/** The skill check's results, per goal skill: what the student said, what it found, what the roadmap does */
+export interface DiagSummary {
+	taken: boolean;
+	finished: boolean;
+	attempt: number;
+	asked: number;
+	correct: number;
+	topics_passed: number;
+	topics_tested: number;
+	modules_skipped: number;
+	minutes_skipped: number;
+	modules_to_confirm: number;
+	/** A check left early: how many of its skills were not reached yet, out of how many */
+	skills_left: number;
+	skills_total: number;
+	/** Topics the check was in the middle of when it was left */
+	topics_open: number;
+	/** What the plan skips because of a course grade, and because of the check's answers: two different things */
+	skipped_by_grade: { modules: number; minutes: number };
+	skipped_by_check: { modules: number; minutes: number };
+	skills: {
+		skill_id: string;
+		name: string;
+		importance: Importance;
+		said: number | null;
+		said_label: string;
+		started_at: string | null;
+		start_why: string | null;
+		tested: {
+			topic_id: string;
+			name: string;
+			asked: number;
+			correct: number;
+			outcome: "pass" | "miss" | "untested" | null;
+			state: TopicState;
+			reason: string;
+			/** The questions answered wrong: what was asked, what the student chose, and the right answer */
+			missed: { question_id: string; prompt: string; chosen: string; answer: string; why: string }[];
+		}[];
+		found: string;
+		skipped: { topic: string; module: string; minutes: number; basis: string }[];
+		skipped_minutes: number;
+		kept_to_confirm: number;
+		starts_from_basics: string[];
+	}[];
 }
 
 export interface Graded {
 	correct: boolean;
 	correct_option_id: string;
 	explanation: string | null;
+	/** false: saved as practice, not as evidence (a repeat, a rushed answer, a question seen as a worked example) */
 	counted?: boolean;
+	why?: string | null;
 }
 
 // ── Roadmap ──────────────────────────────────────────────────────────────────
@@ -209,6 +267,20 @@ export interface UpdatePreview {
 
 export type Band = "LOW" | "DEVELOPING" | "READY" | "PROVISIONAL" | "UNKNOWN";
 export type GapBand = "SMALL" | "MODERATE" | "LARGE" | "UNKNOWN";
+/** The six states of a topic (docs/personalisation, "Topic mastery") */
+export type TopicState = "unknown" | "provisional" | "learning" | "mastered" | "stuck" | "refresh";
+
+/** One rule or check. pass null means the evidence is missing, which is not a fail. */
+export interface Rule {
+	id: string;
+	label: string;
+	pass: boolean | null;
+	detail: string;
+	/** A goal check backed by a timed set: its kind, and whether one can be started now */
+	kind?: string | null;
+	available?: boolean;
+	minutes?: number;
+}
 
 export interface TopicMastery {
 	topic_id: string;
@@ -217,10 +289,26 @@ export interface TopicMastery {
 	shown_level: number;
 	demonstrated: boolean;
 	weak: boolean;
+	weak_grade: boolean;
+	state: TopicState;
+	state_label: string;
+	basis: "check" | "grade" | "inferred" | null;
+	/** One line: why the topic is in this state */
+	reason: string;
+	gateway: boolean;
 	p: number | null;
 	band: Band;
+	/** Counted answers, and how many of them were correct */
 	items: number;
 	correct: number;
+	/** Answers saved as practice only (repeats, rushed, seen as a worked example) */
+	practice: number;
+	mastered_at: string | null;
+	next_check: string | null;
+	first_module_skipped: boolean;
+	hands_on: { tasks: number; passed: boolean };
+	/** Hands-on and written tasks the bank has for this topic (the list is at /practice/tasks/<topic>) */
+	task_count: number;
 	modules_total: number;
 	modules_finished: number;
 	modules_left_minutes: number;
@@ -236,7 +324,14 @@ export interface SkillMastery {
 	shown: number | null;
 	gap: number | null;
 	gap_band: GapBand;
+	status: "unknown" | "in_progress" | "mastered" | "refresh";
+	/** Coverage, prerequisites, retention, transfer */
+	rules: Rule[];
+	/** No hands-on task in the bank for this skill: a timed quiz is its transfer evidence */
+	can_take_quiz: boolean;
 	topics_demonstrated: number;
+	topics_mastered: number;
+	topics_provisional: number;
 	topics: TopicMastery[];
 	modules_total: number;
 	modules_finished: number;
@@ -245,10 +340,51 @@ export interface SkillMastery {
 
 export interface MasteryView {
 	goal: { variant_id: string; name: string };
+	today: string;
 	gap: number | null;
 	gap_band: GapBand;
 	unknown_skills: string[];
 	skills: SkillMastery[];
+	ready: { ready: boolean; passed: number; total: number; checks: Rule[] };
+	counts: { counted: number; practice: number; rechecks_due: number; stuck: number };
+}
+
+// ── Timed sets ───────────────────────────────────────────────────────────────
+
+export interface SetItem {
+	question_id: string;
+	title: string;
+	topic: string;
+	kind: string;
+	software: string;
+	status: "open" | "answered" | "grading";
+	score: number | null;
+	chosen: string | null;
+}
+
+export interface SetView {
+	id: number;
+	kind: string;
+	title: string;
+	/** What a pass is, in words */
+	bar: string;
+	/** What the set is for: a skill's name (a skill's timed quiz) or the goal's name */
+	ref_name: string;
+	minutes: number;
+	started_at: string;
+	seconds_left: number;
+	finished: boolean;
+	grading: boolean;
+	result: { score: number; passed: boolean; solved?: number; summary: string } | null;
+	items: SetItem[];
+	/** A timed quiz while it runs: its questions, answered on the set's own page */
+	questions: Question[];
+	review?: { question_id: string; prompt: string; options: { id: string; text: string }[]; chosen: string | null; answer: string; correct: boolean; why: string }[];
+}
+
+export interface SetList {
+	running: SetView | null;
+	finished: { id: number; kind: string; title: string; finished_at: string; result: { score: number; passed: boolean; summary: string } }[];
 }
 
 // ── Practice ─────────────────────────────────────────────────────────────────
@@ -264,7 +400,11 @@ export interface TopicPractice {
 export interface Quiz {
 	quiz_id: string;
 	topic_id: string;
+	topic_name: string;
+	skill_name: string;
 	questions: Question[];
+	/** How many of the questions the student has never met: only those can count as evidence */
+	new: number;
 }
 
 export interface QuizGraded extends Graded {
@@ -272,9 +412,13 @@ export interface QuizGraded extends Graded {
 	score: number | null;
 	answered: number;
 	total: number;
+	/** With the last answer: where the topic stands now */
+	topic?: { state: TopicState; state_label: string; reason: string; task_count: number } | null;
 }
 
 export interface QuestionDetail extends Question {
+	topic_name: string;
+	skill_name: string;
 	grader: { available: boolean; reason?: string | null; formats?: string[]; max_size_mb?: number; rubric?: { id: string; label: string; marks: number; description?: string }[]; files?: { name: string; size?: number }[] } | null;
 	attempts: { id: number; status: string; score: number | null; created_at: string }[];
 }
@@ -288,6 +432,9 @@ export interface AttemptView {
 	detail?: string;
 	score?: number | null;
 	result?: GraderResult | null;
+	/** Only the first full submit of a task is evidence */
+	counted?: boolean;
+	why?: string | null;
 }
 
 export interface GraderResult {
@@ -386,6 +533,11 @@ export interface WrittenGrade {
 	score: number;
 	feedback: string;
 	criteria: { criterion: string; met: string; comment: string }[];
+	/** With a marking guide: the points found, out of how many */
+	points?: number;
+	out_of?: number;
+	counted?: boolean;
+	why?: string | null;
 }
 
 // ── Chat ─────────────────────────────────────────────────────────────────────
@@ -484,6 +636,7 @@ export const learnApi = {
 	diagRestart: () => request<DiagView>("/api/me/onboarding/diagnostic/restart", { method: "POST" }),
 	/** The skill check as it stands; 404 when it was never started */
 	diagGet: () => request<DiagView>("/api/me/onboarding/diagnostic"),
+	diagSummary: () => request<DiagSummary>("/api/me/onboarding/diagnostic/summary"),
 	finish: () => request<{ summary: PlanSummary }>("/api/me/onboarding/finish", { method: "POST" }),
 
 	planMap: () => request<unknown>("/api/me/plan/map"),
@@ -497,8 +650,15 @@ export const learnApi = {
 
 	mastery: () => request<MasteryView>("/api/me/mastery"),
 
+	sets: () => request<SetList>("/api/me/sets"),
+	startSet: (kind: string, skill_id?: string) => request<SetView>("/api/me/sets", { method: "POST", body: { kind, skill_id } }),
+	set: (id: number) => request<SetView>(`/api/me/sets/${id}`),
+	answerSet: (id: number, question_id: string, option_id: string) => request<{ saved: boolean }>(`/api/me/sets/${id}/answer`, { method: "POST", body: { question_id, option_id } }),
+	finishSet: (id: number) => request<SetView>(`/api/me/sets/${id}/finish`, { method: "POST" }),
+
 	practiceTopic: (id: string) => request<TopicPractice>(`/api/me/practice/topics/${encodeURIComponent(id)}`),
-	startQuiz: (topic_id: string, count = 5, task_id?: string) => request<Quiz>("/api/me/quiz", { method: "POST", body: { topic_id, count, task_id } }),
+	/** Without `count`, the student's session length (onboarding's practice settings) decides */
+	startQuiz: (topic_id: string, count?: number, task_id?: string) => request<Quiz>("/api/me/quiz", { method: "POST", body: { topic_id, count, task_id } }),
 	answerQuiz: (quiz_id: string, question_id: string, option_id: string, response_ms: number) =>
 		request<QuizGraded>(`/api/me/quiz/${quiz_id}/answer`, { method: "POST", body: { question_id, option_id, response_ms } }),
 	question: (id: string) => request<QuestionDetail>(`/api/me/questions/${encodeURIComponent(id)}`),

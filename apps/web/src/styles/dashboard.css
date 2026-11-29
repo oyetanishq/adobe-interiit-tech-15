@@ -341,3 +341,13 @@
 
 /* Modals sit in the middle of the window (Tailwind's reset removes the browser's centring margin) */
 .dash-dialog.dash-modal { margin: auto; }
+
+/* "What changes, and why" under a roadmap update (docs/personalisation) */
+.dash-why { margin-top: 8px; font-size: 11.76px; }
+.dash-why summary { cursor: pointer; color: var(--dash-muted); }
+
+/* A card that can be hidden: a small round cross sitting on its top right corner, half over the border */
+.dash-band-closable { position: relative; }
+.dash-band-close { position: absolute; top: -9px; right: -9px; width: 22px; height: 22px; display: grid; place-items: center; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: #fff; color: var(--dash-muted); cursor: pointer; box-shadow: 0 1px 3px #0000001a; }
+.dash-band-close:hover { color: var(--dash-ink, #1f2024); border-color: currentColor; }
+.dash-band-close:focus-visible { outline: 2px solid var(--dash-accent); outline-offset: 1px; }

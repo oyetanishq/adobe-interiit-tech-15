@@ -1,6 +1,7 @@
 """Practice: topic quizzes (MCQ, graded here), practicals (sent to the grader) and written answers (graded by
-the LLM against the rubric). Every finished quiz or graded submission becomes a `score` event, so the next
-roadmap reacts to it."""
+the LLM against the rubric). Every answer is saved as an attempt; api/answers.py decides which ones count as
+evidence, and the roadmap reads those. A finished quiz or graded submission also leaves one `score` row for
+the history pages."""
 
 from __future__ import annotations
 
@@ -11,7 +12,7 @@ from typing import Any
 from fastapi import APIRouter, HTTPException, Response, UploadFile, status
 from pydantic import BaseModel, Field
 
-from api import bank, engine, grader, llm
+from api import answers, bank, engine, grader, llm
 from api.db import Db, redis_client
 from api.engine import kb
 from api.mastery import required_levels
@@ -19,17 +20,21 @@ from api.security import CurrentStudent
 
 router = APIRouter(prefix="/api/me", tags=["practice"])
 
+
+def names(topic_id: str, skill_id: str | None = None) -> dict[str, str]:
+    """The topic's and its skill's names, for the breadcrumb at the top of the practice pages."""
+    t = kb().topics.get(topic_id)
+    skill = t.skill_id if t else (skill_id or "")
+    return {"topic_name": t.name if t else topic_id, "skill_name": kb().skills.get(skill, skill)}
+
 QUIZ_TTL = 24 * 3600
-
-
-def _topic_level(db: Db, uid: int, topic_id: str) -> int:
-    variant = engine.settings_row(db, uid)["goal_variant_id"]
-    req = required_levels(variant).get(topic_id) if variant else None
-    return req or kb().topics[topic_id].level
+# "Session length" from onboarding's practice settings sets how many questions a quiz asks
+QUIZ_LENGTH = {"5–10 min": 3, "15–30 min": 5, "30+ min": 10}
 
 
 def _score_event(db: Db, uid: int, topic_id: str, score: float, source: str) -> None:
-    engine.add_event(db, uid, "score", {"topic_id": topic_id, "level": _topic_level(db, uid, topic_id), "score": round(score, 3), "source": source}, source)
+    """One row per sitting, for the topic's history and the streak. Mastery reads the answers, not this."""
+    engine.add_event(db, uid, "score", {"topic_id": topic_id, "score": round(score, 3), "source": source}, source)
 
 
 def _attempted(db: Db, uid: int) -> dict[str, dict[str, Any]]:
@@ -80,7 +85,7 @@ def topic(topic_id: str, user: CurrentStudent, db: Db) -> dict[str, Any]:
 
 class QuizIn(BaseModel):
     topic_id: str
-    count: int = Field(default=5, ge=3, le=10)
+    count: int | None = Field(default=None, ge=3, le=10)  # left out: the student's session length decides
     task_id: str | None = None  # an extra task from the roadmap ("add more tests")
 
 
@@ -91,13 +96,16 @@ def start_quiz(body: QuizIn, user: CurrentStudent, db: Db) -> dict[str, Any]:
     if not pool:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "No quiz questions for this topic yet")
     done = _attempted(db, uid)
-    # unseen first, then the ones answered wrong, then the rest
-    order = sorted(pool, key=lambda q: (q.id in done, bool(done.get(q.id, {}).get("correct")), q.id))
-    picked = order[: body.count]
+    met = answers.met(db, uid)
+    style = engine.settings_row(db, uid)["practice_style"] or {}
+    count = body.count or QUIZ_LENGTH.get(style.get("len", ""), 5)
+    # questions never met come first: only a first attempt counts. Then the ones answered wrong, then the rest
+    order = sorted(pool, key=lambda q: (q.id in met, bool(done.get(q.id, {}).get("correct")), q.id))
+    picked = order[:count]
     quiz_id = secrets.token_urlsafe(9)
     state = {"user_id": uid, "topic_id": body.topic_id, "task_id": body.task_id, "questions": [q.id for q in picked], "answers": {}}
     redis_client.set(f"quiz:{quiz_id}", json.dumps(state), ex=QUIZ_TTL)
-    return {"quiz_id": quiz_id, "topic_id": body.topic_id, "questions": [bank.public(q) for q in picked]}
+    return {"quiz_id": quiz_id, "topic_id": body.topic_id, **names(body.topic_id), "questions": [bank.public(q) for q in picked], "new": sum(1 for q in picked if q.id not in met)}
 
 
 class QuizAnswer(BaseModel):
@@ -117,24 +125,33 @@ def quiz_answer(quiz_id: str, body: QuizAnswer, user: CurrentStudent, db: Db) ->
         raise HTTPException(status.HTTP_409_CONFLICT, "Not a question of this quiz, or already answered")
     q = bank.get(body.question_id)
     assert q is not None
-    graded = bank.grade_mcq(q, body.option_id)
     context = "checkpoint" if state["task_id"] else "practice"
-    db.execute(
-        "INSERT INTO attempts (user_id, question_id, kind, topic_id, context, answer, correct, score, response_ms) VALUES (%s, %s, 'mcq', %s, %s, %s, %s, %s, %s)",
-        (uid, q.id, q.topic_id, context, body.option_id, graded["correct"], 1.0 if graded["correct"] else 0.0, body.response_ms),
-    )
+    graded = answers.save_mcq(db, uid, q, body.option_id, context, engine.engine_now(db, uid), body.response_ms)
     state["answers"][q.id] = graded["correct"]
     finished = len(state["answers"]) == len(state["questions"])
     score = None
+    topic = None
     if finished:
         score = sum(state["answers"].values()) / len(state["questions"])
         _score_event(db, uid, state["topic_id"], score, "checkpoint quiz" if state["task_id"] else "practice quiz")
         if state["task_id"]:
             engine.add_event(db, uid, "finished", {"task_id": state["task_id"]}, "student")
         redis_client.delete(f"quiz:{quiz_id}")
+        topic = topic_standing(db, uid, state["topic_id"])
     else:
         redis_client.set(f"quiz:{quiz_id}", json.dumps(state), ex=QUIZ_TTL)
-    return {**graded, "finished": finished, "score": score, "answered": len(state["answers"]), "total": len(state["questions"])}
+    return {**graded, "finished": finished, "score": score, "answered": len(state["answers"]), "total": len(state["questions"]), "topic": topic}
+
+
+def topic_standing(db: Db, uid: int, topic_id: str) -> dict[str, Any]:
+    """Where a topic stands now, in one line: shown after a quiz, so the student sees what their answers did."""
+    from api.mastery import STATE_LABEL, student_state
+
+    st = student_state(db, uid)
+    ts = st.topics.get(topic_id)
+    status = "refresh" if ts is not None and ts.needs_refresh(engine.today_for(db, uid)) else st.status(topic_id)
+    tasks = len(bank.topic_questions(topic_id, "practical")) + len(bank.topic_questions(topic_id, "written"))
+    return {"state": status, "state_label": STATE_LABEL[status], "reason": st.why(topic_id), "task_count": tasks}
 
 
 # ---------------------------------------------------------------- practicals and written answers
@@ -150,7 +167,7 @@ def _question(qid: str) -> bank.Question:
 @router.get("/questions/{qid}")
 def question(qid: str, user: CurrentStudent, db: Db) -> dict[str, Any]:
     q = _question(qid)
-    out = bank.public(q)
+    out = {**bank.public(q), **names(q.topic_id, q.skill_id)}
     out["grader"] = None
     if q.kind == "practical":
         try:
@@ -207,11 +224,35 @@ async def submit(qid: str, file: UploadFile, user: CurrentStudent, db: Db) -> di
     except grader.GraderError as exc:
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, str(exc)) from None
     row = db.execute(
-        "INSERT INTO attempts (user_id, question_id, kind, topic_id, context, answer, status, grader_token, language) "
-        "VALUES (%s, %s, 'practical', %s, 'practice', %s, 'pending', %s, %s) RETURNING id",
-        (user["id"], qid, q.topic_id, file.filename, token, language),
+        "INSERT INTO attempts (user_id, question_id, kind, topic_id, context, answer, status, grader_token, language, at) "
+        "VALUES (%s, %s, 'practical', %s, 'practice', %s, 'pending', %s, %s, %s) RETURNING id",
+        (user["id"], qid, q.topic_id, file.filename, token, language, engine.engine_now(db, user["id"])),
     ).fetchone()
     return {"attempt_id": row["id"], "status": "queued"}
+
+
+def resolve_attempt(db: Db, uid: int, a: dict[str, Any]) -> dict[str, Any]:
+    """Ask the grader about a pending submission. Once it has finished, the result is copied into the
+    attempt and scored. Returns the attempt as it now stands, with `stage` while it is still pending."""
+    if a["status"] != "pending" or not a["grader_token"]:
+        return a
+    try:
+        st = grader.status(a["grader_token"])
+    except grader.GraderError as exc:
+        return {**a, "stage": "unreachable", "detail": str(exc)}
+    stage = st.get("status")
+    if stage == "completed":
+        res = grader.result(a["grader_token"])
+        pct = (res.get("report") or {}).get("percentage")
+        score = (pct or 0) / 100
+        db.execute("UPDATE attempts SET status = 'graded', score = %s, correct = %s, result = %s WHERE id = %s", (score, score >= answers.PASS_SCORE, json.dumps(res), a["id"]))
+        if a["context"] != "run":  # a run from the editor is practice, not evidence
+            _score_event(db, uid, a["topic_id"], score, "practical")
+    elif stage == "failed":
+        db.execute("UPDATE attempts SET status = 'failed', result = %s WHERE id = %s", (json.dumps(st), a["id"]))
+    else:
+        return {**a, "stage": stage}
+    return db.execute("SELECT * FROM attempts WHERE id = %s", (a["id"],)).fetchone()
 
 
 @router.get("/attempts/{attempt_id}")
@@ -221,27 +262,17 @@ def attempt(attempt_id: int, user: CurrentStudent, db: Db) -> dict[str, Any]:
     a = db.execute("SELECT * FROM attempts WHERE id = %s AND user_id = %s", (attempt_id, uid)).fetchone()
     if a is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Unknown attempt")
-    if a["status"] == "pending" and a["grader_token"]:
-        try:
-            st = grader.status(a["grader_token"])
-        except grader.GraderError as exc:
-            return {"id": a["id"], "status": "pending", "stage": "unreachable", "detail": str(exc)}
-        stage = st.get("status")
-        if stage == "completed":
-            res = grader.result(a["grader_token"])
-            pct = (res.get("report") or {}).get("percentage")
-            score = (pct or 0) / 100
-            db.execute("UPDATE attempts SET status = 'graded', score = %s, correct = %s, result = %s WHERE id = %s", (score, score >= 0.7, json.dumps(res), a["id"]))
-            if a["context"] != "run":  # a run from the editor is practice, not evidence
-                _score_event(db, uid, a["topic_id"], score, "practical")
-        elif stage == "failed":
-            db.execute("UPDATE attempts SET status = 'failed', result = %s WHERE id = %s", (json.dumps(st), a["id"]))
-        else:
-            return {"id": a["id"], "status": "pending", "stage": stage}
-        a = db.execute("SELECT * FROM attempts WHERE id = %s", (attempt_id,)).fetchone()
+    a = resolve_attempt(db, uid, a)
+    if a["status"] == "pending":
+        return {"id": a["id"], "status": "pending", "stage": a.get("stage"), **({"detail": a["detail"]} if a.get("detail") else {})}
     if a["context"] == "run":
         return engine.to_json({"id": a["id"], "status": a["status"], "run": True, "score": None, "result": _samples_only(a["result"])})
-    return engine.to_json({"id": a["id"], "status": a["status"], "run": False, "score": a["score"], "result": a["result"]})
+    out = {"id": a["id"], "status": a["status"], "run": False, "score": a["score"], "result": a["result"]}
+    if a["status"] == "graded":
+        # only the first full submit of a task is evidence; later ones are practice
+        mine = next((x for x in answers.all_answers(db, uid) if x["id"] == a["id"]), None)
+        out |= {"counted": bool(mine and mine["counted"]), "why": answers.WHY.get((mine or {}).get("why") or "")}
+    return engine.to_json(out)
 
 
 def _samples_only(result: dict[str, Any] | None) -> dict[str, Any] | None:
@@ -289,9 +320,9 @@ def submit_code(qid: str, body: CodeIn, user: CurrentStudent, db: Db) -> dict[st
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, str(exc)) from None
     context = "run" if body.mode == "run" else "practice"
     row = db.execute(
-        "INSERT INTO attempts (user_id, question_id, kind, topic_id, context, answer, status, grader_token, language) "
-        "VALUES (%s, %s, 'practical', %s, %s, %s, 'pending', %s, %s) RETURNING id",
-        (user["id"], qid, q.topic_id, context, body.code[:20_000], token, language),
+        "INSERT INTO attempts (user_id, question_id, kind, topic_id, context, answer, status, grader_token, language, at) "
+        "VALUES (%s, %s, 'practical', %s, %s, %s, 'pending', %s, %s, %s) RETURNING id",
+        (user["id"], qid, q.topic_id, context, body.code[:20_000], token, language, engine.engine_now(db, user["id"])),
     ).fetchone()
     return {"attempt_id": row["id"], "status": "queued", "mode": body.mode, "language": language}
 
@@ -306,14 +337,14 @@ def written(qid: str, body: WrittenIn, user: CurrentStudent, db: Db) -> dict[str
     if q.kind != "written":
         raise HTTPException(status.HTTP_409_CONFLICT, "Not a written question")
     try:
-        graded = llm.grade_written(bank.statement(q), body.text)
+        graded = llm.grade_written(bank.statement(q), body.text, q.marking)
     except llm.LLMDisabled as exc:
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, str(exc)) from None
     except Exception as exc:  # noqa: BLE001 - provider errors, timeouts, bad JSON
         raise HTTPException(status.HTTP_502_BAD_GATEWAY, f"Grading failed, try again: {exc.__class__.__name__}") from None
-    db.execute(
-        "INSERT INTO attempts (user_id, question_id, kind, topic_id, context, answer, correct, score, result) VALUES (%s, %s, 'written', %s, 'practice', %s, %s, %s, %s)",
-        (user["id"], qid, q.topic_id, body.text, graded["score"] >= 0.7, graded["score"], json.dumps(graded)),
-    )
-    _score_event(db, user["id"], q.topic_id, graded["score"], "written answer (LLM-graded against the rubric)")
-    return graded
+    uid = user["id"]
+    at = engine.engine_now(db, uid)
+    why = answers.verdict(db, uid, q, None, None, at)
+    answers.save_written(db, uid, q, body.text, graded, at)
+    _score_event(db, uid, q.topic_id, graded["score"], "written answer (LLM-graded against the rubric)")
+    return {**graded, "counted": why is None, "why": answers.WHY.get(why or "")}

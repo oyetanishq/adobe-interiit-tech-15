@@ -30,7 +30,13 @@ def _fn(name: str, description: str, properties: dict[str, Any], required: list[
 
 READ_TOOLS = [
     _fn("get_plan", "The current roadmap: status, finish date, hours, and the work in the next few days.", {"days": {"type": "integer", "minimum": 1, "maximum": 14}}, []),
-    _fn("get_mastery", "Per goal skill: required level vs level shown, gap band, weak topics, evidence sources.", {}, []),
+    _fn(
+        "get_mastery",
+        "Mastery at three levels. Per goal skill: its status, the four skill rules (coverage, prerequisites, retention, hands-on), and its topics by state "
+        "(mastered, provisional, learning, stuck, needs refresh, unknown) with the reason. Also whether the student is ready for the goal and what evidence is missing.",
+        {},
+        [],
+    ),
     _fn("explain_module", "Why a module is in the roadmap: its class (MUST/SHOULD/COULD), weight, topic, prerequisites, and dates.", {"module_id": {"type": "string"}}, ["module_id"]),
     _fn("find_topic", "Find topic ids by name or keyword (e.g. 'sql joins', 'graphs'). Use before add_test.", {"query": {"type": "string"}}, ["query"]),
     _fn("list_goals", "The goals a roadmap can be built for, with their main skills.", {}, []),
@@ -87,10 +93,26 @@ WRITE_TOOLS = [
     _fn("choose_elective", "Propose picking a course for an elective slot not taken yet (see list_electives).", {"slot_id": {"type": "string"}, "course_id": {"type": "string"}}, ["slot_id", "course_id"]),
     _fn(
         "claim_known",
-        "The student says they already know a topic. Do not skip it: propose a short verification quiz placed first; "
-        "its score decides whether the topic's modules are skipped.",
+        "The student says they already know a topic. Do not skip it: propose a short verification quiz placed first. "
+        "Its answers count as evidence like any others: the topic is mastered only when the estimate reaches the bar with the last three answers correct.",
         {"topic_id": {"type": "string"}},
         ["topic_id"],
+    ),
+    _fn(
+        "change_several",
+        "Propose two or more changes TOGETHER as one preview card, for example include the college courses AND move the target date, "
+        "or add a break AND raise the hours. Use this whenever the student asks for more than one change at once, or wants a change that "
+        "was impossible on its own made to fit by another change (a later date, more hours). Each change is one of the other write tools "
+        "with its arguments. Not for replan_missed.",
+        {
+            "changes": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 5,
+                "items": {"type": "object", "properties": {"tool": {"type": "string"}, "args": {"type": "object"}}, "required": ["tool", "args"]},
+            }
+        },
+        ["changes"],
     ),
     _fn("replan_missed", "Propose a replan after missed work: 'shift' keeps all work and moves the finish date, 'compress' keeps the date and trims optional work.", {"option": {"type": "string", "enum": ["shift", "compress"]}}, ["option"]),
 ]
@@ -134,19 +156,40 @@ def get_plan(db: Conn, uid: int, days: int = 5) -> dict[str, Any]:
 
 def get_mastery(db: Conn, uid: int) -> dict[str, Any]:
     m = mastery(db, uid)
+
+    def by_state(s: dict[str, Any], state: str) -> list[str]:
+        return [t["name"] for t in s["topics"] if t["state"] == state]
+
     return {
         "goal": m["goal"]["name"],
         "overall_gap": m["gap"],
         "gap_band": m["gap_band"],
         "skills_without_evidence": m["unknown_skills"],
+        "ready_for_goal": m["ready"]["ready"],
+        "ready_checks": [{"check": c["label"], "result": "passed" if c["pass"] else "evidence missing" if c["pass"] is None else "not yet", "detail": c["detail"]} for c in m["ready"]["checks"]],
+        "how_mastery_works": "Only a first attempt at a question counts. A topic is mastered at an estimate of 0.95 (0.98 for gateway topics) with the last three counted answers correct, "
+        "then re-checked 7, 14 and 28 days later. A strong grade or a skill-check pass is provisional: only the topic's first module is skipped. "
+        "A skill needs four rules: coverage (every topic mastered), prerequisites, retention (re-checks passed), transfer (hands-on tasks or a timed quiz).",
+        # kept short (the reply is capped): a rule is listed only while it is not passed, a list only when it has something in it
         "skills": [
             {
                 "skill": s["name"],
                 "importance": s["importance"],
+                "status": s["status"],
                 "gap_band": s["gap_band"],
-                "topics_demonstrated": f"{s['topics_demonstrated']}/{len(s['topics'])}",
+                "topics_mastered": f"{s['topics_mastered']}/{len(s['topics'])}",
                 "modules_finished": f"{s['modules_finished']}/{s['modules_total']}",
-                "weak_topics": [t["name"] for t in s["topics"] if t["weak"] or t["band"] == "LOW"],
+                "rules_not_passed": {r["id"]: "evidence missing" if r["pass"] is None else r["detail"] for r in s["rules"] if not r["pass"]},
+                **{
+                    k: v
+                    for k, v in {
+                        "provisional_topics": by_state(s, "provisional"),
+                        "weak_topics": [t["name"] for t in s["topics"] if t["weak"] or t["band"] == "LOW"],
+                        "stuck_topics": [t["name"] for t in s["topics"] if t["state"] == "stuck"],
+                        "recheck_due": by_state(s, "refresh"),
+                    }.items()
+                    if v
+                },
             }
             for s in m["skills"]
         ],
@@ -396,10 +439,11 @@ def get_progress(db: Conn, uid: int, days: int = 7) -> dict[str, Any]:
         mid = e.get("module_id")
         title = kb().modules[mid].title if mid in kb().modules else e.get("task_id") or e.get("unit_id")
         finished.append({"date": e["at"][:10], "what": title, "minutes": e.get("spent_minutes")})
+    # one row per sitting (a quiz, a check, a practical): the engine reads the answers, these are the history
+    sittings = db.execute("SELECT payload, at FROM learner_events WHERE user_id = %s AND type = 'score' AND at >= %s ORDER BY id", (uid, since)).fetchall()
     scores = [
-        {"date": e["at"][:10], "topic": kb().topics[e["topic_id"]].name if e["topic_id"] in kb().topics else e["topic_id"], "score": e["score"], "from": e.get("source")}
-        for e in recent
-        if e["type"] == "score"
+        {"date": r["at"].date().isoformat(), "topic": kb().topics[r["payload"]["topic_id"]].name if r["payload"]["topic_id"] in kb().topics else r["payload"]["topic_id"], "score": r["payload"]["score"], "from": r["payload"].get("source")}
+        for r in sittings
     ]
     cur = engine.current_plan(db, uid)
     missed = []
@@ -425,7 +469,7 @@ def get_progress(db: Conn, uid: int, days: int = 7) -> dict[str, Any]:
         "answers_and_runs_in_window": runs,
         "missed_planned_work": missed[:15],
         "missed_count": len(missed),
-        "pace": {"ratio": st.pace / 1000, "meaning": "time taken vs planned; set once 5 modules are finished, 1.0 until then"},
+        "pace": {"ratio": st.pace / 1000, "meaning": "time taken vs planned. Time spent is not measured yet, so this stays 1.0"},
     }
 
 
@@ -510,9 +554,24 @@ def _date(value: str, what: str) -> date:
         raise ToolError(f"{what} must be YYYY-MM-DD, got {value!r}") from None
 
 
-def overrides_for(db: Conn, uid: int, name: str, args: dict[str, Any]) -> tuple[dict[str, Any], str, list[dict] | None]:
-    """The settings this change would write, a one-line description, and (for replans) a ready plan."""
-    s = engine.settings_row(db, uid)
+def overrides_for(db: Conn, uid: int, name: str, args: dict[str, Any], earlier: dict[str, Any] | None = None) -> tuple[dict[str, Any], str, list[dict] | None]:
+    """The settings this change would write, a one-line description, and (for replans) a ready plan.
+    `earlier` holds the settings written by changes that come before this one in the same preview."""
+    if name == "change_several":
+        changes = args.get("changes") or []
+        if len(changes) < 2:
+            raise ToolError("change_several needs two or more changes; for one change call its own tool")
+        merged: dict[str, Any] = {}
+        labels = []
+        for c in changes:
+            tool = c.get("tool")
+            if tool not in WRITE_NAMES or tool in ("change_several", "replan_missed"):
+                raise ToolError(f"{tool!r} cannot be part of change_several")
+            ov, label, _ = overrides_for(db, uid, tool, c.get("args") or {}, merged)
+            merged.update(ov)
+            labels.append(label)
+        return merged, " + ".join(labels), None
+    s = {**engine.settings_row(db, uid), **(earlier or {})}
     today = engine.today_for(db, uid)
     if name == "change_goal":
         v = args.get("variant_id")
@@ -687,8 +746,10 @@ def propose(db: Conn, uid: int, name: str, args: dict[str, Any]) -> dict[str, An
     out["proposal_id"] = row["id"]
     out["status"] = status
     out["changes_count"] = len(changes)
+    out["this_card_contains_only"] = label
     out["instruction"] = (
-        "A preview card is shown to the student. Tell them briefly what would change and ask them to accept or reject it on the card. Do not say it is done."
+        "A preview card is shown to the student. Tell them briefly what would change and ask them to accept or reject it on the card. Do not say it is done. "
+        "The card contains ONLY what this_card_contains_only says: do not say it includes anything else."
         if status == "pending"
         else "Not possible as asked. Explain why in one or two sentences and offer the alternatives. No card can be accepted."
     )

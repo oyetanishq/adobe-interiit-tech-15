@@ -92,18 +92,23 @@ A student's **first login** goes to onboarding (`/onboarding`), then into the ap
    graduate trainee), choose whether to plan this semester's courses too, set study time for each weekday, and pick
    a target date. The date is checked live: the screen says whether everything fits, and if not, offers more
    minutes a day, the earliest date that fits, or keeping the date and trimming optional work.
-2. **Gap check.** An adaptive MCQ diagnostic of up to 24 questions. Each tested topic becomes a score the
-   roadmap engine uses: proven topics are skipped, weak ones get a review of their prerequisite.
+2. **Skill check.** Up to 24 multiple-choice questions that adapt by topic: each skill starts at the topic the
+   student's own rating points to, a pass moves deeper and a miss moves back. Three correct of three on a topic
+   makes it provisional: its first module is skipped and the rest stay to confirm it. It can be skipped and taken
+   later from the dashboard, or taken again (`/skill-check`); it never repeats a question.
 3. **Today** (`/`). Today's work, mark it done, missed-work replans (shift or compress), and "your recent
    results change your roadmap" previews. The **demo clock** buttons move this student's date forward, to
    simulate a journey.
 4. **Roadmap** (`/roadmap`). A week-by-week calendar, what was trimmed, credit checks, and every version with why it
    changed. **Open the map** draws it as the island map.
-5. **Mastery** (`/mastery`). Per skill and topic, the level shown against the level the goal needs, a BKT estimate
-   per topic, and the evidence behind it. "Completed" (modules done) is kept apart from "demonstrated" (grades and
-   tests).
-6. **Practice** (`/practice`). Topic quizzes, practicals checked by the grader, and written interview answers graded by
-   the LLM against their rubric. Every result is evidence.
+5. **Mastery** (`/mastery`). Three levels. Each topic has one estimate and one of six states (unknown, provisional,
+   learning, mastered, stuck, needs refresh) with the reason behind it. Each skill has four rules. The goal has
+   its own list of checks, with timed sets (a coding mock, a mock-interview set, a timed quiz) as its evidence.
+   "Completed" (modules done) is kept apart from "demonstrated" (what the answers support). The rules are in
+   [`docs/personalisation`](docs/personalisation/README.md).
+6. **Practice** (`/practice`). Topic quizzes, practicals checked by the grader, and written interview answers graded
+   three times by the LLM against their rubric. Only a first attempt at a question counts as evidence; a repeat, a
+   rushed answer or a question seen as a worked example is saved as practice.
 7. **Buddy** (the chat button on every page). It answers from the roadmap, mastery and long-term memory, and can
    change the goal, date, weekday hours, breaks, tests, college courses and electives, or replan. Every change
    comes as a preview card that the student accepts or rejects; nothing changes without that.

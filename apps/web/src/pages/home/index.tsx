@@ -150,6 +150,26 @@ export default function Home() {
 
 			<PlanBand view={view} open={open} />
 
+			{view.skill_check.status !== "done" && !view.skill_check.hidden && (
+				<section className="dash-band dash-plan-band dash-band-closable" aria-labelledby="dash-skill-check-title">
+					<button type="button" className="dash-band-close" aria-label="Hide the skill check card" title="Hide" disabled={busy} onClick={() => void act(() => dashboardApi.hideSkillCheck(), "Hidden. You can open the skill check from My Growth.")}>
+						<Icon name="close" size={13} />
+					</button>
+					<span className="dash-band-icon">
+						<Icon name="chart" size={21} />
+					</span>
+					<div>
+						<h2 id="dash-skill-check-title">{view.skill_check.status === "in_progress" ? "Your skill check is half done" : "Take your skill check"}</h2>
+						<p>A few short questions on each skill, starting where you said you are. A pass skips a topic’s first module; nothing is skipped on a guess.</p>
+					</div>
+					<div className="dash-actions">
+						<DashLink to="/skill-check" kind="secondary" arrow="arrow">
+							{view.skill_check.status === "in_progress" ? "Continue" : "Start the check"}
+						</DashLink>
+					</div>
+				</section>
+			)}
+
 			{update?.changed && (
 				<section className="dash-band dash-plan-band" aria-labelledby="dash-update-title">
 					<span className="dash-band-icon">
@@ -163,7 +183,8 @@ export default function Home() {
 						</p>
 					</div>
 					<div className="dash-actions">
-						<DashButton kind="secondary" arrow="chevron" disabled={busy} onClick={() => void act(() => learnApi.applyUpdate(), "Roadmap updated.")}>
+						{/* opens a preview first: nothing changes until the student accepts it there */}
+						<DashButton kind="secondary" arrow="chevron" onClick={() => open({ mode: "update" })}>
 							Update my roadmap
 						</DashButton>
 					</div>
