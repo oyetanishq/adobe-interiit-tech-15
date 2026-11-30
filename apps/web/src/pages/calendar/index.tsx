@@ -8,6 +8,7 @@
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
+import { CALENDAR_CHANGED } from "@/components/buddy/use-chat";
 import {
 	addDays,
 	addMonths,
@@ -118,6 +119,12 @@ export default function CalendarPage() {
 	);
 	useEffect(() => {
 		void load();
+	}, [load]);
+	// the buddy added an event or task from the chat drawer
+	useEffect(() => {
+		const onChanged = () => void load();
+		window.addEventListener(CALENDAR_CHANGED, onChanged);
+		return () => window.removeEventListener(CALENDAR_CHANGED, onChanged);
 	}, [load]);
 
 	const byDate = useMemo(() => new Map((data?.days ?? []).map((d) => [d.date, d])), [data]);

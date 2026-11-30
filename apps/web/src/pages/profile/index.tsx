@@ -20,6 +20,7 @@ import { ANIMALS, buddySrc, COMPANIONS, type Animal } from "@/lib/buddy";
 import { domainFor, practiceOptions, preferenceOptions } from "@/lib/calm-catalog";
 import { dashboardApi } from "@/lib/dashboard";
 import { learnApi, type OnboardingState, type SettingsUpdate } from "@/lib/learn";
+import { notificationsApi, VOICE_CHANGED, VOICES, type Voice } from "@/lib/notifications";
 import { profileApi, type StudentProfile, type WeekChange } from "@/lib/api";
 import { useMyBuddy } from "@/lib/use-my-buddy";
 import { DayTargets } from "@/pages/onboarding/week";
@@ -538,6 +539,7 @@ function BuddyChoice() {
 					</button>
 				))}
 			</div>
+			<BuddyVoice name={COMPANIONS[mine].name} />
 			{error && (
 				<p className="profile-note" role="alert">
 					{error}
@@ -547,3 +549,52 @@ function BuddyChoice() {
 	);
 }
 
+/** How often the buddy may speak up first, in the bell (docs/proactive-buddy.md) */
+function BuddyVoice({ name }: { name: string }) {
+	const [voice, setVoice] = useState<Voice | null>(null);
+	const [error, setError] = useState<string | null>(null);
+	useEffect(() => {
+		notificationsApi.list().then(
+			(i) => setVoice(i.voice),
+			() => setVoice("normal"),
+		);
+	}, []);
+	const choose = (v: Voice) => {
+		const before = voice;
+		setVoice(v);
+		setError(null);
+		notificationsApi.setVoice(v).then(
+			() => window.dispatchEvent(new CustomEvent(VOICE_CHANGED, { detail: v })),
+			(err: unknown) => {
+				setVoice(before);
+				setError(message(err, "Couldn’t save that"));
+			},
+		);
+	};
+	return (
+		<div className="mt-5 border-t border-fork-line pt-4">
+			<h4 className="m-0 text-[13px] font-semibold text-fork-ink">How often should {name} check in?</h4>
+			<p className="sub">{name} speaks up in the bell when something needs you: missed work, a re-check, a tough topic or a win. Never while you sleep.</p>
+			<div className="mt-2 grid grid-cols-3 gap-2" role="group" aria-label={`How often ${name} checks in`}>
+				{VOICES.map((v) => (
+					<button
+						key={v.id}
+						type="button"
+						aria-pressed={voice === v.id}
+						disabled={voice === null}
+						onClick={() => choose(v.id)}
+						className={`rounded-[12px] border px-3 py-2.5 text-left ${voice === v.id ? "border-[#9296a2] bg-[#f1f1f3]" : "border-fork-line bg-white hover:bg-[#f7f7f8]"}`}
+					>
+						<span className="block text-[12.5px] font-semibold text-fork-ink">{v.label}</span>
+						<span className="block text-[11px] text-fork-muted">{v.hint}</span>
+					</button>
+				))}
+			</div>
+			{error && (
+				<p className="profile-note" role="alert">
+					{error}
+				</p>
+			)}
+		</div>
+	);
+}
