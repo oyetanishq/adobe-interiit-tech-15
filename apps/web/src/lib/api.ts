@@ -96,7 +96,7 @@ export interface Student {
 	name: string;
 	email: string;
 	profile: (ProfileFields & { programme_name: string }) | null; // null: no academic profile yet
-	cpi: number | null;
+	cgpa: number | null;
 	active_backlogs: number;
 	total_backlogs: number; // includes the active ones
 }
@@ -118,7 +118,7 @@ export interface CourseLine {
 	course_id: string | null; // null for an elective slot with no course chosen
 	name: string;
 	credits: number;
-	counts: boolean; // towards credits, SPI and CPI (activity courses don't)
+	counts: boolean; // towards credits, SGPA and CGPA (activity courses don't)
 	slot_id: string | null; // the elective slot this line fills, or stands for
 	slot_name: string | null;
 	attempt: number;
@@ -130,7 +130,7 @@ export interface CourseLine {
 export interface SemesterRecord {
 	semester: number;
 	credits: number; // registered
-	spi: number | null;
+	sgpa: number | null;
 	courses: CourseLine[];
 }
 
@@ -144,7 +144,7 @@ export interface AcademicRecord {
 	year: number; // year of study
 	expected_semester: number; // where the admission year says the batch is today
 	semesters_behind: number;
-	cpi: number | null;
+	cgpa: number | null;
 	credits_earned: number;
 	active_backlogs: CourseRef[];
 	total_backlogs: CourseRef[]; // includes the active ones

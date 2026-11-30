@@ -43,7 +43,7 @@ READ_TOOLS = [
     _fn("list_electives", "Elective slots in the student's programme that are not taken yet, and their options.", {}, []),
     _fn(
         "get_record",
-        "The student's academic record from the institute: CPI, SPI and courses per semester, credits earned, backlogs. "
+        "The student's academic record from the institute: CGPA, SGPA and courses per semester, credits earned, backlogs. "
         "Read-only: only an admin can correct it.",
         {"semester": {"type": "integer", "description": "only this semester's courses; omit for the summary of every semester"}},
         [],
@@ -53,10 +53,10 @@ READ_TOOLS = [
     _fn("get_calendar", "The academic calendar around today: current term, teaching days left, mid-sem and end-sem exam dates, recess, upcoming holidays.", {}, []),
     _fn("get_progress", "What the student did recently: modules and tests finished, test scores, missed planned work, pace.", {"days": {"type": "integer", "minimum": 1, "maximum": 60}}, []),
     _fn(
-        "cpi_what_if",
-        "Exact CPI arithmetic: the SPI needed over the next N credits to reach a target CPI (default: next term's credits), "
-        "or the CPI that a given SPI would give.",
-        {"target_cpi": {"type": "number"}, "spi": {"type": "number"}, "credits": {"type": "integer", "minimum": 1}},
+        "cgpa_what_if",
+        "Exact CGPA arithmetic: the SGPA needed over the next N credits to reach a target CGPA (default: next term's credits), "
+        "or the CGPA that a given SGPA would give.",
+        {"target_cgpa": {"type": "number"}, "sgpa": {"type": "number"}, "credits": {"type": "integer", "minimum": 1}},
         [],
     ),
 ]
@@ -276,7 +276,7 @@ def get_record(db: Conn, uid: int, semester: int | None = None) -> dict[str, Any
         x = match[0]
         return {
             "semester": x["semester"],
-            "spi": x["spi"],
+            "sgpa": x["sgpa"],
             "credits_registered": x["credits"],
             "courses": [
                 {"code": c["course_id"], "name": c["name"], "credits": c["credits"], "grade": c["grade"], "status": c["status"], "attempt": c["attempt"],
@@ -292,13 +292,13 @@ def get_record(db: Conn, uid: int, semester: int | None = None) -> dict[str, Any
         "year_of_study": rec["year"],
         "semesters_behind_batch": rec["semesters_behind"],
         "honours": p["honours"],
-        "cpi": rec["cpi"],
+        "cgpa": rec["cgpa"],
         "credits_earned": rec["credits_earned"],
         "active_backlogs": rec["active_backlogs"],
         "cleared_backlogs": [b for b in rec["total_backlogs"] if b not in rec["active_backlogs"]],
         "ungraded_lines": rec["ungraded"],
-        "spi_by_semester": [{"semester": x["semester"], "spi": x["spi"], "credits": x["credits"]} for x in sems if x["spi"] is not None or x["credits"]],
-        "note": "Grades and CPI come from the institute record. Ask an admin to correct anything wrong.",
+        "sgpa_by_semester": [{"semester": x["semester"], "sgpa": x["sgpa"], "credits": x["credits"]} for x in sems if x["sgpa"] is not None or x["credits"]],
+        "note": "Grades and CGPA come from the institute record. Ask an admin to correct anything wrong.",
     }
 
 
@@ -473,8 +473,8 @@ def get_progress(db: Conn, uid: int, days: int = 7) -> dict[str, Any]:
     }
 
 
-def _cpi_totals(db: Conn, uid: int) -> tuple[float, int]:
-    """Grade points and credits behind the CPI, by the same rules as the record."""
+def _cgpa_totals(db: Conn, uid: int) -> tuple[float, int]:
+    """Grade points and credits behind the CGPA, by the same rules as the record."""
     from api.profiles import _COURSE_ROWS, grade_scale
     from api.record import _counts, _outcomes
 
@@ -489,13 +489,13 @@ def _cpi_totals(db: Conn, uid: int) -> tuple[float, int]:
     return points, credits
 
 
-def cpi_what_if(db: Conn, uid: int, target_cpi: float | None = None, spi: float | None = None, credits: int | None = None) -> dict[str, Any]:
-    if (target_cpi is None) == (spi is None):
-        raise ToolError("give exactly one of target_cpi or spi")
-    points, done = _cpi_totals(db, uid)
+def cgpa_what_if(db: Conn, uid: int, target_cgpa: float | None = None, sgpa: float | None = None, credits: int | None = None) -> dict[str, Any]:
+    if (target_cgpa is None) == (sgpa is None):
+        raise ToolError("give exactly one of target_cgpa or sgpa")
+    points, done = _cgpa_totals(db, uid)
     if done == 0:
-        raise ToolError("no graded credits yet, so CPI is not defined")
-    cpi = points / done
+        raise ToolError("no graded credits yet, so CGPA is not defined")
+    cgpa = points / done
     if credits is None:
         upcoming = get_term_courses(db, uid)["terms"]
         nxt = next((t for t in upcoming if not t["current"]), upcoming[0] if upcoming else None)
@@ -504,18 +504,18 @@ def cpi_what_if(db: Conn, uid: int, target_cpi: float | None = None, spi: float 
     else:
         basis = f"{credits} credits"
     top = max((g["points"] for g in grade_scale_rows(db) if g["points"] is not None), default=10)
-    if spi is not None:
-        new = (points + spi * credits) / (done + credits)
-        return {"current_cpi": round(cpi, 2), "graded_credits": done, "spi": spi, "over": basis, "resulting_cpi": round(new, 2)}
-    need = (target_cpi * (done + credits) - points) / credits
-    out = {"current_cpi": round(cpi, 2), "graded_credits": done, "target_cpi": target_cpi, "over": basis, "spi_needed": round(need, 2)}
+    if sgpa is not None:
+        new = (points + sgpa * credits) / (done + credits)
+        return {"current_cgpa": round(cgpa, 2), "graded_credits": done, "sgpa": sgpa, "over": basis, "resulting_cgpa": round(new, 2)}
+    need = (target_cgpa * (done + credits) - points) / credits
+    out = {"current_cgpa": round(cgpa, 2), "graded_credits": done, "target_cgpa": target_cgpa, "over": basis, "sgpa_needed": round(need, 2)}
     if need > top:
-        out["note"] = f"Not reachable in one term: it would need an SPI above the maximum of {top}."
+        out["note"] = f"Not reachable in one term: it would need an SGPA above the maximum of {top}."
         # the same target spread over more terms of the same size
         for terms in range(2, 9):
-            spread = (target_cpi * (done + credits * terms) - points) / (credits * terms)
+            spread = (target_cgpa * (done + credits * terms) - points) / (credits * terms)
             if spread <= top:
-                out["spread_over_terms"] = {"terms": terms, "spi_needed_each_term": round(spread, 2)}
+                out["spread_over_terms"] = {"terms": terms, "sgpa_needed_each_term": round(spread, 2)}
                 break
         else:
             out["spread_over_terms"] = None
@@ -540,7 +540,7 @@ READERS = {
     "get_course": get_course,
     "get_calendar": get_calendar,
     "get_progress": get_progress,
-    "cpi_what_if": cpi_what_if,
+    "cgpa_what_if": cgpa_what_if,
 }
 
 

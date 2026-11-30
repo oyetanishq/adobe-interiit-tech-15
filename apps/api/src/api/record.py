@@ -4,7 +4,7 @@ Nothing here is stored and nothing reads the database: the same rows always give
 admin edit shows on the next read. The rules are the ones the roadmap engine was built with:
 
 - A course row is one attempt. The outcome of a course is its latest graded attempt.
-- Activity courses stay out of credits, SPI and CPI. Pass/fail grades (no points) stay out of SPI and CPI.
+- Activity courses stay out of credits, SGPA and CGPA. Pass/fail grades (no points) stay out of SGPA and CGPA.
 - A backlog is a course with a failed attempt. It is active until a later attempt passes.
 
 A row is {id, course_id, semester, attempt, slot_id, grade, source} plus its course's name, credits and
@@ -26,7 +26,7 @@ def expected_semester(admission_year: int, semesters: int, today: date) -> int:
 
 
 def _counts(kind: str) -> bool:
-    """Whether a course of this kind counts towards credits, SPI and CPI."""
+    """Whether a course of this kind counts towards credits, SGPA and CGPA."""
     return kind != "activity"
 
 
@@ -49,7 +49,7 @@ def _outcomes(rows: list[Row]) -> list[tuple[Row, list[Row]]]:
 
 
 def grade_point_average(rows: list[Row], scale: Scale) -> float | None:
-    """Credit-weighted grade points over the outcome of each course in `rows`: SPI for one semester's rows, CPI for all."""
+    """Credit-weighted grade points over the outcome of each course in `rows`: SGPA for one semester's rows, CGPA for all."""
     points = credits = 0
     for final, _ in _outcomes(rows):
         value = scale[final["grade"]]["points"]
@@ -60,7 +60,7 @@ def grade_point_average(rows: list[Row], scale: Scale) -> float | None:
 
 
 def summarise(rows: list[Row], scale: Scale) -> dict[str, Any]:
-    """CPI, credits earned and backlogs. Backlogs are {course_id, name}; the total includes the active ones."""
+    """CGPA, credits earned and backlogs. Backlogs are {course_id, name}; the total includes the active ones."""
     earned = 0
     active, total = [], []
     for final, graded in _outcomes(rows):
@@ -72,7 +72,7 @@ def summarise(rows: list[Row], scale: Scale) -> dict[str, Any]:
             total.append(backlog)
             if not passed:
                 active.append(backlog)
-    return {"cpi": grade_point_average(rows, scale), "credits_earned": earned, "active_backlogs": active, "total_backlogs": total}
+    return {"cgpa": grade_point_average(rows, scale), "credits_earned": earned, "active_backlogs": active, "total_backlogs": total}
 
 
 def build_record(student: dict[str, Any], catalogue: list[Row], rows: list[Row], scale: Scale, today: date) -> dict[str, Any]:
@@ -157,7 +157,7 @@ def build_record(student: dict[str, Any], catalogue: list[Row], rows: list[Row],
         if semester < current:
             ungraded += sum(1 for line in lines if line["grade"] is None)
         registered = {line["course_id"] or line["slot_id"]: line["credits"] for line in lines if line["counts"]}
-        semesters.append({"semester": semester, "credits": sum(registered.values()), "spi": grade_point_average(here, scale), "courses": lines})
+        semesters.append({"semester": semester, "credits": sum(registered.values()), "sgpa": grade_point_average(here, scale), "courses": lines})
 
     batch_semester = expected_semester(student["admission_year"], student["semesters"], today)
     return {

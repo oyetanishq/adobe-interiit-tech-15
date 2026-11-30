@@ -73,7 +73,7 @@ function Note({ mark, children }: { mark: string; children: ReactNode }) {
 }
 
 /**
- * A student's academic record: CPI, credits and backlogs, then every semester with its courses, newest first.
+ * A student's academic record: CGPA, credits and backlogs, then every semester with its courses, newest first.
  * Read-only for the student; with `edit`, the admin records courses and grades in place.
  */
 export default function AcademicRecord({ profile, record, edit }: { profile: Profile; record: RecordData; edit?: RecordEditor }) {
@@ -91,7 +91,7 @@ export default function AcademicRecord({ profile, record, edit }: { profile: Pro
 	return (
 		<>
 			<dl className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-				<Stat label="CPI" value={record.cpi?.toFixed(2) ?? "—"} note={`Year ${record.year}, semester ${profile.current_semester}`} />
+				<Stat label="CGPA" value={record.cgpa?.toFixed(2) ?? "—"} note={`Year ${record.year}, semester ${profile.current_semester}`} />
 				<Stat label="Credits earned" value={record.credits_earned} note="Activity courses not counted" />
 				<Stat label="Active backlogs" value={active.length} alert={active.length > 0} note={active.length > 0 ? "Still to clear" : "Nothing to clear"} />
 				<Stat label="Total backlogs" value={record.total_backlogs.length} note={record.total_backlogs.length > 0 ? `${cleared.length} cleared` : "Never failed a course"} />
@@ -117,7 +117,7 @@ export default function AcademicRecord({ profile, record, edit }: { profile: Pro
 					)}
 					{record.ungraded > 0 && (
 						<Note mark={S.mark.ungraded}>
-							<b>{plural(record.ungraded, "course")} from earlier semesters</b> {record.ungraded === 1 ? "has" : "have"} no grade, so CPI and credits leave{" "}
+							<b>{plural(record.ungraded, "course")} from earlier semesters</b> {record.ungraded === 1 ? "has" : "have"} no grade, so CGPA and credits leave{" "}
 							{record.ungraded === 1 ? "it" : "them"} out.
 						</Note>
 					)}
@@ -147,10 +147,10 @@ function Semester({ semester, profile, latestAttempt, edit }: { semester: Semest
 				)}
 				<p className={`ml-auto text-xs ${S.muted}`}>
 					{semester.credits} credits
-					{semester.spi !== null && (
+					{semester.sgpa !== null && (
 						<>
-							{" · SPI "}
-							<b className={`text-sm ${S.ink}`}>{semester.spi.toFixed(2)}</b>
+							{" · SGPA "}
+							<b className={`text-sm ${S.ink}`}>{semester.sgpa.toFixed(2)}</b>
 						</>
 					)}
 				</p>
@@ -239,7 +239,7 @@ function Line({ line, semester, options, removable, edit }: { line: CourseLine; 
 					</span>
 				)}
 			</td>
-			<td className={`px-4 py-2 text-right ${line.counts ? "" : S.muted} ${edit ? "" : NARROW_HIDDEN}`} title={line.counts ? undefined : "Not counted towards credits, SPI or CPI"}>
+			<td className={`px-4 py-2 text-right ${line.counts ? "" : S.muted} ${edit ? "" : NARROW_HIDDEN}`} title={line.counts ? undefined : "Not counted towards credits, SGPA or CGPA"}>
 				{line.credits}
 			</td>
 			<td className="px-4 py-2">

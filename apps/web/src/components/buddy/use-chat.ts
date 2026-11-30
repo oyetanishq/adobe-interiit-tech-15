@@ -195,7 +195,7 @@ export function pageFor(path: string): { page: ChatPage | undefined; prompts: st
 	if (quiz) return { page: { path, label: "Practice quiz", activity: decodeURIComponent(quiz[1]) }, prompts: ["How did I do in my practice?", "Help me revise the tricky part", "I already know this topic"], pose: "focused", line: "One question at a time." };
 	if (task) return { page: { path, label: "Hands-on task", activity: decodeURIComponent(task[1]) }, prompts: ["Explain this task", "Help me get started", "Why did my answer fail?"], pose: "explaining", line: "Let’s work through a small example." };
 	if (path.startsWith("/playground")) return { page: { path, label: "Playground" }, prompts: ["Explain this error", "What should I try next?", "Give me a small exercise"], pose: "curious", line: "Ready when you are." };
-	if (path.startsWith("/profile")) return { page: { path, label: "Profile" }, prompts: ["What SPI do I need for my target CPI?", "Which electives fit my goal?", "How are my backlogs affecting my plan?"], pose: "thinking", line: "Let’s check what fits your semester." };
+	if (path.startsWith("/profile")) return { page: { path, label: "Profile" }, prompts: ["What SGPA do I need for my target CGPA?", "Which electives fit my goal?", "How are my backlogs affecting my plan?"], pose: "thinking", line: "Let’s check what fits your semester." };
 	return { page: undefined, prompts: general, pose: "welcoming", line: "Ready when you are." };
 }
 

@@ -35,9 +35,9 @@ def test_expected_semester_stays_inside_the_programme():
 def test_on_track_student(seeded, catalogue, scale):
     # S1001 carries the roadmap engine's original sample student S001; the numbers are what the engine printed for it
     rec = record(seeded, catalogue, scale, "S1001")
-    assert rec["cpi"] == 7.37
+    assert rec["cgpa"] == 7.37
     assert rec["credits_earned"] == 242
-    assert [s["spi"] for s in rec["semesters"]] == [7.45, 7.64, 7.29, 7.12, None]
+    assert [s["sgpa"] for s in rec["semesters"]] == [7.45, 7.64, 7.29, 7.12, None]
     assert [s["credits"] for s in rec["semesters"]] == [62, 58, 62, 60, 57]
     assert rec["active_backlogs"] == rec["total_backlogs"] == []
     assert (rec["year"], rec["expected_semester"], rec["semesters_behind"], rec["ungraded"]) == (3, 5, 0, 0)
@@ -73,14 +73,14 @@ def test_cleared_backlog_counts_in_the_total_only(seeded, catalogue, scale):
     assert [(line["attempt"], line["status"]) for line in lines(rec, 3)["CH1-08"]] == [(2, "passed")]
 
 
-def test_retake_replaces_the_fail_in_cpi(seeded, catalogue, scale):
+def test_retake_replaces_the_fail_in_cgpa(seeded, catalogue, scale):
     student, rows = seeded["S1004"]["student"], seeded["S1004"]["rows"]
     cleared = build_record(student, catalogue, rows, scale, TODAY)
     never_retaken = build_record(student, catalogue, [r for r in rows if r["attempt"] == 1], scale, TODAY)
-    assert cleared["cpi"] > never_retaken["cpi"]
+    assert cleared["cgpa"] > never_retaken["cgpa"]
     assert cleared["credits_earned"] == never_retaken["credits_earned"] + 11  # Engineering Thermodynamics
     # the semester it was failed in keeps the fail
-    assert cleared["semesters"][0]["spi"] == never_retaken["semesters"][0]["spi"]
+    assert cleared["semesters"][0]["sgpa"] == never_retaken["semesters"][0]["sgpa"]
 
 
 def test_year_back(seeded, catalogue, scale):
@@ -96,7 +96,7 @@ def test_year_back(seeded, catalogue, scale):
 
 def test_first_year_with_no_grades(seeded, catalogue, scale):
     rec = record(seeded, catalogue, scale, "S1006")
-    assert rec["cpi"] is None and rec["credits_earned"] == 0 and rec["ungraded"] == 0
+    assert rec["cgpa"] is None and rec["credits_earned"] == 0 and rec["ungraded"] == 0
     assert len(rec["semesters"]) == 1
     assert {line["status"] for line in rec["semesters"][0]["courses"]} == {"in progress"}
     assert "CH1-04" not in lines(rec, 1)  # conditional: listed only once it is recorded
@@ -119,7 +119,7 @@ def test_activity_and_pass_fail_courses_stay_out_of_the_averages(catalogue, scal
         return {"id": row_id, "course_id": course_id, "semester": 1, "attempt": 1, "slot_id": None, "grade": grade, "source": "admin", **course}
 
     rec = build_record(student, catalogue, [row(1, "CH1-02", "X"), row(2, "CH1-05", "B")], scale, TODAY)
-    assert rec["cpi"] == 8.0  # the failed activity course has no points
+    assert rec["cgpa"] == 8.0  # the failed activity course has no points
     assert rec["credits_earned"] == 13
     assert [b["course_id"] for b in rec["active_backlogs"]] == ["CH1-02"]  # but failing it is still a backlog
 
@@ -131,4 +131,4 @@ def test_rows_beyond_the_current_semester_are_still_shown(catalogue, scale):
     row = {"id": 1, "course_id": "CH2-03", "semester": 2, "attempt": 1, "slot_id": None, "grade": "A", "source": "admin", **course}
     rec = build_record(student, catalogue, [row], scale, TODAY)
     assert [line["course_id"] for line in rec["semesters"][1]["courses"]] == ["CH2-03"]  # nothing else is expected there yet
-    assert rec["cpi"] == 10.0
+    assert rec["cgpa"] == 10.0

@@ -53,7 +53,7 @@ def upgrade() -> None:
         )
         """
     )
-    # points is NULL for pass/fail grades (S, X): they pass or fail a course but stay out of SPI and CPI
+    # points is NULL for pass/fail grades (S, X): they pass or fail a course but stay out of SGPA and CGPA
     op.execute(
         """
         CREATE TABLE grade_scale (

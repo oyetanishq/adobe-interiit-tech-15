@@ -35,7 +35,7 @@ The LLM never writes the plan and never applies a change by itself (strategy pri
 |---|---|
 | `users.onboarded_at` (new column) | Null ⇒ student is sent to `/onboarding` on login |
 | `learner_settings` | One row per student: `goal_variant_id`, `hard_date`, `mode` (full/compress), `include_semester` (bool), `weekday_minutes int[7]` (Mon–Sun), `breaks jsonb` (date ranges), `extra_tasks jsonb`, `onboarding_draft jsonb` |
-| `learner_events` | Append-only engine events (`score`, `finished`, `started`, `claim`) + `at`, `source`. Engine state is recomputed from these, like CPI is today |
+| `learner_events` | Append-only engine events (`score`, `finished`, `started`, `claim`) + `at`, `source`. Engine state is recomputed from these, like CGPA is today |
 | `plans` | Versioned roadmaps: `version`, `plan jsonb`, `fingerprint`, `reason`, `created_at`. Latest accepted = current |
 | `attempts` | Every answer: `question_id`, `kind` (mcq/practical), `topic_id`, `correct`/`score`, `grader_token`, `response_ms`, `context` (diagnostic/practice/checkpoint) |
 | `proposals` | Chat-proposed changes: `base_plan_version`, `change jsonb`, `preview_plan jsonb`, `hash`, `status` (pending/accepted/rejected/stale) |
@@ -43,7 +43,7 @@ The LLM never writes the plan and never applies a change by itself (strategy pri
 ✅ All in `0007_create_learning.py`, plus `chat_sessions`, `chat_messages`, `elective_choices`, `self_rating` and a
 demo `clock_offset_days`.
 
-Topic mastery is **derived on read** from `attempts` + grades (same approach as CPI), not stored.
+Topic mastery is **derived on read** from `attempts` + grades (same approach as CGPA), not stored.
 
 The profile the engine needs is assembled from Postgres (`students` + `student_courses` + `learner_settings`)
 in one function `engine_profile(user_id)`. Admin edits to grades therefore change the next plan straight away
@@ -90,7 +90,7 @@ because of space-padded CSV headers.
 
 | Step | What the student sees | Feeds |
 |---|---|---|
-| 1. Your record | Programme, semester, CPI and backlogs (read-only, from what the admin entered). "Something wrong? Tell your admin." | context |
+| 1. Your record | Programme, semester, CGPA and backlogs (read-only, from what the admin entered). "Something wrong? Tell your admin." | context |
 | 2. Goal | 3 cards: Entry-level SDE, Backend SDE, Chemical core graduate trainee, each showing its MUST skills | `goal_variant_id` |
 | 3. College courses | "Plan this semester's courses into my roadmap?" Yes/No, with the term's courses and credits listed | `include_semester` |
 | 4. Weekly time | 7 sliders, Mon–Sun (prefill 3 h weekdays, 5 h weekend), live weekly total | `weekday_minutes` |
@@ -204,7 +204,7 @@ in the app yet.
 
 | Tool | Kind | What happens |
 |---|---|---|
-| ✅ `get_plan`, `get_mastery`, `explain_module(module_id)`, `find_topic`, `list_goals`, `list_electives`, `get_record`, `get_term_courses`, `get_course`, `get_calendar`, `get_progress`, `cpi_what_if` | read | answers "why this?", "what's next?", "how am I doing?" |
+| ✅ `get_plan`, `get_mastery`, `explain_module(module_id)`, `find_topic`, `list_goals`, `list_electives`, `get_record`, `get_term_courses`, `get_course`, `get_calendar`, `get_progress`, `cgpa_what_if` | read | answers "why this?", "what's next?", "how am I doing?" |
 | ✅ `change_goal(variant_id)` | write | rebuild with the new goal |
 | ✅ `change_deadline(date, mode?)` | write | rebuild; if it doesn't fit, the preview carries the engine's fit options |
 | ✅ `set_hours(weekday_minutes)` | write | rebuild |

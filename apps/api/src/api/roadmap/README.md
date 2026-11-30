@@ -340,7 +340,7 @@ grade for every course of the earlier semesters, self-study minutes for a teachi
 free day, the goal variant and its hard date.
 
 The profile stores nothing that can be worked out. `api/record.py` derives the academic record
-from the catalogue and the grades: the courses and credits of each semester, SPI, CPI, credits
+from the catalogue and the grades: the courses and credits of each semester, SGPA, CGPA, credits
 earned and backlogs. It also lists earlier courses with no grade and anything that does not add
 up, such as a grade for a course the student never took or one course filling two elective slots.
 
@@ -411,7 +411,7 @@ student as fact yet.
 | Course coverage | Only the first programming course is mapped to topics, and that mapping is assumed |
 | Grade scale | Assumed: a 10-point scale, with S and X for pass or fail. Not checked against the institute's rules |
 | Credit limit | Empty. It is not in the documents collected, so each roadmap reports the credits registered and says they are not checked |
-| Sample student | `S001` (seeded in the app as `S1001`) is made up: semester 5, 31 graded courses over four semesters, CPI 7.37, no backlog |
+| Sample student | `S001` (seeded in the app as `S1001`) is made up: semester 5, 31 graded courses over four semesters, CGPA 7.37, no backlog |
 
 ## Not built
 

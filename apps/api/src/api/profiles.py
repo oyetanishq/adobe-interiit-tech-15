@@ -47,7 +47,7 @@ def _programme(row: dict[str, Any]) -> dict[str, Any]:
 
 
 def list_students(db: Conn) -> list[dict[str, Any]]:
-    """Every student, newest first, with CPI and backlog counts."""
+    """Every student, newest first, with CGPA and backlog counts."""
     students = db.execute(_STUDENTS + " ORDER BY u.id DESC").fetchall()
     scale = grade_scale(db)
     rows: dict[int, list[dict[str, Any]]] = {}
@@ -63,7 +63,7 @@ def list_students(db: Conn) -> list[dict[str, Any]]:
                 "name": s["name"],
                 "email": s["email"],
                 "profile": s if s["roll_no"] is not None else None,  # the model keeps only the profile's fields
-                "cpi": summary["cpi"],
+                "cgpa": summary["cgpa"],
                 "active_backlogs": len(summary["active_backlogs"]),
                 "total_backlogs": len(summary["total_backlogs"]),
             }

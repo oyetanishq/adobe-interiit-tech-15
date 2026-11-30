@@ -38,7 +38,7 @@ export default function AdminStudent() {
 		);
 	}, [studentId]);
 
-	/** Run one save. Each returns the whole student again, with CPI and backlogs worked out afresh. */
+	/** Run one save. Each returns the whole student again, with CGPA and backlogs worked out afresh. */
 	const save = async (action: () => Promise<StudentProfile>, fallback: string) => {
 		setBusy(true);
 		setError(null);
