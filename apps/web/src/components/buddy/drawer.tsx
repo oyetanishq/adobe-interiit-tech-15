@@ -32,11 +32,18 @@ export default function BuddyDrawer() {
 		return () => window.clearTimeout(done);
 	}, [phase]);
 
+	useEffect(() => {
+		if (path !== "/calendar") return;
+		const open = () => setPhase("open");
+		window.addEventListener("calendar-open-buddy", open);
+		return () => window.removeEventListener("calendar-open-buddy", open);
+	}, [path]);
+
 	const close = () => setPhase((p) => (p === "open" ? "closing" : p));
 
 	return (
 		<>
-			{path !== "/buddy" && phase === "closed" && (
+			{path !== "/buddy" && path !== "/calendar" && phase === "closed" && (
 				<button type="button" className="buddy-launcher" aria-label="Ask your buddy" aria-haspopup="dialog" aria-controls="buddy-drawer" onClick={() => setPhase("open")}>
 					<Mascot />
 					<span>Ask your buddy</span>
@@ -99,7 +106,7 @@ function DrawerBody({ path, close }: { path: string; close: () => void }) {
 					<button type="button" className="buddy-icon" aria-label="Conversation history" title="Conversation history" aria-haspopup="dialog" onClick={() => setHistory(true)}>
 						<HistoryIcon size={17} strokeWidth={1.75} aria-hidden />
 					</button>
-					<button type="button" className="buddy-icon" aria-label="New conversation" title="New conversation" disabled={chat.busy || chat.items.length === 0} onClick={() => void chat.fresh()}>
+					<button type="button" className="buddy-icon" aria-label="New conversation" title="New conversation" disabled={!chat.loaded || chat.busy || chat.switching || chat.items.length === 0} onClick={() => void chat.fresh()}>
 						<SquarePen size={16} strokeWidth={1.75} aria-hidden />
 					</button>
 				</div>

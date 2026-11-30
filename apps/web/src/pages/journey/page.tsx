@@ -11,13 +11,18 @@ import { Link, useSearchParams } from "react-router";
 import JourneyMap from "@/components/journey-map";
 import { parsePlan, type Plan, type PlanModule } from "@/components/journey-map/plan";
 import { learnApi, type TopicPractice } from "@/lib/learn";
+import { useOpportunityState } from "@/lib/opportunities/decisions";
 import { useMyBuddy } from "@/lib/use-my-buddy";
+import { JourneyMilestones } from "@/pages/opportunities/plan";
+import { useAuthStore } from "@/store/auth";
 
 export default function Journey() {
 	const [plan, setPlan] = useState<Plan | null>(null);
 	const [error, setError] = useState<string | null>(null);
 	const focus = useSearchParams()[0].get("module");
 	const buddy = useMyBuddy();
+	const account = useAuthStore((state) => state.user?.id ?? 0);
+	const [opportunities] = useOpportunityState(account);
 
 	useEffect(() => {
 		let live = true;
@@ -59,7 +64,7 @@ export default function Journey() {
 	}
 	return (
 		<div className="h-full">
-			<JourneyMap plan={plan} title="My Journey" buddy={buddy} focus={focus} actions={(module) => <StopActions module={module} topic={topicOf.get(module.module_id) ?? ""} />} />
+			<JourneyMap plan={plan} title="My Journey" buddy={buddy} focus={focus} headerAction={<JourneyMilestones decisions={Object.values(opportunities.decisions)} />} actions={(module) => <StopActions module={module} topic={topicOf.get(module.module_id) ?? ""} />} />
 		</div>
 	);
 }

@@ -103,7 +103,7 @@ export function WeekSetup({ state, go, back, setError }: ScreenProps) {
 			}
 		>
 			<Heading id="week-setup" title="Find a pace that fits your week." intro="How much time can you realistically give outside classes and other commitments?" />
-			<div className="cw-time-grid" role="group" aria-label="Weekly hours">
+			<div className="cw-time-grid" data-onboarding-options="across" role="group" aria-label="Weekly hours">
 				{HOURS.map((h) => (
 					<button key={h} type="button" aria-pressed={preset === h} onClick={() => setMins(spread(h, weekends))}>
 						<strong>{h}</strong>
@@ -156,7 +156,7 @@ export function WeekSetup({ state, go, back, setError }: ScreenProps) {
 			</div>
 
 			<h2>Ready by</h2>
-			<div className="cw-plan-controls">
+			<div className="cw-plan-controls" data-onboarding-options="across">
 				<label className="cw-visually-hidden" htmlFor="cw-due">
 					Target date
 				</label>
@@ -180,7 +180,7 @@ export function WeekSetup({ state, go, back, setError }: ScreenProps) {
 						<Note icon="brokenBridge">
 							<strong>Not everything fits yet.</strong> Your goal needs about {preview.full.goal_hours} hours; by {fmtDate(date)} you’re about {preview.full.shortfall_hours} hours short. Choose one:
 						</Note>
-						<div className="cw-choice-list" role="group" aria-label="How to make it fit">
+						<div className="cw-choice-list" data-onboarding-options="up" role="group" aria-label="How to make it fit">
 							{extra !== null && <Choice icon="clock" label={`Add ${minutes(extra)} a day`} description="Keeps your date and all the work." pressed={choice === "minutes"} onClick={() => setChoice("minutes")} />}
 							{preview.fit_options?.later_date && <Choice icon="calendar" label={`Move the date to ${fmtDate(preview.fit_options.later_date)}`} description="The earliest date where everything fits." pressed={false} onClick={() => setDate(preview.fit_options!.later_date!)} />}
 							{preview.compress?.status === "fits" && (
@@ -221,7 +221,7 @@ export function DayTargets({ mins, onSave }: { mins: number[]; onSave: (m: numbe
 				onSave(draft.map((v) => Math.max(0, Math.min(480, Math.round((Number(v) || 0) / 5) * 5))));
 			}}
 		>
-			<div className="cw-day-fields">
+			<div className="cw-day-fields" data-onboarding-options="across">
 				{["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d, i) => (
 					<label key={d}>
 						{d}

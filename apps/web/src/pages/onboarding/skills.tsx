@@ -30,7 +30,7 @@ export function DiagnosticIntro({ state, go, back }: ScreenProps) {
 			}
 		>
 			<Heading id="diagnostic-intro" title="Where would you place yourself?" intro={goal?.name ?? "Think about the learning or projects you’ve tried so far."} />
-			<div className="cw-choice-list" role="group" aria-label="Overall level">
+			<div className="cw-choice-list" data-onboarding-options="up" role="group" aria-label="Overall level">
 				{LEVELS.map(([id, label, description, icon]) => (
 					<Choice key={id} icon={icon} label={label} description={description} pressed={level === id} onClick={() => setLevel(id)} />
 				))}
@@ -168,7 +168,7 @@ export function SkillsSetup({ state, go, back, patch }: ScreenProps) {
 					<span style={{ width: `${(100 * end) / Math.max(1, skills.length)}%` }} />
 				</div>
 			</div>
-			<div className="cw-sliders" style={{ "--cw-skill-slots": Math.min(size, skills.length) } as CSSProperties}>
+			<div className="cw-sliders" data-onboarding-options="up" style={{ "--cw-skill-slots": Math.min(size, skills.length) } as CSSProperties}>
 				{skills.slice(first, end).map((s) => (
 					<ConfidenceSlider key={s.skill_id} id={s.skill_id} name={s.name} value={toRating(conf[s.skill_id])} onRate={(v) => rate(s.skill_id, v)} />
 				))}
@@ -302,7 +302,7 @@ export function Diagnostic({ go, back, setError }: ScreenProps) {
 					if (picked) void answer(picked);
 				}}
 			>
-				<fieldset disabled={Boolean(graded)}>
+				<fieldset key={question.id} data-onboarding-options="up" disabled={Boolean(graded)}>
 					<legend className="cw-visually-hidden">Choose one answer</legend>
 					{question.options.map((o) => (
 						<label key={o.id} className="cw-answer">
@@ -408,7 +408,7 @@ export function Results({ state, go, back, show }: ScreenProps) {
 						))}
 					</ol>
 					{evidence.length ? (
-						<div className="cw-evidence">
+						<div className="cw-evidence" data-onboarding-options="across">
 							{evidence.map((e) => (
 								<details key={e.skill_id} className="cw-evidence-card">
 									<summary>

@@ -1,4 +1,4 @@
-/** Project Studio (routes/studio.py, docs/fork-redesign Phase 6): projects, professors and openings, and the email draft to apply. */
+/** The campus directory in Opportunities: projects, professors, openings and email drafts. */
 import { request } from "@/lib/api";
 
 export interface SkillUse {
@@ -116,7 +116,7 @@ export function allItems(view: StudioView): StudioItem[] {
 }
 
 export const titleOf = (x: StudioItem) => (x.type === "professor" ? x.item.name : x.item.title);
-export const hrefOf = (x: StudioItem) => `/project-studio/${x.item.id}`;
+export const hrefOf = (x: StudioItem) => `/opportunities/${encodeURIComponent(x.item.id)}`;
 
 /** "Dr. Ananya Mehta" -> "AM" */
 export function initials(name: string): string {

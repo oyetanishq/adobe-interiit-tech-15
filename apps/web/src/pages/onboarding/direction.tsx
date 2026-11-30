@@ -147,7 +147,7 @@ export function Identity({ state, go, setError }: ScreenProps) {
 				<section className="cw-companion-section" aria-labelledby="cw-companion-title">
 					<h2 id="cw-companion-title">Choose your companion</h2>
 					<p className="cw-section-description">Pick a buddy to keep you company as you learn.</p>
-					<div className="cw-companion-picker" role="group" aria-label="Learning companions">
+					<div className="cw-companion-picker" data-onboarding-options="across" role="group" aria-label="Learning companions">
 						{ANIMALS.map((a) => (
 							<button key={a} type="button" className="cw-companion-option" aria-pressed={animal === a} aria-label={`${COMPANIONS[a].name} the ${COMPANIONS[a].species.toLowerCase()}`} onClick={() => pick(a)}>
 								<span className="cw-companion-check" aria-hidden="true">
@@ -210,7 +210,7 @@ export function Goals({ state, go, back, show }: ScreenProps) {
 			}
 		>
 			<Heading id="goals" title="What would you like to explore?" intro="Choose a direction. Your plan gets you ready for it, and you can change it later with your buddy." />
-			<div className="cw-toolkit cw-toolkit-two" role="group" aria-label="Learning directions">
+			<div className="cw-toolkit cw-toolkit-two" data-onboarding-options="across" role="group" aria-label="Learning directions">
 				{state.goals.map((g) => (
 					<Choice key={g.variant_id} compact icon={goalIcon(g.variant_id)} label={g.name} pressed={goal === g.variant_id} onClick={() => setGoal(g.variant_id)} />
 				))}
@@ -287,7 +287,7 @@ export function CareerCompare({ state, go, back }: ScreenProps) {
 			}
 		>
 			<Heading id="career-compare" title="See where the paths meet." intro="Try either direction, or adjust them before you start. Skills they share count for both." />
-			<div className="cw-compare">
+			<div className="cw-compare" data-onboarding-options="across">
 				{goals.map((g) => (
 					<article key={g.variant_id}>
 						<CalmObject name={goalIcon(g.variant_id)} />
@@ -321,7 +321,7 @@ export function CareerCompare({ state, go, back }: ScreenProps) {
 				</p>
 			</div>
 			<Why title="Adjust directions">
-				<div className="cw-settings-grid">
+				<div className="cw-settings-grid" data-onboarding-options="across">
 					{pair.map((id, i) => (
 						<label key={i} htmlFor={`cw-compare-${i}`}>
 							Direction {i + 1}

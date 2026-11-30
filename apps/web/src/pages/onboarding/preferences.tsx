@@ -36,7 +36,7 @@ function NoteDialog({ kind, open, notes, onClose, onSave }: { kind: "learning" |
 			>
 				<label htmlFor="cw-note-text">Anything you prefer or want to avoid</label>
 				<textarea id="cw-note-text" maxLength={320} rows={3} value={text} onChange={(e) => setText(e.target.value)} />
-				<div className="cw-suggestion-row">
+				<div className="cw-suggestion-row" data-onboarding-options="across">
 					{SUGGESTIONS[kind].map((s) => (
 						<CalmButton key={s} kind="secondary" arrow={false} onClick={() => setText(text ? `${text}${/[.!?]$/.test(text) ? "" : "."} ${s}.` : `${s}.`)}>
 							{s}
@@ -46,7 +46,7 @@ function NoteDialog({ kind, open, notes, onClose, onSave }: { kind: "learning" |
 				{kind === "learning" && (
 					<details className="cw-why">
 						<summary>Formats or habits to avoid</summary>
-						<div className="cw-suggestion-row">
+						<div className="cw-suggestion-row" data-onboarding-options="across">
 							{AVOID.map((a) => (
 								<label key={a} className="cw-check-label">
 									<input type="checkbox" checked={avoid.includes(a)} onChange={() => setAvoid(avoid.includes(a) ? avoid.filter((x) => x !== a) : [...avoid, a])} />
@@ -75,8 +75,18 @@ function PreferenceScreen({ kind, state, go, back, patch }: ScreenProps & { kind
 	const notes = state.settings.preference_notes ?? {};
 	const options = preferenceOptions(kind, domain);
 	const limit = learn ? 6 : 9;
-	const show = all ? options : options.slice(0, limit);
 	const toggle = (id: string) => setPicked(picked.includes(id) ? picked.filter((x) => x !== id) : [...picked, id]);
+	const renderOption = (option: (typeof options)[number]) => (
+		<Choice
+			key={option.id}
+			compact
+			icon={option.icon}
+			label={option.name}
+			description={option.description}
+			pressed={picked.includes(option.id)}
+			onClick={() => toggle(option.id)}
+		/>
+	);
 	const note = notes[kind];
 
 	return (
@@ -99,9 +109,8 @@ function PreferenceScreen({ kind, state, go, back, patch }: ScreenProps & { kind
 				</span>
 			</div>
 			<div className="cw-toolkit" role="group" aria-label={learn ? "Learning formats" : "Practice activities"}>
-				{show.map((o) => (
-					<Choice key={o.id} compact icon={o.icon} label={o.name} description={o.description} pressed={picked.includes(o.id)} onClick={() => toggle(o.id)} />
-				))}
+				<div data-onboarding-options="across">{options.slice(0, limit).map(renderOption)}</div>
+				{all && <div data-onboarding-options="across">{options.slice(limit).map(renderOption)}</div>}
 			</div>
 			<div className="cw-quick-links">
 				{options.length > limit && (
@@ -117,7 +126,7 @@ function PreferenceScreen({ kind, state, go, back, patch }: ScreenProps & { kind
 			</div>
 			{!learn && (
 				<Why title="Hints, difficulty and session length">
-					<div className="cw-settings-grid">
+					<div className="cw-settings-grid" data-onboarding-options="across">
 						{practiceOptions.map(([id, label, values]) => (
 							<label key={id}>
 								{label}

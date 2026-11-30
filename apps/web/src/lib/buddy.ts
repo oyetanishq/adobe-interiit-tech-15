@@ -4,7 +4,9 @@
  * Pictures live in public/fork/ (copied there by template/extract_assets.py).
  */
 
-export type Animal = "penguin" | "rabbit" | "fox" | "dragon" | "owl" | "cat";
+import { REWARD_ART } from "./streak-rewards";
+
+export type Animal = "penguin" | "rabbit" | "fox" | "dragon" | "owl" | "cat" | "otter";
 
 /** App poses: the `mascots/` art (and the full set for the dragon and the cat). */
 export type AppPose = "idle" | "welcoming" | "curious" | "thinking" | "reading" | "focused" | "explaining" | "encouraging" | "celebrating" | "exploring" | "planning";
@@ -22,6 +24,7 @@ export const COMPANIONS: Record<Animal, { name: string; species: string; line: s
 	penguin: { name: "Pip", species: "Penguin", line: "Even the longest journey starts with a little waddle.", traits: ["Bright & determined", "Cheers you on"] },
 	owl: { name: "Ollie", species: "Owl", line: "Room for every question, big or small.", traits: ["Thoughtful & patient", "Ever curious"] },
 	cat: { name: "Miso", species: "Cat", line: "A quiet companion for your next chapter.", traits: ["Calm & observant", "A little curiosity"] },
+	otter: { name: "Otto", species: "Otter", line: "Curiosity makes good company.", traits: ["Curious & playful", "Finds a way forward"] },
 };
 
 export const APP_POSES: AppPose[] = ["idle", "welcoming", "curious", "thinking", "reading", "focused", "explaining", "encouraging", "celebrating", "exploring", "planning"];
@@ -38,15 +41,17 @@ const SUBSTITUTES: Record<Animal, Partial<Record<string, string>> | "full"> = {
 	owl: { reading: "focused", exploring: "curious", planning: "thinking", encouraging: "welcoming", celebrating: "welcoming" },
 	penguin: { curious: "exploring", reading: "focused", planning: "thinking", encouraging: "welcoming", celebrating: "welcoming" },
 	cat: "full",
+	otter: {},
 };
 
 export function isAnimal(value: unknown): value is Animal {
-	return typeof value === "string" && value in COMPANIONS;
+	return typeof value === "string" && Object.hasOwn(COMPANIONS, value);
 }
 
 /** The picture for an animal in a pose (same rules as the template's `assetPath`). */
 export function buddySrc(pose: Pose = "idle", animal: Animal = DEFAULT_ANIMAL): string {
 	if (!isAnimal(animal)) animal = DEFAULT_ANIMAL;
+	if (animal === "otter") return `${REWARD_ART}/scout-otter.webp`;
 	const calm = pose.startsWith("calm-") ? (pose.slice(5) as CalmPose) : null;
 	const subs = SUBSTITUTES[animal];
 	if (subs === "full") {
@@ -69,6 +74,7 @@ export function buddyPortrait(animal: Animal = DEFAULT_ANIMAL): string {
  * much wider than the circle and shifted left. Framed portraits fill the circle as they are.
  */
 export function faceCrop(animal: Animal): { width: string; left: string } {
+	if (animal === "otter") return { width: "142%", left: "-21%" };
 	if (SUBSTITUTES[animal] === "full") return { width: "100%", left: "0%" };
 	return { fox: { width: "227%", left: "-71%" }, owl: { width: "146%", left: "-22%" } }[animal as "fox" | "owl"] ?? { width: "190%", left: "-44%" };
 }

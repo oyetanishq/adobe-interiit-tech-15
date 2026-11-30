@@ -122,7 +122,7 @@ export function Mascot({ pose, className = "" }: { pose: Pose; className?: strin
 	return <img src={buddySrc(pose, animal)} className={`fork-mascot ${className}`} alt="" width={144} height={144} decoding="async" />;
 }
 
-const DAY_LABELS: Record<string, string> = { learned: "Learning recorded", grace: "Grace day", repair: "Streak repaired", today: "Today", future: "Upcoming", empty: "No learning recorded" };
+const DAY_LABELS: Record<string, string> = { learned: "Learning recorded", grace: "Grace day", repair: "Streak repaired", shield: "Protected by a Streak Shield", today: "Today", future: "Upcoming", empty: "No learning recorded" };
 
 /** dashboard.js weekDays(): Monday to Sunday, each marked learned, protected, today, upcoming or empty */
 export function WeekDays({ streak, today }: { streak: Streak; today: string }) {
@@ -130,6 +130,7 @@ export function WeekDays({ streak, today }: { streak: Streak; today: string }) {
 		learned: <Icon name="check" size={13} />,
 		grace: <Icon name="sprout" size={13} />,
 		repair: <Icon name="shield" size={13} />,
+		shield: <Icon name="shield" size={13} />,
 		today: <i />,
 		future: <i />,
 		empty: <Icon name="minus" size={12} />,

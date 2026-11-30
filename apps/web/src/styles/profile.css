@@ -67,3 +67,11 @@
 .fork-app .cw-dialog .photo-preview { width: 128px; height: 128px; margin: 4px 0 10px; font-size: 34px; object-fit: cover; }
 .fork-app .cw-dialog .photo-dialog p { margin: 0; }
 .fork-app .cw-dialog .photo-dialog .cw-actions { justify-content: center; margin-top: 14px; }
+
+.transfer-credits { margin-block: 18px; }
+.transfer-credits > p { margin-block: 5px 14px; }
+.transfer-credits li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-block: 10px; border-top: 1px solid #dbe2ec; overflow-wrap: anywhere; }
+.transfer-form, .transfer-form label { display: grid; gap: 6px; }
+.transfer-form { gap: 14px; }
+.transfer-form input { border: 1px solid #acb9ca; border-radius: 9px; padding: 9px 12px; }
+.transfer-form button { background: #234577; color: white; padding: 10px 16px; border-radius: 999px; }

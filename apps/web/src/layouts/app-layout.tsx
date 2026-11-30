@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router";
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import Avatar from "@/components/avatar";
@@ -6,6 +6,8 @@ import BuddyDrawer from "@/components/buddy/drawer";
 import { NotificationBell, Toaster } from "@/components/fork/buddy";
 import type { Role } from "@/lib/api";
 import { homeFor, useAuthStore } from "@/store/auth";
+
+const SemesterNotice = lazy(() => import("@/pages/semester/notice"));
 
 /** A page in the sidebar: where it goes, its name, and the template's glyph for it */
 type NavItem = { to: string; label: string; icon: string; end?: boolean; soon?: boolean };
@@ -24,21 +26,22 @@ const NAV: Record<Role, NavSection[]> = {
 				{ to: "/journey", label: "My Journey", icon: "⌁" },
 				{ to: "/buddy", label: "My Buddy", icon: "✳" },
 				{ to: "/mastery", label: "My Growth", icon: "◈" },
+				{ to: "/skill-mastery", label: "Mastery", icon: "◇" },
 				{ to: "/playground", label: "Playground", icon: "▱" },
 			],
 		},
 		{
 			title: "Academics",
 			items: [
-				{ to: "/acads", label: "Acads", icon: "▤" },
 				{ to: "/calendar", label: "Calendar", icon: "▣" },
+				{ to: "/semester", label: "Semester Planning", icon: "◷" },
 			],
 		},
 		{
 			title: "Beyond classes",
 			items: [
 				{ to: "/interview-studio", label: "Interview Studio", icon: "◳", soon: true },
-				{ to: "/project-studio", label: "Project Studio", icon: "◫" },
+				{ to: "/opportunities", label: "Opportunities", icon: "◫" },
 				{ to: "/study-circles", label: "Study Circles", icon: "◎", soon: true },
 			],
 		},
@@ -65,12 +68,16 @@ function wasCollapsed(): boolean {
  */
 export default function AppLayout() {
 	const user = useAuthStore((s) => s.user);
-	const path = useLocation().pathname;
+	const location = useLocation();
+	const path = location.pathname;
+	const planning = path === "/semester" || path.startsWith("/semester/");
 	// The map fills everything beside the sidebar, with no page margins (and runs under the folded, floating rail)
 	const fullBleed = path === "/journey";
 	// The dashboard is a FORK page with the template's own page width and padding (styles/dashboard.css)
 	const dashboard = user?.role === "student" && path === "/";
 	const [folded, setFolded] = useState(wasCollapsed);
+	const [semesterNotice, setSemesterNotice] = useState(false);
+	const semesterOrigin = { semesterFrom: path + location.search };
 	const toggleFolded = () => {
 		setFolded(!folded);
 		try {
@@ -86,7 +93,7 @@ export default function AppLayout() {
 
 	return (
 		<div className={`fork-app bg-fork-bg text-fork-ink${folded ? " rail" : ""}${fullBleed ? " full-bleed" : ""}`}>
-			<div className="sidebar-space" aria-hidden />
+			{!planning && <><div className="sidebar-space" aria-hidden />
 			<aside className="sidebar">
 				<div className="mark-row">
 					<Link to={user ? homeFor(user.role) : "/"} className="mark" aria-label="FORK, home">
@@ -106,11 +113,11 @@ export default function AppLayout() {
 						<div key={section.title}>
 							<div className="aside-label">{section.title}</div>
 							{section.items.map((item) => (
-								<NavLink key={item.to} to={item.to} end={item.end} title={item.label} aria-label={item.label} className={({ isActive }) => `nav-item${isActive ? " active" : ""}`}>
+								<NavLink key={item.to} to={item.to} end={item.end} state={item.to === "/semester" ? semesterOrigin : undefined} title={item.label} aria-label={item.label} className={({ isActive }) => `nav-item${isActive ? " active" : ""}`}>
 									<span className="navico" aria-hidden>
 										{item.icon}
 									</span>
-									<span>{item.label}</span>
+									<span className="fork-nav-label">{item.label}</span>
 									{item.soon && <span className="nav-soon">Soon</span>}
 								</NavLink>
 							))}
@@ -126,29 +133,31 @@ export default function AppLayout() {
 						</span>
 					</Link>
 				)}
-			</aside>
+			</aside></>}
 
 			<div className="workspace flex min-w-0 flex-1 flex-col">
 				<div className="notification-corner">
-					<NotificationBell />
+					<NotificationBell onSemester={user?.role === "student" && !planning ? () => setSemesterNotice(true) : undefined} />
 				</div>
-				<nav className="mobile-primary" aria-label="Primary navigation">
+				{!planning && <nav className="mobile-primary" aria-label="Primary navigation">
 					{mobileItems.map((item) => (
-						<NavLink key={item.to} to={item.to} end={item.end}>
+						<NavLink key={item.to} to={item.to} end={item.end} state={item.to === "/semester" ? semesterOrigin : undefined}>
 							{item.label}
 						</NavLink>
 					))}
-				</nav>
+				</nav>}
 				{/* Pages not yet moved to FORK keep the map-poster font from here; FORK pages set `font-fork` on their own root */}
 				<main
 					className={
 						fullBleed
 							? "relative h-dvh min-w-0 flex-1 overflow-hidden"
+							: planning
+								? "fork-main flex-1 min-w-0"
 							: dashboard
 								? "dash-layout min-w-0 flex-1"
 								: path === "/buddy"
 									? "buddy-main min-w-0 flex-1"
-									: user?.role === "student" && (path === "/profile" || path === "/playground" || path === "/acads" || path === "/calendar" || path === "/interview-studio" || path === "/study-circles" || path.startsWith("/project-studio") || path.startsWith("/practice/"))
+									: user?.role === "student" && (path === "/profile" || path === "/playground" || path === "/calendar" || path === "/skill-mastery" || path === "/interview-studio" || path === "/study-circles" || path.startsWith("/opportunities") || path.startsWith("/practice/"))
 										? "fork-main flex-1"
 								: "mx-auto flex w-full max-w-[1170px] min-w-0 flex-1 flex-col gap-7 px-4 pt-3 pb-20 font-map-mono text-sm sm:px-8 md:px-[51px] md:pt-[45px]"
 					}
@@ -157,6 +166,9 @@ export default function AppLayout() {
 				</main>
 			</div>
 			{user?.role === "student" && <BuddyDrawer />}
+			{user?.role === "student" && !planning && (semesterNotice || dashboard) && <Suspense fallback={null}>
+				<SemesterNotice key={user.id} userId={user.id} requested={semesterNotice} auto={dashboard} onClose={() => setSemesterNotice(false)} />
+			</Suspense>}
 			<Toaster />
 		</div>
 	);

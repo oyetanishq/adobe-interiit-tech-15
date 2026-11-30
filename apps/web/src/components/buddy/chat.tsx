@@ -3,10 +3,12 @@
  * buddy-room markup (template/fork-react/my-buddy.js body()), on our live chat. Styled by styles/buddy.css.
  */
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { ThinkingOrb } from "thinking-orbs";
+import Dictation from "./dictation";
 import { Markdown } from "@/components/learn";
-import { ANIMALS, buddySrc, type Pose } from "@/lib/buddy";
+import { ANIMALS, buddySrc, COMPANIONS, type Pose } from "@/lib/buddy";
 import { learnApi, type ChatPage, type Proposal } from "@/lib/learn";
-import type { BuddyChat, Item } from "./use-chat";
+import type { BuddyChat, Item, ReplyStatus } from "./use-chat";
 import { useMyBuddy } from "@/lib/use-my-buddy";
 
 export function Mascot({ pose = "idle", className = "", animal }: { pose?: Pose; className?: string; animal?: (typeof ANIMALS)[number] }) {
@@ -84,6 +86,7 @@ function Message({ item }: { item: Item }) {
 			</article>
 		);
 	const rich = item.proposals.length > 0;
+	if (!item.content.trim() && !rich) return null;
 	return (
 		<article className={`buddy-msg buddy-msg-guide${rich ? " buddy-msg-rich" : ""}`}>
 			<div className="buddy-msg-byline">
@@ -91,7 +94,7 @@ function Message({ item }: { item: Item }) {
 				<span>Buddy</span>
 			</div>
 			<div className="buddy-msg-content">
-				{(item.content || item.streaming) && <div className="buddy-reply">{item.content ? <Markdown className="md">{item.content}</Markdown> : <p aria-busy>…</p>}</div>}
+				{item.content.trim() && <div className="buddy-reply"><Markdown className="md">{item.content}</Markdown></div>}
 				{item.proposals.map((p) => (
 					<Decision key={p.id} proposal={p} />
 				))}
@@ -100,18 +103,43 @@ function Message({ item }: { item: Item }) {
 	);
 }
 
+const REPLY_LABEL: Record<ReplyStatus["phase"], string> = {
+	working: "is thinking…",
+	searching: "is working…",
+	weaving: "is working…",
+	composing: "is writing…",
+};
+
+function ReplyIndicator({ status }: { status: ReplyStatus | null }) {
+	const buddy = COMPANIONS[useMyBuddy()].name;
+	return (
+		<div role="status" aria-atomic="true">
+			{status && (
+				<div className="buddy-working">
+					<ThinkingOrb className="buddy-working-orb" state={status.phase} size={20} color="#365ca3" theme="light" aria-hidden="true" />
+					<div className="buddy-working-copy">
+						<strong>{buddy} {REPLY_LABEL[status.phase]}</strong>
+						{"detail" in status && <span>{` ${status.detail}`}</span>}
+					</div>
+				</div>
+			)}
+		</div>
+	);
+}
+
 /** The conversation: the template's buddy-room (log with intro and starter questions, compose). The starter
  * questions show only before the first message: there's no "Suggested questions" under a conversation. */
 export function Room({ chat, page, prompts, pose, inDrawer = false, name }: { chat: BuddyChat; page?: ChatPage; prompts: string[]; pose: Pose; inDrawer?: boolean; name: string }) {
 	const [draft, setDraft] = useState("");
 	const log = useRef<HTMLDivElement>(null);
+	const replyStatus = chat.error ? null : chat.status;
 	useEffect(() => {
 		log.current?.scrollTo({ top: log.current.scrollHeight });
-	}, [chat.items, chat.status]);
+	}, [chat.items, replyStatus, chat.error]);
 	const submit = (e: FormEvent) => {
 		e.preventDefault();
 		const text = draft.trim();
-		if (!text) return;
+		if (!text || !chat.ready || chat.busy) return;
 		setDraft("");
 		void chat.send(text);
 	};
@@ -119,7 +147,7 @@ export function Room({ chat, page, prompts, pose, inDrawer = false, name }: { ch
 	const promptList = (
 		<div className="buddy-prompts">
 			{prompts.map((label) => (
-				<button key={label} type="button" className="buddy-prompt" disabled={chat.busy || !chat.enabled} onClick={() => void chat.send(label)}>
+				<button key={label} type="button" className="buddy-prompt" disabled={chat.busy || !chat.ready} onClick={() => void chat.send(label)}>
 					<span>{label}</span>
 					<span aria-hidden>↗</span>
 				</button>
@@ -140,16 +168,13 @@ export function Room({ chat, page, prompts, pose, inDrawer = false, name }: { ch
 				{chat.items.map((item) => (
 					<Message key={item.key} item={item} />
 				))}
-				{chat.status && (
-					<p className="buddy-sr-only" role="status">
-						{chat.status}
-					</p>
-				)}
-				{chat.status && <p className="buddy-room-subject">{chat.status}</p>}
+				<ReplyIndicator status={replyStatus} />
+				{!chat.loaded && !chat.error && <p className="buddy-room-subject" role="status">Opening your conversation…</p>}
 				{chat.error && (
-					<p className="buddy-room-subject" role="alert">
-						{chat.error}
-					</p>
+					<div>
+						<p className="buddy-room-subject" role="alert">{chat.error}</p>
+						{!chat.loaded && <button className="buddy-link" type="button" onClick={chat.retryLoad}>Try again</button>}
+					</div>
 				)}
 			</div>
 			{!chat.enabled && <p className="buddy-room-subject">Your buddy is off: the assistant isn’t configured on this server.</p>}
@@ -164,12 +189,13 @@ export function Room({ chat, page, prompts, pose, inDrawer = false, name }: { ch
 					required
 					maxLength={4000}
 					autoComplete="off"
-					placeholder={inDrawer && subject ? "Ask about this page…" : "Ask a question…"}
+					placeholder={page?.path === "/calendar" ? "Describe a schedule change…" : inDrawer && subject ? "Ask about this page…" : "Ask a question…"}
 					value={draft}
 					disabled={!chat.enabled}
 					onChange={(e) => setDraft(e.target.value)}
 				/>
-				<button type="submit" className="btn buddy-send" disabled={chat.busy || !chat.enabled || !draft.trim()}>
+				{page?.path === "/calendar" && <Dictation disabled={!chat.ready || chat.busy} onText={(text) => setDraft((old) => [old.trim(), text].filter(Boolean).join(" ").slice(0, 4000))} />}
+				<button type="submit" className="btn buddy-send" disabled={chat.busy || !chat.ready || !draft.trim()}>
 					<span>Send</span>
 					<span aria-hidden>↑</span>
 				</button>
@@ -182,6 +208,7 @@ export function Room({ chat, page, prompts, pose, inDrawer = false, name }: { ch
  * the list; the drawer has its own in its top bar. */
 export function HistoryList({ chat, onDone, withNew = true }: { chat: BuddyChat; onDone: () => void; withNew?: boolean }) {
 	const day = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+	const disabled = !chat.loaded || chat.busy || chat.switching;
 	return (
 		<div className="buddy-history">
 			{chat.sessions.length ? (
@@ -191,6 +218,7 @@ export function HistoryList({ chat, onDone, withNew = true }: { chat: BuddyChat;
 						type="button"
 						className="buddy-history-item"
 						aria-current={s.id === chat.sessionId ? "true" : undefined}
+						disabled={disabled}
 						onClick={() => void chat.reopen(s.id).then(onDone)}
 					>
 						<span>{s.first || "Conversation"}</span>
@@ -201,7 +229,7 @@ export function HistoryList({ chat, onDone, withNew = true }: { chat: BuddyChat;
 				<p>Your conversations will appear here.</p>
 			)}
 			{withNew && (
-				<button type="button" className="btn sm" onClick={() => void chat.fresh().then(onDone)}>
+				<button type="button" className="btn sm" disabled={disabled} onClick={() => void chat.fresh().then(onDone)}>
 					New conversation
 				</button>
 			)}

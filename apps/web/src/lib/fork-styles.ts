@@ -8,7 +8,7 @@ export type ButtonVariant = "primary" | "secondary" | "ghost";
 export type ButtonSize = "md" | "sm";
 
 const base =
-	"inline-flex cursor-pointer items-center justify-center gap-2.5 rounded-full border font-semibold whitespace-nowrap transition-[background-color,border-color,color,box-shadow,scale] duration-200 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-3";
+	"fork-action inline-flex cursor-pointer items-center justify-center gap-2.5 rounded-full border font-semibold whitespace-nowrap transition-[background-color,border-color,color,box-shadow,scale] duration-200 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-3";
 
 const looks: Record<Look, Record<ButtonVariant, string>> = {
 	app: {

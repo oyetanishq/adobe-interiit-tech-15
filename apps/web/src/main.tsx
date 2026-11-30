@@ -12,7 +12,9 @@ import "./styles/practice.css";
 import "./styles/acads.css";
 import "./styles/calendar.css";
 import "./styles/studio.css";
+import "./styles/opportunities.css";
 import "./styles/soon.css";
+import "./styles/motion.css";
 // The poster lettering, used by the login pages and the pages not yet in the FORK look
 import "@fontsource/londrina-solid/latin-400.css";
 import "@fontsource/londrina-solid/latin-900.css";
@@ -24,11 +26,10 @@ import { BrowserRouter, Navigate, Route, Routes } from "react-router";
 import RequireAuth from "@/components/require-auth";
 import AppLayout from "@/layouts/app-layout";
 import AuthLayout from "@/layouts/auth-layout";
-import Acads from "@/pages/acads";
 import CalendarPage from "@/pages/calendar";
+import SemesterRoute, { LegacyCourseRoute } from "@/pages/semester/route";
+import OpportunitiesRoute, { LegacyStudioRedirect } from "@/pages/opportunities/route";
 import { InterviewStudio, StudyCircles } from "@/pages/soon";
-import ProjectStudio from "@/pages/studio";
-import StudioItemPage from "@/pages/studio/item";
 import AdminStudents from "@/pages/admin";
 import AdminStudent from "@/pages/admin/student";
 import DesignPage from "@/pages/design";
@@ -37,6 +38,7 @@ import Journey from "@/pages/journey";
 import JourneySample from "@/pages/journey-sample";
 import Login from "@/pages/login";
 import Mastery from "@/pages/mastery";
+import SkillMasteryRoute from "@/pages/skill-mastery/route";
 import Onboarding from "@/pages/onboarding";
 import QuestionPage from "@/pages/practice/question";
 import QuizPage from "@/pages/practice/quiz";
@@ -81,6 +83,7 @@ createRoot(document.getElementById("root")!).render(
 							<Route path="/roadmap" element={<Navigate to="/journey" replace />} />
 							<Route path="/roadmap/map" element={<Navigate to="/journey" replace />} />
 							<Route path="/mastery" element={<Mastery />} />
+							<Route path="/skill-mastery" element={<SkillMasteryRoute />} />
 							<Route path="/buddy" element={<MyBuddy />} />
 							{/* Practice runs from the dashboard, My Journey and My Growth: a topic's quiz and a hands-on task */}
 							<Route path="/practice/quiz/:topicId" element={<QuizPage />} />
@@ -89,11 +92,14 @@ createRoot(document.getElementById("root")!).render(
 							<Route path="/practice/:topicId" element={<TopicQuiz />} />
 							<Route path="/playground" element={<PlaygroundPage />} />
 							{/* Academics (docs/fork-redesign, Phase 5) */}
-							<Route path="/acads" element={<Acads />} />
+							<Route path="/acads" element={<Navigate to="/profile" replace />} />
 							<Route path="/calendar" element={<CalendarPage />} />
+							<Route path="/semester/*" element={<SemesterRoute />} />
+							<Route path="/electives" element={<Navigate to="/semester/electives" replace />} />
+							<Route path="/course/:code?" element={<LegacyCourseRoute />} />
 							<Route path="/interview-studio" element={<InterviewStudio />} />
-							<Route path="/project-studio" element={<ProjectStudio />} />
-							<Route path="/project-studio/:id" element={<StudioItemPage />} />
+							<Route path="/opportunities/:id?" element={<OpportunitiesRoute />} />
+							<Route path="/project-studio/:id?" element={<LegacyStudioRedirect />} />
 							<Route path="/study-circles" element={<StudyCircles />} />
 						</Route>
 						<Route element={<RequireAuth role="admin" />}>

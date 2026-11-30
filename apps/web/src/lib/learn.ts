@@ -441,7 +441,7 @@ export interface ChatPage {
 export type ChatEvent = { type: "text"; data: string } | { type: "tool"; data: string } | { type: "proposal"; data: Proposal } | { type: "done"; data: unknown } | { type: "error"; data: string };
 
 /** Sends a message and calls `onEvent` for each server-sent event as it arrives. */
-export async function streamChat(message: string, onEvent: (e: ChatEvent) => void, page?: ChatPage): Promise<void> {
+export async function streamChat(message: string, onEvent: (e: ChatEvent) => void, page?: ChatPage, signal?: AbortSignal): Promise<void> {
 	let res: Response;
 	try {
 		res = await fetch(`${BASE_URL}/api/me/chat`, {
@@ -449,8 +449,10 @@ export async function streamChat(message: string, onEvent: (e: ChatEvent) => voi
 			credentials: "include",
 			headers: { "Content-Type": "application/json" },
 			body: JSON.stringify({ message, page }),
+			signal,
 		});
 	} catch {
+		signal?.throwIfAborted();
 		throw new ApiError(0, "Can't reach the server.");
 	}
 	if (!res.ok || !res.body) {
@@ -460,18 +462,29 @@ export async function streamChat(message: string, onEvent: (e: ChatEvent) => voi
 	const reader = res.body.getReader();
 	const decoder = new TextDecoder();
 	let buffer = "";
-	for (;;) {
-		const { value, done } = await reader.read();
-		if (done) break;
-		buffer += decoder.decode(value, { stream: true });
-		let cut;
-		while ((cut = buffer.indexOf("\n\n")) >= 0) {
-			const block = buffer.slice(0, cut);
-			buffer = buffer.slice(cut + 2);
-			const type = /^event: (.*)$/m.exec(block)?.[1];
-			const data = /^data: (.*)$/m.exec(block)?.[1];
-			if (type && data !== undefined) onEvent({ type, data: JSON.parse(data) } as ChatEvent);
+	let finished = false;
+	try {
+		for (;;) {
+			const { value, done } = await reader.read();
+			if (done) {
+				if (!finished) throw new ApiError(0, "The reply was interrupted. Send your message again.");
+				return;
+			}
+			buffer += decoder.decode(value, { stream: true });
+			let cut;
+			while ((cut = buffer.indexOf("\n\n")) >= 0) {
+				const block = buffer.slice(0, cut);
+				buffer = buffer.slice(cut + 2);
+				const type = /^event: (.*)$/m.exec(block)?.[1];
+				const data = /^data: (.*)$/m.exec(block)?.[1];
+				if (!type || data === undefined) continue;
+				onEvent({ type, data: JSON.parse(data) } as ChatEvent);
+				if (type === "done" || type === "error") finished = true;
+			}
 		}
+	} finally {
+		void reader.cancel().catch(() => undefined);
+		reader.releaseLock();
 	}
 }
 

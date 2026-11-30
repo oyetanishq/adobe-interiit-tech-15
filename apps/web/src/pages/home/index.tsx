@@ -5,18 +5,32 @@
  * sits at the bottom, where the template keeps "Continue setting up FORK".
  */
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router";
 import { CalmObject } from "@/components/calm";
+import RewardedBuddy from "@/components/fork/rewarded-buddy";
+import type { User } from "@/lib/api";
 import { learnApi, type UpdatePreview } from "@/lib/learn";
 import { toast } from "@/lib/toast";
 import { useAuthStore } from "@/store/auth";
 import { dashboardApi, duration, formatDate, MILESTONES, STATUSES, type Activity, type DashboardView } from "@/lib/dashboard";
+import { buildSkillTintMap, CLASS_TINT, dashboardVars, skillKeyForRoadmap, type SubtleTint } from "@/lib/task-colors";
+import { protectedStreak, recordStreakRewards, REWARD_ART, rewardBalance, type RewardState } from "@/lib/streak-rewards";
+import { useMyBuddy } from "@/lib/use-my-buddy";
+import { useStreakRewards } from "@/lib/use-streak-rewards";
 import DashPanel, { NextButton, type Mode } from "./panels";
-import { Bar, DashButton, DashLink, Icon, Marker, Mascot, WeekDays, WeeklyTopics } from "./parts";
+import { Bar, DashButton, DashLink, Icon, Marker, WeekDays, WeeklyTopics } from "./parts";
+import StreakRewards from "./streak-rewards";
+import "@/styles/streak-rewards.css";
 
 const message = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong");
 
 export default function Home() {
 	const user = useAuthStore((s) => s.user);
+	return <Dashboard key={user?.id} user={user} />;
+}
+
+function Dashboard({ user }: { user: User | null }) {
+	const navigate = useNavigate();
 	const [view, setView] = useState<DashboardView | null>(null);
 	const [update, setUpdate] = useState<UpdatePreview | null>(null);
 	const [error, setError] = useState<string | null>(null);
@@ -26,8 +40,10 @@ export default function Home() {
 		return id ? { mode: "check", id } : null;
 	});
 	const [busy, setBusy] = useState(false);
+	const [showRewards, setShowRewards] = useState(false);
 	const streakButton = useRef<HTMLButtonElement>(null);
 	const streakPanel = useRef<HTMLElement>(null);
+	const { state: rewards, write: writeRewards } = useStreakRewards(user?.id);
 
 	const reload = useCallback(async () => {
 		const [v, u] = await Promise.all([dashboardApi.get(), learnApi.updatePreview().catch(() => null)]);
@@ -64,17 +80,40 @@ export default function Home() {
 		void dashboardApi.celebrated(count);
 	}, [milestone, count]);
 
+	useEffect(() => {
+		if (view) void writeRewards((previous) => recordStreakRewards(previous, view));
+	}, [view, writeRewards]);
+
 	const act = async (fn: () => Promise<unknown>, done?: string) => {
 		setBusy(true);
 		try {
 			await fn();
 			await reload();
+			window.dispatchEvent(new Event("calendar-changed"));
 			if (done) toast(done);
 		} catch (e) {
 			toast(message(e));
 		} finally {
 			setBusy(false);
 		}
+	};
+
+	const quickComplete = (task: Activity) => {
+		if (task.status === "done" && task.kind === "semester") {
+			void act(() => dashboardApi.outcome(task.id, "upcoming"), "Activity reopened.");
+			return;
+		}
+		if (task.status === "done" || task.status === "verified" || task.status === "moved" || task.status === "skipped") return;
+		if (task.kind === "extra") {
+			if (task.route) navigate(task.route);
+			else open({ mode: "task", id: task.id });
+			return;
+		}
+		if (task.check) {
+			open({ mode: "check", id: task.id });
+			return;
+		}
+		void act(() => dashboardApi.outcome(task.id, "done"), "Activity completed.");
 	};
 
 	if (!view)
@@ -89,6 +128,10 @@ export default function Home() {
 	const open = (m: Mode) => setMode(m);
 	const name = user?.name.split(" ")[0] ?? "";
 	const hello = hour >= 17 ? "Good evening" : hour >= 12 ? "Good afternoon" : "Good morning";
+	const wallet = recordStreakRewards(rewards, view);
+	const displayedStreak = protectedStreak(wallet, view.streak, view.today);
+	const streakView = { ...view, streak: displayedStreak };
+	const displayedCount = displayedStreak.learning;
 
 	const placeStreak = () => {
 		const r = streakButton.current?.getBoundingClientRect();
@@ -115,22 +158,23 @@ export default function Home() {
 					id="dash-streak-button"
 					popoverTarget="dash-streak"
 					onClick={placeStreak}
-					aria-label={count ? `${count}-day learning streak` : "Learning streak"}
+					aria-label={displayedCount ? `${displayedCount}-day learning streak` : "Learning streak"}
 				>
 					<Icon name="flame" size={17} />
-					<span>{count ? `${count}-day streak` : "Learning streak"}</span>
+					<span>{displayedCount ? `${displayedCount}-day streak` : "Learning streak"}</span>
 					<Icon name="chevron" size={13} />
 				</button>
 				<section ref={streakPanel} className="dash-streak-popover" id="dash-streak" popover="auto" aria-label="Learning streak details">
-					<StreakBody view={view} onProtect={(kind) => void act(() => dashboardApi.streak(kind), kind === "grace" ? "Grace day applied." : "Learning streak repaired.")} />
+					<StreakBody view={streakView} rewards={wallet} onRewards={() => setShowRewards(true)}
+						onProtect={(kind) => void act(() => dashboardApi.streak(kind), kind === "grace" ? "Grace day applied." : "Learning streak repaired.")} />
 				</section>
 			</header>
 
 			<Hero view={view} phase={phase} open={open} />
 
 			<div className="dash-grid">
-				<TodayPlan view={view} open={open} />
-				<ThisWeek view={view} open={open} />
+				<TodayPlan view={view} open={open} busy={busy} onQuickComplete={quickComplete} />
+				<ThisWeek view={streakView} open={open} />
 			</div>
 
 			{phase !== "evening" && phase !== "closed" && (
@@ -196,12 +240,16 @@ export default function Home() {
 				}}
 				reload={reload}
 			/>
+			{showRewards && user && <StreakRewards view={view} userId={user.id} onClose={() => { setShowRewards(false); streakButton.current?.focus(); }} />}
 		</div>
 	);
 }
 
-function StreakBody({ view, onProtect }: { view: DashboardView; onProtect: (kind: "grace" | "repair") => void }) {
+function StreakBody({ view, rewards, onProtect, onRewards }: {
+	view: DashboardView; rewards: RewardState; onProtect: (kind: "grace" | "repair") => void; onRewards: () => void;
+}) {
 	const { learning, reflection, grace, repair } = view.streak;
+	const shielded = (day: string | null) => day !== null && rewards.shielded.includes(day);
 	const line = (kind: "grace" | "repair", item: typeof grace, heading: string, icon: "sprout" | "shield", allowance: string) => (
 		<li>
 			<span className="dash-streak-icon">
@@ -212,12 +260,14 @@ function StreakBody({ view, onProtect }: { view: DashboardView; onProtect: (kind
 				<small>
 					{item.used
 						? `Used for ${formatDate(item.used, { weekday: "long", day: "numeric", month: "short" })}`
-						: item.eligible
+						: shielded(item.eligible)
+							? "Covered by your Streak Shield"
+							: item.eligible
 							? `Available for ${formatDate(item.eligible, { weekday: "long", day: "numeric", month: "short" })}`
 							: allowance}
 				</small>
 			</div>
-			{!item.used && item.eligible && (
+			{!item.used && item.eligible && !shielded(item.eligible) && (
 				<DashButton kind="quiet" onClick={() => onProtect(kind)}>
 					{kind === "grace" ? "Use grace day" : "Repair streak"}
 				</DashButton>
@@ -242,11 +292,17 @@ function StreakBody({ view, onProtect }: { view: DashboardView; onProtect: (kind
 				{line("grace", grace, "Grace day", "sprout", "1 per calendar week")}
 				{line("repair", repair, "Streak repair", "shield", "1 per month · last 7 days")}
 			</ul>
+			<button type="button" className="rw-popover-link" popoverTarget="dash-streak" popoverTargetAction="hide" aria-haspopup="dialog" onClick={onRewards}>
+				<img src={`${REWARD_ART}/golden-lotus.webp`} alt="" width={38} height={38} />
+				<span><strong>Streak Rewards</strong><small>{rewardBalance(rewards).toLocaleString()} EXP available</small></span>
+				<Icon name="arrow" size={16} />
+			</button>
 		</>
 	);
 }
 
 function Hero({ view, phase, open }: { view: DashboardView; phase: string; open: (m: Mode) => void }) {
+	const buddy = useMyBuddy();
 	const next = view.recommendation;
 	const closed = phase === "closed";
 	const evening = phase === "evening";
@@ -267,7 +323,7 @@ function Hero({ view, phase, open }: { view: DashboardView; phase: string; open:
 	return (
 		<section className={`dash-hero${closed || evening ? " is-evening" : ""}`} aria-labelledby="dash-hero-title">
 			<div className="dash-hero-art" aria-hidden>
-				<Mascot pose={pose} className="dash-hero-buddy" />
+				<RewardedBuddy animal={buddy} pose={pose} className="dash-hero-buddy" />
 			</div>
 			<div className="dash-hero-copy">
 				<p className="dash-kicker">
@@ -320,26 +376,79 @@ function Hero({ view, phase, open }: { view: DashboardView; phase: string; open:
 	);
 }
 
-function TaskRow({ task, nextId, open }: { task: Activity; nextId?: string; open: (m: Mode) => void }) {
+function TaskRow({
+	task,
+	tint,
+	nextId,
+	open,
+	busy,
+	onQuickComplete,
+}: {
+	task: Activity;
+	tint: SubtleTint;
+	nextId?: string;
+	open: (m: Mode) => void;
+	busy: boolean;
+	onQuickComplete: (task: Activity) => void;
+}) {
 	const status = task.status === "upcoming" && task.id === nextId ? "next" : task.status;
 	const text = status === "moved" ? "Moved to the coming days" : STATUSES[status];
 	const sub = [task.category, duration(task.minutes)].join(" · ");
+	const tintStyle = dashboardVars(tint);
+	const isDone = task.status === "done" || task.status === "verified";
+	const reopenable = task.status === "done" && task.kind === "semester";
+	const canComplete = task.status === "upcoming" || task.status === "partial";
+	const showShortcut = canComplete || isDone;
+	const shortcutLabel = isDone
+		? reopenable
+			? `Reopen ${task.title}`
+			: `${task.title} completed`
+		: task.kind === "extra"
+			? `Start test to complete ${task.title}`
+			: task.check
+				? `Take short check to complete ${task.title}`
+				: `Mark ${task.title} complete`;
+	const shortcutTitle = isDone
+		? reopenable
+			? "Reopen activity"
+			: "Completed"
+		: task.kind === "extra"
+			? "Start test to complete"
+			: task.check
+				? "Take short check to complete"
+				: "Mark complete";
+
 	return (
 		<li className={`dash-task is-${status}`}>
 			<Marker status={status} />
-			<button type="button" className="dash-task-button" aria-label={`${task.title}, ${text}`} onClick={() => open({ mode: "task", id: task.id })}>
-				<span>
-					<strong>{task.title}</strong>
-					<small>{sub}</small>
-				</span>
-				<span className="dash-task-state">{text}</span>
-				<Icon name="chevron" size={14} />
-			</button>
+			<div className="dash-task-card" style={tintStyle}>
+				<button type="button" className="dash-task-button" aria-label={`${task.title}, ${text}`} onClick={() => open({ mode: "task", id: task.id })}>
+					<span>
+						<strong>{task.title}</strong>
+						<small>{sub}</small>
+					</span>
+					<span className="dash-task-state">{text}</span>
+					<Icon name="chevron" size={14} />
+				</button>
+				{showShortcut && (
+					<button
+						type="button"
+						className={`dash-task-quick${isDone ? " is-done" : ""}`}
+						disabled={busy || (isDone && !reopenable)}
+						aria-pressed={isDone}
+						aria-label={shortcutLabel}
+						title={shortcutTitle}
+						onClick={() => onQuickComplete(task)}
+					>
+						<Icon name="check" size={13} />
+					</button>
+				)}
+			</div>
 		</li>
 	);
 }
 
-function TodayPlan({ view, open }: { view: DashboardView; open: (m: Mode) => void }) {
+function TodayPlan({ view, open, busy, onQuickComplete }: { view: DashboardView; open: (m: Mode) => void; busy: boolean; onQuickComplete: (task: Activity) => void }) {
 	const all = view.activities;
 	const completed = all.filter((a) => a.status === "done" || a.status === "verified").length;
 	const remaining = all.filter((a) => a.status === "upcoming" || a.status === "partial");
@@ -348,10 +457,11 @@ function TodayPlan({ view, open }: { view: DashboardView; open: (m: Mode) => voi
 	const nextIndex = all.findIndex((a) => a.id === nextId);
 	const visible = all.length <= 5 ? all : nextIndex > 3 ? [...all.slice(0, 3), all[nextIndex]] : all.slice(0, 4);
 	const extra = all.filter((a) => !visible.includes(a));
+	const tintBySkill = buildSkillTintMap(all.map(skillKeyForRoadmap));
 	const timeline = (rows: Activity[]) => (
 		<ol className="dash-timeline" aria-label="Today’s activities">
 			{rows.map((t) => (
-				<TaskRow key={t.id} task={t} nextId={nextId} open={open} />
+				<TaskRow key={t.id} task={t} tint={tintBySkill.get(skillKeyForRoadmap(t)) ?? CLASS_TINT} nextId={nextId} open={open} busy={busy} onQuickComplete={onQuickComplete} />
 			))}
 		</ol>
 	);

@@ -2,8 +2,10 @@ import { useState } from "react";
 import { Link } from "react-router";
 import { Check } from "lucide-react";
 import { Buddy, BuddyFace } from "@/components/fork/buddy";
+import Illustration from "@/components/fork/illustration";
 import { Button, Card, Chip, Dialog, Eyebrow, Field, Input, PageHeader, ProgressBar, Select, TextArea } from "@/components/fork/ui";
 import { ANIMALS, APP_POSES, CALM_POSES, COMPANIONS, type Animal } from "@/lib/buddy";
+import { FORK_ILLUSTRATIONS, type ForkIllustration } from "@/lib/fork-illustrations";
 import { toast } from "@/lib/toast";
 import { useMyBuddy } from "@/lib/use-my-buddy";
 import { useAuthStore } from "@/store/auth";
@@ -40,7 +42,7 @@ export default function DesignPage() {
 				<div className="max-w-xl">
 					<Eyebrow>Your next best step</Eyebrow>
 					<h2 className="fork-display mt-3 text-[40px] sm:text-[48px]">Talk to real people</h2>
-					<p className="mt-2 text-[13.5px] leading-relaxed text-fork-deep">A hero card with the soft blue wash, as on the Dashboard, Acads and Project Studio.</p>
+					<p className="mt-2 text-[13.5px] leading-relaxed text-fork-deep">A hero card with the soft blue wash, as on the Dashboard and Opportunities.</p>
 					<div className="mt-5 flex flex-wrap gap-2">
 						<Button arrow onClick={() => toast("This is a toast.")}>
 							Show a toast
@@ -120,6 +122,18 @@ export default function DesignPage() {
 				</div>
 			</section>
 
+			<section className="flex flex-col gap-4" aria-labelledby="fork-illustrations">
+				<h2 id="fork-illustrations" className="fork-display text-[30px]">Illustrated icons</h2>
+				<ul className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-8">
+					{(Object.keys(FORK_ILLUSTRATIONS) as ForkIllustration[]).map((name) => (
+						<li key={name} className="grid justify-items-center gap-2 rounded-xl bg-fork-soft px-2 py-3 text-center">
+							<Illustration name={name} size={60} loading="lazy" />
+							<span className="text-[11px] font-medium">{FORK_ILLUSTRATIONS[name]}</span>
+						</li>
+					))}
+				</ul>
+			</section>
+
 			<section className="flex flex-col gap-4">
 				<div className="flex flex-wrap items-end justify-between gap-3">
 					<div>
@@ -189,7 +203,7 @@ export default function DesignPage() {
 			</section>
 
 			<p className="text-[11px] text-fork-muted">
-				Pictures from <code>template/index.html</code>, copied by <code>template/extract_assets.py</code>. Back to <Link to="/" className="underline">the dashboard</Link>.
+				Buddy portraits and poses from <code>template/index.html</code>, copied by <code>template/extract_assets.py</code>. Back to <Link to="/" className="underline">the dashboard</Link>.
 			</p>
 
 			<Dialog open={dialog} onClose={() => setDialog(false)} title="A dialog">

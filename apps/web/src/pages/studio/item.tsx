@@ -1,5 +1,5 @@
 /**
- * A Project Studio item's page: the template's studio-details.js (project, professor and programme views) with
+ * A campus listing page (project, professor or programme) with
  * its header, sections, facts, prerequisite checklist and roadmap. The primary button opens the email draft to
  * apply; "Ask your buddy", "Why this fits", bookmarks, publications and metrics are left out.
  */
@@ -21,7 +21,9 @@ export default function StudioItemPage() {
 	const [error, setError] = useState<string | null>(null);
 
 	useEffect(() => {
-		studioApi.view().then(setView, (err: unknown) => setError(err instanceof Error ? err.message : "Couldn’t load Project Studio"));
+		let active = true;
+		studioApi.view().then((value) => { if (active) setView(value); }, (err: unknown) => { if (active) setError(err instanceof Error ? err.message : "Couldn’t load this listing"); });
+		return () => { active = false; };
 	}, []);
 
 	const x = view ? allItems(view).find((i) => i.item.id === id) : undefined;
@@ -32,13 +34,13 @@ export default function StudioItemPage() {
 		<div className="fork-container">
 			<div className="fork-page studio">
 				<div className="studio-detail-nav">
-					<Link className="studio-text-link" to={`/project-studio?tab=${tab}`}>
+					<Link className="studio-text-link" to={`/opportunities?tab=projects&collection=${tab}`}>
 						← {backLabel}
 					</Link>
 				</div>
 				{error && <p className="practice-note" role="alert">{error}</p>}
 				{!view && !error && <p className="practice-note">Loading…</p>}
-				{view && !x && <Empty text="This item isn’t in Project Studio any more." />}
+				{view && !x && <Empty text="This listing isn’t in Opportunities any more." />}
 				{view && x && <Detail x={x} view={view} />}
 			</div>
 		</div>

@@ -12,6 +12,7 @@
  */
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Camera } from "lucide-react";
+import TransferCredits from "./transfer-credits";
 import AcademicRecord from "@/components/academic-record";
 import Avatar from "@/components/avatar";
 import { CalmButton, CalmDialog, Choice } from "@/components/calm";
@@ -21,7 +22,9 @@ import { dashboardApi } from "@/lib/dashboard";
 import { describeDevice } from "@/lib/device";
 import { learnApi, type OnboardingState, type SettingsUpdate } from "@/lib/learn";
 import { profileApi, sessionsApi, type Session, type StudentProfile, type WeekChange } from "@/lib/api";
+import { equipReward, REWARD_ART } from "@/lib/streak-rewards";
 import { useMyBuddy } from "@/lib/use-my-buddy";
+import { useStreakRewards } from "@/lib/use-streak-rewards";
 import { DayTargets } from "@/pages/onboarding/week";
 import { useAuthStore } from "@/store/auth";
 
@@ -152,6 +155,7 @@ function Body({ student, state, onSettings }: { student: StudentProfile; state: 
 					<AcademicRecord look="fork" profile={profile} record={student.record} />
 				</div>
 			)}
+			<TransferCredits key={student.id} studentId={student.id} />
 			<DangerZone />
 		</>
 	);
@@ -405,11 +409,13 @@ function ForgetDialog({ onClose, onDone }: { onClose: () => void; onDone: () => 
 function PhotoButton() {
 	const user = useAuthStore((s) => s.user);
 	const [open, setOpen] = useState(false);
+	const { state: rewards } = useStreakRewards(user?.id);
 	if (!user) return null;
 	return (
 		<>
-			<button type="button" className="avatar-edit" aria-label={user.avatar ? "Change your profile photo" : "Add a profile photo"} onClick={() => setOpen(true)}>
+			<button type="button" className={`avatar-edit${rewards.equipped.frame ? " rw-framed-avatar" : ""}`} aria-label={user.avatar ? "Change your profile photo" : "Add a profile photo"} onClick={() => setOpen(true)}>
 				<Avatar user={user} />
+				{rewards.equipped.frame && <img className="rw-id-frame" src={`${REWARD_ART}/prism-id-frame.webp`} alt="" />}
 				<span className="avatar-badge" aria-hidden>
 					<Camera size={12} strokeWidth={2} />
 				</span>
@@ -520,19 +526,35 @@ function PhotoDialog({ onClose }: { onClose: () => void }) {
 /** Choose your buddy: the template's mascot picker (my-buddy.js settingsPanel) */
 function BuddyChoice() {
 	const mine = useMyBuddy();
+	const userId = useAuthStore((s) => s.user?.id);
 	const setBuddy = useAuthStore((s) => s.setBuddy);
+	const { state: rewards, write } = useStreakRewards(userId);
+	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState<string | null>(null);
-	const choose = (a: Animal) => {
+	const options: Animal[] = rewards.redeemed.scout ? [...ANIMALS, "otter"] : ANIMALS;
+	const choose = async (animal: Animal) => {
+		if (busy || mine === animal) return;
 		setError(null);
-		setBuddy(a).catch((err: unknown) => setError(message(err, "Couldn’t change your buddy")));
+		setBusy(true);
+		try {
+			if (animal !== "otter") await setBuddy(animal);
+			if (animal === "otter" || rewards.equipped.scout) {
+				const saved = await write((current) => equipReward(current, "scout", animal === "otter"));
+				if (saved === "failed") throw new Error("Couldn’t save your buddy on this device.");
+			}
+		} catch (err) {
+			setError(message(err, "Couldn’t change your buddy"));
+		} finally {
+			setBusy(false);
+		}
 	};
 	return (
 		<div className="card">
 			<h3>Choose your mascot</h3>
 			<p className="sub">{`${COMPANIONS[mine].name} is your buddy. ${COMPANIONS[mine].line}`}</p>
 			<div className="buddy-mascots">
-				{ANIMALS.map((a) => (
-					<button key={a} type="button" className="buddy-mascot-option" aria-pressed={a === mine} onClick={() => choose(a)}>
+				{options.map((a) => (
+					<button key={a} type="button" className="buddy-mascot-option" aria-pressed={a === mine} disabled={busy} onClick={() => void choose(a)}>
 						<img src={buddySrc("idle", a)} alt="" loading="lazy" />
 						<span>{COMPANIONS[a].name}</span>
 					</button>

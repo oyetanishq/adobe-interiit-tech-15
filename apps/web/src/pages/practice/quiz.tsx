@@ -17,6 +17,8 @@ export default function QuizPage() {
 	const [params] = useSearchParams();
 	const task = params.get("task") ?? undefined;
 	const count = Number(params.get("count") ?? 5);
+	const masteryTrack = !task && params.get("from") === "mastery" ? params.get("track") === "aiml" ? "aiml" : "sde" : undefined;
+	const masteryReturn = masteryTrack ? `/skill-mastery?tab=map&track=${masteryTrack}` : undefined;
 	const [quiz, setQuiz] = useState<Quiz | null>(null);
 	const [index, setIndex] = useState(0);
 	const [last, setLast] = useState<QuizGraded | null>(null);
@@ -38,7 +40,7 @@ export default function QuizPage() {
 		<div className="fork-container">
 			<div className="fork-page practice-page">
 				{done && quiz ? (
-					<Result done={done} results={results} task={!!task} topic={topic} topicId={topicId} />
+					<Result done={done} results={results} task={!!task} topic={topic} topicId={topicId} masteryReturn={masteryReturn} masteryTrack={masteryTrack} />
 				) : (
 					<>
 						<div className="view-header">
@@ -52,8 +54,8 @@ export default function QuizPage() {
 									{task ? "This test is on your roadmap: finishing it completes the step, and your score counts as evidence." : "Unseen questions first, then the ones you missed. Your score counts as evidence for this topic."}
 								</p>
 							</div>
-							<Link to="/journey" className="btn ghost sm">
-								Back to My Journey <span className="arrow">↗</span>
+							<Link to={masteryReturn ?? "/journey"} className="btn ghost sm">
+								{masteryReturn ? "Back to Mastery" : "Back to My Journey"} <span className="arrow">↗</span>
 							</Link>
 						</div>
 						{error && (
@@ -208,7 +210,7 @@ function Steps({ quiz, index, results, topic }: { quiz: Quiz; index: number; res
 }
 
 /** The result: the template's "Lesson complete" */
-function Result({ done, results, task, topic, topicId }: { done: QuizGraded; results: (boolean | null)[]; task: boolean; topic: string; topicId: string }) {
+function Result({ done, results, task, topic, topicId, masteryReturn, masteryTrack }: { done: QuizGraded; results: (boolean | null)[]; task: boolean; topic: string; topicId: string; masteryReturn?: string; masteryTrack?: string }) {
 	const buddy = useMyBuddy();
 	const score = Math.round((done.score ?? 0) * 100);
 	const [title, line] =
@@ -242,19 +244,17 @@ function Result({ done, results, task, topic, topicId }: { done: QuizGraded; res
 				<div className="card lav">
 					<div className="caption">Evidence</div>
 					<div className="stat">Saved</div>
-					<div className="annot">{task ? "The roadmap step is complete" : "Counts toward My Growth"}</div>
+					<div className="annot">{task ? "The roadmap step is complete" : masteryReturn ? "Recorded for this topic" : "Counts toward My Growth"}</div>
 				</div>
 			</div>
 			<div className="row">
-				<Link to="/journey" className="btn">
-					See the journey <span className="arrow">↗</span>
+				<Link to={masteryReturn ?? "/journey"} className="btn">
+					{masteryReturn ? "Return to Mastery" : "See the journey"} <span className="arrow">↗</span>
 				</Link>
-				<Link to={`/practice/quiz/${encodeURIComponent(topicId)}?count=5`} reloadDocument className="btn ghost">
+				<Link to={`/practice/quiz/${encodeURIComponent(topicId)}?count=5${masteryTrack ? `&from=mastery&track=${masteryTrack}` : ""}`} reloadDocument className="btn ghost">
 					Try another quiz
 				</Link>
-				<Link to="/mastery" className="link">
-					My Growth ↗
-				</Link>
+				{!masteryReturn && <Link to="/mastery" className="link">My Growth ↗</Link>}
 			</div>
 		</div>
 	);

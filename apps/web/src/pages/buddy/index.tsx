@@ -3,13 +3,16 @@
  * BuddyView) on our live chat. The buddy on its stage with a speech line and the conversation; past
  * conversations sit under the buddy, and opening one continues it. Styled by styles/buddy.css.
  */
-import { HistoryList, Mascot, Room } from "@/components/buddy/chat";
+import { HistoryList, Room } from "@/components/buddy/chat";
+import RewardedBuddy from "@/components/fork/rewarded-buddy";
 import { pageFor, useBuddyChat } from "@/components/buddy/use-chat";
 import type { Pose } from "@/lib/buddy";
+import { useMyBuddy } from "@/lib/use-my-buddy";
 import { useAuthStore } from "@/store/auth";
 
 export default function MyBuddy() {
 	const user = useAuthStore((s) => s.user);
+	const buddy = useMyBuddy();
 	const chat = useBuddyChat();
 	const { prompts } = pageFor("");
 	const name = user?.name.split(" ")[0] ?? "";
@@ -29,7 +32,7 @@ export default function MyBuddy() {
 				<aside className="buddy-side">
 					<figure className="buddy-stage">
 						<figcaption className="buddy-speech">{line}</figcaption>
-						<Mascot pose={pose} className="buddy-character" />
+						<RewardedBuddy animal={buddy} pose={pose} className="buddy-character" />
 						<span className="buddy-ground" aria-hidden />
 					</figure>
 					<section aria-labelledby="buddy-history-title">
