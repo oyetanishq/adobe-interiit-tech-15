@@ -4,6 +4,11 @@ import type { Pose } from "@/lib/buddy";
 import { CHAT_TITLE_MAX, learnApi, streamChat, type ChatMessage, type ChatPage, type ChatSession, type Proposal } from "@/lib/learn";
 
 export type Item = { key: string; role: "user" | "assistant"; content: string; proposals: Proposal[]; streaming?: boolean };
+/** What the buddy is doing between the question and its reply (./chat.tsx draws it as the orb + a line) */
+export type ReplyStatus = { phase: "working" | "composing" } | { phase: "searching" | "weaving"; detail: string };
+
+const THINKING: ReplyStatus = { phase: "working" };
+const WRITING: ReplyStatus = { phase: "composing" };
 
 const TOOL_LABEL: Record<string, string> = {
 	get_plan: "Reading your roadmap…",
@@ -53,7 +58,7 @@ export function useBuddyChat(page?: ChatPage) {
 	const [enabled, setEnabled] = useState(true);
 	const [loaded, setLoaded] = useState(false);
 	const [busy, setBusy] = useState(false);
-	const [status, setStatus] = useState<string | null>(null);
+	const [status, setStatus] = useState<ReplyStatus | null>(null);
 	const [error, setError] = useState<string | null>(null);
 	/** The student is writing a message (the buddy listens) */
 	const [typing, setTyping] = useState(false);
@@ -107,6 +112,7 @@ export function useBuddyChat(page?: ChatPage) {
 		if (!message.trim() || busy) return;
 		setError(null);
 		setBusy(true);
+		setStatus(THINKING);
 		const n = ++seq.current;
 		const reply: Item = { key: `a-new-${n}`, role: "assistant", content: "", proposals: [], streaming: true };
 		setItems((xs) => [...xs, { key: `u-new-${n}`, role: "user", content: message, proposals: [] }, reply]);
@@ -117,13 +123,17 @@ export function useBuddyChat(page?: ChatPage) {
 				message,
 				(ev) => {
 					if (ev.type === "text") {
-						setStatus(null);
+						if (ev.data.trim()) setStatus(WRITING);
 						patch((r) => ({ ...r, content: r.content + ev.data }));
 					} else if (ev.type === "tool") {
 						if (ev.data === "add_calendar_item") addedToCalendar = true;
-						setStatus(TOOL_LABEL[ev.data] ?? "Preparing a preview…");
+						const detail = TOOL_LABEL[ev.data];
+						setStatus(detail ? { phase: "searching", detail } : { phase: "weaving", detail: "Preparing a preview…" });
 					}
-					else if (ev.type === "proposal") patch((r) => ({ ...r, proposals: [...r.proposals, ev.data] }));
+					else if (ev.type === "proposal") {
+						patch((r) => ({ ...r, proposals: [...r.proposals, ev.data] }));
+						setStatus(WRITING);
+					}
 					else if (ev.type === "error") setError(ev.data);
 				},
 				page?.label ? page : undefined,

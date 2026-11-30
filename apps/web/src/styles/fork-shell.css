@@ -30,6 +30,13 @@
 .fork-app .nav-item.active { font-weight: 600; }
 .fork-app .nav-item:focus-visible, .fork-app .user-row:focus-visible, .fork-app .mark:focus-visible { outline: 2px solid var(--deep); outline-offset: 1px; }
 .fork-app .navico { font-size: 17px; width: 19px; flex: none; text-align: center; font-weight: 400; }
+/* Metis underline from Codrops' Line Hover Styles (MIT): it draws in from the left on hover
+   (and focus) and retracts to the right when the pointer leaves. */
+@media (prefers-reduced-motion: no-preference) {
+  .fork-app .fork-nav-label { position: relative; }
+  .fork-app .fork-nav-label::before { content: ""; position: absolute; inset: auto 0 -2px; height: 1px; background: currentColor; transform-origin: 100% 50%; transform: scale3d(0, 1, 1); transition: transform .3s; }
+  .fork-app .nav-item:is(:hover, :focus-visible) .fork-nav-label::before { transform-origin: 0% 50%; transform: scale3d(1, 1, 1); }
+}
 .fork-app .aside-bottom { margin-top: auto; padding: 13px; background: var(--section-cool); border: 1px solid transparent; border-radius: 15px; color: var(--deep); }
 .fork-app .aside-bottom .caption { font-size: 10px; text-transform: uppercase; letter-spacing: .09em; color: var(--muted); font-weight: 700; }
 .fork-app .aside-bottom b { display: block; font-size: 12px; margin: 7px 0 4px; }

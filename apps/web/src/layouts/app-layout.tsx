@@ -111,7 +111,7 @@ export default function AppLayout() {
 									<span className="navico" aria-hidden>
 										{item.icon}
 									</span>
-									<span>{item.label}</span>
+									<span className="fork-nav-label">{item.label}</span>
 									{item.soon && <span className="nav-soon">Soon</span>}
 								</NavLink>
 							))}
