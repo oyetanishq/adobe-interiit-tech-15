@@ -39,7 +39,7 @@ const NAV: Record<Role, NavSection[]> = {
 			title: "Beyond classes",
 			items: [
 				{ to: "/interview-studio", label: "Interview Studio", icon: "◳", soon: true },
-				{ to: "/project-studio", label: "Project Studio", icon: "◫" },
+				{ to: "/opportunities", label: "Opportunities", icon: "◫" },
 				{ to: "/study-circles", label: "Study Circles", icon: "◎" },
 			],
 		},
@@ -149,7 +149,7 @@ export default function AppLayout() {
 								? "dash-layout min-w-0 flex-1"
 								: path === "/buddy"
 									? "buddy-main min-w-0 flex-1"
-									: user?.role === "student" && (path === "/profile" || path === "/playground" || path === "/acads" || path === "/calendar" || path === "/interview-studio" || path === "/study-circles" || path.startsWith("/project-studio") || path.startsWith("/practice/"))
+									: user?.role === "student" && (path === "/profile" || path === "/playground" || path === "/acads" || path === "/calendar" || path === "/interview-studio" || path === "/study-circles" || (path === "/opportunities" || path.startsWith("/opportunities/") || path.startsWith("/project-studio")) || path.startsWith("/practice/"))
 										? "fork-main flex-1"
 								: "mx-auto flex w-full max-w-[1170px] min-w-0 flex-1 flex-col gap-7 px-4 pt-3 pb-20 font-map-mono text-sm sm:px-8 md:px-[51px] md:pt-[45px]"
 					}

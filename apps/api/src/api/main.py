@@ -15,7 +15,7 @@ from api.migrate import run_migrations
 from api.bank import bank
 from api.engine import kb
 from api import proactive
-from api.routes import acads, admin, auth, calendar, chat, circles, dashboard, health, mastery, notifications, onboarding, plan, playground, practice, profile, sessions, sets, studio
+from api.routes import acads, admin, auth, calendar, chat, circles, dashboard, health, mastery, notifications, onboarding, opportunities, plan, playground, practice, profile, sessions, sets, studio
 
 
 @asynccontextmanager
@@ -77,6 +77,7 @@ def create_app() -> FastAPI:
     app.include_router(calendar.router)
     app.include_router(notifications.router)
     app.include_router(studio.router)
+    app.include_router(opportunities.router)
     app.include_router(circles.router)
 
     return app

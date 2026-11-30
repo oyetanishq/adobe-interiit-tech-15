@@ -12,6 +12,7 @@ import "./styles/practice.css";
 import "./styles/acads.css";
 import "./styles/calendar.css";
 import "./styles/studio.css";
+import "./styles/opportunities.css";
 import "./styles/soon.css";
 // The poster lettering, used by the login pages and the pages not yet in the FORK look
 import "@fontsource/londrina-solid/latin-400.css";
@@ -29,7 +30,7 @@ import CalendarPage from "@/pages/calendar";
 import { InterviewStudio } from "@/pages/soon";
 import StudyCircles from "@/pages/circles";
 import CircleRoom from "@/pages/circles/room";
-import ProjectStudio from "@/pages/studio";
+import Opportunities, { LegacyStudioRedirect } from "@/pages/opportunities";
 import StudioItemPage from "@/pages/studio/item";
 import AdminStudents from "@/pages/admin";
 import AdminStudent from "@/pages/admin/student";
@@ -99,8 +100,11 @@ createRoot(document.getElementById("root")!).render(
 							<Route path="/acads" element={<Acads />} />
 							<Route path="/calendar" element={<CalendarPage />} />
 							<Route path="/interview-studio" element={<InterviewStudio />} />
-							<Route path="/project-studio" element={<ProjectStudio />} />
-							<Route path="/project-studio/:id" element={<StudioItemPage />} />
+							<Route path="/opportunities" element={<Opportunities />} />
+							<Route path="/opportunities/:id" element={<StudioItemPage />} />
+							{/* Project Studio's old address */}
+							<Route path="/project-studio" element={<LegacyStudioRedirect />} />
+							<Route path="/project-studio/:id" element={<LegacyStudioRedirect />} />
 							<Route path="/study-circles" element={<StudyCircles />} />
 							<Route path="/study-circles/:id" element={<CircleRoom />} />
 						</Route>

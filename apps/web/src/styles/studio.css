@@ -148,6 +148,9 @@
 .fork-app .studio .studio-filter-fields { display: grid; grid-template-columns: repeat(3, minmax(0px, 1fr)); gap: var(--studio-space-3); margin: var(--studio-space-2) 0 var(--studio-space-3); }
 .fork-app .studio .studio-filters > .studio-text-link { margin-bottom: var(--studio-space-3); }
 .fork-app .studio .studio-detail-nav { display: flex; align-items: center; justify-content: space-between; gap: var(--studio-space-3); margin-bottom: var(--studio-space-4); }
+/* The trail back out of an item: Opportunities / Projects & faculty / catalogue / this one */
+.fork-app .studio .studio-detail-nav .practice-crumbs { color: var(--studio-muted); font-size: 11px; letter-spacing: .04em; text-transform: none; }
+.fork-app .studio .studio-detail-nav .practice-crumbs [aria-current="page"] { color: var(--studio-ink); font-weight: 650; }
 .fork-app .studio .studio-detail-header { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--studio-space-4); }
 .fork-app .studio .studio-detail-heading { display: flex; align-items: center; min-width: 0px; gap: var(--studio-space-4); }
 .fork-app .studio .studio-detail-title { min-width: 0px; }
@@ -304,6 +307,7 @@
 .fork-app .studio .studio-empty .btn { margin-top: 10px; }
 /* the template gives the results grid a grey (--section-paper) background that shows between the cards; left out (2026-11-29) */
 .fork-app .studio .studio-results { background: none; }
-/* the same page width as Acads (acads.css: .fork-container:has(.acads)), so the banners line up across pages (2026-11-29) */
-.fork-app .fork-container:has(.studio) { max-width: 1400px; }
+/* Fill the page's container instead of the template's narrower 952px column. The container itself keeps the
+   standard fork-container width (1170px, as Calendar/Profile), so the catalogue, its detail pages and the
+   Opportunities tabs all line up at the same width (2026-11-30). */
 .fork-app .studio { max-width: none; }

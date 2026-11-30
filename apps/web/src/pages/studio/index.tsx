@@ -1,8 +1,12 @@
 /**
- * Project Studio: the template's project-studio screen (template/fork-react project-studio.js: hero, search,
- * category tabs, the "For you" feed and each catalogue) on placeholder seed data (docs/fork-redesign, Phase 6).
+ * The Projects & faculty catalogue: the template's project-studio screen (template/fork-react
+ * project-studio.js: search, category tabs, the "For you" feed and each catalogue) on placeholder seed data
+ * (docs/fork-redesign, Phase 6).
  * Tabs: For you · Projects · Institutional projects · Professors · Internships/research. No exchanges,
  * partnerships, "Why this fits", bookmarks or My Studio; applying is an email draft. Styled by styles/studio.css.
+ *
+ * Rendered inside the Opportunities page's "Projects & faculty" tab (`embedded`): then it keeps its own params
+ * in `view` so they don't fight the page's `tab`, and drops the page header. On its own it is the whole page.
  */
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
@@ -35,106 +39,124 @@ function text(x: StudioItem): string {
 	return parts.join(" ").toLowerCase();
 }
 
-export default function ProjectStudio() {
+export default function ProjectStudio({ embedded = false }: { embedded?: boolean }) {
 	const [view, setView] = useState<StudioView | null>(null);
 	const [error, setError] = useState<string | null>(null);
 	const [params, setParams] = useSearchParams();
-	const tab = (TABS.find(([id]) => id === params.get("tab"))?.[0] ?? "for-you") as Tab;
+	const param = embedded ? "view" : "tab";
+	const tabs = embedded ? TABS.filter(([id]) => id !== "for-you") : TABS;
+	const fallback: Tab = embedded ? "projects" : "for-you";
+	const requested = TABS.find(([id]) => id === params.get(param))?.[0];
+	// "For you" is the Opportunities page's own tab: the embedded catalogue starts at Projects instead
+	const tab = (embedded && (!requested || requested === "for-you") ? "projects" : (requested ?? fallback)) as Tab;
 	const query = params.get("q") ?? "";
 	const [draft, setDraft] = useState(query);
 	const [, label, description] = TABS.find(([id]) => id === tab)!;
 
 	useEffect(() => {
-		studioApi.view().then(setView, (err: unknown) => setError(err instanceof Error ? err.message : "Couldn’t load Project Studio"));
+		studioApi.view().then(setView, (err: unknown) => setError(err instanceof Error ? err.message : "Couldn’t load opportunities"));
 	}, []);
 
 	const set = (next: { tab?: Tab; q?: string }) => {
 		const t = next.tab ?? tab;
 		const q = next.q ?? query;
-		setParams({ ...(t === "for-you" ? {} : { tab: t }), ...(q ? { q } : {}) }, { replace: true });
+		// keep whatever else the page around it has (the Opportunities tab when embedded)
+		const values = new URLSearchParams(params);
+		values.delete(param);
+		values.delete("q");
+		if (t !== "for-you") values.set(param, t);
+		if (q) values.set("q", q);
+		setParams(values, { replace: true });
 	};
 
 	const items = useMemo(() => (view ? allItems(view) : []), [view]);
 	const words = query.toLowerCase().split(/\s+/).filter(Boolean);
 	const results = items.filter((x) => inTab(x, tab) && words.every((w) => text(x).includes(w)));
 
-	return (
-		<div className="fork-container">
-			<div className="fork-page studio">
+	const body = (
+		<>
+			{!embedded && (
 				<header className="studio-header">
 					<div className="studio-header-copy">
-						<h1 className="h1">{tab === "for-you" ? "Project Studio" : label}</h1>
+						<h1 className="h1">{tab === "for-you" ? "Opportunities" : label}</h1>
 						<p className="studio-lede">{description}</p>
 					</div>
 				</header>
-				<form
-					className="studio-search"
-					role="search"
-					onSubmit={(e) => {
-						e.preventDefault();
-						set({ q: draft.trim() });
-					}}
-				>
-					<label className="studio-search-field">
-						<span className="studio-search-icon" aria-hidden />
-						<input type="search" name="query" maxLength={180} value={draft} onChange={(e) => setDraft(e.target.value)} aria-label="Search Project Studio" placeholder="Search Project Studio…" />
-					</label>
-					{query && (
-						<button
-							type="button"
-							className="studio-text-link"
-							onClick={() => {
-								setDraft("");
-								set({ q: "" });
-							}}
-						>
-							Clear
-						</button>
-					)}
-					<button type="submit" className="studio-search-submit">
-						Search
+			)}
+			<form
+				className="studio-search"
+				role="search"
+				onSubmit={(e) => {
+					e.preventDefault();
+					set({ q: draft.trim() });
+				}}
+			>
+				<label className="studio-search-field">
+					<span className="studio-search-icon" aria-hidden />
+					<input type="search" name="query" maxLength={180} value={draft} onChange={(e) => setDraft(e.target.value)} aria-label="Search opportunities" placeholder="Search opportunities…" />
+				</label>
+				{query && (
+					<button
+						type="button"
+						className="studio-text-link"
+						onClick={() => {
+							setDraft("");
+							set({ q: "" });
+						}}
+					>
+						Clear
 					</button>
-				</form>
-				<nav className="studio-categories" aria-label="Project Studio categories">
-					{TABS.map(([id, name]) => (
-						<button key={id} type="button" className={`studio-category${tab === id ? " is-active" : ""}`} aria-current={tab === id ? "page" : undefined} onClick={() => set({ tab: id })}>
-							{name}
-						</button>
-					))}
-				</nav>
+				)}
+				<button type="submit" className="studio-search-submit">
+					Search
+				</button>
+			</form>
+			<nav className="studio-categories" aria-label="Opportunity categories">
+				{tabs.map(([id, name]) => (
+					<button key={id} type="button" className={`studio-category${tab === id ? " is-active" : ""}`} aria-current={tab === id ? "page" : undefined} onClick={() => set({ tab: id })}>
+						{name}
+					</button>
+				))}
+			</nav>
 
-				{error && <p className="practice-note" role="alert">{error}</p>}
-				{!view && !error && <p className="practice-note">Loading Project Studio…</p>}
-				{view &&
-					(tab === "for-you" && !query ? (
-						<Feed items={items} view={view} onTab={(t) => set({ tab: t })} />
-					) : (
-						<section className="studio-section studio-catalogue">
-							<div className="studio-section-heading">
-								<h2>{query ? `Results for “${query}”` : label}</h2>
-								<span className="studio-count" role="status">
-									{results.length} {results.length === 1 ? "result" : "results"}
-								</span>
-							</div>
-							{results.length ? (
-								<Rows items={results} student={view.student} />
-							) : (
-								<Empty text="Nothing matches this search.">
-									<button
-										type="button"
-										className="btn secondary sm"
-										onClick={() => {
-											setDraft("");
-											set({ q: "" });
-										}}
-									>
-										Clear the search
-									</button>
-								</Empty>
-							)}
-						</section>
-					))}
-			</div>
+			{error && <p className="practice-note" role="alert">{error}</p>}
+			{!view && !error && <p className="practice-note">Loading opportunities…</p>}
+			{view &&
+				(tab === "for-you" && !query ? (
+					<Feed items={items} view={view} onTab={(t) => set({ tab: t })} />
+				) : (
+					<section className="studio-section studio-catalogue">
+						<div className="studio-section-heading">
+							<h2>{query ? `Results for “${query}”` : label}</h2>
+							<span className="studio-count" role="status">
+								{results.length} {results.length === 1 ? "result" : "results"}
+							</span>
+						</div>
+						{results.length ? (
+							<Rows items={results} student={view.student} />
+						) : (
+							<Empty text="Nothing matches this search.">
+								<button
+									type="button"
+									className="btn secondary sm"
+									onClick={() => {
+										setDraft("");
+										set({ q: "" });
+									}}
+								>
+									Clear the search
+								</button>
+							</Empty>
+						)}
+					</section>
+				))}
+		</>
+	);
+	return embedded ? (
+		<div className="studio studio-embedded">{body}</div>
+	) : (
+		<div className="fork-container">
+			<div className="fork-page studio">{body}</div>
 		</div>
 	);
 }

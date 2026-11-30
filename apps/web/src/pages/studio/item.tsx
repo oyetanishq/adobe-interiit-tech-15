@@ -4,7 +4,8 @@
  * apply; "Ask your buddy", "Why this fits", bookmarks, publications and metrics are left out.
  */
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router";
+import { useParams } from "react-router";
+import { Breadcrumb } from "@/components/breadcrumb";
 import { allItems, application, studioApi, type Opening, type Professor, type Project, type StudioItem, type StudioView } from "@/lib/studio";
 import { Empty, Facts, Portrait, Prerequisites, Roadmap, Rows, Section, Tags, TextList } from "./parts";
 
@@ -21,24 +22,30 @@ export default function StudioItemPage() {
 	const [error, setError] = useState<string | null>(null);
 
 	useEffect(() => {
-		studioApi.view().then(setView, (err: unknown) => setError(err instanceof Error ? err.message : "Couldn’t load Project Studio"));
+		studioApi.view().then(setView, (err: unknown) => setError(err instanceof Error ? err.message : "Couldn’t load opportunities"));
 	}, []);
 
 	const x = view ? allItems(view).find((i) => i.item.id === id) : undefined;
 	const key = x ? (x.type === "project" ? x.item.kind : x.type) : "project";
 	const [tab, backLabel] = BACK[key];
+	const title = x ? (x.type === "professor" ? x.item.name : x.item.title) : "";
 
 	return (
 		<div className="fork-container">
 			<div className="fork-page studio">
 				<div className="studio-detail-nav">
-					<Link className="studio-text-link" to={`/project-studio?tab=${tab}`}>
-						← {backLabel}
-					</Link>
+					<Breadcrumb
+						items={[
+							{ label: "Opportunities", to: "/opportunities" },
+							{ label: "Projects & faculty", to: "/opportunities?tab=projects" },
+							{ label: backLabel, to: `/opportunities?tab=projects&view=${tab}` },
+							{ label: title },
+						]}
+					/>
 				</div>
 				{error && <p className="practice-note" role="alert">{error}</p>}
 				{!view && !error && <p className="practice-note">Loading…</p>}
-				{view && !x && <Empty text="This item isn’t in Project Studio any more." />}
+				{view && !x && <Empty text="This item isn’t in Opportunities any more." />}
 				{view && x && <Detail x={x} view={view} />}
 			</div>
 		</div>
