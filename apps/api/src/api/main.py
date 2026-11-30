@@ -14,7 +14,8 @@ from api.db import redis_client
 from api.migrate import run_migrations
 from api.bank import bank
 from api.engine import kb
-from api.routes import acads, admin, auth, calendar, chat, circles, dashboard, health, mastery, onboarding, plan, playground, practice, profile, sessions, sets, studio
+from api import proactive
+from api.routes import acads, admin, auth, calendar, chat, circles, dashboard, health, mastery, notifications, onboarding, plan, playground, practice, profile, sessions, sets, studio
 
 
 @asynccontextmanager
@@ -24,7 +25,10 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     redis_client.ping()
     kb()  # load and validate the engine's seed once
     bank()  # and the question bank
+    if get_settings().buddy_loop:
+        proactive.start_loop()  # the proactive buddy's checks (docs/proactive-buddy.md)
     yield
+    proactive.stop_loop()
     redis_client.close()
 
 
@@ -71,6 +75,7 @@ def create_app() -> FastAPI:
     app.include_router(chat.router)
     app.include_router(acads.router)
     app.include_router(calendar.router)
+    app.include_router(notifications.router)
     app.include_router(studio.router)
     app.include_router(circles.router)
 

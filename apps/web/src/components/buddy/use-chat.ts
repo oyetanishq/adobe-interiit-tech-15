@@ -15,7 +15,15 @@ const TOOL_LABEL: Record<string, string> = {
 	memory_search: "Remembering…",
 	memory_read: "Remembering…",
 	memory_list: "Remembering…",
+	get_my_calendar: "Checking your calendar…",
+	add_calendar_item: "Adding it to your calendar…",
+	get_notifications: "Looking at my notes to you…",
+	remember_this: "Saving that to memory…",
+	forget_this: "Forgetting that…",
 };
+
+/** Sent on window when the buddy added something to the calendar, so an open Calendar page reloads */
+export const CALENDAR_CHANGED = "calendar-changed";
 
 function fromMessages(messages: ChatMessage[]): Item[] {
 	const out: Item[] = [];
@@ -33,6 +41,9 @@ function fromMessages(messages: ChatMessage[]): Item[] {
 
 /** Sent on window when a conversation is renamed, so every open copy of the list shows the new name */
 const RENAMED = "buddy-chat-renamed";
+
+/** Sent on window when a conversation was started elsewhere (the bell's "Reply in chat"), so open chats reload */
+export const CHAT_STARTED = "buddy-chat-started";
 
 /** The current conversation, the past ones, and the actions on them */
 export function useBuddyChat(page?: ChatPage) {
@@ -85,6 +96,13 @@ export function useBuddyChat(page?: ChatPage) {
 		return () => window.removeEventListener(RENAMED, onRenamed);
 	}, []);
 
+	// The bell's "Reply in chat" started a new conversation on the server: show it
+	useEffect(() => {
+		const onStarted = () => void load().catch((e: Error) => setError(e.message));
+		window.addEventListener(CHAT_STARTED, onStarted);
+		return () => window.removeEventListener(CHAT_STARTED, onStarted);
+	}, [load]);
+
 	const send = async (message: string) => {
 		if (!message.trim() || busy) return;
 		setError(null);
@@ -93,6 +111,7 @@ export function useBuddyChat(page?: ChatPage) {
 		const reply: Item = { key: `a-new-${n}`, role: "assistant", content: "", proposals: [], streaming: true };
 		setItems((xs) => [...xs, { key: `u-new-${n}`, role: "user", content: message, proposals: [] }, reply]);
 		const patch = (fn: (r: Item) => Item) => setItems((xs) => xs.map((x) => (x.key === reply.key ? fn(x) : x)));
+		let addedToCalendar = false;
 		try {
 			await streamChat(
 				message,
@@ -100,7 +119,10 @@ export function useBuddyChat(page?: ChatPage) {
 					if (ev.type === "text") {
 						setStatus(null);
 						patch((r) => ({ ...r, content: r.content + ev.data }));
-					} else if (ev.type === "tool") setStatus(TOOL_LABEL[ev.data] ?? "Preparing a preview…");
+					} else if (ev.type === "tool") {
+						if (ev.data === "add_calendar_item") addedToCalendar = true;
+						setStatus(TOOL_LABEL[ev.data] ?? "Preparing a preview…");
+					}
 					else if (ev.type === "proposal") patch((r) => ({ ...r, proposals: [...r.proposals, ev.data] }));
 					else if (ev.type === "error") setError(ev.data);
 				},
@@ -110,6 +132,7 @@ export function useBuddyChat(page?: ChatPage) {
 			setError(e instanceof Error ? e.message : "Your buddy couldn’t answer");
 		} finally {
 			patch((r) => ({ ...r, streaming: false }));
+			if (addedToCalendar) window.dispatchEvent(new Event(CALENDAR_CHANGED));
 			setStatus(null);
 			setBusy(false);
 			void learnApi.chat().then((c) => setSessions(c.sessions), () => undefined);

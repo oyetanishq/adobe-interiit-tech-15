@@ -244,3 +244,9 @@
 @media (prefers-reduced-motion: reduce) {
 	.fork-app .fork-mascot.buddy-live, .fork-app .buddy-speech, .fork-app .buddy-drawer-say { animation: none; }
 }
+
+/* The bell's panel (components/fork/notification-bell.tsx): the chat's preview card, a little tighter */
+.fork-app .bell-panel { --buddy-accent: var(--ink); --buddy-accent-quiet: #f1f1f3; --buddy-paper: var(--paper); --buddy-muted: var(--muted); --buddy-line: var(--line); }
+.fork-app .bell-panel .buddy-decision h3 { font-size: 12.5px; }
+.fork-app .bell-panel .buddy-decision { margin: 0; padding: 11px; }
+.fork-app .bell-panel .buddy-facts { margin: 8px 0; }

@@ -3,7 +3,8 @@ import { Link, NavLink, Outlet, useLocation } from "react-router";
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import Avatar from "@/components/avatar";
 import BuddyDrawer from "@/components/buddy/drawer";
-import { NotificationBell, Toaster } from "@/components/fork/buddy";
+import { Toaster } from "@/components/fork/buddy";
+import { NotificationBell } from "@/components/fork/notification-bell";
 import type { Role } from "@/lib/api";
 import { homeFor, useAuthStore } from "@/store/auth";
 

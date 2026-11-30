@@ -54,6 +54,9 @@ class Settings(BaseSettings):
     llm_api_base: str = ""
     llm_timeout_s: float = 60
 
+    # The proactive buddy's background checks (api/proactive.py). Off in tests or a second worker if wanted.
+    buddy_loop: bool = True
+
 
 @lru_cache
 def get_settings() -> Settings:
