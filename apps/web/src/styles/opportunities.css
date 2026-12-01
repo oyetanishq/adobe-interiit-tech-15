@@ -157,6 +157,64 @@
 .fork-app .opportunities .opp-drawer-note { display: flex; align-items: flex-start; gap: 8px; margin-top: 11px; padding: 9px 11px; border-radius: 11px; background: light-dark(#faf4ea, #201d17); color: light-dark(#6b4b1e, #c9a577); font-size: 12px; line-height: 1.5; }
 .fork-app .opportunities .opp-drawer-note svg { flex: none; margin-top: 2px; }
 
+/* For you and "Why this fits you" (api/opportunity_fit.py): mode badges, the recommendation cards, the fit section */
+.fork-app .opportunities .opp-mode { display: inline-flex; align-items: center; gap: 6px; min-height: 22px; width: fit-content; padding: 2px 8px; border: 1px solid light-dark(#dfe4ec, #272a2f); border-radius: 999px; background: light-dark(#f6f7fa, #1b1b1d); color: light-dark(#4a5364, #a2acbf); font-size: 11px; font-weight: 700; white-space: nowrap; }
+.fork-app .opportunities .opp-mode i { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+.fork-app .opportunities .opp-mode.act { border-color: var(--opp-blue); background: var(--opp-blue); color: light-dark(#fff, #161616); }
+.fork-app .opportunities .opp-mode.prepare { border-color: light-dark(#ced9f0, #2b3241); background: light-dark(#edf2ff, #1c1f27); color: light-dark(#3b528a, #8da9e8); }
+.fork-app .opportunities .opp-mode.later { border-color: light-dark(#e9dcca, #352c20); background: light-dark(#faf4ea, #201d17); color: light-dark(#765321, #c49e6c); }
+.fork-app .opportunities .opp-fit-chip { display: inline-flex; align-items: center; gap: 5px; color: var(--opp-blue); font-size: 11.5px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.fork-app .opportunities .opp-catalogue-item .opp-fit-chip { display: flex; }
+
+.fork-app .opportunities .opp-recommendations { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.fork-app .opportunities .opp-recommendation { min-width: 0; padding: clamp(13px, 1.5vw, 19px); border: 1px solid var(--opp-line); border-radius: 17px; background: light-dark(#fff, #161616); }
+.fork-app .opportunities .opp-recommendation.act { border-color: light-dark(#c4d6f1, #2a3648); background: linear-gradient(140deg, light-dark(#edf4ff, #1a1e25), light-dark(#fbfcff, #17181a) 64%); }
+.fork-app .opportunities .opp-card-heading { display: flex; align-items: center; gap: 12px; }
+.fork-app .opportunities .opp-card-heading > div { flex: 1; min-width: 0; }
+.fork-app .opportunities .opp-card-top { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; color: var(--opp-muted); font-size: 12px; }
+.fork-app .opportunities .opp-recommendation h3 { margin: 4px 0 0; font-size: clamp(18px, 2vw, 22px); font-weight: 640; letter-spacing: -0.035em; line-height: 1.2; text-wrap: pretty; }
+.fork-app .opportunities .opp-recommendation h3 + .opp-meta { margin-top: 3px; }
+.fork-app .opportunities .opp-card-facts { display: flex; flex-wrap: wrap; column-gap: 17px; row-gap: 5px; margin: 12px 0 0; padding: 0; list-style: none; font-size: 12px; color: var(--opp-muted); }
+.fork-app .opportunities .opp-card-facts li { display: flex; gap: 6px; align-items: baseline; }
+.fork-app .opportunities .opp-card-facts svg { flex: none; align-self: start; margin-top: 2px; color: var(--opp-blue); }
+.fork-app .opportunities .opp-card-evidence { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--opp-line); font-size: 12.5px; color: var(--opp-muted); }
+.fork-app .opportunities :is(.opp-card-evidence, .opp-ranking, .opp-fit-how) summary { min-height: 24px; padding-block: 2px; color: var(--opp-blue); font-weight: 630; cursor: pointer; }
+.fork-app .opportunities .opp-card-evidence > :is(p, ul) { margin-top: 6px; }
+.fork-app .opportunities .opp-ranking { font-size: 12.5px; color: var(--opp-muted); }
+.fork-app .opportunities .opp-ranking p { margin-top: 5px; line-height: 1.6; }
+.fork-app .opportunities .opp-bullets { margin: 0; padding-left: 17px; list-style: disc; font-size: 12.5px; line-height: 1.5; }
+.fork-app .opportunities .opp-bullets li + li { margin-top: 4px; }
+
+.fork-app .opportunities .opp-fit { display: grid; gap: 12px; background: linear-gradient(150deg, var(--opp-tint), light-dark(#fbfcff, #17181a) 70%); }
+.fork-app .opportunities .opp-fit-head { display: flex; align-items: center; gap: 14px; }
+.fork-app .opportunities .opp-fit-head p { font-size: 13px; line-height: 1.55; }
+.fork-app .opportunities .opp-fit-title { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; margin-bottom: 4px; }
+.fork-app .opportunities .opp-fit-title h3 { margin: 0; }
+.fork-app .opportunities .opp-fit-dial { display: grid; flex: none; position: relative; place-items: center; width: 68px; height: 68px; border-radius: 50%; background: conic-gradient(var(--opp-accent) calc(var(--fit) * 1turn), light-dark(#dce4f0, #252a32) 0); }
+.fork-app .opportunities .opp-fit-dial::before { position: absolute; inset: 7px; border-radius: 50%; background: light-dark(#fff, #161616); content: ""; }
+.fork-app .opportunities .opp-fit-dial strong { position: relative; font-size: 16px; font-weight: 700; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.fork-app .opportunities .opp-score-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 0; }
+.fork-app .opportunities .opp-score-grid > div { display: grid; align-content: start; gap: 2px; min-width: 0; padding: 9px 10px; border: 1px solid var(--opp-line); border-radius: 11px; background: light-dark(#fff, #161616); }
+.fork-app .opportunities .opp-score-grid dt { color: var(--opp-muted); font-size: 11px; font-weight: 650; }
+.fork-app .opportunities .opp-score-grid dd { margin: 0; font-size: 19px; font-weight: 680; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.fork-app .opportunities .opp-score-grid small { color: var(--opp-muted); font-size: 10.5px; line-height: 1.35; }
+.fork-app .opportunities .opp-fit-skills { display: grid; gap: 7px; margin: 0; padding: 0; list-style: none; }
+.fork-app .opportunities .opp-fit-skills li { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(60px, 1fr) 72px; align-items: center; gap: 10px; font-size: 12.5px; }
+.fork-app .opportunities .opp-fit-skills small { color: var(--opp-muted); }
+.fork-app .opportunities .opp-fit-skills strong { font-size: 12px; font-weight: 650; text-align: right; font-variant-numeric: tabular-nums; }
+.fork-app .opportunities .opp-fit-bar { height: 6px; overflow: hidden; border-radius: 999px; background: light-dark(#dce4f0, #252a32); }
+.fork-app .opportunities .opp-fit-bar i { display: block; height: 100%; border-radius: inherit; background: var(--opp-accent); }
+.fork-app .opportunities .opp-fit-next { padding: 10px 12px; border: 1px solid var(--opp-line); border-radius: 12px; background: light-dark(#fff, #161616); }
+.fork-app .opportunities .opp-fit-next > strong { display: block; margin-bottom: 5px; font-size: 12.5px; }
+.fork-app .opportunities .opp-fit-how { font-size: 12.5px; }
+.fork-app .opportunities .opp-fit-how p { margin-top: 6px; color: var(--opp-muted); line-height: 1.55; }
+.fork-app .opportunities .opp-fit-how strong { color: light-dark(#2c3342, #d7dce6); }
+.fork-app .opportunities .opp-drawer-checks li.fail > span:first-child { background: light-dark(#fbe9e7, #2a1f1e); color: light-dark(#a23b2c, #e97b69); }
+.fork-app .opportunities .opp-drawer-checks li.confirm > span:first-child { background: light-dark(#f4e9da, #2a231a); color: light-dark(#80561f, #c59762); }
+.fork-app .opportunities .opp-check-text { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 10px; }
+.fork-app .opportunities .opp-check-text small { color: var(--opp-muted); font-size: 11.5px; }
+
+
 @media (max-width: 720px) {
 	.fork-app .opportunities :is(.opp-timeline-axis, .opp-timeline-row, .opp-timeline-exams) { grid-template-columns: minmax(125px, 1fr) minmax(0, 2fr); gap: 7px; }
 	.fork-app .opportunities .opp-months span:nth-child(even) { visibility: hidden; }
@@ -170,6 +228,9 @@
 }
 
 @media (max-width: 500px) {
+	.fork-app .opportunities .opp-score-grid { grid-template-columns: 1fr; }
+	.fork-app .opportunities .opp-fit-skills li { grid-template-columns: minmax(0, 1fr) 64px; }
+	.fork-app .opportunities .opp-fit-bar { grid-column: 1 / -1; grid-row: 2; }
 	.fork-app .opportunities :is(.opp-timeline-axis, .opp-timeline-row, .opp-timeline-exams) { grid-template-columns: 1fr; }
 	.fork-app .opportunities .opp-timeline-axis > span { display: none; }
 	.fork-app .opportunities .opp-timeline-track { height: 26px; }
