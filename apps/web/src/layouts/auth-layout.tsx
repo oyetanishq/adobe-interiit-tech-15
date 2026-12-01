@@ -19,8 +19,6 @@ export default function AuthLayout() {
 	return (
 		<CalmShell
 			screen="welcome"
-			phase={0}
-			percent={8}
 			illustration={
 				<figure className="cw-scene cw-scene-shore" aria-label="A quiet morning at the lakeshore">
 					<img className="cw-landscape" src={sceneSrc("shore")} alt="" decoding="async" fetchPriority="high" />

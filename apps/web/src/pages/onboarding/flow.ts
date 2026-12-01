@@ -26,7 +26,7 @@ export const SCREENS: OnboardingScreen[] = [
 
 // The template's progress for each screen
 export const PERCENT: Record<OnboardingScreen, number> = {
-	identity: 14,
+	identity: 8, // the bar starts where the buddies are presented
 	goals: 21,
 	"domain-detail": 27,
 	"career-compare": 32,

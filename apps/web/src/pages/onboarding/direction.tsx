@@ -4,6 +4,7 @@ import { buddyPortrait, ANIMALS, COMPANIONS, faceCrop, type Animal } from "@/lib
 import { domainFor, domains, futures, goalIcon } from "@/lib/calm-catalog";
 import { sceneSrc } from "@/lib/calm";
 import { useMyBuddy } from "@/lib/use-my-buddy";
+import { KiboWordmark } from "@/components/brand";
 import { useAuthStore } from "@/store/auth";
 import { Frame } from "./parts";
 import type { ScreenProps } from "./types";
@@ -52,8 +53,8 @@ function LearnerCard({ name, institution, programme, semester, cgpa, onEdit }: {
 				</span>
 				<div className="cw-id-header">
 					<span>KIBO LEARNER PASS</span>
-					<b>
-						fork<span>.</span>
+					<b aria-label="Kibo">
+						<KiboWordmark on="light" className="cw-id-wordmark" />
 					</b>
 				</div>
 				<div className="cw-id-person">

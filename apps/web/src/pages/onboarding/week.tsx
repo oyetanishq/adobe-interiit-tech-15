@@ -4,7 +4,8 @@ import { fmtDate, learnApi, type DatePreview } from "@/lib/learn";
 import { Frame } from "./parts";
 import type { ScreenProps } from "./types";
 
-const HOURS = [3, 5, 7, 10];
+const HOURS = [5, 7, 10];
+const CUSTOM_MAX = 80; // hours a week
 const WEEKDAY = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 /** "1 h 30 min", "45 min" (template `minutes`). */
@@ -40,7 +41,8 @@ function nextDays(today: string): { iso: string; label: string; index: number }[
 
 export function WeekSetup({ state, go, back, setError }: ScreenProps) {
 	const [mins, setMins] = useState<number[]>(state.settings.weekday_minutes);
-	const [include, setInclude] = useState(state.settings.include_semester);
+	// Semester courses start out of the roadmap; a student who already built a plan keeps the choice they made
+	const [include, setInclude] = useState(state.settings.hard_date ? state.settings.include_semester : false);
 	const [editing, setEditing] = useState(false);
 	const [date, setDateRaw] = useState(state.settings.hard_date ?? state.date_presets[1]?.date ?? state.date_presets[0]?.date ?? "");
 	const [preview, setPreview] = useState<DatePreview | null>(null);
@@ -50,6 +52,14 @@ export function WeekSetup({ state, go, back, setError }: ScreenProps) {
 	const week = mins.reduce((a, b) => a + b, 0);
 	const weekends = mins[5] > mins[0] && mins[6] > mins[0];
 	const preset = HOURS.find((h) => sameAs(spread(h, weekends), mins));
+	// Custom: any other weekly total, typed in (kept open once chosen, even if it lands on a preset)
+	const [custom, setCustom] = useState(preset === undefined && week > 0);
+	const [customText, setCustomText] = useState(preset === undefined && week > 0 ? String(Math.round((week / 60) * 2) / 2) : "");
+	const setCustomHours = (text: string) => {
+		setCustomText(text);
+		const h = Number(text);
+		if (Number.isFinite(h) && h >= 1 && h <= CUSTOM_MAX) setMins(spread(Math.round(h * 2) / 2, weekends));
+	};
 	const days = nextDays(state.today);
 	const max = Math.max(60, ...mins);
 	const setDate = (d: string) => {
@@ -105,11 +115,47 @@ export function WeekSetup({ state, go, back, setError }: ScreenProps) {
 			<Heading id="week-setup" title="Find a pace that fits your week." intro="How much time can you realistically give outside classes and other commitments?" />
 			<div className="cw-time-grid" role="group" aria-label="Weekly hours">
 				{HOURS.map((h) => (
-					<button key={h} type="button" aria-pressed={preset === h} onClick={() => setMins(spread(h, weekends))}>
+					<button
+						key={h}
+						type="button"
+						aria-pressed={!custom && preset === h}
+						onClick={() => {
+							setCustom(false);
+							setMins(spread(h, weekends));
+						}}
+					>
 						<strong>{h}</strong>
 						<span>hours</span>
 					</button>
 				))}
+				{custom ? (
+					<label className="cw-time-custom">
+						<input
+							type="number"
+							inputMode="decimal"
+							min={1}
+							max={CUSTOM_MAX}
+							step={0.5}
+							value={customText}
+							autoFocus
+							aria-label="Your own weekly hours"
+							onChange={(e) => setCustomHours(e.target.value)}
+						/>
+						<span>hours</span>
+					</label>
+				) : (
+					<button
+						type="button"
+						aria-pressed={false}
+						onClick={() => {
+							setCustom(true);
+							setCustomText(String(Math.round((week / 60) * 2) / 2 || ""));
+						}}
+					>
+						<strong>Custom</strong>
+						<span>your own</span>
+					</button>
+				)}
 			</div>
 			<div className="cw-plan-controls">
 				<label className="cw-visually-hidden" htmlFor="cw-spread">

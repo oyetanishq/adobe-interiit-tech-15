@@ -49,7 +49,12 @@
 .cw-progress { display: grid; justify-items: center; gap: 7px; color: var(--cw-muted); font-size: 10.08px; font-weight: 600; }
 .cw-progress b { margin-inline-start: 5px; color: var(--cw-forest); font-variant-numeric: tabular-nums; }
 .cw-progress-track { width: clamp(78px,12vw,154px); height: 4px; overflow: hidden; border-radius: 5px; background: light-dark(#dfe4dd, #282c27); }
-.cw-progress i { display: block; width: var(--setup-progress,8%); height: 100%; border-radius: inherit; background: light-dark(#4f7565, #78a08f); transition: width 220ms var(--cw-ease); }
+.cw-progress-track { position: relative; }
+.cw-progress i { position: relative; display: block; overflow: hidden; width: var(--setup-progress,8%); height: 100%; border-radius: inherit; background: light-dark(#4f7565, #78a08f); transition: width 700ms cubic-bezier(.22,.8,.24,1); }
+/* a soft light that runs along the filled part */
+.cw-progress i::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent 0%, light-dark(#ffffff8c, #ffffff59) 50%, transparent 100%); transform: translateX(-100%); animation: cw-progress-shine 2.6s ease-in-out infinite; }
+@keyframes cw-progress-shine { 0%, 35% { transform: translateX(-100%); } 85%, 100% { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) { .cw-progress i { transition: none; } .cw-progress i::after { animation: none; display: none; } }
 .cw-footer { min-height: 55px; color: var(--cw-muted); font-size: 10.08px; }
 
 .cw-main { width: min(100%, 1400px); display: grid; grid-template-columns: minmax(0,1.04fr) minmax(0,1fr); align-items: center; gap: clamp(30px, 6vw, 98px); margin: 0 auto; padding: 8px clamp(20px, 4vw, 60px); }
@@ -278,6 +283,10 @@
 .cw-time-grid button[aria-pressed="true"] { border-color: light-dark(#7b9a88, #5a7866); background: var(--cw-water); }
 .cw-time-grid strong { font-size: 17.36px; line-height: 1; letter-spacing: -.04em; }
 .cw-time-grid span { font-size: 10.08px; }
+.cw-time-custom { display: grid; justify-items: center; align-content: center; gap: 3px; min-height: 59px; padding: 6px 5px; border: 1px solid light-dark(#7b9a88, #5a7866); border-radius: 10px; background: var(--cw-water); color: var(--cw-forest); }
+.cw-time-custom input { width: 4.2em; padding: 2px 4px; border: 0; border-bottom: 1px solid light-dark(#7b9a88, #5a7866); background: transparent; color: inherit; font: inherit; font-size: 17.36px; font-weight: 700; letter-spacing: -.04em; line-height: 1; text-align: center; }
+.cw-time-custom input:focus { outline: none; border-bottom-color: var(--cw-forest); }
+.cw-time-custom span { font-size: 10.08px; }
 .cw-week-paper { padding: 10px 12px; border: 1px solid var(--cw-line); border-radius: 11px; background: var(--cw-white); }
 .cw-week-paper > div:first-child { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; }
 .cw-week-paper strong { color: var(--cw-forest); font-size: 11.76px; }
@@ -752,3 +761,6 @@ a.cw-wordmark { text-decoration: none; }
 .cw-evidence { align-items: start; }
 .cw-evidence-card summary { min-height: 67px; box-sizing: border-box; }
 .cw-evidence-col { display: grid; gap: 8px; align-content: start; min-width: 0; }
+
+/* the learner card's brand mark (components/brand.tsx) */
+.cw-id-header .cw-id-wordmark { display: block; height: 17px; width: auto; }
