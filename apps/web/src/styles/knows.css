@@ -1,0 +1,71 @@
+/*
+ * What Kibo knows (pages/profile/knows.tsx): Profile's cards (fork-page.css, profile.css) holding rows of facts, with
+ * Mastery's pills and skill rows (mastery.css). Its variables are Mastery's, so those rules read the same here.
+ * Colours are light-dark() pairs so the page follows the theme.
+ */
+.fork-app .knows { --ms-ink: light-dark(#202838, #c7d2e7); --ms-muted: light-dark(#5d6678, #929caf); --ms-line: light-dark(#dce4f0, #252a32); --ms-accent: light-dark(#344d82, #90aeeb); --mst-wash: light-dark(#f3f6fc, #1b1c20); }
+.fork-app .knows a { color: var(--ms-accent); font-weight: 600; text-decoration: underline; text-decoration-color: light-dark(#34508240, #8daee640); text-underline-offset: 3px; }
+.fork-app .knows a:hover { text-decoration-color: currentColor; }
+.fork-app .knows .eyebrow a { color: inherit; font-weight: inherit; text-decoration: none; }
+.fork-app .knows .eyebrow a:hover { text-decoration: underline; }
+
+/* what the four states mean, under the header */
+.fork-app .knows-legend { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 6px 0 0; padding: 0; list-style: none; color: var(--muted); font-size: 11.5px; }
+.fork-app .knows-legend li { display: flex; align-items: center; gap: 7px; }
+
+.fork-app .knows-stack { display: flex; flex-direction: column; gap: 21px; margin-top: 24px; }
+.fork-app .knows-card { scroll-margin-top: 18px; }
+.fork-app .knows-card h3 { margin: 0; }
+.fork-app .knows-card > .sub { margin: 4px 0 12px; max-width: 640px; }
+.fork-app .knows-subhead { margin: 16px 0 2px; color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; }
+
+/* one fact per row: what it is on the left; its state and what you can do on the right */
+.fork-app .knows-list { margin: 0; padding: 0; list-style: none; }
+.fork-app .knows-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 12px 0; border-top: 1px solid var(--ms-line); scroll-margin-top: 80px; }
+.fork-app .knows-row:first-child { border-top: 0; }
+.fork-app .knows-row:target { border-radius: 10px; background: var(--mst-wash); box-shadow: 0 0 0 8px var(--mst-wash); }
+.fork-app .knows-fact { display: grid; gap: 3px; min-width: 0; }
+.fork-app .knows-label { color: var(--cw-muted); font-size: 10.08px; }
+.fork-app .knows-value { color: var(--ink); font-size: 12.5px; font-weight: 600; line-height: 1.45; overflow-wrap: anywhere; }
+.fork-app .knows-meta { color: var(--muted); font-size: 10.5px; line-height: 1.5; }
+.fork-app .knows-note { color: var(--ms-ink); font-size: 11.5px; line-height: 1.5; }
+.fork-app .knows-answer { display: inline-block; margin-right: 10px; white-space: nowrap; }
+.fork-app .knows-side { display: grid; flex: none; justify-items: end; gap: 6px; }
+.fork-app .knows-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 2px 10px; font-size: 11px; white-space: nowrap; }
+.fork-app .knows-actions a { padding: 4px; font-size: 11px; font-weight: 700; color: var(--deep); text-decoration: none; }
+.fork-app .knows-actions a:hover { text-decoration: underline; }
+.fork-app .knows .link.knows-danger { color: light-dark(#a4442f, #e07a63); }
+.fork-app .knows-foot { margin: 10px 0 0; color: var(--muted); font-size: 11.5px; line-height: 1.6; }
+.fork-app .knows-row.is-editing { display: block; }
+.fork-app .knows-edit textarea { min-height: 64px; }
+.fork-app .knows-edit .cw-actions { margin-top: 4px; }
+
+/* evidence: Mastery's skill rows, with a narrower head (name, count, state) */
+.fork-app .knows-skills { display: grid; gap: 8px; }
+.fork-app .knows .knows-skill-head { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto 20px; }
+.fork-app .knows .mst-skill-body .knows-list { margin-top: 6px; }
+.fork-app .knows .mst-skill-body .knows-row { padding: 11px 0; }
+/* what the student said beside what the answers show, never settled for them */
+.fork-app .knows-conflict { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px; margin: 14px 0 4px; padding: 12px 14px; border: 1px solid light-dark(#f0d6cf, #3b2a26); border-radius: 13px; background: light-dark(#fbede9, #261e1c); }
+.fork-app .knows-conflict > div { display: grid; gap: 2px; }
+.fork-app .knows-conflict strong { font-size: 13px; font-weight: 650; }
+.fork-app .knows-conflict p { grid-column: 1 / -1; margin: 0; color: var(--ms-ink); font-size: 11.5px; line-height: 1.55; }
+
+/* the grades, folded away */
+.fork-app .knows-courses { margin-top: 10px; font-size: 12px; }
+.fork-app .knows-courses summary { color: var(--deep); font-size: 11px; font-weight: 700; }
+.fork-app .knows-courses ul { margin: 8px 0 0; padding: 0; list-style: none; }
+.fork-app .knows-courses li { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 6px 0; border-top: 1px solid var(--ms-line); }
+.fork-app .knows-courses li small { margin-left: 6px; }
+
+/* the preview card inside its dialog */
+.fork-app .cw-dialog .knows-decision { margin-top: 4px; }
+
+@media (max-width: 720px) {
+  .fork-app .knows-row { flex-direction: column; gap: 8px; }
+  .fork-app .knows-side { justify-items: start; }
+  .fork-app .knows-actions { justify-content: flex-start; }
+  .fork-app .knows .knows-skill-head { grid-template-columns: minmax(0, 1fr) auto 20px; }
+  .fork-app .knows .knows-skill-head .knows-meta { display: none; }
+  .fork-app .knows-conflict { grid-template-columns: 1fr; }
+}

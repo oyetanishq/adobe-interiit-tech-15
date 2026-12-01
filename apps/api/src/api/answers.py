@@ -3,7 +3,9 @@
 Every answer is kept in `attempts`. Whether one counts is worked out on read, so the rule can change without
 touching old rows:
 - the first attempt at a question counts, once. Later attempts are practice.
-- an answer given in under two seconds is a guess. "I'm not sure yet" is not: it always counts, as wrong.
+- a multiple-choice answer given faster than it can be read is a guess (handoff threshold: two seconds, or a fifth of
+  the question's median answer time once 30 students have answered it in time). "I'm not sure yet" is not a
+  guess: it always counts, as wrong.
 - a question the student was shown as a worked example never counts.
 - a run from the editor is never an answer, and a submission the grader could not grade is not one either.
 
@@ -13,6 +15,7 @@ student as practice.
 
 from __future__ import annotations
 
+import time
 from datetime import datetime
 from typing import Any
 
@@ -25,11 +28,17 @@ from api import bank
 Conn = psycopg.Connection[DictRow]
 
 MIN_RESPONSE_MS = 2000
+# Strategy B11: once a question has RAPID_MIN_TIMINGS valid timed answers from different students, a guess is an
+# answer under max(2 s, RAPID_SHARE x the question's median time). Until then 2 s. MCQ only.
+RAPID_MIN_TIMINGS = 30
+RAPID_SHARE = 0.2
+MEDIAN_TTL_SECONDS = 300
+_medians: dict[str, Any] = {"at": float("-inf"), "values": {}}
 NOT_SURE = "not_sure"
 PASS_SCORE = 0.7  # a practical or a written answer is "correct" from 70% of its marks
 WHY = {
     "repeat": "You have answered this question before, so this time is practice",
-    "rushed": "Answered in under two seconds, so it is not counted",
+    "rushed": "Answered too quickly to have read the question, so it is not counted",
     "example": "You saw this question as a worked example, so it is practice",
 }
 
@@ -75,13 +84,45 @@ def note_method(db: Conn, uid: int, topic_id: str, at: str) -> None:
     )
 
 
-def judge(kind: str, answer: str | None, response_ms: int | None, status: str, seen: bool, shown_as_example: bool) -> str | None:
-    """Why an answer does not count, or None when it does."""
+def item_medians(db: Conn) -> dict[str, float]:
+    """Median valid response time per question, for questions with at least RAPID_MIN_TIMINGS of them. A valid
+    timing is a student's first timed answer to the question that was not itself a guess under the 2 s floor and
+    not "I'm not sure yet". Kept for MEDIAN_TTL_SECONDS per process: one grouped query, not one per answer."""
+    now = time.monotonic()
+    if now - _medians["at"] < MEDIAN_TTL_SECONDS:
+        return _medians["values"]
+    rows = db.execute(
+        "SELECT question_id, percentile_cont(0.5) WITHIN GROUP (ORDER BY response_ms) AS med FROM ("
+        "  SELECT DISTINCT ON (user_id, question_id) question_id, response_ms FROM attempts"
+        "  WHERE kind = 'mcq' AND context <> 'run' AND status <> 'failed' AND response_ms >= %s AND answer IS DISTINCT FROM %s"
+        "  ORDER BY user_id, question_id, id"
+        ") t GROUP BY question_id HAVING count(*) >= %s",
+        (MIN_RESPONSE_MS, NOT_SURE, RAPID_MIN_TIMINGS),
+    ).fetchall()
+    values = {r["question_id"]: float(r["med"]) for r in rows}
+    _medians.update(at=now, values=values)
+    return values
+
+
+def forget_medians() -> None:
+    """Drop the cached medians (tests, or after a bulk import)."""
+    _medians.update(at=float("-inf"), values={})
+
+
+def rapid_threshold(median_ms: float | None) -> int:
+    """The rapid-guess threshold for a question: max(2 s, 0.2 x its median), or 2 s without enough timings."""
+    if median_ms is None:
+        return MIN_RESPONSE_MS
+    return max(MIN_RESPONSE_MS, int(RAPID_SHARE * median_ms))
+
+
+def judge(kind: str, answer: str | None, response_ms: int | None, status: str, seen: bool, shown_as_example: bool, min_ms: int = MIN_RESPONSE_MS) -> str | None:
+    """Why an answer does not count, or None when it does. `min_ms` is the question's rapid-guess threshold."""
     if seen:
         return "repeat"
     if shown_as_example:
         return "example"
-    if kind == "mcq" and answer != NOT_SURE and (status == "failed" or (response_ms is not None and response_ms < MIN_RESPONSE_MS)):
+    if kind == "mcq" and answer != NOT_SURE and (status == "failed" or (response_ms is not None and response_ms < min_ms)):
         return "rushed"
     return None
 
@@ -94,6 +135,7 @@ def all_answers(db: Conn, uid: int) -> list[dict[str, Any]]:
         (uid,),
     ).fetchall()
     shown = examples(db, uid)
+    medians = item_medians(db) if any(r["kind"] == "mcq" and r["response_ms"] is not None for r in rows) else {}
     seen: set[str] = set()
     out = []
     for r in rows:
@@ -101,7 +143,7 @@ def all_answers(db: Conn, uid: int) -> list[dict[str, Any]]:
             continue  # the grader could not grade it: not an answer
         at = r["at"] or _naive(r["created_at"])
         example_at = shown.get(r["question_id"])
-        why = judge(r["kind"], r["answer"], r["response_ms"], r["status"], r["question_id"] in seen, bool(example_at) and example_at <= at.isoformat())
+        why = judge(r["kind"], r["answer"], r["response_ms"], r["status"], r["question_id"] in seen, bool(example_at) and example_at <= at.isoformat(), rapid_threshold(medians.get(r["question_id"])))
         seen.add(r["question_id"])
         correct = bool(r["correct"]) if r["correct"] is not None else (r["score"] or 0) >= PASS_SCORE
         out.append({"id": r["id"], "question_id": r["question_id"], "topic_id": r["topic_id"], "kind": r["kind"], "context": r["context"], "correct": correct, "score": r["score"], "at": at, "counted": why is None, "why": why})
@@ -136,11 +178,15 @@ def verdict(db: Conn, uid: int, q: bank.Question, option_id: str | None, respons
     """Would an answer to this question, given now, count? Called just before it is saved."""
     seen = db.execute("SELECT 1 FROM attempts WHERE user_id = %s AND question_id = %s AND context <> 'run' AND NOT (status = 'failed' AND kind <> 'mcq') LIMIT 1", (uid, q.id)).fetchone() is not None
     example_at = examples(db, uid).get(q.id)
-    return judge(q.kind, option_id, response_ms, status, seen, bool(example_at) and example_at <= at)
+    min_ms = rapid_threshold(item_medians(db).get(q.id)) if q.kind == "mcq" and response_ms is not None else MIN_RESPONSE_MS
+    return judge(q.kind, option_id, response_ms, status, seen, bool(example_at) and example_at <= at, min_ms)
 
 
 def save_mcq(db: Conn, uid: int, q: bank.Question, option_id: str, context: str, at: str, response_ms: int | None = None) -> dict[str, Any]:
-    """Grade and store one multiple-choice answer. Returns the grading with `counted` and `why`."""
+    """Grade and store one multiple-choice answer. Returns the grading with `counted` and `why`.
+    `response_ms`: time from the question being shown to the answer, measured by the client (None: not timed)."""
+    if response_ms is not None:
+        response_ms = max(0, min(int(response_ms), 24 * 3600 * 1000))
     graded = bank.grade_mcq(q, option_id)
     why = verdict(db, uid, q, option_id, response_ms, at)
     db.execute(

@@ -8,7 +8,9 @@ one objective after another, each fixed at its proven optimum before the next is
   2. keep as many weighted SHOULD minutes as possible
   3. drop as little COULD work as possible        (so a module is shortened before it is dropped)
   4. keep as many weighted COULD minutes as possible
-  5. among equal answers, cut the modules that come latest in the roadmap
+  5. among equal answers, keep each module in the form it had in the student's current plan (weighted), so a
+     replan changes as little as the student already accepted (handoff F-087, minimal repair)
+  6. then cut the modules that come latest in the roadmap
 
 MUST modules are never shortened or dropped, and a prerequisite of a kept module is never dropped.
 """
@@ -29,9 +31,17 @@ def _solve(model: cp_model.CpModel) -> cp_model.CpSolver:
     return solver
 
 
-def select(items, edges, budget: int, policy: dict, forced_drop: frozenset[str] | set[str] = frozenset()) -> dict[str, str] | None:
+def select(
+    items,
+    edges,
+    budget: int,
+    policy: dict,
+    forced_drop: frozenset[str] | set[str] = frozenset(),
+    keep: dict[str, str] | None = None,
+) -> dict[str, str] | None:
     """Return module_id -> "full" | "one_shot" | "dropped", or None when MUST alone exceeds the budget.
-    Modules in `forced_drop` are dropped whatever else happens."""
+    Modules in `forced_drop` are dropped whatever else happens. `keep` is the form each module has in the
+    current plan; among equally good answers the one that changes fewest of them (by weight) wins."""
     must = [it for it in items if it.cls == "MUST"]
     free = [it for it in items if it.cls != "MUST"]
     left = budget - sum(it.minutes for it in must)
@@ -75,6 +85,13 @@ def select(items, edges, budget: int, policy: dict, forced_drop: frozenset[str] 
         kept = sum(it.weight * kept_minutes(it) for it in group)
         model.Maximize(kept)
         model.Add(kept == round(_solve(model).ObjectiveValue()))
+
+    if keep:
+        var = {"full": full, "one_shot": short, "dropped": drop}
+        same = [it.weight * var[keep[it.module_id]][it.module_id] for it in free if it.module_id in keep and it.module_id in var.get(keep[it.module_id], {})]
+        if same:
+            model.Maximize(sum(same))
+            model.Add(sum(same) == round(_solve(model).ObjectiveValue()))
 
     position = {it.module_id: i for i, it in enumerate(items)}
     model.Maximize(sum(position[it.module_id] * (1 - full[it.module_id]) for it in free))

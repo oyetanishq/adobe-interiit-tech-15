@@ -1,10 +1,15 @@
 /**
  * Semester Planning's left side, ported from the template (pages/semester/timetable.tsx): the academic
  * session with the semesters before and after it, and for the term being planned its pinned courses, weekly
- * timetable, class visibility and credit load.
+ * timetable, class visibility and credit load. Clashes come from the API's check of the draft (POST /planning/check):
+ * every clashing pair with the minutes a week it overlaps, or unknown while a class time isn't out. The timetable's
+ * own overlap shading uses the same rule (lib/semester/sections.ts overlapMinutes). Below the credits, the draft's
+ * weekly study load against the study hours the student set (F-042, from the same check): an estimate from L-T-P,
+ * with a warning when it is more than those hours. Never grades.
  */
 import type { CSSProperties } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { provenanceLabel, type ClashCheck, type Provenance, type Workload } from "@/lib/acads";
 import { conflicts, timetableCourses, type Course, type Draft, type Term } from "@/lib/semester/model";
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -39,6 +44,9 @@ export default function PlannerSidebar({
 	changeTerm,
 	toggleVisibility,
 	load,
+	clashes,
+	workload,
+	sources,
 }: {
 	terms: Term[];
 	term: Term;
@@ -48,6 +56,12 @@ export default function PlannerSidebar({
 	toggleVisibility: (code: string) => void;
 	/** The semester's credits: its curriculum (elective slots included), the overloads added, and the institute's maximum */
 	load: { curriculum: number; overload: number; max: number | null };
+	/** The API's clash check of the courses on the timetable; undefined while it loads or if it failed */
+	clashes?: ClashCheck;
+	/** The draft's weekly study load (API check); undefined while it loads or if it failed */
+	workload?: Workload;
+	/** Where the credit limit and the class times come from */
+	sources?: { credit_limit: Provenance; timetable: Provenance };
 }) {
 	const total = load.curriculum + load.overload;
 	const index = terms.findIndex(({ id }) => id === term.id); // by id: the page may pass a copy of the term
@@ -88,7 +102,12 @@ export default function PlannerSidebar({
 					)}
 					<h3>Weekly timetable</h3>
 					<Timetable courses={visible} pinned={term.pinned} preview={preview?.code} colors={colors} />
-					{term.placeholderTimetable && <p className="sp-note">Some meeting times in the catalogue are provisional.</p>}
+					{term.placeholderTimetable && (
+						<p className="sp-note" title={sources?.timetable.note}>
+							Some meeting times in the catalogue are provisional{sources ? ` (${provenanceLabel(sources.timetable).toLowerCase()})` : ""}.
+						</p>
+					)}
+					<Clashes check={clashes} />
 					{controls.some((course) => course.sessions.length) && (
 						<>
 							<p className="sp-note">Class visibility</p>
@@ -119,11 +138,80 @@ export default function PlannerSidebar({
 							{load.curriculum} in the curriculum{load.overload ? ` · ${load.overload} overload` : ""}
 							{load.max !== null ? ` · at most ${load.max}` : " · no limit recorded"}
 						</p>
+						{sources && (
+							<p className="sp-note" title={sources.credit_limit.note}>
+								Limit: {provenanceLabel(sources.credit_limit).toLowerCase()}
+							</p>
+						)}
 					</div>
+					<StudyLoad workload={workload} />
 				</details>
 			)}
 			{term.time !== "current" && <p className="sp-note">{term.time === "past" ? "Previous semester" : "Future semester"}</p>}
 		</aside>
+	);
+}
+
+const LOAD: Record<Workload["status"], string> = {
+	"LOW LOAD": "Fits the study hours you set",
+	WATCH: "Close to the study hours you set",
+	"OVER CAPACITY": "More than the study hours you set",
+	UNKNOWN: "Can’t be worked out yet",
+	NONE: "No study load",
+};
+
+/** F-042: weekly hours outside class for the draft's courses, with a 20% margin, against the student's study hours */
+function StudyLoad({ workload }: { workload?: Workload }) {
+	if (!workload) return null;
+	const { status, hours, capacity_hours: capacity, ratio, missing } = workload;
+	const over = status === "OVER CAPACITY";
+	return (
+		<div className={`sp-load${over ? " is-over" : status === "WATCH" ? " is-watch" : ""}`}>
+			<small>Weekly study load (estimate)</small>
+			<strong>
+				{hours} h{capacity !== null && <em> / {capacity} h</em>}
+			</strong>
+			{capacity ? <progress aria-label="Study load" value={Math.min(hours, capacity)} max={capacity} /> : null}
+			<p className="sp-note">
+				{LOAD[status]}
+				{ratio !== null ? ` · ${ratio.toFixed(2)}× your hours` : ""}
+			</p>
+			{over && (
+				<p className="sp-note" role="status">
+					This plan needs about {hours} h of study a week{capacity ? `, more than the ${capacity} h you set` : ""}. Fewer overloads or more study hours would make room.
+				</p>
+			)}
+			{status === "UNKNOWN" && <p className="sp-note">{missing.length ? `No L-T-P on file for ${missing.join(", ")}.` : "Set your study hours on your profile to see this."}</p>}
+			<p className="sp-note">2 h outside class per lecture hour and 1 per tutorial hour, plus a 20% margin.</p>
+		</div>
+	);
+}
+
+/** Every clashing pair with its minutes a week; unknown (not clear) while a class time isn't out */
+function Clashes({ check }: { check?: ClashCheck }) {
+	if (!check) return null;
+	if (check.status === "CLEAR") return <p className="sp-note">No clashes between your courses.</p>;
+	return (
+		<>
+			{check.pairs.length > 0 && (
+				<ul className="sp-rule-list" aria-label="Clashes">
+					{check.pairs.map((pair) => (
+						<li key={pair.courses.join()} className="is-fail">
+							<span>
+								{pair.courses[0]} and {pair.courses[1]}
+								<small>{pair.meetings.map((m) => `${m.day} ${m.a} / ${m.b}`).join(" · ")}</small>
+							</span>
+							<b>{pair.minutes} min a week</b>
+						</li>
+					))}
+				</ul>
+			)}
+			{check.unresolved.length > 0 && (
+				<p className="sp-note">
+					Clashes unknown for {check.unresolved.join(", ")}: class times aren’t out yet. Verify with the office.
+				</p>
+			)}
+		</>
 	);
 }
 

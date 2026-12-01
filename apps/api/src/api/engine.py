@@ -69,7 +69,7 @@ def update_settings(db: Conn, user_id: int, **fields: Any) -> None:
     vals: list[Any] = []
     for k, v in fields.items():
         cols.append(f"{k} = %s")
-        vals.append(Jsonb(v) if k in ("breaks", "extra_tasks", "self_rating", "onboarding_draft", "elective_choices", "skill_confidence", "practice_style", "preference_notes", "routine") else v)
+        vals.append(Jsonb(v) if k in ("breaks", "extra_tasks", "self_rating", "onboarding_draft", "elective_choices", "skill_confidence", "practice_style", "preference_notes", "routine", "goals") else v)
     db.execute(f"UPDATE learner_settings SET {', '.join(cols)}, updated_at = now() WHERE user_id = %s", (*vals, user_id))
 
 
@@ -125,6 +125,10 @@ def engine_profile(db: Conn, user_id: int, overrides: dict[str, Any] | None = No
             "goal": {"variant_id": s["goal_variant_id"], "hard_date": hard if isinstance(hard, str) else hard.isoformat()},
         }
     )
+    # the student's other goals (strategy B15): only when there are some, so a one-goal profile is unchanged
+    goals = [g for g in s.get("goals") or [] if g.get("variant_id") != s["goal_variant_id"]]
+    if goals:
+        prof["goals"] = goals
     return prof
 
 
@@ -176,11 +180,14 @@ def build(db: Conn, user_id: int, overrides: dict[str, Any] | None = None, mode:
     cur = current_plan(db, user_id)
     version = (cur["version"] + 1) if cur else 1
     evs = events(db, user_id) + (extra_events or [])
-    plan = build_plan(kb(), profile, evs, today_for(db, user_id), mode=chosen, version=version)
+    today = today_for(db, user_id)
+    # compress keeps each module's form from the plan the student accepted, where it can (minimal repair, F-087)
+    plan = build_plan(kb(), profile, evs, today, mode=chosen, version=version, previous=cur["plan"] if cur else None)
     if cur is not None:
-        from api.roadmap.replan import diff
+        from api.roadmap.replan import diff, disruption
 
         plan["changes"] = diff(kb(), cur["plan"], plan, build_state(kb(), profile, evs))
+        plan["disruption"] = disruption(cur["plan"], plan, today)
     return plan
 
 
@@ -197,8 +204,27 @@ def replan_options(db: Conn, user_id: int) -> dict[str, Any] | None:
     return replan(kb(), profile, events(db, user_id), today_for(db, user_id), cur["plan"])
 
 
+def locks(db: Conn, user_id: int) -> list[dict[str, Any]]:
+    """What the student ruled out and every preview must respect (plan_locks, strategy B2)."""
+    return db.execute(
+        "SELECT id, kind, target, reason, created_at FROM plan_locks WHERE user_id = %s AND released_at IS NULL ORDER BY id", (user_id,)
+    ).fetchall()
+
+
+def ruled_out_courses(db: Conn, user_id: int) -> dict[str, dict[str, Any]]:
+    return {lk["target"]["course_id"]: lk for lk in locks(db, user_id) if lk["kind"] == "elective_out"}
+
+
 def check(db: Conn, user_id: int, plan: dict[str, Any], overrides: dict[str, Any] | None = None) -> list[str]:
-    return verify(kb(), engine_profile(db, user_id, overrides), events(db, user_id), plan)
+    """The verifier's rules, plus the student's locks: a choice they ruled out is a broken rule like any other.
+    Only the student's own picks are checked; a course the institute already allotted is a fact, not a choice."""
+    problems = verify(kb(), engine_profile(db, user_id, overrides), events(db, user_id), plan)
+    picks = (overrides or {}).get("elective_choices")
+    if picks is None:
+        picks = settings_row(db, user_id).get("elective_choices") or {}
+    out = ruled_out_courses(db, user_id)
+    problems += [f"chooses {course} for {slot}, which the student ruled out" for slot, course in sorted(picks.items()) if course in out]
+    return problems
 
 
 def lock_student(db: Conn, user_id: int) -> None:
@@ -238,7 +264,23 @@ def plan_summary(plan: dict[str, Any]) -> dict[str, Any]:
         "slack_hours": round(s.get("slack_minutes", 0) / 60, 1),
         "modules": len(plan.get("modules", {})),
         "cuts": len(plan.get("cuts", [])),
+        # several goals (B15): each goal's own date and status
+        **(
+            {"goals": [{k: g[k] for k in ("variant_id", "name", "primary", "share", "hard_date", "status", "finish_date")} for g in plan["goals"]]}
+            if plan.get("goals")
+            else {}
+        ),
     }
+
+
+# ---------------------------------------------------------------- capacity (handoff F-026, api/capacity.py)
+
+
+def capacity(db: Conn, user_id: int) -> dict[str, Any]:
+    """Observed weekly capacity against the declared week: see api.capacity.capacity for the contract."""
+    from api import capacity as cap
+
+    return cap.capacity(db, user_id)
 
 
 def to_json(obj: Any) -> Any:

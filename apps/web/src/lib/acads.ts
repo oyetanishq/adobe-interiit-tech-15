@@ -20,11 +20,45 @@ export interface CourseTopic {
 	in_goal: boolean;
 }
 
+/** How well a course fits the goal (api/fit.py, handoff F-041): the share of what is still left for the goal that it
+ * covers, each goal skill weighted by its necessity and the student's remaining gap. INSUFFICIENT_DATA (score null)
+ * when the course has no syllabus on file or the catalogue maps under 80% of the goal. */
+export interface GoalFit {
+	score: number | null;
+	band: "HIGH" | "MEDIUM" | "LOW" | "INSUFFICIENT_DATA";
+	/** Share of the goal's weight the catalogue can't speak to */
+	missing_weight: number;
+	/** The two goal skills that give most of the score, with each one's part of it */
+	reasons: { skill_id: string; name: string; share: number }[];
+	/** One plain sentence built from the numbers */
+	why: string;
+}
+
+/** The semester draft's weekly study load against the student's study hours (api/fit.py, handoff F-042): an estimate
+ * from L-T-P (2 h per lecture hour, 1 per tutorial hour) with a 20% margin. Never from grades. */
+export interface Workload {
+	status: "LOW LOAD" | "WATCH" | "OVER CAPACITY" | "UNKNOWN" | "NONE";
+	/** Load with the margin over study hours; null when unknown or the study hours are 0 */
+	ratio: number | null;
+	/** Weekly hours with the 20% margin */
+	hours: number;
+	/** Weekly hours before the margin */
+	course_hours: number;
+	capacity_hours: number | null;
+	buffer: number;
+	courses: { course_id: string; hours: number | null }[];
+	/** Courses with no L-T-P on file */
+	missing: string[];
+	estimate: true;
+}
+
 export interface TermCourse {
 	course_id: string;
 	name: string;
 	credits: number;
 	ltp: string;
+	/** Weekly hours outside class, estimated from L-T-P; null when not known */
+	weekly_hours: number | null;
 	kind: string; // Core, Department elective, …
 	/** false for an elective slot with no course chosen yet */
 	chosen: boolean;
@@ -32,6 +66,7 @@ export interface TermCourse {
 	source: "registered" | "plan" | null;
 	department: string;
 	topics: CourseTopic[];
+	fit: GoalFit;
 	sessions: ClassSession[];
 	placeholder: boolean;
 }
@@ -48,6 +83,8 @@ export interface ElectiveOption {
 	slots: { slot_id: string; name: string; semester: number }[];
 	topics: CourseTopic[];
 	goal_topics: number;
+	fit: GoalFit;
+	weekly_hours: number | null;
 	/** Already in the student's record */
 	taken: boolean;
 	chosen_for: string | null;
@@ -69,6 +106,25 @@ export interface ElectiveSlot {
 	preference: string[] | null;
 }
 
+/** Where a rule comes from, read from its seed file's status line (api/eligibility.provenance); "missing" when the
+ * institute's rules on file don't give it at all */
+export interface Provenance {
+	label: "verified" | "assumed" | "placeholder" | "missing";
+	note: string;
+	/** strategy B16: how fresh (F-049), whether it holds this term, and whether Kibo may state it as official */
+	official_status?: "VERIFIED" | "ASSUMED" | "PLACEHOLDER" | "STALE";
+	can_assert?: boolean;
+	freshness?: { checked: string | null; band: "RECENT" | "REVIEW_SOON" | "REVIEW_NOW" | "UNDATED"; label: string };
+	validity?: { status: "VALID" | "BLOCK" | "UNKNOWN"; note: string | null };
+}
+
+/** A rule checked three ways: met (true), not met (false), or unknown (null: the record or the rules can't say yet) */
+export interface RuleCheck {
+	label: string;
+	pass: boolean | null;
+	detail: string;
+}
+
 export interface Pathway {
 	id: string;
 	kind: "minor" | "double_major" | string;
@@ -78,8 +134,35 @@ export interface Pathway {
 	credits: number | null;
 	apply_in_semester: number | null;
 	window: string | null; // "open now", "passed", "in semester 4"
-	rules: { label: string; met: boolean; detail: string }[];
-	eligible: boolean;
+	rules: RuleCheck[];
+	/** true only when every rule is met; null when one is unknown and none fails */
+	eligible: boolean | null;
+	status: "pass" | "fail" | "unknown";
+	source: Provenance;
+}
+
+/** May a backlog be taken again as an overload: a precheck, never approval. UNKNOWN while a rule is missing */
+export interface OverloadPrecheck {
+	status: "PASS" | "FAIL" | "UNKNOWN";
+	checks: (RuleCheck & { key: string; source: Provenance | null })[];
+	next_step: string;
+	permission: string;
+}
+
+/** Courses meeting at the same time: every clashing pair with its overlap in minutes a week. CLEAR only when every
+ * class time is known */
+export interface ClashCheck {
+	status: "CLASH" | "CLEAR" | "UNKNOWN";
+	pairs: { courses: [string, string]; minutes: number; meetings: { day: string; minutes: number; a: string; b: string }[] }[];
+	/** Courses whose class times aren't known */
+	unresolved: string[];
+}
+
+/** POST /planning/check: a draft's clashes and its overloads' prechecks, with all of them counted together */
+export interface PlanCheck {
+	workload: Workload;
+	clashes: ClashCheck;
+	overloads: { credits: number; max: number | null; status: OverloadPrecheck["status"] | null; items: (OverloadPrecheck & { course_id: string })[] };
 }
 
 /** An active backlog, which the student may take again this semester as an overload */
@@ -88,6 +171,7 @@ export interface Backlog {
 	name: string;
 	credits: number;
 	ltp: string;
+	weekly_hours: number | null;
 	/** The semester the course belongs to */
 	semester: number | null;
 	department: string;
@@ -97,20 +181,27 @@ export interface Backlog {
 	in_term: boolean;
 	topics: CourseTopic[];
 	sessions: ClassSession[];
+	/** Adding this one alone */
+	precheck: OverloadPrecheck;
+	/** Its clashes with this term's courses */
+	clash: ClashCheck;
 }
 
 export interface AcadsView {
 	programme: { name: string; department: string };
 	/** Credits a semester from the institute's rules; null where the rule gives none */
-	credit_limit: { min: number | null; max: number | null; source: string | null };
+	credit_limit: { min: number | null; max: number | null; source: string | null; provenance: Provenance };
 	backlogs: Backlog[];
 	semester: number | null;
 	term: { term_id: string; season: "odd" | "even"; current: boolean; teaching_start: string; teaching_end: string };
 	credits: number;
+	/** The study hours a week the student set; null when not set */
+	capacity_hours: number | null;
 	courses: TermCourse[];
 	electives: { this_term: ElectiveSlot[]; all: ElectiveOption[] };
 	minors: Pathway[];
 	placeholder: { open_electives: boolean; minors: boolean; timetable: boolean };
+	provenance: Record<"credit_limit" | "minors" | "timetable" | "open_electives" | "grades" | "overload", Provenance>;
 }
 
 /** A term's registration window (api/planning_window.py); dates are YYYY-MM-DD, both days included */
@@ -138,7 +229,33 @@ export const acadsApi = {
 	/** Save a slot's ranking: every course on offer, first choice first. Only while planning is open. */
 	saveRanking: (slot_id: string, ranking: string[]) =>
 		request<{ slot_id: string; term_id: string; ranking: string[]; updated_at: string }>(`/api/me/acads/planning/preferences/${encodeURIComponent(slot_id)}`, { method: "PUT", body: { ranking } }),
+	/** Check a draft: clashes between the chosen sections, and the overloads added. Nothing is saved. */
+	check: (sections: { course_id: string; slot_id?: string | null }[], overloads: string[]) =>
+		request<PlanCheck>("/api/me/acads/planning/check", { method: "POST", body: { sections, overloads } }),
 };
+
+/** "High fit", "Not enough course data", … for a fit band */
+export function fitLabel(fit: GoalFit): string {
+	return { HIGH: "High fit", MEDIUM: "Medium fit", LOW: "Low fit", INSUFFICIENT_DATA: "Fit unknown" }[fit.band];
+}
+
+/** "Placeholder data", "Assumed rule", … for the tag beside a rule or limit */
+export function provenanceLabel(p: Provenance): string {
+	if (p.official_status === "STALE") return "Out-of-date rule";
+	return { verified: "Verified rule", assumed: "Assumed rule", placeholder: "Placeholder data", missing: "No rule on file" }[p.label];
+}
+
+/** The hover text for a rule's tag: its source, when it was last checked, and whether it holds this term */
+export function provenanceNote(p: Provenance): string {
+	const checked = p.freshness ? (p.freshness.checked ? `${p.freshness.label} (${p.freshness.checked}).` : "Never dated.") : "";
+	const holds = p.validity?.status === "BLOCK" ? (p.validity.note ?? "Doesn’t apply to this term.") : "";
+	return [p.note, checked, holds].filter(Boolean).join(" ");
+}
+
+/** "Mon 09:30–09:55" style lines for a clashing pair */
+export function clashText(pair: ClashCheck["pairs"][number]): string {
+	return `${pair.courses[0]} and ${pair.courses[1]}: ${pair.minutes} min a week (${pair.meetings.map((m) => `${m.day} ${m.minutes} min`).join(", ")})`;
+}
 
 /** "Mon 10:00 · Tue 10:00 · Fri 09:00 · Mon 14:00 lab" */
 export function meetingTimes(sessions: ClassSession[]): string[] {

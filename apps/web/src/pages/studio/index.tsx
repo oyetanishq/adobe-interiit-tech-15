@@ -161,7 +161,7 @@ export default function ProjectStudio({ embedded = false }: { embedded?: boolean
 	);
 }
 
-/** "For you": the first few of each kind, ordered by how many goal skills they use */
+/** "For you": the first few of each kind, in the API's order: best goal fit first (api/fit.item_fit) */
 function Feed({ items, view, onTab }: { items: StudioItem[]; view: StudioView; onTab: (t: Tab) => void }) {
 	const groups: [Tab, string, number][] = [
 		["projects", "Projects for you", 2],

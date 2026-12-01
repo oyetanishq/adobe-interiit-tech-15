@@ -1,6 +1,7 @@
 /**
  * What each of Semester Planning's tabs holds (pages/semester/tabs.tsx): the compulsory courses, the open and the
- * departmental elective slots (Flexi core counts as departmental), and the overloads (active backlogs).
+ * departmental elective slots (Flexi core counts as departmental), the overloads (active backlogs), and the minors
+ * and double majors.
  */
 import type { AcadsView, ClassSession, ElectiveSlot } from "@/lib/acads";
 
@@ -9,6 +10,7 @@ export const TABS = [
 	["open", "Open electives"],
 	["department", "Departmental electives"],
 	["overloads", "Overloads"],
+	["minors", "Minors & double majors"],
 ] as const;
 export type Tab = (typeof TABS)[number][0];
 
@@ -36,6 +38,7 @@ export function tabContent(view: AcadsView) {
 		open: { slots: slots.filter((slot) => isOpen(slot.type)), registered: registered.filter((course) => isOpen(course.kind)) },
 		department: { slots: slots.filter((slot) => !isOpen(slot.type)), registered: registered.filter((course) => !isOpen(course.kind)) },
 		overloads: view.backlogs,
+		minors: view.minors,
 	};
 }
 
@@ -43,13 +46,27 @@ export function tabCount(view: AcadsView, tab: Tab): number {
 	const content = tabContent(view);
 	if (tab === "courses") return content.courses.length;
 	if (tab === "overloads") return content.overloads.length;
+	if (tab === "minors") return content.minors.length;
 	return content[tab].slots.length + content[tab].registered.length;
 }
 
-/** The courses of the semester whose class times overlap these sessions */
-export function clashesWith(sessions: ClassSession[], view: AcadsView): string[] {
-	const overlaps = (a: ClassSession, b: ClassSession) => a.day === b.day && a.start < b.end && b.start < a.end;
-	return view.courses.filter((course) => course.chosen && course.sessions.some((b) => sessions.some((a) => overlaps(a, b)))).map((course) => course.course_id);
+const toMinutes = (time: string) => {
+	const [h, m] = time.split(":").map(Number);
+	return h * 60 + m;
+};
+
+/** Minutes two sessions share: same day, max(0, min(ends) − max(starts)), as the API's clash check (api/eligibility.py) */
+export function overlapMinutes(a: ClassSession, b: ClassSession): number {
+	if (a.day !== b.day) return 0;
+	return Math.max(0, Math.min(toMinutes(a.end), toMinutes(b.end)) - Math.max(toMinutes(a.start), toMinutes(b.start)));
+}
+
+/** The courses of the semester whose class times overlap these sessions, with the minutes a week they share */
+export function clashesWith(sessions: ClassSession[], view: AcadsView): { course_id: string; minutes: number }[] {
+	return view.courses
+		.filter((course) => course.chosen)
+		.map((course) => ({ course_id: course.course_id, minutes: course.sessions.reduce((sum, b) => sum + sessions.reduce((inner, a) => inner + overlapMinutes(a, b), 0), 0) }))
+		.filter((clash) => clash.minutes > 0);
 }
 
 /** The saved ranking when it still matches the courses on offer, else the offer's own order (planned course first) */

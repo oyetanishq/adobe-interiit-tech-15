@@ -8,12 +8,13 @@ from __future__ import annotations
 
 import heapq
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, timedelta
 
 from .canon import fingerprint
 from .daycap import Day, days_between, term_for
 from .enrol import Enrolment, credit_checks, enrolment
+from .goals import Lane, allot, check_goals, lanes, other_goals
 from .kb import KB, KBError, Variant
 from .policy import class_of, r5
 from .state import State, build_state
@@ -197,11 +198,51 @@ def goal_items(kb: KB, variant: Variant, state: State, covered: dict[str, int]) 
         kind, reason = needed[mid]
         if kind == "prerequisite":
             reason = "needed before " + min(deps[mid])
-        minutes = max(5, r5(m.minutes * state.pace / 1000))
+        # observed pace: this module level's own shrunk estimate (F-027) when it has enough data, else the overall one
+        minutes = max(5, r5(m.minutes * state.pace_for(m.level) / 1000))
         item = Item(mid, m.topic_id, m.title, m.level, minutes, own[mid], 0, "", kind, reason, 0)
         _grade(item, weight[mid], policy)
         items.append(item)
     return items, edges
+
+
+def merge_goal_items(kb: KB, lanes_: list[Lane], state: State, covered: dict[str, int]):
+    """Several goals' modules as one list (strategy B15). A module more than one goal needs is planned once, with
+    the highest weight any goal gives it, in the lane of the earliest-due goal that needs it; a prerequisite is
+    moved to its dependent's lane when that lane comes first, so prerequisites never wait for a later lane.
+    Returns the items in study order (lane by lane), the edges, each module's lane index, and the goals needing it."""
+    per = [goal_items(kb, kb.variants[lane.variant_id], state, covered) for lane in lanes_]
+    first: dict[str, Item] = {}
+    pos: dict[str, tuple[int, int]] = {}
+    needed_by: dict[str, list[int]] = {}
+    for li, (its, _) in enumerate(per):
+        for pi, it in enumerate(its):
+            needed_by.setdefault(it.module_id, []).append(li)
+            f = first.get(it.module_id)
+            if f is None:
+                first[it.module_id] = replace(it)
+                pos[it.module_id] = (li, pi)
+                continue
+            f.own = max(f.own, it.own)
+            if it.weight > f.weight:
+                _grade(f, it.weight, kb.policy)
+    edges = sorted({e for _, es in per for e in es})
+    owner = {mid: lis[0] for mid, lis in needed_by.items()}
+    changed = True
+    while changed:
+        changed = False
+        for p, d in edges:
+            if owner[p] > owner[d]:
+                owner[p] = owner[d]
+                changed = True
+    deps: dict[str, list[str]] = {mid: [] for mid in first}
+    indeg: dict[str, int] = {mid: 0 for mid in first}
+    for p, d in edges:
+        deps[p].append(d)
+        indeg[d] += 1
+    order = _topological(sorted(first), deps, indeg, key=lambda mid: (owner[mid], pos[mid], mid))
+    goals_of = {mid: [lanes_[i].variant_id for i in sorted(set(lis))] for mid, lis in needed_by.items()}
+    return [first[mid] for mid in order], edges, owner, goals_of
 
 
 def _topological(nodes: list[str], deps: dict[str, list[str]], indeg: dict[str, int], key) -> list[str]:
@@ -291,6 +332,7 @@ def check_profile(kb: KB, profile: dict) -> None:
             raise KBError("UNKNOWN_MODULE", f"extra task {tid} names module {t['after_module']}")
         if int(t.get("minutes", 0)) <= 0:
             raise KBError("BAD_MINUTES", f"extra task {tid} has {t.get('minutes')} minutes")
+    check_goals(kb, profile)
 
 
 def add_extra_tasks(kb: KB, profile: dict, state: State, entries: list[dict]) -> list[dict]:
@@ -515,6 +557,141 @@ def schedule(kb: KB, profile: dict, state: State, today: date, hard_date: date, 
     }
 
 
+def schedule_multi(
+    kb: KB, profile: dict, state: State, today: date, lanes_: list[Lane], lane_entries: list[list[dict]], shared: dict[str, list[int]], extra: int = 0
+) -> dict:
+    """schedule() for several goals (strategy B15). Each day's goal minutes are allotted to the goals in blocks, so
+    every goal gets its share over the week (goals.allot). Lanes are placed in order, the earliest-due goal first;
+    each lane's entries go, in order, into its own minutes up to its own date. A module that several goals need
+    (`shared`: module -> lane indices) may also use the minutes of those other goals, so shared work comes first in
+    every share it belongs to; a piece paid from more than one goal says so in `paid_by`. An entry starts no earlier
+    than the day its prerequisites in an earlier lane end (on that day it comes after them). Every goal keeps its own
+    buffer, slack and status; the summary adds them up, and the roadmap fits only if every goal fits."""
+    policy = kb.policy
+    min_part = policy["min_part_minutes"]
+    enrolled = enrolment(kb, profile, today)
+    days = days_between(kb, profile, today, max(lane.hard for lane in lanes_), extra, enrolled)
+    if profile.get("include_semester", True):
+        sem_entries, spill, sem_shortfall = _semester(kb, enrolled, state, days)
+    else:
+        sem_entries, spill, sem_shortfall = {d.date: [] for d in days}, {d.date: 0 for d in days}, []
+
+    caps = allot([(d.date, d.goal - spill[d.date]) for d in days], lanes_, min_part)
+    free = [[c[li] for c in caps] for li in range(len(lanes_))]
+    placed: dict[date, list[dict]] = {d.date: [] for d in days}
+    last_day: dict[str, int] = {}  # module -> index of the day its last piece is on
+    lost: set[str] = set()  # modules that did not fit: what needs them cannot be placed either
+    spread = state.spread / 1000
+    unplaced_all: list[dict] = []
+    per_goal: list[dict] = []
+    for li, lane in enumerate(lanes_):
+        capacity = sum(c[li] for c in caps)
+        unplaced: list[dict] = []
+        finish: int | None = None
+        di = 0
+        for entry in lane_entries[li]:
+            mids = entry.get("modules") or ([entry["module_id"]] if "module_id" in entry else [])
+            prereqs = [p for m in mids for p in kb.prereqs[m] if p not in mids]
+            if unplaced or any(p in lost for p in prereqs):
+                unplaced.append(dict(entry))
+                lost.update(mids)
+                continue
+            payers = [li] + sorted({g for m in mids for g in shared.get(m, [])} - {li})
+            j = max([di] + [last_day[p] for p in prereqs if p in last_day])
+            left = entry["minutes"]
+            pieces: list[tuple[int, int]] = []
+            while left > 0 and j < len(days) and days[j].date <= lane.hard:  # due by this goal's own date
+                take = _take(left, sum(free[g][j] for g in payers), min_part)
+                if take > 0:
+                    pieces.append((j, take))
+                    left -= take
+                if left > 0:
+                    j += 1
+            if left > 0:
+                unplaced.append(dict(entry))
+                lost.update(mids)
+                continue
+            for n, (k, minutes) in enumerate(pieces, 1):
+                piece = dict(entry, minutes=minutes)
+                if len(pieces) > 1:
+                    piece["part"] = f"{n}/{len(pieces)}"
+                paid: dict[str, int] = {}
+                due = minutes
+                for g in payers:
+                    c = min(free[g][k], due)
+                    if c > 0:
+                        paid[lanes_[g].variant_id] = c
+                        free[g][k] -= c
+                        due -= c
+                if len(paid) > 1 or lane.variant_id not in paid:
+                    piece["paid_by"] = paid
+                placed[days[k].date].append(piece)
+            for m in mids:
+                last_day[m] = pieces[-1][0]
+            di = finish = pieces[-1][0]
+        needed = sum(e["minutes"] for e in lane_entries[li])
+        variance = sum((spread * e["minutes"]) ** 2 for e in lane_entries[li])
+        buffer = max(policy["buffer_z"] * math.sqrt(variance), policy["buffer_min_share"] * needed)
+        buffer = -(-int(math.ceil(buffer)) // 5) * 5 if needed else 0
+        slack = sum(free[li][k] for k in range(len(days)) if finish is None or k >= finish)
+        fits = not unplaced and slack >= buffer
+        missing = sum(e["minutes"] for e in unplaced)
+        per_goal.append(
+            {
+                "variant_id": lane.variant_id,
+                "name": kb.variants[lane.variant_id].name,
+                "rank": lane.rank,
+                "primary": lane.primary,
+                "share": lane.share,
+                "hard_date": lane.hard.isoformat(),
+                "status": "fits" if fits else "does_not_fit",
+                "goal_minutes": needed,
+                "goal_capacity_minutes": capacity,
+                "buffer_minutes": buffer,
+                "slack_minutes": slack,
+                "shortfall_minutes": 0 if fits else missing + max(0, buffer - slack),
+                "finish_date": days[finish].date.isoformat() if finish is not None else None,
+            }
+        )
+        unplaced_all += unplaced
+
+    finishes = [g["finish_date"] for g in per_goal if g["finish_date"]]
+    out_days = []
+    for d in days:
+        day_entries = sem_entries[d.date] + placed[d.date]
+        if day_entries:
+            out_days.append(
+                {
+                    "date": d.date.isoformat(),
+                    "kind": d.kind,
+                    "minutes": {"available": d.base, "semester": d.semester + spill[d.date], "goal": d.goal - spill[d.date]},
+                    "entries": day_entries,
+                }
+            )
+    return {
+        "days": out_days,
+        "unplaced": unplaced_all,
+        "semester_shortfall": sem_shortfall,
+        "fits": all(g["status"] == "fits" for g in per_goal),
+        "goals": per_goal,
+        "summary": {
+            "goal_minutes": sum(g["goal_minutes"] for g in per_goal),
+            "goal_capacity_minutes": sum(g["goal_capacity_minutes"] for g in per_goal),
+            "buffer_minutes": sum(g["buffer_minutes"] for g in per_goal),
+            "slack_minutes": sum(g["slack_minutes"] for g in per_goal),
+            "shortfall_minutes": sum(g["shortfall_minutes"] for g in per_goal),
+            "finish_date": max(finishes) if finishes else None,
+        },
+    }
+
+
+def previous_forms(plan: dict) -> dict[str, str]:
+    """Each goal module's form in a saved plan: full, one_shot, or dropped (cut)."""
+    forms = {mid: m["form"] for mid, m in plan.get("modules", {}).items() if m.get("form") in ("full", "one_shot")}
+    forms.update({c["module_id"]: "dropped" for c in plan.get("cuts", []) if c.get("action") == "dropped"})
+    return forms
+
+
 def build_plan(
     kb: KB,
     profile: dict,
@@ -525,9 +702,11 @@ def build_plan(
     extra_minutes: int = 0,
     hard_date: date | None = None,
     finish_by: date | None = None,
+    previous: dict | None = None,
 ) -> dict:
     """mode "full" keeps every needed module. mode "compress" shortens and drops until the goal
-    work fits before the hard date and, when `finish_by` is given, also ends on or before it."""
+    work fits before the hard date and, when `finish_by` is given, also ends on or before it. `previous` is the
+    student's current plan: compress then keeps each module's form from it where it can, so a replan changes little."""
     if mode not in ("full", "compress"):
         raise ValueError(f"unknown mode: {mode}")
     goal = profile["goal"]
@@ -535,12 +714,26 @@ def build_plan(
     hard = hard_date or date.fromisoformat(goal["hard_date"])
     check_profile(kb, profile)
     state = build_state(kb, profile, events)
-    items, edges = goal_items(kb, variant, state, covered_now(kb, profile, today))
+    # several goals (B15): only when the profile lists other goals, so a one-goal roadmap is built exactly as before
+    lanes_ = lanes(profile, hard) if other_goals(profile) else None
+    if lanes_ is None:
+        items, edges = goal_items(kb, variant, state, covered_now(kb, profile, today))
+    else:
+        items, edges, owner, goals_of = merge_goal_items(kb, lanes_, state, covered_now(kb, profile, today))
     tasks = [t for t in profile.get("extra_tasks") or [] if t["id"] not in state.finished_at]
     task_minutes = sum(int(t["minutes"]) for t in tasks)
 
     def run() -> dict:
-        return schedule(kb, profile, state, today, hard, add_extra_tasks(kb, profile, state, to_entries(kb, items)), extra_minutes)
+        if lanes_ is None:
+            return schedule(kb, profile, state, today, hard, add_extra_tasks(kb, profile, state, to_entries(kb, items)), extra_minutes)
+        per_lane = []
+        for li, lane in enumerate(lanes_):
+            entries = to_entries(kb, [it for it in items if owner[it.module_id] == li])
+            if lane.primary:  # the student's extra tasks belong to the primary goal
+                entries = add_extra_tasks(kb, profile, state, entries)
+            per_lane.append([dict(e, goal=lane.variant_id) for e in entries])
+        shared = {mid: [lanes_.index(lane) for lane in lanes_ if lane.variant_id in vids] for mid, vids in goals_of.items() if len(vids) > 1}
+        return schedule_multi(kb, profile, state, today, lanes_, per_lane, shared, extra_minutes)
 
     def over(s: dict) -> int:
         """Goal minutes that break the target: past the hard date (buffer included) or past finish_by."""
@@ -557,9 +750,10 @@ def build_plan(
 
         # extra tasks are never cut, so the modules get what is left after them
         budget = sched["summary"]["goal_minutes"] - task_minutes - over(sched)
+        keep = previous_forms(previous) if previous else None
         forced: set[str] = set()  # dropped for good, so weights only ever go down and this settles
         for _ in range(400):
-            forms = select(items, edges, budget, kb.policy, forced)
+            forms = select(items, edges, budget, kb.policy, forced, keep)
             if forms is None:
                 # nothing is left to cut: only MUST remains
                 forms = {it.module_id: "full" if it.cls == "MUST" else "dropped" for it in items}
@@ -642,7 +836,7 @@ def build_plan(
         "finish_by": finish_by.isoformat() if finish_by is not None else None,
         "status": "fits" if fits else "does_not_fit",
         "note": note,
-        "summary": dict(sched["summary"], pace=state.pace / 1000, spread=state.spread / 1000, extra_minutes_per_day=extra_minutes),
+        "summary": dict(sched["summary"], pace=state.pace / 1000, pace_by_level={str(k): v / 1000 for k, v in sorted(state.type_pace.items())}, spread=state.spread / 1000, extra_minutes_per_day=extra_minutes),
         "days": sched["days"],
         "modules": modules,
         "cuts": cuts,
@@ -655,5 +849,10 @@ def build_plan(
         plan["extra_tasks"] = extra_tasks
     if not profile.get("include_semester", True):
         plan["include_semester"] = False
+    if lanes_ is not None:
+        plan["goals"] = sorted(sched["goals"], key=lambda g: g["rank"])
+        for mid, m in modules.items():
+            m["goals"] = goals_of[mid]
+            m["lane"] = lanes_[owner[mid]].variant_id
     plan["fingerprint"] = fingerprint(plan)
     return plan

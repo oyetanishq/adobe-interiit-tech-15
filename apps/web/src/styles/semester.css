@@ -312,6 +312,20 @@
 .sp-topic-list li small { font-size: 10px; letter-spacing: .02em; }
 .sp-topic-list li.in-goal { background: light-dark(#e3f0e7, #1b2820); }
 
+/* Three-valued rules: met, not met, or unknown (the record or the rules can't say yet), and where a rule comes from */
+.sp-shell .sp-unknown, .sp-tab-panel .sp-card .sp-tags .sp-unknown { border: 1px dashed light-dark(#c9d2df, #3a414b); background: transparent; color: var(--sp-muted); }
+.sp-rule-list { display: grid; gap: 4px; margin: 8px 0 0; padding: 0; list-style: none; }
+.sp-rule-list li { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 5px 9px; border-radius: 8px; background: light-dark(#eef2f8, #1f2227); color: var(--sp-ink); font-size: 12px; }
+.sp-rule-list li > span { min-width: 0; overflow-wrap: anywhere; }
+.sp-rule-list li small { display: block; color: var(--sp-muted); font-size: 11px; }
+.sp-rule-list li b { flex: none; font-size: 11px; font-weight: 640; text-align: right; }
+.sp-rule-list li.is-pass b { color: var(--sp-link); }
+.sp-rule-list li.is-fail { background: light-dark(#fff1e6, #241c15); }
+.sp-rule-list li.is-fail b { color: light-dark(#853f22, #e19274); }
+.sp-rule-list li.is-unknown { background: transparent; border: 1px dashed light-dark(#c9d2df, #3a414b); }
+.sp-rule-list li.is-unknown b { color: var(--sp-muted); }
+.sp-side .sp-rule-list { margin: 8px 0; }
+
 /* Overloads: an added backlog, and the credit load past the limit */
 .sp-card.is-added { border-color: light-dark(#bad1ef, #2b3b4f); background: light-dark(#eef5ff, #1a1f27); }
 .sp-card-tools > .sp-note { max-width: 190px; font-size: 11px; line-height: 1.4; }
@@ -363,3 +377,12 @@
 	.sp-rank-list li, .sp-rank-list li:not(:has(.sp-rank-grip)) { grid-template-columns: auto 30px minmax(0, 1fr); }
 	.sp-rank-tools { grid-column: 3; }
 }
+
+/* Goal fit on a ranked course (api/fit.py, F-041): the band chip and the sentence behind it */
+.sp-rank-main .sp-tags .sp-unknown { border-style: dashed; background: transparent; }
+.sp-dialog .sp-fit-why { color: var(--sp-muted); font-size: 12px; line-height: 1.45; }
+
+/* Weekly study load in the sidebar (F-042): an estimate beside the credits */
+.sp-side .sp-load + .sp-load { margin-top: 10px; }
+.sp-load.is-watch strong { color: light-dark(#8a5a12, #e0b265); }
+.sp-load.is-over progress { accent-color: light-dark(#a23b2c, #e97b69); }

@@ -99,7 +99,7 @@ export default function Overview({ view, sets, busy, start }: { view: MasteryVie
 				{c.practice > 0 && `, ${c.practice} saved as practice only (a repeat, a rushed answer or a worked example)`}.
 				{c.rechecks_due > 0 && ` ${c.rechecks_due} re-check${c.rechecks_due > 1 ? "s" : ""} due: they are in this week’s check on the Dashboard.`}{" "}
 				<Link to="/skill-check">Open the skill check</Link>.
-				{c.stuck > 0 && ` ${c.stuck} topic${c.stuck > 1 ? "s are" : " is"} stuck: open a worked example from the Dashboard, or ask your buddy for another way in.`}
+				{c.stuck > 0 && ` ${c.stuck} topic${c.stuck > 1 ? "s are" : " is"} stuck: open a worked example from the Dashboard, or find classmates who know it in Study Circles.`}
 				{view.unknown_skills.length > 0 && (
 					<>
 						{" "}

@@ -5,16 +5,22 @@
 - A chip answer is saved on the notification and to the buddy's memory. A chip that proposes a change makes the
   same preview card the chat makes; nothing changes until the student accepts it.
 - "Reply in chat" starts a new conversation that opens with the buddy's message.
+- Other one-tap actions (strategy B13): "A lighter day" makes a preview that moves today's optional work later
+  (api/lighter.py; applied only when accepted); "Put it in my calendar" adds an all-day entry; a pattern's
+  adjustment adds the same first step Home's "What got in the way?" adds (undoable on Home).
+- GET takes the browser's IANA timezone (`tz`) and keeps it with the routine, so quiet hours follow the student's
+  clock.
 """
 
 from __future__ import annotations
 
+from datetime import date
 from typing import Any, Literal
 
 from fastapi import APIRouter, HTTPException, status
 from pydantic import BaseModel
 
-from api import chat, proactive, tools
+from api import chat, lighter, proactive, tools
 from api.db import Db
 from api.security import CurrentStudent
 
@@ -37,8 +43,20 @@ def _proposal(db: Db, pid: int | None) -> dict[str, Any] | None:
     return tools.public_proposal(p) if p else None
 
 
+def save_timezone(db: Db, uid: int, tz: str | None) -> None:
+    """Keep the browser's timezone with the routine (learner_settings.routine.tz) when it is a real one and new."""
+    if not tz or len(tz) > 64 or proactive.student_zone({"tz": tz}) is None:
+        return
+    db.execute(
+        "UPDATE learner_settings SET routine = COALESCE(routine, '{}'::jsonb) || jsonb_build_object('tz', %s::text) "
+        "WHERE user_id = %s AND routine->>'tz' IS DISTINCT FROM %s",
+        (tz, uid, tz),
+    )
+
+
 @router.get("")
-def notifications(user: CurrentStudent, db: Db) -> dict[str, Any]:
+def notifications(user: CurrentStudent, db: Db, tz: str | None = None) -> dict[str, Any]:
+    save_timezone(db, user["id"], tz)
     db.execute(
         "UPDATE learner_settings SET last_seen_at = now() WHERE user_id = %s AND (last_seen_at IS NULL OR last_seen_at < now() - interval '5 minutes')",
         (user["id"],),
@@ -83,18 +101,35 @@ def answer(nid: int, body: AnswerIn, user: CurrentStudent, db: Db) -> dict[str, 
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Not one of the answers")
     action = picked.get("action") or {}
     pid = None
-    if "propose" in action:
+    if "propose" in action or action.get("lighter"):
         try:
-            out = tools.propose(db, user["id"], action["propose"]["tool"], action["propose"]["args"])
+            if action.get("lighter"):
+                out = lighter.propose(db, user["id"])
+            else:
+                out = tools.propose(db, user["id"], action["propose"]["tool"], action["propose"]["args"])
         except tools.ToolError as exc:
             raise HTTPException(status.HTTP_409_CONFLICT, f"I couldn’t prepare that: {exc}") from None
         pid = out["proposal_id"]
+    elif "calendar" in action:
+        _add_to_calendar(db, user["id"], action["calendar"]["title"], date.fromisoformat(action["calendar"]["day"]))
+    elif "fit" in action:
+        from api.routes.dashboard import FitIn, fit_apply
+
+        f = action["fit"]
+        fit_apply(FitIn(cause=f["cause"], entry_id=f.get("entry_id"), signature=f.get("signature") or ""), user, db)
     row = db.execute(
         "UPDATE buddy_notifications SET status = 'answered', answer = %s, proposal_id = COALESCE(%s, proposal_id) WHERE id = %s RETURNING *",
         (picked["label"], pid, nid),
     ).fetchone()
     proactive.remember(user["id"], nid, row["body"], picked["label"])
     return proactive.public(row, _proposal(db, row["proposal_id"]))
+
+
+def _add_to_calendar(db: Db, uid: int, title: str, day: date) -> None:
+    """An all-day task on the day, once (tapping twice, or two nudges for one window, adds it once)."""
+    if db.execute("SELECT 1 FROM calendar_items WHERE user_id = %s AND day = %s AND title = %s", (uid, day, title)).fetchone():
+        return
+    db.execute("INSERT INTO calendar_items (user_id, kind, title, day, all_day) VALUES (%s, 'task', %s, %s, true)", (uid, title, day))
 
 
 @router.post("/{nid}/chat")

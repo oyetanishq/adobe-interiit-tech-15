@@ -218,6 +218,17 @@ def apply_ops(
     return applied, errors
 
 
+def memory_allowed(store) -> bool:
+    """The student's `memory` consent for a Postgres store (it knows its connection and student); a local file
+    store (the CLI's) has no student, so it is always allowed."""
+    conn, uid = getattr(store, "conn", None), getattr(store, "user_id", None)
+    if conn is None or uid is None:
+        return True
+    from api.consent import allowed
+
+    return allowed(conn, uid, "memory")
+
+
 def consolidate(
     transcript: str,
     session_id: str,
@@ -227,9 +238,14 @@ def consolidate(
     store=None,
     session_ref=None,
 ) -> str:
-    """Save the transcript, then let the model propose ops and record the result."""
-    settings = settings or load_settings()
+    """Save the transcript, then let the model propose ops and record the result.
+
+    Nothing is written, not even the transcript, when the student has turned long-term memory off (consent scope
+    `memory`, api/consent.py; F-082: data not allowed is not taken in)."""
     store = store or default_store()
+    if not memory_allowed(store):
+        return "Long-term memory is off for this student: nothing saved."
+    settings = settings or load_settings()
     store.ensure()
     today = date.today().isoformat()
 

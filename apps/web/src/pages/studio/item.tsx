@@ -1,11 +1,13 @@
 /**
  * A Project Studio item's page: the template's studio-details.js (project, professor and programme views) with
  * its header, sections, facts, prerequisite checklist and roadmap. The primary button opens the email draft to
- * apply; "Ask your buddy", "Why this fits", bookmarks, publications and metrics are left out.
+ * apply; the overview says how well it fits the goal (api/fit.item_fit). "Ask your buddy", bookmarks, publications and
+ * metrics are left out.
  */
 import { useEffect, useState } from "react";
 import { useParams } from "react-router";
 import { Breadcrumb } from "@/components/breadcrumb";
+import { fitLabel, type GoalFit } from "@/lib/acads";
 import { allItems, application, studioApi, type Opening, type Professor, type Project, type StudioItem, type StudioView } from "@/lib/studio";
 import { Empty, Facts, Portrait, Prerequisites, Roadmap, Rows, Section, Tags, TextList } from "./parts";
 
@@ -102,6 +104,15 @@ function Detail({ x, view }: { x: StudioItem; view: StudioView }) {
 	);
 }
 
+/** The goal fit's band and the sentence behind it (api/fit.item_fit) */
+function WhyItFits({ fit }: { fit: GoalFit | null }) {
+	return fit ? (
+		<p className="studio-meta">
+			{fitLabel(fit)}. {fit.why}
+		</p>
+	) : null;
+}
+
 const skillTags = (skills: { name: string; in_goal: boolean }[]) => skills.map((s) => ({ label: s.name, match: s.in_goal }));
 
 function ProjectBody({ p, view }: { p: Project; view: StudioView }) {
@@ -120,6 +131,7 @@ function ProjectBody({ p, view }: { p: Project; view: StudioView }) {
 			<Section title="Overview">
 				<p>{p.overview}</p>
 				<Tags values={skillTags(p.skills)} />
+				<WhyItFits fit={p.fit} />
 				<Facts pairs={facts} />
 			</Section>
 			<Section title="Expected deliverables">
@@ -150,6 +162,7 @@ function ProfessorBody({ p, view }: { p: Professor; view: StudioView }) {
 				<p>{p.overview}</p>
 				<Tags values={p.interests.map((i) => ({ label: i }))} />
 				{goal.length > 0 && <p className="studio-meta">Uses your goal skills: {goal.join(", ")}.</p>}
+				<WhyItFits fit={p.fit} />
 			</Section>
 			{p.education.length > 0 && (
 				<Section title="Academic background">
@@ -172,6 +185,7 @@ function OpeningBody({ o }: { o: Opening }) {
 			<Section title="Overview">
 				<p>{o.overview}</p>
 				<Tags values={skillTags(o.skills)} />
+				<WhyItFits fit={o.fit} />
 				<Facts
 					pairs={[
 						["Host", o.organisation],

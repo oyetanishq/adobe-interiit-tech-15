@@ -263,6 +263,18 @@ export interface UpdatePreview {
 	changes_total: number;
 }
 
+/** How a route's preview is stored (handoff F-078): applying sends this id, and only this preview is applied.
+ * "impossible" comes with the reason in `note`; an apply refused with 412 means the roadmap changed since. */
+export interface StoredPreview {
+	proposal_id: number | null;
+	status: "pending" | "impossible" | null;
+	note: string | null;
+	alternatives: Proposal["alternatives"];
+}
+
+/** The roadmap changed since this preview was made: make a fresh one */
+export const isStale = (e: unknown) => e instanceof ApiError && e.status === 412;
+
 // ── Mastery ──────────────────────────────────────────────────────────────────
 
 export type Band = "LOW" | "DEVELOPING" | "READY" | "PROVISIONAL" | "UNKNOWN";
@@ -358,6 +370,42 @@ export interface MasteryCompare {
 	from: string;
 	to: string;
 	skills: { skill_id: string; name: string; importance: Importance; from: number | null; to: number | null }[];
+}
+
+/** Interest strength of a goal (handoff F-064): PRIMARY only for the goal the student confirmed, when it leads at 0.50 or more */
+export interface GoalInterest {
+	pi: number;
+	band: "PRIMARY" | "EXPLORING";
+}
+
+/** One goal's readiness from the same evidence (GET /api/me/mastery/goals, strategy B15) */
+export interface GoalReadiness {
+	variant_id: string;
+	name: string;
+	gap: number | null;
+	gap_band: GapBand;
+	unknown_skills: string[];
+	largest_gaps: { skill: string; shown: number; necessity: number }[];
+	shares_skills_with_primary: number | null;
+	interest: GoalInterest | null;
+}
+
+export interface ActiveGoal extends GoalReadiness {
+	/** 0 is the primary goal */
+	rank: number;
+	primary: boolean;
+	hard_date: string;
+	/** Part of the weekly goal time */
+	share: number;
+	/** In the current roadmap: null when the roadmap was made before this goal was added */
+	plan: { status: "fits" | "does_not_fit"; finish_date: string | null; goal_minutes: number; shortfall_minutes: number } | null;
+}
+
+export interface GoalsView {
+	goals: ActiveGoal[];
+	/** Goals not taken yet */
+	options: GoalReadiness[];
+	interest: { K: number; leader: string | null; last_pivot: { from: string; to: string; at: string } | null; rules: { weights: Record<string, number>; decay_days: number; primary_bar: number } };
 }
 
 // ── Timed sets ───────────────────────────────────────────────────────────────
@@ -553,6 +601,8 @@ export interface WrittenGrade {
 
 // ── Chat ─────────────────────────────────────────────────────────────────────
 
+export type RejectReason = "too_much_work" | "not_interested" | "already_know" | "wrong_time" | "other";
+
 export interface Proposal {
 	id: number;
 	status: "pending" | "accepted" | "rejected" | "stale" | "impossible";
@@ -562,6 +612,12 @@ export interface Proposal {
 	changes: Change[];
 	moved: number;
 	note: string | null;
+	/** The change's kind (the tool that made it), the reason given if it was turned down, and the lock it set */
+	tool?: string | null;
+	reject_reason?: RejectReason | null;
+	lock_id?: number;
+	/** How much it moves the work planned for the next 14 days (handoff F-087) */
+	disruption?: { score: number; band: "minor" | "moderate" | "major" } | null;
 	alternatives: { fit_options?: { more_minutes_per_day: number | null; later_date: string | null }; compress?: PlanSummary & { dropped: number; shortened: number; note: string | null } } | null;
 }
 
@@ -658,8 +714,11 @@ export const learnApi = {
 	planMap: () => request<unknown>("/api/me/plan/map"),
 	today: () => request<TodayView>("/api/me/today"),
 	done: (body: { module_id?: string; task_id?: string; unit_id?: string; spent_minutes?: number }) => request<{ status: string }>("/api/me/plan/done", { method: "POST", body }),
+	/** Read-only: would an update change anything? (Home asks on every visit) */
 	updatePreview: () => request<UpdatePreview>("/api/me/plan/update"),
-	applyUpdate: () => request<{ summary: PlanSummary }>("/api/me/plan/update", { method: "POST" }),
+	/** The update as a stored preview, to apply with applyUpdate */
+	previewUpdate: () => request<UpdatePreview & StoredPreview>("/api/me/plan/update/preview", { method: "POST" }),
+	applyUpdate: (proposal_id: number) => request<{ summary: PlanSummary }>("/api/me/plan/update", { method: "POST", body: { proposal_id } }),
 	courseBlock: (block_id: string, done: boolean) => request<{ status: string }>("/api/me/plan/course-block", { method: "POST", body: { block_id, done } }),
 	advanceClock: (days: number) => request<{ today: string }>("/api/me/clock", { method: "POST", body: { days } }),
 	resetClock: () => request<{ today: string }>("/api/me/clock/reset", { method: "POST" }),
@@ -671,10 +730,17 @@ export const learnApi = {
 		return request<MasteryCompare>(`/api/me/mastery/compare${query.size ? `?${query}` : ""}`);
 	},
 
+	/** Every goal the student works towards: readiness, share, date, roadmap status and interest strength (B15) */
+	masteryGoals: () => request<GoalsView>("/api/me/mastery/goals"),
+	/** The student chose to look at a goal: a small interest signal, counted once a day per goal; never changes the goal */
+	exploreGoal: (variant_id: string, what: "comparison" | "opportunities") => request<{ counted: boolean }>(`/api/me/goals/${encodeURIComponent(variant_id)}/explore`, { method: "POST", body: { what } }),
+
 	sets: () => request<SetList>("/api/me/sets"),
 	startSet: (kind: string, skill_id?: string) => request<SetView>("/api/me/sets", { method: "POST", body: { kind, skill_id } }),
 	set: (id: number) => request<SetView>(`/api/me/sets/${id}`),
-	answerSet: (id: number, question_id: string, option_id: string) => request<{ saved: boolean }>(`/api/me/sets/${id}/answer`, { method: "POST", body: { question_id, option_id } }),
+	/** response_ms: from the question being shown to this answer, so a rushed guess does not count */
+	answerSet: (id: number, question_id: string, option_id: string, response_ms?: number) =>
+		request<{ saved: boolean }>(`/api/me/sets/${id}/answer`, { method: "POST", body: { question_id, option_id, response_ms } }),
 	finishSet: (id: number) => request<SetView>(`/api/me/sets/${id}/finish`, { method: "POST" }),
 
 	practiceTopic: (id: string) => request<TopicPractice>(`/api/me/practice/topics/${encodeURIComponent(id)}`),
@@ -708,7 +774,10 @@ export const learnApi = {
 	forgetChat: () => request<{ status: string }>("/api/me/chat", { method: "DELETE" }),
 	renameChat: (id: number, title: string) => request<{ id: number; title: string | null }>(`/api/me/chat/sessions/${id}`, { method: "PATCH", body: { title } }),
 	openChat: (id: number) => request<{ session_id: number; messages: ChatMessage[] }>(`/api/me/chat/sessions/${id}/open`, { method: "POST" }),
-	decide: (id: number, accept: boolean) => request<{ status: string }>(`/api/me/proposals/${id}`, { method: "POST", body: { accept } }),
+	decide: (id: number, accept: boolean, reject?: { reason?: RejectReason; rule_out?: boolean }) =>
+		request<{ status: string; reason?: RejectReason | null; lock?: { id: number; course_id: string } | null }>(`/api/me/proposals/${id}`, { method: "POST", body: { accept, ...reject } }),
+	/** Let a course the student ruled out back into later previews */
+	releaseLock: (id: number) => request<void>(`/api/me/locks/${id}`, { method: "DELETE" }),
 };
 
 // ── Formatting ───────────────────────────────────────────────────────────────

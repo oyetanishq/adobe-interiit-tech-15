@@ -133,6 +133,14 @@ class KB:
     timetable: dict[str, list[dict]] = field(default_factory=dict)
     # minors and double majors with their rules (minors.json)
     minors: list[dict] = field(default_factory=list)
+    # each academic seed file's own `status` line (open_electives, timetable, minors), kept so the app can say where
+    # a rule comes from (api/eligibility.provenance); rules.json keeps its status inside `rules`
+    sources: dict[str, str] = field(default_factory=dict)
+    # the optional freshness and validity fields of each academic file's status block (strategy B16, F-049):
+    # valid_from, valid_to, checked (dates), version, superseded_by, conflict. Keys: open_electives, timetable, minors,
+    # calendar, rules. Today's files carry none of them, so every rule is undated; the calendar's validity window
+    # falls back to the span of its own terms. Nested blocks (rules.grades, a credit-limit row) keep theirs in place.
+    source_meta: dict[str, dict] = field(default_factory=dict)
     # gateway topics: three or more topics depend on them, so they are held to the higher mastery bar
     gateway: frozenset[str] = frozenset()
     # topics the question bank has a hands-on task for (set by the caller; the seed does not know the bank)
@@ -167,12 +175,32 @@ def _span(pair) -> tuple[date, date]:
     return (_d(pair[0]), _d(pair[1]))
 
 
+META_FIELDS = ("valid_from", "valid_to", "checked", "version", "superseded_by", "conflict")
+
+
+def _meta(block: dict, where: str) -> dict:
+    """A status block's optional freshness and validity fields (see KB.source_meta), dates checked."""
+    out = {k: block[k] for k in META_FIELDS if block.get(k) not in (None, "")}
+    for k in ("valid_from", "valid_to", "checked"):
+        if k in out:
+            try:
+                out[k] = _d(str(out[k]))
+            except ValueError:
+                raise KBError("BAD_SOURCE_DATE", f"{where}: {k} {out[k]!r} is not a date") from None
+    if "valid_from" in out and "valid_to" in out and out["valid_to"] < out["valid_from"]:
+        raise KBError("BAD_SOURCE_DATE", f"{where}: valid_to is before valid_from")
+    return out
+
+
 def _load_academics(kb: KB, seed: Path) -> None:
     """The optional Acads and Calendar files. Open electives join the catalogue as options of the slots they
     name (in the slot's programme and semester); the timetable and the minors are kept as they are."""
     oe_path = seed / "open_electives.json"
     if oe_path.exists():
-        for c in json.loads(oe_path.read_text()).get("courses", []):
+        oe = json.loads(oe_path.read_text())
+        kb.sources["open_electives"] = oe.get("status", "")
+        kb.source_meta["open_electives"] = _meta(oe, "open_electives.json")
+        for c in oe.get("courses", []):
             slots = tuple(c.get("slots", []))
             first = kb.courses.get(slots[0]) if slots else None
             if first is None:
@@ -186,10 +214,16 @@ def _load_academics(kb: KB, seed: Path) -> None:
             kb.course_meta[c["course_id"]] = {"department": c.get("department", ""), "description": c.get("description", ""), "placeholder": True}
     tt_path = seed / "timetable.json"
     if tt_path.exists():
-        kb.timetable = json.loads(tt_path.read_text()).get("times", {})
+        tt = json.loads(tt_path.read_text())
+        kb.timetable = tt.get("times", {})
+        kb.sources["timetable"] = tt.get("status", "")
+        kb.source_meta["timetable"] = _meta(tt, "timetable.json")
     minors_path = seed / "minors.json"
     if minors_path.exists():
-        kb.minors = json.loads(minors_path.read_text()).get("programmes", [])
+        mn = json.loads(minors_path.read_text())
+        kb.minors = mn.get("programmes", [])
+        kb.sources["minors"] = mn.get("status", "")
+        kb.source_meta["minors"] = _meta(mn, "minors.json")
 
 
 def load_kb(seed_dir: str | Path) -> KB:
@@ -301,6 +335,20 @@ def load_kb(seed_dir: str | Path) -> KB:
     rules_path = seed / "rules.json"
     if rules_path.exists():
         kb.rules = json.loads(rules_path.read_text())
+        kb.source_meta["rules"] = _meta(kb.rules, "rules.json")
+        _meta(kb.rules.get("grades") or {}, "rules.json grades")
+        for pid, prog in (kb.rules.get("programmes") or {}).items():
+            for i, row in enumerate(prog.get("credits_per_semester") or []):
+                _meta(row, f"rules.json {pid} credits_per_semester[{i}]")
+            if prog.get("overload"):
+                _meta(prog["overload"], f"rules.json {pid} overload")
+    if cal_path.exists():
+        kb.sources["calendar"] = " ".join(x for x in (cal.get("status"), cal.get("source")) if x)
+        meta = _meta(cal, "calendar.json")
+        if terms and "valid_from" not in meta and "valid_to" not in meta:
+            # the calendar holds for the terms it lists, and no further
+            meta.update(valid_from=terms[0].teaching_start, valid_to=terms[-1].end, window="terms")
+        kb.source_meta["calendar"] = meta
     _load_academics(kb, seed)
     _validate(kb)
     _derive(kb)

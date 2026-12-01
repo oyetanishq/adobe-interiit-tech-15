@@ -309,6 +309,26 @@ def shown_by_skill(state: State, variant_id: str) -> dict[str, float | None]:
     return out
 
 
+def goal_gap(state: State, variant_id: str) -> dict[str, Any]:
+    """The F-065 gap for any goal, from the same evidence (strategy B3: weigh an alternative goal fairly).
+    Same arithmetic as mastery(): necessity-weighted, over the skills with evidence; unknown skills listed apart."""
+    v = kb().variants[variant_id]
+    shown = shown_by_skill(state, variant_id)
+    known = {k: m for k, m in shown.items() if m is not None}
+    w = {gs.skill_id: gs.necessity for gs in v.skills.values() if gs.skill_id in shown}
+    known_w = sum(w[k] for k in known)
+    g = round(sum(w[k] * (1 - m) for k, m in known.items()) / known_w, 3) if known_w else None
+    largest = sorted(((w[k] * (1 - m), k) for k, m in known.items() if m < 1), reverse=True)[:3]
+    return {
+        "variant_id": variant_id,
+        "name": v.name,
+        "gap": g,
+        "gap_band": gap_band(g),
+        "unknown_skills": sorted(k for k, m in shown.items() if m is None),
+        "largest_gaps": [{"skill": kb().skills.get(k, k), "shown": known[k], "necessity": w[k]} for _, k in largest],
+    }
+
+
 def compare(db: Conn, user_id: int, start: date | None = None, end: date | None = None) -> dict[str, Any]:
     """Every goal skill's share shown on two days, from the evidence up to the end of each day. Days are real dates:
     the first is onboarding (or the first roadmap) by default, the second today. Grades on the record count on
@@ -355,4 +375,59 @@ def compare(db: Conn, user_id: int, start: date | None = None, end: date | None 
         "from": a.isoformat(),
         "to": b.isoformat(),
         "skills": skills,
+    }
+
+
+# ---------------------------------------------------------------- several goals (strategy B15)
+
+
+def goals_view(db: Conn, user_id: int) -> dict[str, Any]:
+    """Readiness for every goal the student is working towards: the primary first, then the others by rank. Each
+    carries the F-065 gap from the same evidence (mastery is per topic, so shared skills count for every goal),
+    its own date, share and roadmap status, and its interest strength (api/interest.py, F-064)."""
+    from api import interest
+
+    s = engine.settings_row(db, user_id)
+    primary = s["goal_variant_id"]
+    if not primary or primary not in kb().variants:
+        raise LookupError("no goal yet")
+    others = sorted((g for g in s.get("goals") or [] if g.get("variant_id") in kb().variants and g["variant_id"] != primary), key=lambda g: g["rank"])
+    primary_share = round(1 - sum(g["share"] for g in others), 3)
+    hard = s["hard_date"].isoformat() if hasattr(s["hard_date"], "isoformat") else s["hard_date"]
+    active = [(primary, hard, 0, primary_share)] + [(g["variant_id"], g["hard_date"], g["rank"], g["share"]) for g in others]
+    state = student_state(db, user_id)
+    cur = engine.current_plan(db, user_id)
+    in_plan = {g["variant_id"]: g for g in (cur["plan"].get("goals") or [])} if cur else {}
+    strength = interest.for_user(db, user_id)
+    by_goal = {g["variant_id"]: g for g in strength["goals"]}
+    mine = set(kb().variants[primary].skills)
+    rows = []
+    for vid, date_, rank, share in active:
+        p = in_plan.get(vid)
+        v = kb().variants[vid]
+        rows.append(
+            {
+                **goal_gap(state, vid),
+                "rank": rank,
+                "primary": rank == 0,
+                "hard_date": date_,
+                "share": share,
+                "shares_skills_with_primary": None if rank == 0 or not v.skills else round(len(mine & set(v.skills)) / len(v.skills), 2),
+                "plan": None if p is None else {k: p[k] for k in ("status", "finish_date", "goal_minutes", "shortfall_minutes")},
+                "interest": {k: by_goal[vid][k] for k in ("pi", "band")} if vid in by_goal else None,
+            }
+        )
+    taken = {r["variant_id"] for r in rows}
+    return {
+        "goals": rows,
+        "options": [
+            {
+                **goal_gap(state, v.variant_id),
+                "shares_skills_with_primary": round(len(mine & set(v.skills)) / len(v.skills), 2) if v.skills else None,
+                "interest": {k: by_goal[v.variant_id][k] for k in ("pi", "band")} if v.variant_id in by_goal else None,
+            }
+            for v in kb().variants.values()
+            if v.variant_id not in taken
+        ],
+        "interest": {k: strength[k] for k in ("K", "leader", "last_pivot", "rules")},
     }

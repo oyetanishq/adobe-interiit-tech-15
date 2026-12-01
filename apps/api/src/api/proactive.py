@@ -4,7 +4,8 @@ Plain code decides *when* (the triggers below read signals the app already compu
 to say*, from the trigger's facts and the student's memory. If the AI is off or fails, a fixed line is used.
 
 Limits, so it never nags:
-- nothing during the student's sleep hours (the calendar's routine);
+- nothing during the student's sleep hours (the calendar's routine), read on the student's own clock: the IANA
+  timezone the browser reports (learner_settings.routine.tz), else the server's;
 - a daily cap from learner_settings.buddy_voice (quiet 1, normal 3, chatty 5); calendar reminders don't count;
 - one new message per check, and at least MIN_GAP between two (reminders excepted);
 - the same reason (trigger_key) never speaks twice, and a dismissed kind of message rests for REST_DAYS.
@@ -18,8 +19,9 @@ from __future__ import annotations
 import logging
 import threading
 from dataclasses import dataclass, field
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from typing import Any
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from psycopg.types.json import Jsonb
 
@@ -41,7 +43,8 @@ DEFAULT_ROUTINE = {"bedtime": 23 * 60, "wake": 7 * 60}
 LOCK_KEY = 0x62756464  # "budd": the advisory lock for a round
 
 # When several reasons fire at once, the first in this order speaks
-PRIORITY = ["calendar", "goal", "missed", "mood", "stuck", "recheck", "win"]
+PRIORITY = ["calendar", "comeback", "goal", "missed", "window", "mood", "escalate", "stuck", "pattern", "reassess", "rethink", "recheck", "win"]
+WINDOW_STAGES = (14, 3)  # days before a registration or application window opens
 
 BUDDY_NAMES = {"rabbit": "Bibo", "fox": "Finn", "dragon": "Milo", "penguin": "Pip", "owl": "Ollie", "cat": "Miso"}
 MOODS = ["draining", "difficult", "okay", "good", "great"]
@@ -171,9 +174,19 @@ def mood_trigger(db: Conn, uid: int, today: date) -> list[Candidate]:
             f"mood:{row['day'].isoformat()}",
             f"In the evening check-in on {row['day'].isoformat()} the student said learning felt {felt}.{note} Check in gently; don't push work.",
             f"Your last check-in said learning felt {felt}. How are you doing today?",
-            [chip("lighter", "A lighter day, please"), chip("ok", "I’m okay now"), chip("chat", "Talk it through", {"chat": True})],
+            # a lighter day is a real preview: today's optional work moves later (api/lighter.py), on acceptance only
+            [chip("lighter", "A lighter day, please", {"lighter": True}), chip("ok", "I’m okay now"), chip("chat", "Talk it through", {"chat": True})],
         )
     ]
+
+
+def _band(db: Conn, uid: int, tool: str) -> str:
+    from api.tools import acceptance
+
+    try:
+        return acceptance(db, uid).get(tool, {}).get("band", "UNKNOWN")
+    except Exception:  # never let a statistic stop a nudge
+        return "UNKNOWN"
 
 
 def mastery_triggers(db: Conn, uid: int, today: date) -> list[Candidate]:
@@ -185,6 +198,8 @@ def mastery_triggers(db: Conn, uid: int, today: date) -> list[Candidate]:
         return []
     out: list[Candidate] = []
     week = today.isocalendar()
+    # a student who keeps turning down added tests (F-077 AVOID) is not offered another one unasked
+    offer_test = _band(db, uid, "add_test") != "AVOID"
     for s in m["skills"]:
         for t in s["topics"]:
             if t["state"] == "stuck":
@@ -193,13 +208,14 @@ def mastery_triggers(db: Conn, uid: int, today: date) -> list[Candidate]:
                         "stuck",
                         "question",
                         f"stuck:{t['topic_id']}:{week.year}-W{week.week}",
-                        f"The student is stuck on {t['name']} ({s['name']}): {t['reason']}. Offer a short practice set or another explanation.",
+                        f"The student is stuck on {t['name']} ({s['name']}): {t['reason']}. Offer a short practice set, or classmates who know it in Study Circles. Do not explain the topic.",
                         f"{t['name']} has been tough lately. Want a short practice set to warm up?",
                         [
-                            chip("practice", "Yes, a short set", {"propose": {"tool": "add_test", "args": {"topic_id": t["topic_id"], "count": 3}}}),
-                            chip("chat", "Explain it differently", {"chat": True}),
+                            *([chip("practice", "Yes, a short set", {"propose": {"tool": "add_test", "args": {"topic_id": t["topic_id"], "count": 3}}})] if offer_test else []),
                             chip("fine", "I’m fine"),
                         ],
+                        # peers, not the buddy, help with the topic itself: the buddy never teaches
+                        href="/study-circles",
                     )
                 )
             elif t["state"] == "refresh":
@@ -239,23 +255,283 @@ def mastery_triggers(db: Conn, uid: int, today: date) -> list[Candidate]:
     return out
 
 
+REASSESS_AFTER_DAYS = 21  # a bridge has had about three weeks to work
+RETHINK_METHODS = 2  # two different ways in tried, and still not mastered
+
+
+def goal_triggers(db: Conn, uid: int, today: date) -> list[Candidate]:
+    """Interest against evidence (strategy B3, the brief's own edge case). The goal stays the student's; these only
+    open a door. (1) A reassessment checkpoint about three weeks after a MUST-skill topic turned weak. (2) When the
+    whole goal gap is still LARGE and a MUST-skill topic has had two new methods without mastery, a goal check-in:
+    the buddy shows every goal's gap from the same evidence and 'keep this goal, later date' (compare_goals)."""
+    from api.mastery import mastery, student_state
+
+    try:
+        m = mastery(db, uid)
+    except LookupError:
+        return []
+    state = student_state(db, uid)
+    must = [s for s in m["skills"] if s.get("importance") == "MUST"]
+    out: list[Candidate] = []
+    offer_test = _band(db, uid, "add_test") != "AVOID"
+    for s in must:
+        for t in s["topics"]:
+            ts = state.topics.get(t["topic_id"])
+            if ts is None or t["state"] not in ("learning", "stuck"):
+                continue
+            if ts.low_at is not None and (today - ts.low_at.date()).days >= REASSESS_AFTER_DAYS:
+                out.append(
+                    Candidate(
+                        "reassess",
+                        "suggestion",
+                        f"reassess:{t['topic_id']}:{ts.low_at.date().isoformat()}",
+                        f"Three weeks ago {t['name']} ({s['name']}, a must-have skill for {m['goal']['name']}) was weak and got a bridge. "
+                        "Suggest a short reassessment to see whether the gap is closing. Don't judge the goal.",
+                        f"It’s been three weeks since {t['name']} got extra support. A short check shows how far it has come.",
+                        [
+                            *([chip("check", "Add a 5-question check", {"propose": {"tool": "add_test", "args": {"topic_id": t["topic_id"], "count": 5}}})] if offer_test else []),
+                            chip("later", "Not now"),
+                        ],
+                        href="/mastery",
+                    )
+                )
+    stubborn = [(s, t) for s in must for t in s["topics"] if (ts := state.topics.get(t["topic_id"])) is not None and ts.methods >= RETHINK_METHODS and t["state"] in ("learning", "stuck")]
+    if m.get("gap_band") == "LARGE" and stubborn:
+        s, t = stubborn[0]
+        month = today.strftime("%Y-%m")
+        out.append(
+            Candidate(
+                "rethink",
+                "question",
+                f"rethink:{m['goal']['name']}:{month}",
+                f"The gap to {m['goal']['name']} is still large ({round(100 * m['gap'])}%), and {t['name']} ({s['name']}) has not moved after two "
+                "different ways in. Invite a goal check-in: the goal stays theirs; in chat, compare_goals shows every goal's gap and the later date that keeps this one.",
+                f"{t['name']} is still hard after two different approaches. Want to look at your options together? Your goal stays yours.",
+                [chip("talk", "Look at my options", {"chat": True}), chip("keep", "Keep going as planned")],
+                href="/mastery",
+            )
+        )
+    return out
+
+
+def stage(days_until: int) -> int | None:
+    """Which early nudge a window is due: 14 (two weeks out) or 3 (three days out), else None."""
+    if days_until <= 0:
+        return None
+    for n in sorted(WINDOW_STAGES):
+        if days_until <= n:
+            return n
+    return None
+
+
+def _calendar_chip(title: str, day: date) -> dict[str, Any]:
+    return chip("calendar", "Put it in my calendar", {"calendar": {"title": title[:100], "day": day.isoformat()}})
+
+
+def window_triggers(db: Conn, uid: int, today: date) -> list[Candidate]:
+    """Strategy B13: 14 and 3 days before the elective registration window, or a saved opportunity's application
+    window, opens. Each ends in a concrete step: look now, and a calendar entry for the day it opens."""
+    from api import opportunity_fit, planning_window
+
+    out: list[Candidate] = []
+    win = planning_window.window(today)
+    if not win["open"] and win["term_id"] and (n := stage(win["days_until"])):
+        opens = win["opens"]
+        out.append(
+            Candidate(
+                "window",
+                "nudge",
+                f"window:term:{win['term_id']}:{n}",
+                f"Elective registration for the next semester opens on {opens:%A %-d %B}, in {win['days_until']} days. "
+                "Suggest comparing the elective options in Semester Planning before it opens.",
+                f"Elective registration opens on {opens:%-d %b}, in {win['days_until']} days. Compare your options in Semester Planning now.",
+                [_calendar_chip("Elective registration opens", opens), chip("later", "Not now")],
+                href="/semester",
+            )
+        )
+    saved = [r["opportunity_id"] for r in db.execute("SELECT opportunity_id FROM saved_opportunities WHERE user_id = %s", (uid,)).fetchall()]
+    if saved:
+        from api.routes.opportunities import _seed_items
+
+        items = {i["id"]: i for i in _seed_items()}
+        for oid in saved:
+            item = items.get(oid)
+            if item is None:
+                continue
+            cycle = opportunity_fit.next_cycle(item.get("window") or {}, int((item.get("effort") or {}).get("weeks", 0)), today)
+            if cycle is None or cycle.get("confidence") == "ongoing" or cycle["opens"] <= today:
+                continue
+            days = (cycle["opens"] - today).days
+            n = stage(days)
+            if n is None:
+                continue
+            name = item.get("name") or oid
+            when = "estimated from past years" if cycle.get("confidence") == "estimated" else "confirmed"
+            out.append(
+                Candidate(
+                    "window",
+                    "nudge",
+                    f"window:opp:{oid}:{cycle['opens'].isoformat()}:{n}",
+                    f"{name}, which the student saved, opens for applications on {cycle['opens']:%A %-d %B} ({when}), in {days} days. "
+                    "Suggest getting ready now.",
+                    f"{name} opens for applications on {cycle['opens']:%-d %b}, in {days} days. Look at what it needs now.",
+                    [_calendar_chip(f"{name} opens"[:100], cycle["opens"]), chip("later", "Not now")],
+                    href="/opportunities",
+                )
+            )
+    return out
+
+
+def escalation_triggers(db: Conn, uid: int, today: date) -> list[Candidate]:
+    """Strategy B12: two measured methods with no gain on a topic escalate: a different resource, then a study
+    circle, then a mentor. Never the buddy chat: the buddy does not teach topics, so these are nudges with no chat."""
+    from api import stuck
+
+    out = []
+    for e in stuck.escalations(db, uid, today).values():
+        out.append(
+            Candidate(
+                "escalate",
+                "nudge",
+                f"escalate:{e['topic_id']}:{e['step']}",
+                f"Two different ways in on {e['name']} measured no gain ({e['evidence']}). Next step: {e['kind']} — {e['text']} "
+                "Do not explain the topic and do not offer to explain it: point to the next step only.",
+                e["bell"],
+                [chip("ok", "I’ll try it"), chip("later", "Not now")],
+                href=e["href"],
+            )
+        )
+    return out
+
+
+# the dashboard's adjustments (routes/dashboard.py FIT_SUMMARY), as one-tap answers
+FIT_CHIP = {
+    "estimate": "Add a time estimate check",
+    "short-start": "Add a five-minute start",
+    "difficulty": "Add a worked-example step",
+    "resource": "Add a written walkthrough",
+    "initiation": "Add a five-minute start",
+    "goal": "Add a goal review",
+}
+
+
+def pattern_trigger(db: Conn, uid: int, today: date) -> list[Candidate]:
+    """Strategy B13: the dashboard's "same friction twice in 14 days" as a bell nudge too, ending in the same
+    adjustment Home offers. Not on a day the dashboard already asked about it, and not once it was dismissed or
+    acted on."""
+    from api.routes import dashboard as dash
+
+    cur = engine.current_plan(db, uid)
+    if cur is None:
+        return []
+    data = dash._state(db, uid)
+    days = dash._days(db, uid, cur["plan"])
+    checkins = db.execute("SELECT * FROM check_ins WHERE user_id = %s AND day >= %s ORDER BY day", (uid, today - timedelta(days=60))).fetchall()
+    s = engine.settings_row(db, uid)
+    goal = kb().variants[s["goal_variant_id"]].name if s["goal_variant_id"] in kb().variants else "your goal"
+    assessment = dash._assessment(db, uid, days, today, data, goal)
+    p = dash._pattern(db, uid, today, data, assessment, days, checkins)
+    if p is None or p.get("weekly") or p["signature"] == data.get("dismissal"):
+        return []
+    if any(not a.get("undone") and a.get("signature") == p["signature"] for a in data["adjustments"]):
+        return []
+    shown = data.get("pattern_shown") or {}
+    if shown.get("day") == today.isoformat() and shown.get("kind") == p["kind"]:
+        return []  # Home asked about it today: the bell doesn't ask again
+    week = today.isocalendar()
+    action = FIT_CHIP[dash.APPROACH[p["kind"]]]
+    return [
+        Candidate(
+            "pattern",
+            "question",
+            f"pattern:{p['kind']}:{week.year}-W{week.week}",
+            f"A pattern in the last two weeks: {p['text']} Offer one small change to the next activity: {action.lower()}.",
+            f"{p['text']} Want me to adjust your next activity?",
+            [chip("fit", action, {"fit": {"cause": p["kind"], "entry_id": p.get("task"), "signature": p["signature"]}}), chip("no", "Not now")],
+            href="/",
+        )
+    ]
+
+
+def comeback_trigger(db: Conn, uid: int, today: date) -> list[Candidate]:
+    """Strategy B19 (api/comeback.py): a calm welcome back after ABSENCE_DAYS without activity, pointing to Home's
+    card. No reason is guessed and nothing missed is counted."""
+    from api import comeback
+
+    away = comeback.absence(db, uid, today)
+    if away is None:
+        return []
+    return [
+        Candidate(
+            "comeback",
+            "nudge",
+            f"comeback:{away['since']}",
+            "The student is back after a few days away. Welcome them back warmly in one short sentence and say a small "
+            "first step is waiting on Home. No guilt, no mention of missed work or numbers, no guessing why they were away.",
+            "Welcome back. A small first step is waiting on Home whenever you’re ready.",
+            href="/",
+        )
+    ]
+
+
+# while a student is coming back, these would pile up what was missed: the welcome speaks instead
+QUIET_ON_COMEBACK = {"goal", "missed"}
+
+
 def candidates(db: Conn, uid: int, today: date, now_min: int) -> list[Candidate]:
+    """Every reason the buddy could speak now, best first. The one place candidates are collected."""
+    from api import consent
+
     found: list[Candidate] = []
+    # with "the buddy speaks first" turned off (F-082), only the reminders for the student's own calendar items stay
+    speaks = consent.allowed(db, uid, "proactive")
     for trigger in (
         lambda: calendar_reminders(db, uid, today, now_min),
+        lambda: comeback_trigger(db, uid, today),
         lambda: plan_triggers(db, uid, today),
         lambda: mood_trigger(db, uid, today),
         lambda: mastery_triggers(db, uid, today),
+        lambda: goal_triggers(db, uid, today),
+        lambda: window_triggers(db, uid, today),
+        lambda: escalation_triggers(db, uid, today),
+        lambda: pattern_trigger(db, uid, today),
     ):
         try:
             found += trigger()
         except Exception:  # noqa: BLE001 - one broken signal mustn't silence the others
             log.exception("a proactive trigger failed for user %s", uid)
+    if not speaks:
+        found = [c for c in found if c.family == "calendar"]
+    # a topic that escalated is not offered more of the same (another practice set) by the stuck nudge
+    escalated = {c.key.split(":")[1] for c in found if c.family == "escalate"}
+    found = [c for c in found if not (c.family == "stuck" and c.key.split(":")[1] in escalated)]
+    if any(c.family == "comeback" for c in found):
+        found = [c for c in found if c.family not in QUIET_ON_COMEBACK]
     found.sort(key=lambda c: PRIORITY.index(c.family))
     return found
 
 
 # ---------------------------------------------------------------- limits
+
+
+def student_zone(routine: dict[str, Any] | None) -> ZoneInfo | None:
+    """The student's IANA timezone from the routine (the browser reports it), or None when unknown or invalid."""
+    tz = (routine or {}).get("tz")
+    if not isinstance(tz, str) or not tz:
+        return None
+    try:
+        return ZoneInfo(tz)
+    except (ZoneInfoNotFoundError, ValueError):
+        return None
+
+
+def local_minutes(routine: dict[str, Any] | None, now: datetime | None = None) -> int:
+    """Minutes since midnight on the student's own clock; the server's local time when their timezone is unknown.
+    The demo clock (engine.today_for) moves only the date, never the time of day, so it doesn't enter here."""
+    now = now or datetime.now(timezone.utc)
+    zone = student_zone(routine)
+    local = now.astimezone(zone) if zone else now.astimezone()
+    return local.hour * 60 + local.minute
 
 
 def asleep(routine: dict[str, Any] | None, now_min: int) -> bool:
@@ -345,8 +621,7 @@ def run_for(db: Conn, uid: int, ignore_gap: bool = False) -> list[int]:
     s = engine.settings_row(db, uid)
     if not s["goal_variant_id"] or s["goal_variant_id"] not in kb().variants:
         return []  # not onboarded yet: nothing to talk about
-    now = datetime.now()
-    now_min = now.hour * 60 + now.minute
+    now_min = local_minutes(s.get("routine"))
     if asleep(s.get("routine"), now_min):
         return []
     today = engine.today_for(db, uid)

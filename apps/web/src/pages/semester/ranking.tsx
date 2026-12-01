@@ -3,11 +3,12 @@
  * first. Drag a course by its grip (or anywhere on the row with a mouse) to a new place, or use its arrow buttons from
  * the keyboard; the list reorders as the course passes the middle of another. "Save ranking" stores the whole list in the backend
  * (PUT /api/me/acads/planning/preferences/{slot}). Each course shows its credits, department, class times, any
- * clash with the semester's courses, and its topics that serve the goal. Editable only while planning is open.
+ * clash with the semester's courses, and its goal fit (api/fit.py, F-041): a band, with the sentence and the two goal
+ * skills behind it. Editable only while planning is open.
  */
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { ArrowDown, ArrowUp, ChevronsUp, GripVertical } from "lucide-react";
-import { acadsApi, meetingTimes, type AcadsView, type ElectiveSlot } from "@/lib/acads";
+import { acadsApi, fitLabel, meetingTimes, type AcadsView, type ElectiveSlot, type GoalFit } from "@/lib/acads";
 import { clashesWith, slotLabel, startingOrder } from "@/lib/semester/sections";
 import { toast } from "@/lib/toast";
 import SemesterDialog from "./dialog";
@@ -133,14 +134,11 @@ export default function RankingDialog({ slot, view, editable, onClose, onSaved }
 								<strong>{course.name}</strong>
 								<div className="sp-tags">
 									<span>{course.sessions.length ? meetingTimes(course.sessions).join(" · ") : "Class times not out yet"}</span>
-									{clash.length > 0 && <span className="sp-clash">Clashes with {clash.join(", ")}</span>}
-									{course.goal_topics > 0 && (
-										<span className="sp-goal">
-											{course.goal_topics} {course.goal_topics === 1 ? "topic" : "topics"} for your goal
-										</span>
-									)}
+									{clash.length > 0 && <span className="sp-clash">Clashes with {clash.map((c) => `${c.course_id} (${c.minutes} min a week)`).join(", ")}</span>}
+									<FitChip fit={course.fit} />
 									{slot.chosen?.course_id === id && <span>On your roadmap</span>}
 								</div>
+								<p className="sp-fit-why">{course.fit.why}</p>
 							</div>
 							{editable && (
 								<div className="sp-rank-tools" role="group" aria-label={`Move ${course.name}`}>
@@ -187,5 +185,16 @@ export default function RankingDialog({ slot, view, editable, onClose, onSaved }
 				)}
 			</div>
 		</SemesterDialog>
+	);
+}
+
+/** The goal-fit band as a chip: green for high or medium, plain for low, dashed when it can't be scored */
+function FitChip({ fit }: { fit: GoalFit }) {
+	const tone = fit.band === "HIGH" || fit.band === "MEDIUM" ? "sp-goal" : fit.band === "INSUFFICIENT_DATA" ? "sp-unknown" : undefined;
+	return (
+		<span className={tone} title={fit.reasons.length ? `Mostly ${fit.reasons.map((r) => r.name).join(" and ")}` : fit.why}>
+			{fitLabel(fit)}
+			{fit.score !== null && ` · ${Math.round(100 * fit.score)}%`}
+		</span>
 	);
 }

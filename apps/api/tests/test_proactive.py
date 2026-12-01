@@ -22,9 +22,9 @@ def test_asleep_same_day_and_default() -> None:
 
 
 def test_priority_covers_every_family() -> None:
-    made = [Candidate(f, "nudge", f, "", "x") for f in ["win", "recheck", "calendar", "goal", "stuck", "mood", "missed"]]
+    made = [Candidate(f, "nudge", f, "", "x") for f in ["win", "recheck", "rethink", "calendar", "goal", "stuck", "reassess", "mood", "missed"]]
     made.sort(key=lambda c: proactive.PRIORITY.index(c.family))
-    assert [c.family for c in made] == ["calendar", "goal", "missed", "mood", "stuck", "recheck", "win"]
+    assert [c.family for c in made] == ["calendar", "goal", "missed", "mood", "stuck", "reassess", "rethink", "recheck", "win"]
 
 
 def test_public_hides_chip_actions() -> None:
@@ -72,3 +72,55 @@ def test_when_text() -> None:
 
 def test_tool_schemas_match_handlers() -> None:
     assert buddy_tools.NAMES == set(buddy_tools.HANDLERS)
+
+
+def test_stuck_nudge_points_to_peers_not_the_buddy(monkeypatch) -> None:
+    """The buddy never teaches topics: a stuck topic gets a practice set and Study Circles, no chat chip."""
+    from datetime import date
+
+    import api.mastery
+
+    topic = {"topic_id": "dsa.trees_bst", "name": "Trees", "state": "stuck", "reason": "10 answers", "next_check": None}
+    fake = {"skills": [{"skill_id": "dsa", "name": "DSA", "status": "learning", "mastered_on": None, "topics": [topic]}], "ready": {"ready": False}, "goal": {"name": "Backend SDE"}}
+    monkeypatch.setattr(api.mastery, "mastery", lambda db, uid: fake)
+    monkeypatch.setattr(proactive, "_band", lambda db, uid, tool: "UNKNOWN")
+    [c] = proactive.mastery_triggers(None, 1, date(2026, 12, 1))  # type: ignore[arg-type]
+    assert c.family == "stuck" and c.href == "/study-circles"
+    assert not any((ch["action"] or {}).get("chat") for ch in c.chips)
+    assert "Do not explain the topic" in c.facts
+
+
+def test_buddy_prompt_forbids_teaching() -> None:
+    from api.chat import SYSTEM
+
+    assert "You are not a tutor" in SYSTEM and "Side questions about a topic they study are fine" not in SYSTEM
+
+
+def test_stuck_nudge_drops_the_test_offer_for_a_student_who_keeps_declining(monkeypatch) -> None:
+    from datetime import date
+
+    import api.mastery
+
+    topic = {"topic_id": "dsa.trees_bst", "name": "Trees", "state": "stuck", "reason": "10 answers", "next_check": None}
+    fake = {"skills": [{"skill_id": "dsa", "name": "DSA", "status": "learning", "mastered_on": None, "topics": [topic]}], "ready": {"ready": False}, "goal": {"name": "Backend SDE"}}
+    monkeypatch.setattr(api.mastery, "mastery", lambda db, uid: fake)
+    monkeypatch.setattr(proactive, "_band", lambda db, uid, tool: "AVOID")
+    [c] = proactive.mastery_triggers(None, 1, date(2026, 12, 1))  # type: ignore[arg-type]
+    assert [ch["id"] for ch in c.chips] == ["fine"]
+
+
+def test_buddy_speaks_first_only_with_consent(monkeypatch) -> None:
+    """F-082: with the proactive scope off, only reminders for the student's own calendar items reach the bell."""
+    from datetime import date
+
+    from api import consent
+
+    cal = Candidate("calendar", "nudge", "cal:1", "", "x")
+    nudge = Candidate("missed", "nudge", "missed:1", "", "x")
+    monkeypatch.setattr(proactive, "calendar_reminders", lambda *a: [cal])
+    for name in ("comeback_trigger", "plan_triggers", "mood_trigger", "mastery_triggers", "goal_triggers", "window_triggers", "escalation_triggers", "pattern_trigger"):
+        monkeypatch.setattr(proactive, name, lambda *a: [nudge] if a else [])
+    monkeypatch.setattr(consent, "allowed", lambda db, uid, scope: False)
+    assert [c.family for c in proactive.candidates(None, 1, date(2026, 12, 1), 600)] == ["calendar"]  # type: ignore[arg-type]
+    monkeypatch.setattr(consent, "allowed", lambda db, uid, scope: True)
+    assert "missed" in [c.family for c in proactive.candidates(None, 1, date(2026, 12, 1), 600)]  # type: ignore[arg-type]

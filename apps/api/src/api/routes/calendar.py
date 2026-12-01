@@ -202,6 +202,7 @@ def remove_item(item_id: int, user: CurrentStudent, db: Db) -> None:
 class RoutineIn(BaseModel):
     bedtime: int = Field(ge=0, le=1439)
     wake: int = Field(ge=0, le=1439)
+    tz: str | None = Field(default=None, max_length=64)  # the browser's IANA timezone, for the buddy's quiet hours
 
 
 @router.put("/routine")
@@ -209,5 +210,9 @@ def set_routine(body: RoutineIn, user: CurrentStudent, db: Db) -> dict[str, int]
     """Sleep hours: shown as protected time (the roadmap doesn't use them yet)."""
     if body.bedtime == body.wake:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Bedtime and wake time can't be the same")
-    engine.update_settings(db, user["id"], routine={"bedtime": body.bedtime, "wake": body.wake})
+    from api.proactive import student_zone
+
+    # the timezone the bell saved (routes/notifications.py) is kept unless a valid new one comes with the routine
+    tz = body.tz if student_zone({"tz": body.tz}) else (engine.settings_row(db, user["id"]).get("routine") or {}).get("tz")
+    engine.update_settings(db, user["id"], routine={"bedtime": body.bedtime, "wake": body.wake, **({"tz": tz} if tz else {})})
     return {"bedtime": body.bedtime, "wake": body.wake}

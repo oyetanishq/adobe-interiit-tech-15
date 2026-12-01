@@ -4,19 +4,20 @@
  * student can choose electives and overloads. Outside the window the page stays, read-only, and says when it opens.
  *
  * The left side is the template's planner sidebar (timetable.tsx). The right side is the template's banner, then the
- * semester's tabs (tabs.tsx): its courses, open and departmental elective slots, and overloads (backlogs taken again,
- * within the credit limit). The elective explorer, course pages and preference ranking are not ported yet. Drafts (shortlist, hidden classes) are
+ * semester's tabs (tabs.tsx): its courses, open and departmental elective slots, overloads (backlogs taken again,
+ * within the credit limit) and minors. The draft is checked by the API (POST /planning/check) for clashes and overload
+ * prechecks, three-valued: unknown while a rule or a class time is missing. The elective explorer, course pages and preference ranking are not ported yet. Drafts (shortlist, hidden classes) are
  * kept on this device (lib/semester/storage.ts). Styled by styles/semester.css.
  */
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { ArrowRight, CalendarClock } from "lucide-react";
-import { acadsApi, type PlanningView } from "@/lib/acads";
+import { acadsApi, type PlanCheck, type PlanningView } from "@/lib/acads";
 import { profileApi, type StudentProfile } from "@/lib/api";
 import { learnApi } from "@/lib/learn";
 import { dateLabel } from "@/lib/opportunity-view";
 import { academicTerms } from "@/lib/semester/academic";
-import { makeDraft, toggleCourse, toggleOverload, type Course, type Draft, type Term } from "@/lib/semester/model";
+import { makeDraft, timetableCourses, toggleCourse, toggleOverload, type Course, type Draft, type Term } from "@/lib/semester/model";
 import { TABS, type Tab } from "@/lib/semester/sections";
 import { draftId, useSemesterStore } from "@/lib/semester/storage";
 import { toast } from "@/lib/toast";
@@ -57,12 +58,9 @@ export default function SemesterPlanning() {
 }
 
 function Workspace({ userId, name }: { userId: number; name: string }) {
-	const navigate = useNavigate();
-	const [params, setParams] = useSearchParams();
+	const [params] = useSearchParams();
 	const termParam = params.get("term");
 	const { account, retry } = useAccount();
-	const [rankingSlot, setRankingSlot] = useState<string>();
-	const store = useSemesterStore(userId);
 
 	useEffect(() => {
 		window.scrollTo({ top: 0, behavior: "instant" });
@@ -93,6 +91,44 @@ function Workspace({ userId, name }: { userId: number; name: string }) {
 			</div>
 		);
 
+	return <Planner userId={userId} name={name} account={account} planning={planning} retry={retry} />;
+}
+
+/** The draft's course sections (each with the elective slot it's taken in) for the API's clash check */
+function draftSections(view: PlanningView["view"], term: Term, draft: Draft, overloads: Course[]) {
+	const slotOf = new Map<string, string | null>(view.courses.map((course) => [course.course_id, course.slot_id]));
+	for (const group of term.groups) {
+		const first = draft.order[group.id]?.[0];
+		if (first && group.options.has(first) && group.id !== "overload") slotOf.set(first, group.id);
+	}
+	const { controls } = timetableCourses({ ...term, pinned: [...term.pinned, ...overloads] }, draft);
+	return controls.map((course) => ({ course_id: course.code, slot_id: slotOf.get(course.code) ?? null }));
+}
+
+/** The API's check of the draft (clashes, overload prechecks), fetched again whenever the draft changes */
+function usePlanCheck(enabled: boolean, sections: { course_id: string; slot_id: string | null }[], overloads: string[]) {
+	const key = enabled ? JSON.stringify([sections, overloads]) : "";
+	const [result, setResult] = useState<{ key: string; check: PlanCheck }>();
+	useEffect(() => {
+		if (!key) return;
+		let active = true;
+		const [s, o] = JSON.parse(key) as [typeof sections, string[]];
+		acadsApi.check(s, o).then(
+			(check) => active && setResult({ key, check }),
+			() => undefined,
+		);
+		return () => {
+			active = false;
+		};
+	}, [key]);
+	return result?.key === key ? result.check : undefined;
+}
+
+function Planner({ userId, name, account, planning, retry }: { userId: number; name: string; account: Account; planning: PlanningView; retry: () => void }) {
+	const navigate = useNavigate();
+	const [params, setParams] = useSearchParams();
+	const [rankingSlot, setRankingSlot] = useState<string>();
+	const store = useSemesterStore(userId);
 	const { window: win, view } = planning;
 	const terms = academicTerms(view, account.profile);
 	const current = terms.find((term) => term.time === "current")!;
@@ -132,6 +168,7 @@ function Workspace({ userId, name }: { userId: number; name: string }) {
 		max: view.credit_limit.max,
 	};
 	const sidebarTerm = term.time === "current" ? { ...term, pinned: [...term.pinned, ...overloadCourses] } : term;
+	const check = usePlanCheck(term.time === "current", term.time === "current" ? draftSections(view, term, draft, overloadCourses) : [], added);
 
 	const href = (next: Term) => (next.time === "current" ? ROOT : `${ROOT}?term=${encodeURIComponent(next.id)}`);
 	function update(edit: (latest: Draft) => Draft) {
@@ -147,6 +184,9 @@ function Workspace({ userId, name }: { userId: number; name: string }) {
 				load={load}
 				changeTerm={(next) => void navigate(href(terms.find((item) => item.id === next) ?? current))}
 				toggleVisibility={(code) => update((latest) => toggleCourse(sidebarTerm, latest, "hidden", code))}
+				clashes={check?.clashes}
+				workload={check?.workload}
+				sources={view.provenance}
 			/>
 			<div className="sp-main">
 				<div className="sp-context">
@@ -207,6 +247,7 @@ function Workspace({ userId, name }: { userId: number; name: string }) {
 						added={added}
 						editable={win.open}
 						load={{ total: load.curriculum + load.overload, max: load.max }}
+						check={check}
 						toggleOverload={(code) => {
 							if (win.open) update((latest) => toggleOverload(term, latest, code));
 						}}

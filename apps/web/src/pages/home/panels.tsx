@@ -4,11 +4,13 @@
  * modal (the weekly check, plan fit, feedback, check history). Styled by styles/dashboard.css.
  */
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { Link } from "react-router";
 import { Markdown } from "@/components/markdown";
 import { COMPANIONS } from "@/lib/buddy";
 import { useMyBuddy } from "@/lib/use-my-buddy";
 import { toast } from "@/lib/toast";
-import { learnApi, type UpdatePreview } from "@/lib/learn";
+import { useActiveClock } from "@/lib/active-time";
+import { isStale, learnApi, type StoredPreview, type UpdatePreview } from "@/lib/learn";
 import {
 	dashboardApi,
 	dayLabel,
@@ -157,6 +159,8 @@ export default function DashPanel({ view, mode, open, close, reload }: PanelProp
 	const ref = useRef<HTMLDialogElement>(null);
 	const [note, setNote] = useState("");
 	const key = mode ? JSON.stringify({ ...mode, draft: undefined }) : "";
+	// active minutes on an open activity or its check, sent with the finish (observed capacity, strategy B7)
+	useActiveClock(mode && (mode.mode === "task" || mode.mode === "check") ? mode.id : null);
 
 	useEffect(() => {
 		const dialog = ref.current;
@@ -233,6 +237,36 @@ function View(props: ViewProps): { header: ReactNode; content: ReactNode } {
 								</li>
 							))}
 						</ul>
+						{next.factors && next.factors.length > 0 && (
+							<section className="dash-evidence" aria-labelledby="dash-factors-title">
+								<h4 id="dash-factors-title">What weighed most{next.band ? ` · ${{ HIGH: "a clear choice", MEDIUM: "a close call", LOW: "a weak match" }[next.band] ?? ""}` : ""}</h4>
+								<ul>
+									{next.factors.map((f) => (
+										<li key={f.factor}>
+											<p>{f.text}</p>
+										</li>
+									))}
+								</ul>
+							</section>
+						)}
+						{next.evidence && next.evidence.length > 0 && (
+							<section className="dash-evidence" aria-labelledby="dash-evidence-title">
+								<h4 id="dash-evidence-title">The evidence behind it</h4>
+								<ul>
+									{next.evidence.map((e) => (
+										<li key={e.text}>
+											<p>{e.text}</p>
+											<span>
+												{e.source} ·{" "}
+												<Link to={e.href} onClick={close}>
+													See or correct
+												</Link>
+											</span>
+										</li>
+									))}
+								</ul>
+							</section>
+						)}
 						<Footer>
 							<NextButton next={next} open={props.open} onGo={close} />
 						</Footer>
@@ -281,33 +315,46 @@ type Out = (tag: ReactNode, title: ReactNode, content: ReactNode, intro?: ReactN
 const CHANGE_LABEL: Record<string, string> = { skipped: "Skipped", added: "Added", dropped: "Dropped", shortened: "Shortened", restored: "Restored", retimed: "New length", moved: "Moved" };
 
 /** What "Update my roadmap" would do: the plan now beside the plan after, and each module that changes with its
- * reason. The roadmap is rebuilt and saved only when the student accepts. */
+ * reason. The preview is stored on the server, and accepting applies exactly it (not a fresh rebuild); if the
+ * roadmap changed in the meantime the server refuses, and the student refreshes the preview. */
 function UpdateRoadmap({ close, reload, say }: ViewProps) {
-	const [preview, setPreview] = useState<UpdatePreview | null>(null);
+	const [preview, setPreview] = useState<(UpdatePreview & StoredPreview) | null>(null);
 	const [busy, setBusy] = useState(false);
+	const [stale, setStale] = useState(false);
+	const [round, setRound] = useState(0);
 	useEffect(() => {
 		let live = true;
-		learnApi.updatePreview().then(
-			(p) => live && setPreview(p),
+		learnApi.previewUpdate().then(
+			(p) => {
+				if (!live) return;
+				setPreview(p);
+				setStale(false);
+			},
 			(e) => live && say(message(e)),
 		);
 		return () => {
 			live = false;
 		};
-	}, [say]);
+	}, [say, round]);
 	if (!preview) return <p className="dash-helper">Working out the changes…</p>;
 	const accept = async () => {
+		if (preview.proposal_id == null) return;
 		setBusy(true);
 		try {
-			await learnApi.applyUpdate();
+			await learnApi.applyUpdate(preview.proposal_id);
 			await reload();
 			toast("Roadmap updated.");
 			close();
 		} catch (e) {
-			say(message(e));
+			if (isStale(e)) setStale(true);
+			else say(message(e));
 		} finally {
 			setBusy(false);
 		}
+	};
+	const refresh = () => {
+		setPreview(null);
+		setRound((r) => r + 1);
 	};
 	const date = (iso: string | null) => (iso ? formatDate(iso, { day: "numeric", month: "short", year: "numeric" }) : "no finish date");
 	const real = preview.changes.filter((c) => c.change !== "moved");
@@ -324,6 +371,8 @@ function UpdateRoadmap({ close, reload, say }: ViewProps) {
 	return (
 		<>
 			{!preview.changed && <p className="dash-helper">Your roadmap is already up to date. Accepting would change nothing.</p>}
+			{preview.status === "impossible" && <p className="dash-helper">This update can’t be applied: {preview.note}</p>}
+			{stale && <p className="dash-helper">Your roadmap changed since this preview. Refresh it to see the update as it is now.</p>}
 			<div className="dash-compare">
 				{side("Your roadmap now", preview.current)}
 				{side("After the update", preview.proposed, true)}
@@ -348,9 +397,15 @@ function UpdateRoadmap({ close, reload, say }: ViewProps) {
 			</section>
 			<p className="dash-helper">Your goal, target date and study hours stay the same. The roadmap you have now is kept in your version history.</p>
 			<Footer>
-				<DashButton kind="primary" arrow="check" disabled={busy || !preview.changed} onClick={() => void accept()}>
-					Accept and update
-				</DashButton>
+				{stale ? (
+					<DashButton kind="primary" arrow="arrow" onClick={refresh}>
+						Refresh preview
+					</DashButton>
+				) : (
+					<DashButton kind="primary" arrow="check" disabled={busy || !preview.changed || preview.status !== "pending"} onClick={() => void accept()}>
+						Accept and update
+					</DashButton>
+				)}
 				<DashButton onClick={close}>Not now</DashButton>
 			</Footer>
 		</>
@@ -655,6 +710,8 @@ function Schedule({ view, open, close, reload, say, empty }: Pick<ViewProps, "vi
 	const [preview, setPreview] = useState<ReschedulePreview | null>(null);
 	const [option, setOption] = useState<"shift" | "compress" | null>(null);
 	const [busy, setBusy] = useState(false);
+	const [stale, setStale] = useState(false);
+	const [round, setRound] = useState(0);
 	useEffect(() => {
 		if (empty) return;
 		let live = true;
@@ -663,13 +720,14 @@ function Schedule({ view, open, close, reload, say, empty }: Pick<ViewProps, "vi
 				if (!live) return;
 				setPreview(p);
 				setOption(p.recommended);
+				setStale(false);
 			},
 			(e) => live && say(message(e)),
 		);
 		return () => {
 			live = false;
 		};
-	}, [empty, say]);
+	}, [empty, say, round]);
 	if (empty) return <p>There are no remaining activities to move.</p>;
 	if (!preview) return <p className="dash-helper">Looking at your coming days…</p>;
 	const labels = { shift: "Keep everything, finish a little later", compress: "Keep my finish date" };
@@ -681,18 +739,23 @@ function Schedule({ view, open, close, reload, say, empty }: Pick<ViewProps, "vi
 	};
 	const draft = preview.options.find((o) => o.id === option);
 	const apply = async () => {
-		if (!draft) return;
+		if (draft?.proposal_id == null) return;
 		setBusy(true);
 		try {
-			const record = await dashboardApi.reschedule(draft.id);
+			const record = await dashboardApi.reschedule(draft.proposal_id);
 			await reload();
 			toast("Unfinished work rescheduled.");
 			open({ mode: "adjustment", id: record.id });
 		} catch (e) {
-			say(message(e));
+			if (isStale(e)) setStale(true);
+			else say(message(e));
 		} finally {
 			setBusy(false);
 		}
+	};
+	const refresh = () => {
+		setPreview(null);
+		setRound((r) => r + 1);
 	};
 	return (
 		<>
@@ -726,10 +789,17 @@ function Schedule({ view, open, close, reload, say, empty }: Pick<ViewProps, "vi
 					<p>We checked your course self-study, the hours you set for each day, and your target date.</p>
 				</div>
 			)}
+			{stale && <p className="dash-helper">Your roadmap changed since these options were worked out. Refresh them to see your coming days as they are now.</p>}
 			<Footer>
-				<DashButton kind="primary" arrow="arrow" disabled={!draft?.offered || busy} onClick={() => void apply()}>
-					Confirm reschedule
-				</DashButton>
+				{stale ? (
+					<DashButton kind="primary" arrow="arrow" onClick={refresh}>
+						Refresh options
+					</DashButton>
+				) : (
+					<DashButton kind="primary" arrow="arrow" disabled={!draft?.offered || draft.status !== "pending" || busy} onClick={() => void apply()}>
+						Confirm reschedule
+					</DashButton>
+				)}
 				<DashButton onClick={close}>Cancel</DashButton>
 			</Footer>
 		</>

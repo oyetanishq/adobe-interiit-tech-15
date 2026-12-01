@@ -214,6 +214,10 @@ def add_calendar_item(db: Conn, uid: int, store: Any = None, **args: Any) -> dic
 
 
 def remember_this(db: Conn, uid: int, store: Any, fact: str = "", kind: str = "fact") -> dict[str, Any]:
+    from api import consent
+
+    if not consent.allowed(db, uid, "memory"):  # F-082: the student turned long-term memory off
+        raise ToolError("long-term memory is off in What Kibo knows > Privacy & data, so nothing can be saved; tell the student how to turn it on if they want this kept")
     fact = " ".join(str(fact).split())[:FACT_MAX]
     if not fact:
         raise ToolError("nothing to remember")

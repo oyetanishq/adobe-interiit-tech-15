@@ -1,5 +1,6 @@
+import { activeMinutes, clearClock, questionsShown, splitResponseMs } from "@/lib/active-time";
 import { request } from "@/lib/api";
-import type { PlanSummary } from "@/lib/learn";
+import type { PlanSummary, StoredPreview } from "@/lib/learn";
 
 /** One of today's activities (dashboard-model.js dayTasks), with its state */
 export type ActivityStatus = "done" | "verified" | "partial" | "skipped" | "moved" | "upcoming" | "next";
@@ -24,9 +25,31 @@ export interface Recommendation {
 	task?: string;
 	review_topic?: string;
 	why: string[];
+	/** The two strongest pieces of evidence behind it, each with its source and where to see or correct it */
+	evidence?: { text: string; source: string; href: string }[];
 	timing: string;
 	description: string;
 	route?: string;
+	/** The one next-action score (strategy B9): U in [0, 1] and its band */
+	utility?: number;
+	band?: "HIGH" | "MEDIUM" | "LOW";
+	/** The two factors that added most to U */
+	factors?: { factor: "m" | "g" | "d" | "c"; value: number; contribution: number; text: string }[];
+	/** MEDIUM: the runner-up, to compare */
+	alternative?: { title: string; minutes: number; task?: string; review_topic?: string; route?: string; timing: string; utility: number; why: string };
+	/** LOW: a short check instead of a guess */
+	diagnostic?: { title: string; route: string; text: string };
+}
+
+/** A topic where two measured methods did not help (strategy B12), and the next step: content, peers, then a mentor */
+export interface Escalation {
+	topic_id: string;
+	name: string;
+	step: number;
+	kind: "resource" | "circle" | "mentor";
+	text: string;
+	href: string;
+	evidence: string;
 }
 
 export type DayState = "learned" | "grace" | "repair" | "today" | "future" | "empty";
@@ -145,6 +168,7 @@ export interface DashboardView {
 	activities: Activity[];
 	tomorrow_tasks: Activity[];
 	recommendation: Recommendation | null;
+	escalations?: Escalation[];
 	streak: Streak;
 	assessment: Assessment;
 	learned_topics: LearnedTopic[];
@@ -160,7 +184,7 @@ export interface DashboardView {
 	skill_check: { status: "none" | "in_progress" | "done"; asked: number; attempt?: number; at?: string; hidden: boolean };
 }
 
-export interface RescheduleOption {
+export interface RescheduleOption extends StoredPreview {
 	id: "shift" | "compress";
 	offered: boolean;
 	why_not: string | null;
@@ -210,28 +234,52 @@ const post = <T>(path: string, body?: unknown) => request<T>(`${base}${path}`, {
 
 export const dashboardApi = {
 	get: () => request<DashboardView>(base),
-	outcome: (entry_id: string, outcome: "done" | "partial" | "skipped" | "upcoming") => post<{ status: string }>("/outcome", { entry_id, outcome }),
+	/** "done" sends the activity's measured active minutes (lib/active-time.ts), then starts its clock afresh */
+	outcome: (entry_id: string, outcome: "done" | "partial" | "skipped" | "upcoming") =>
+		post<{ status: string }>("/outcome", { entry_id, outcome, spent_minutes: outcome === "done" ? activeMinutes(entry_id) : undefined }).then((r) => {
+			if (outcome === "done") clearClock(entry_id);
+			return r;
+		}),
 	rate: (body: { entry_id: string; title: string; rating: "helpful" | "improve"; reason: string; note: string }) => post<{ status: string }>("/rate", body),
 	checkIn: (body: { mood: number | null; note: string; reasons: Record<string, Reason> }) => post<{ status: string; completed_elsewhere: number }>("/checkin", body),
 	streak: (kind: "grace" | "repair") => post<{ status: string }>("/streak", { kind }),
 	celebrated: (count: number) => post<{ status: string }>("/celebrated", { count }),
-	weeklyQuestions: (topic: string) => request<WeeklyQuestions>(`${base}/weekly/${encodeURIComponent(topic)}`),
-	weeklyAnswer: (topic: string, answers: { question_id: string; option_id: string }[]) =>
-		post<{ correct: number; total: number; answers: CheckedAnswer[] }>(`/weekly/${encodeURIComponent(topic)}`, { answers }),
+	weeklyQuestions: (topic: string) =>
+		request<WeeklyQuestions>(`${base}/weekly/${encodeURIComponent(topic)}`).then((q) => {
+			questionsShown(`weekly:${topic}`);
+			return q;
+		}),
+	/** Each answer carries response_ms: the time since the questions were shown, split across them */
+	weeklyAnswer: (topic: string, answers: { question_id: string; option_id: string }[]) => {
+		const response_ms = splitResponseMs(`weekly:${topic}`, answers.length);
+		return post<{ correct: number; total: number; answers: CheckedAnswer[] }>(`/weekly/${encodeURIComponent(topic)}`, { answers: answers.map((a) => ({ ...a, response_ms })) });
+	},
 	/** "Not now" on the skill check card: hides it on Home; Mastery still links to the check */
 	hideSkillCheck: () => post<{ status: string }>("/skill-check/hide", {}),
 	example: (topic: string) => request<WorkedExample>(`${base}/example/${encodeURIComponent(topic)}`),
 	topicHistory: (topic: string) => request<TopicScore[]>(`${base}/topic/${encodeURIComponent(topic)}/history`),
-	reschedulePreview: () => request<ReschedulePreview>(`${base}/reschedule`),
-	reschedule: (option: "shift" | "compress") => post<Adjustment>("/reschedule", { option }),
+	/** Both options, each stored as a preview; nothing changes until one is confirmed with its proposal id */
+	reschedulePreview: () => post<ReschedulePreview>("/reschedule/preview"),
+	reschedule: (proposal_id: number) => post<Adjustment>("/reschedule", { proposal_id }),
 	fitPreview: (cause: Friction, entry_id?: string) => post<{ kind: Friction; approach: string; task: FitTask; summary: string }>("/fit/preview", { cause, entry_id }),
 	fit: (cause: Friction, entry_id: string | undefined, signature: string) => post<Adjustment>("/fit", { cause, entry_id, signature }),
 	undo: (id: string) => post<{ status: string }>(`/adjustments/${encodeURIComponent(id)}/undo`),
 	dismiss: (signature: string) => post<{ status: string }>("/dismiss", { signature }),
 	/** The short check that completes a learning module (routes/plan.py) */
-	check: (module_id: string) => request<ModuleCheck>(`/api/me/plan/check/${encodeURIComponent(module_id)}`),
-	checkAnswer: (module_id: string, answers: { question_id: string; option_id: string }[]) =>
-		request<CheckResult>(`/api/me/plan/check/${encodeURIComponent(module_id)}`, { method: "POST", body: { answers } }),
+	check: (module_id: string) =>
+		request<ModuleCheck>(`/api/me/plan/check/${encodeURIComponent(module_id)}`).then((c) => {
+			questionsShown(`check:${module_id}`);
+			return c;
+		}),
+	/** Passing finishes the module: it sends the activity's active minutes (check included), then clears them */
+	checkAnswer: (module_id: string, answers: { question_id: string; option_id: string }[]) => {
+		const response_ms = splitResponseMs(`check:${module_id}`, answers.length);
+		const body = { answers: answers.map((a) => ({ ...a, response_ms })), spent_minutes: activeMinutes(module_id) };
+		return request<CheckResult>(`/api/me/plan/check/${encodeURIComponent(module_id)}`, { method: "POST", body }).then((r) => {
+			if (r.passed) clearClock(module_id);
+			return r;
+		});
+	},
 };
 
 // The template's lists (dashboard-model.js)

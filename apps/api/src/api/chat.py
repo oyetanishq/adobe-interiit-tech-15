@@ -26,7 +26,9 @@ from api.memory.search import render_results, search
 from api.memory.tools import TOOL_SCHEMAS as MEMORY_TOOLS
 from api.memory.tools import dispatch as memory_dispatch
 
-from api import buddy_tools, engine, llm, tools
+from psycopg.types.json import Jsonb
+
+from api import buddy_tools, engine, intent, llm, tools
 from api.db import connect
 from api.engine import Conn, kb
 
@@ -45,6 +47,10 @@ What you can do
   progress) are answered ONLY from get_record, get_term_courses, get_course, get_calendar and get_progress. For
   "what SGPA do I need for CGPA X" use cgpa_what_if; never do grade arithmetic yourself. The academic record is
   read-only: if the student says a grade is wrong, tell them an admin has to correct it.
+- Academic tools return official_status and can_assert, plus a sources block. If can_assert is false, never state the
+  rule or date as official: give what the file says, say it is assumed, a placeholder or out of date (official_status),
+  and tell the student to confirm with the academic office. If a tool returns gpa_note, say SGPA and CGPA use an
+  unverified grade scale. A rule whose validity is BLOCK does not apply to this term: say the current rule is not on file.
 - Change things ONLY through the write tools (change_goal, change_deadline, set_hours, add_break, remove_break, add_test,
   remove_test, set_college_courses, choose_elective, claim_known, replan_missed). A roadmap write tool does not change anything:
   it creates a preview card the student must accept (change_several puts several changes on one card). Never say a change is done or applied; say it is ready to review.
@@ -60,11 +66,20 @@ What you can do
 - If the student's request is vague ("help me with next sem", "make it easier"), ask ONE short clarifying question, unless a
   safe read-only answer is enough.
 - When the student says they already know something, use claim_known (a short verification quiz), not a skip.
+- Goal conversations (they doubt their goal, or come from a goal check-in in the bell): call compare_goals and show,
+  side by side, their current goal's gap, the two closest alternatives with their own gaps from the same evidence,
+  and "keep this goal with a later date". Never say they can't reach a goal and never switch for them; a switch is a
+  change_goal card they accept. Their evidence carries over to any goal.
+- A student can keep up to three other goals beside the main one, each with a share of weekly goal time
+  (set_goals makes the card). Only the student decides which goal is the main one; interest shown in learner_state is a hint.
 - Mastery comes only from counted answers (get_mastery explains the rules). Never tell a student a topic is mastered,
   or that they are ready for their goal, unless get_mastery says so. A grade or a skill-check pass is "provisional".
 - learner_state.preferences is what the student told us at onboarding (formats, practice style, notes, things to avoid).
   Follow it when you explain or suggest how to study; it never changes whether practice happens.
-- Side questions about a topic they study are fine: answer briefly, then point back to the plan.
+- You are not a tutor. Never teach a topic, explain a concept, solve a problem or answer a subject doubt, not even
+  briefly or as an example. Say which part of their roadmap covers it (get_plan, explain_module) and point them to where
+  it is learned: the topic's modules and quiz in My Journey, its practice, a worked example on the Dashboard, or
+  classmates who know it in Study Circles. Planning, records, motivation and how to study are yours to help with.
 - Their own calendar (events and tasks they added, roadmap work per day, sleep hours): get_my_calendar. For the institute's
   exams and holidays: get_calendar. add_calendar_item acts at once, with no card: call it only when they clearly asked
   to add, block or schedule something with a known date and time (check get_my_calendar for overlaps first if unsure);
@@ -224,9 +239,24 @@ def state_parts(db: Conn, user_id: int, page: dict[str, Any] | None = None) -> d
             {"day": c["day"].isoformat(), "felt": moods[c["mood"]] if c["mood"] is not None else None, "note": c["note"] or None, "unfinished_because": list(c["reasons"].values()) or None}
             for c in checkins
         ]
-    pending = db.execute("SELECT id, preview->>'label' AS label FROM proposals WHERE user_id = %s AND status = 'pending' ORDER BY id DESC LIMIT 3", (user_id,)).fetchall()
+    # previews opened on the Dashboard or Profile are drafts the student is looking at there, not the buddy's to raise
+    pending = db.execute(
+        "SELECT id, preview->>'label' AS label FROM proposals WHERE user_id = %s AND status = 'pending' "
+        "AND coalesce(change->>'tool', '') NOT IN ('update', 'reschedule', 'week') ORDER BY id DESC LIMIT 3",
+        (user_id,),
+    ).fetchall()
     if pending:
         parts["previews_waiting_for_the_student"] = [p["label"] for p in pending]
+    ruled = engine.ruled_out_courses(db, user_id)
+    if ruled:
+        # hard rules from the student's own rejections: never propose these again (choose_elective refuses them)
+        parts["ruled_out_by_the_student"] = [
+            {"course": f"{kb().courses[c].name} ({c})" if c in kb().courses else c, "reason": (lk["reason"] or "no reason given").replace("_", " ")} for c, lk in sorted(ruled.items())
+        ]
+    taken = {t: a for t, a in tools.acceptance(db, user_id).items() if a["band"] != "UNKNOWN"}
+    if taken:
+        # how readily they take each kind of suggestion (F-077): suggest an AVOID kind only when they ask for it
+        parts["suggestion_acceptance"] = {t: a["band"] for t, a in taken.items()}
     if page and page.get("label"):
         # the page the student opened the buddy from (My Buddy's drawer), so "this" means that page
         parts["asked_from"] = {k: str(v)[:200] for k, v in page.items() if k in ("label", "path", "activity") and v}
@@ -258,6 +288,63 @@ def history(db: Conn, session_id: int) -> list[dict[str, str]]:
 
 
 # ---------------------------------------------------------------- the turn
+
+
+# ---------------------------------------------------------------- the intent guard (api/intent.py)
+
+CLARIFY_KEY = "chat_clarify"  # dashboard_state: the clarifying question waiting for its answer
+INTENT_LOG_KEY = "chat_intent_log"  # dashboard_state: the guard's decision per message, newest last
+INTENT_LOG_CAP = 50
+
+
+def _patch_state(db: Conn, user_id: int, key: str, value: Any) -> None:
+    """Set one top-level key of dashboard_state (jsonb) without touching the rest."""
+    db.execute(
+        "INSERT INTO dashboard_state (user_id, data) VALUES (%s, jsonb_build_object(%s::text, %s::jsonb)) "
+        "ON CONFLICT (user_id) DO UPDATE SET data = dashboard_state.data || jsonb_build_object(%s::text, %s::jsonb)",
+        (user_id, key, Jsonb(value), key, Jsonb(value)),
+    )
+
+
+def pending_clarify(db: Conn, user_id: int, session_id: int) -> dict[str, Any] | None:
+    """The clarifying question this message answers: only when it is the last message of this conversation."""
+    row = db.execute("SELECT data->%s AS c FROM dashboard_state WHERE user_id = %s", (CLARIFY_KEY, user_id)).fetchone()
+    c = row["c"] if row else None
+    if not c or c.get("session_id") != session_id:
+        return None
+    last = db.execute("SELECT id FROM chat_messages WHERE session_id = %s ORDER BY id DESC LIMIT 1", (session_id,)).fetchone()
+    return c if last and last["id"] == c.get("message_id") else None
+
+
+def guard_for(db: Conn, user_id: int, session_id: int, message: str, page: dict[str, Any] | None) -> intent.Guard:
+    """F-074/F-088 for this message. Right after a clarifying question the message is its answer: a tapped
+    option dispatches with that intent, anything else goes ahead without asking again (one question per flow)."""
+    pending = pending_clarify(db, user_id, session_id)
+    if pending is None:
+        g = intent.classify(message, page)
+    else:
+        _patch_state(db, user_id, CLARIFY_KEY, None)
+        pick = intent.option_for(message, pending.get("options") or [])
+        g = intent.chosen(pick) if pick else intent.classify(message, page, may_ask=False)
+    try:  # the decision and its probabilities, for tuning the trigger lists later
+        row = db.execute("SELECT data->%s AS l FROM dashboard_state WHERE user_id = %s", (INTENT_LOG_KEY, user_id)).fetchone()
+        entries = list((row["l"] if row else None) or [])
+        entry = {"at": engine.engine_now(db, user_id), "session_id": session_id, **g.log()}
+        _patch_state(db, user_id, INTENT_LOG_KEY, [*entries, entry][-INTENT_LOG_CAP:])
+    except Exception:  # noqa: BLE001 - a log must never stop the chat
+        log.exception("logging the intent guard failed")
+    return g
+
+
+def ask_clarify(db: Conn, user_id: int, session_id: int, message: str, g: intent.Guard) -> dict[str, Any]:
+    """Answer with one short question and its options, no model call. Remembered until the next message."""
+    payload = intent.clarify_payload(g)
+    mid = db.execute(
+        "INSERT INTO chat_messages (session_id, role, content) VALUES (%s, 'assistant', %s) RETURNING id", (session_id, payload["question"])
+    ).fetchone()["id"]
+    _patch_state(db, user_id, CLARIFY_KEY, {"session_id": session_id, "message_id": mid, "options": g.options, "request": message[:500]})
+    db.execute("UPDATE chat_sessions SET last_at = now() WHERE id = %s", (session_id,))
+    return payload
 
 
 def run_tool(db: Conn, user_id: int, name: str, raw_args: str, store, proposals: list[int]) -> str:
@@ -294,7 +381,15 @@ def turn(user_id: int, name: str, message: str, page: dict[str, Any] | None = No
         try:
             with connect() as db:
                 sid = current_session(db, user_id)
+                guard = guard_for(db, user_id, sid, message, page)
                 db.execute("INSERT INTO chat_messages (session_id, role, content) VALUES (%s, 'user', %s)", (sid, message))
+                if guard.ask:
+                    # F-088: unclear, and the answer changes what happens: one question, no model call
+                    payload = ask_clarify(db, user_id, sid, message, guard)
+                    q.put(("text", payload["question"]))
+                    q.put(("clarify", payload))
+                    q.put(("done", {"session_id": sid}))
+                    return
                 st = store_for(db, user_id)
                 settings = llm.settings()
                 hits = search(message, limit=3, notes=st.all_notes())
@@ -307,6 +402,9 @@ def turn(user_id: int, name: str, message: str, page: dict[str, Any] | None = No
                 msgs: list[dict[str, Any]] = [{"role": "system", "content": system}]
                 if hits:
                     msgs.append({"role": "system", "content": f"<retrieved_memory>\n{render_results(hits, max_chars=1200)}\n</retrieved_memory>"})
+                steer = intent.hint(guard, message)
+                if steer:
+                    msgs.append({"role": "system", "content": steer})
                 msgs += history(db, sid)
                 all_tools = tools.READ_TOOLS + tools.WRITE_TOOLS + MEMORY_TOOLS + buddy_tools.SCHEMAS
                 proposals: list[int] = []

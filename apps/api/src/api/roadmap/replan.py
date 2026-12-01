@@ -79,6 +79,35 @@ def diff(kb: KB, prev: dict, new: dict, state: State) -> list[dict]:
     return changes
 
 
+HORIZON_DAYS = 14
+
+
+def disruption(prev: dict, new: dict, today: date) -> dict:
+    """How much a new roadmap disturbs the one the student accepted (handoff F-087), over the work they had
+    planned for the next 14 days: J = sum of weight x days its start moved, plus 3 x weight for each module
+    dropped. Weight is the module's weight in [0, 1]; finished modules don't count. Counting the whole roadmap
+    would call every replan "major", since one missed day moves every later module. Bands: minor J <= 2,
+    moderate J <= 5, major above."""
+    before, after = prev.get("modules", {}), new.get("modules", {})
+    weight = {c["module_id"]: c["weight"] for c in new.get("cuts", [])}
+    horizon = (today + timedelta(days=HORIZON_DAYS)).isoformat()
+    j = 0.0
+    for mid, a in before.items():
+        if not a.get("first_day") or a["first_day"] > horizon:
+            continue
+        w = a.get("weight", weight.get(mid, 0.0))
+        w = w / 100 if w > 1 else w
+        b = after.get(mid)
+        if b is None:
+            if mid in weight:  # cut by compress, not finished
+                j += 3 * w
+            continue
+        if a.get("first_day") and b.get("first_day"):
+            j += w * abs((date.fromisoformat(b["first_day"]) - date.fromisoformat(a["first_day"])).days)
+    j = round(j, 2)
+    return {"score": j, "band": "minor" if j <= 2 else "moderate" if j <= 5 else "major"}
+
+
 def fit_options(kb: KB, profile: dict, events: list[dict], today: date) -> dict:
     """What would make the full goal fit: more minutes per day, or a later date."""
     policy = kb.policy
@@ -117,15 +146,17 @@ def replan(kb: KB, profile: dict, events: list[dict], today: date, prev: dict) -
 
     shift = build_plan(kb, profile, events, today, mode="full", version=version)
     shift["changes"] = diff(kb, prev, shift, state)
+    shift["disruption"] = disruption(prev, shift, today)
 
     keeps_date = False
     compress = None
     if prev_finish is not None and prev["status"] == "fits" and prev_finish >= today.isoformat():
-        compress = build_plan(kb, profile, events, today, mode="compress", version=version, finish_by=date.fromisoformat(prev_finish))
+        compress = build_plan(kb, profile, events, today, mode="compress", version=version, finish_by=date.fromisoformat(prev_finish), previous=prev)
         keeps_date = compress["status"] == "fits"
     if compress is None or compress["status"] != "fits":
-        compress = build_plan(kb, profile, events, today, mode="compress", version=version)
+        compress = build_plan(kb, profile, events, today, mode="compress", version=version, previous=prev)
     compress["changes"] = diff(kb, prev, compress, state)
+    compress["disruption"] = disruption(prev, compress, today)
 
     shift_ok = shift["status"] == "fits"
     compress_ok = compress["status"] == "fits"

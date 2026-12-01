@@ -211,7 +211,7 @@ export function FirstAction({ back, setError }: ScreenProps) {
 		const id = task.module_id ? { module_id: task.module_id } : task.task_id ? { task_id: task.task_id } : task.unit_id ? { unit_id: task.unit_id } : null;
 		if (!id) return;
 		try {
-			await learnApi.done({ ...id, spent_minutes: task.minutes });
+			await learnApi.done(id); // no spent_minutes: planned minutes are not a measurement of active time
 			setDone(true);
 		} catch (e) {
 			setError(e instanceof Error ? e.message : "Couldn’t mark it done");
