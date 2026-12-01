@@ -103,7 +103,7 @@ def propose_profile(settings, digest: str, current: str) -> dict:
             settings,
             temperature=0.2,
             json_mode=True,
-            max_tokens=1200,
+            max_tokens=settings.profile_max_tokens,
         )
     except Exception:  # noqa: BLE001 - profile refresh is best-effort
         return {}

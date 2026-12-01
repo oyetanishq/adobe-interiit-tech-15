@@ -53,6 +53,14 @@ class Settings(BaseSettings):
     llm_api_key: str = ""
     llm_api_base: str = ""
     llm_timeout_s: float = 60
+    # The most tokens one reply may use, per kind of call. A reasoning model's thinking counts toward this too, so
+    # leave room for it; it is a ceiling, not a target, and only what is used is paid for. A reply that is still
+    # cut off is retried once with twice the room (api/memory/llm.py).
+    llm_max_tokens_buddy: int = 4000  # My Buddy chat, tool calls included
+    llm_max_tokens_written: int = 3000  # grading a written answer
+    llm_max_tokens_memory: int = 6000  # folding a chat into the buddy's memory notes
+    llm_max_tokens_profile: int = 2500  # rewriting the learner profile from the notes
+    llm_max_tokens_bell: int = 2000  # writing a bell notification
 
     # The proactive buddy's background checks (api/proactive.py). Off in tests or a second worker if wanted.
     buddy_loop: bool = True

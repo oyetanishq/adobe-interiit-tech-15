@@ -24,6 +24,7 @@ from typing import Any
 from psycopg.types.json import Jsonb
 
 from api import engine, llm
+from api.config import get_settings
 from api.db import connect
 from api.engine import Conn, kb
 
@@ -325,7 +326,7 @@ def write_body(db: Conn, uid: int, user: dict[str, Any], c: Candidate) -> str:
             memory_block=system_block("", store=st),
             facts=c.facts,
         )
-        text = strip_reasoning(chat_once([{"role": "system", "content": prompt}, {"role": "user", "content": "Write the notification."}], llm.settings(), max_tokens=1500))
+        text = strip_reasoning(chat_once([{"role": "system", "content": prompt}, {"role": "user", "content": "Write the notification."}], llm.settings(), max_tokens=get_settings().llm_max_tokens_bell))
         text = " ".join(text.strip().strip('"').split())
         return text[:600] if text else c.fallback
     except Exception:  # noqa: BLE001 - provider errors: the fixed line still goes out

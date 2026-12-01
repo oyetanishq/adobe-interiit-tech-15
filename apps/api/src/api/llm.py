@@ -32,7 +32,9 @@ def settings() -> MemorySettings:
         api_key=s.llm_api_key,
         model=s.llm_model,
         temperature=0.3,
-        max_tokens=1500,
+        max_tokens=s.llm_max_tokens_buddy,
+        consolidate_max_tokens=s.llm_max_tokens_memory,
+        profile_max_tokens=s.llm_max_tokens_profile,
     )
 
 
@@ -82,7 +84,7 @@ def _grade_once(statement_md: str, answer: str) -> dict[str, Any]:
         },
         {"role": "user", "content": f"TASK AND RUBRIC:\n{statement_md}\n\nSTUDENT ANSWER:\n<<<\n{answer[:6000]}\n>>>"},
     ]
-    text = chat_once(prompt, settings(), temperature=0.0, json_mode=True)
+    text = chat_once(prompt, settings(), temperature=0.0, json_mode=True, max_tokens=get_settings().llm_max_tokens_written)
     data = _reply_json(text)
     data["score"] = max(0.0, min(1.0, float(data.get("score", 0))))
     return data
@@ -136,7 +138,7 @@ def _grade_guided_once(statement_md: str, guide: dict[str, Any], answer: str) ->
         },
         {"role": "user", "content": f"TASK:\n{statement_md}\n\nCHECKS:\n{checks}\n\n{examples}\n\nSTUDENT ANSWER:\n<<<\n{answer[:6000]}\n>>>"},
     ]
-    text = chat_once(prompt, settings(), temperature=0.0, json_mode=True)
+    text = chat_once(prompt, settings(), temperature=0.0, json_mode=True, max_tokens=get_settings().llm_max_tokens_written)
     return score_checks(guide, answer, _reply_json(text))
 
 

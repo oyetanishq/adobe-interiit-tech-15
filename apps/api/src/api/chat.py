@@ -316,6 +316,11 @@ def turn(user_id: int, name: str, message: str, page: dict[str, Any] | None = No
                     t = stream_turn(msgs, settings, tools=None if last else all_tools, on_text=lambda s: q.put(("text", s)), tool_choice="none" if last else None)
                     if last or not t.tool_calls:
                         answer = strip_reasoning(t.content)
+                        if t.truncated and answer.strip():
+                            # the reply hit its token limit part-way; say so rather than stop mid-sentence
+                            note = "\n\n_(My reply was cut short. Ask me to go on.)_"
+                            q.put(("text", note))
+                            answer += note
                         break
                     am = t.as_message()
                     am["content"] = strip_reasoning(am.get("content") or "") or None
