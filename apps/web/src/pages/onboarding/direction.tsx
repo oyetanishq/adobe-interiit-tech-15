@@ -44,14 +44,14 @@ function LearnerCard({ name, institution, programme, semester, cgpa, onEdit }: {
 	};
 	return (
 		<div className="cw-id-wrap">
-			<article ref={card} className="cw-id" data-cw-card aria-label="Your FORK learner card" onPointerDown={down}>
+			<article ref={card} className="cw-id" data-cw-card aria-label="Your Kibo learner card" onPointerDown={down}>
 				<span className="cw-id-ribbon" aria-hidden="true">
 					<span>
 						<CalmObject name="sprout" />
 					</span>
 				</span>
 				<div className="cw-id-header">
-					<span>FORK LEARNER PASS</span>
+					<span>KIBO LEARNER PASS</span>
 					<b>
 						fork<span>.</span>
 					</b>

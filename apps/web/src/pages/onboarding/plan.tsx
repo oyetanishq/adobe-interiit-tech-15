@@ -224,7 +224,7 @@ export function FirstAction({ back, setError }: ScreenProps) {
 			back={done ? undefined : back}
 			exit={
 				<CalmButton kind="text" onClick={() => leave("/")}>
-					Back to FORK
+					Back to Kibo
 				</CalmButton>
 			}
 			actions={

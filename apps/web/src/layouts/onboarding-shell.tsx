@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
 import { Toaster } from "@/components/fork/buddy";
+import { KiboLockup } from "@/components/brand";
 
 /** The five phases on the onboarding progress bar (template `phases`). */
 const PHASES = ["Arrive", "Meet your buddy", "Find direction", "Shape your path", "Begin"] as const;
@@ -39,8 +40,8 @@ export function CalmShell({
 	return (
 		<div className="cw-shell" data-screen={screen}>
 			<header className="cw-header">
-				<a className="cw-wordmark" href="/" aria-label="FORK home">
-					fork<span>.</span>
+				<a className="cw-wordmark" href="/" aria-label="Kibo home">
+					<KiboLockup on="light" />
 				</a>
 				{phase !== undefined && percent !== undefined && (
 					<div className="cw-progress">

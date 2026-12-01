@@ -629,7 +629,7 @@ function CheckIn({ view, open, reload, say }: ViewProps) {
 			)}
 			<MoodSlider value={mood} onChange={setMood} />
 			<label className="dash-field">
-				Anything else you’d like FORK to know? <span>Optional</span>
+				Anything else you’d like Kibo to know? <span>Optional</span>
 				<textarea name="note" rows={3} maxLength={600} placeholder="A thought to carry into tomorrow…" value={text} onChange={(e) => setText(e.target.value)} />
 			</label>
 			<Footer>

@@ -64,6 +64,12 @@
 :root { color-scheme: light; }
 :root[data-theme="dark"] { color-scheme: dark; }
 :where(.fork-map, .cw-shell) { color-scheme: light; }
+/* The Kibo logo (components/brand.tsx): the wordmark copy that reads on this theme's background */
+.kibo-pair { display: inline-flex; }
+.kibo-pair img { display: block; height: 100%; width: auto; }
+.kibo-pair .kibo-on-dark,
+:root[data-theme="dark"] .kibo-pair .kibo-on-light { display: none; }
+:root[data-theme="dark"] .kibo-pair .kibo-on-dark { display: block; }
 /* The pale glass washes behind hero cards are daylight pictures: in the dark they give way to a deep blue glow */
 :root[data-theme="dark"] :is(.fork-app, .fork-app .studio, .fork-app .soon, .dash-ui) {
 	--art-blue: radial-gradient(130% 150% at 100% 40%, #1f3a55 0%, #18222e 45%, #15181d 80%);

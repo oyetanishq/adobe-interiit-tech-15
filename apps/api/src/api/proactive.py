@@ -289,7 +289,7 @@ def allowed(db: Conn, uid: int, s: dict[str, Any], c: Candidate, ignore_gap: boo
 
 
 WRITER = """\
-You are {buddy}, the study buddy inside Learning Buddy, writing ONE short notification to {name}, a student.
+You are {buddy}, the study buddy inside Kibo, writing ONE short notification to {name}, a student.
 It appears in the app's bell, so you speak first: nobody asked you anything.
 
 Rules

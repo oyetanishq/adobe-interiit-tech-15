@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router";
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import Avatar from "@/components/avatar";
+import { KiboSymbol, KiboWordmark } from "@/components/brand";
 import BuddyDrawer from "@/components/buddy/drawer";
 import { Toaster } from "@/components/fork/buddy";
 import { NotificationBell } from "@/components/fork/notification-bell";
@@ -91,13 +92,9 @@ export default function AppLayout() {
 			<div className="sidebar-space" aria-hidden />
 			<aside className="sidebar">
 				<div className="mark-row">
-					<Link to={user ? homeFor(user.role) : "/"} className="mark" aria-label="FORK, home">
-						<div className="mark-star" aria-hidden>
-							✳
-						</div>
-						<div className="logo" aria-hidden>
-							fork<i>.</i>
-						</div>
+					<Link to={user ? homeFor(user.role) : "/"} className="mark" aria-label="Kibo, home">
+						<KiboSymbol className="mark-star" />
+						<KiboWordmark className="logo" />
 					</Link>
 					<button type="button" className="sidebar-fold" onClick={toggleFolded} aria-expanded={!folded} aria-label={folded ? "Unfold the sidebar" : "Fold the sidebar"} title={folded ? "Unfold the sidebar" : "Fold the sidebar"}>
 						{folded ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}

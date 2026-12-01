@@ -39,7 +39,7 @@ def create_app() -> FastAPI:
         # With credentials on, Starlette would echo back any origin, letting every website use the session cookie
         raise RuntimeError("CORS_ORIGINS must list exact origins, not '*'")
 
-    app = FastAPI(title="Learning Buddy API", lifespan=lifespan)
+    app = FastAPI(title="Kibo API", lifespan=lifespan)
 
     # Registered before CORS, so it sits inside it: an unexpected error still gets CORS headers and the
     # browser shows "something went wrong" instead of "can't reach the server".

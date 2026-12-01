@@ -1,4 +1,6 @@
-<h1 align="center">Learning Buddy</h1>
+<p align="center"><img src="apps/web/public/brand/horizontal-light.svg" alt="Kibo" width="280" /></p>
+
+<h1 align="center">Kibo</h1>
 
 ## Repository structure
 

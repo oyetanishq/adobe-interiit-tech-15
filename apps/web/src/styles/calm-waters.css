@@ -704,6 +704,7 @@
 .cw-link { color: var(--cw-forest); font-weight: 650; text-decoration: underline; text-underline-offset: 3px; }
 .cw-link:hover { color: var(--cw-focus); }
 a.cw-wordmark { text-decoration: none; }
+.cw-wordmark img { display: block; height: 32px; width: auto; }
 /* The target date sits beside the spread selector on the week screen (the template has no date field) */
 .cw-plan-controls input[type="date"] { width: auto; min-height: 35px; padding: 6px 9px; border: 1px solid var(--cw-line); border-radius: 9px; background: var(--cw-white); color: var(--cw-ink); font: 450 10.92px/1.4 var(--sans); }
 /* Dialogs sit in the middle of the window (Tailwind's reset removes the browser's centring margin) */

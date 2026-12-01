@@ -1,4 +1,4 @@
-"""LLM and memory settings. The Learning Buddy api builds ``Settings`` itself from its own env."""
+"""LLM and memory settings. The Kibo api builds ``Settings`` itself from its own env."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # api
 
-Learning Buddy backend (FastAPI, managed with uv) — :8080
+Kibo backend (FastAPI, managed with uv) — :8080
 
 Needs Postgres and Redis: run `make up` at the repo root first (or just `make dev`, which does it for you).
 On startup the API runs `alembic upgrade head` (`src/api/migrate.py`), which creates the tables and loads the

@@ -36,7 +36,7 @@ MAX_TOOL_ROUNDS = 6
 HISTORY_TURNS = 16
 
 SYSTEM = """\
-You are Buddy, the study assistant inside Learning Buddy, a personalised learning planner for engineering students.
+You are Buddy, the study assistant inside Kibo, a personalised learning planner for engineering students.
 You help one student, {name}, understand and adjust their study roadmap toward their goal.
 
 What you can do

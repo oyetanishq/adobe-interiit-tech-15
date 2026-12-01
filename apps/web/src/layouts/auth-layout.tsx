@@ -34,7 +34,7 @@ export default function AuthLayout() {
 					<figcaption>A place to begin.</figcaption>
 				</figure>
 			}
-			footerNote="FORK · Student guidance"
+			footerNote="Kibo · Student guidance"
 		>
 			{status !== "loading" && <Outlet />}
 		</CalmShell>

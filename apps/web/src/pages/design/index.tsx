@@ -32,7 +32,7 @@ export default function DesignPage() {
 		<div className="flex flex-col gap-10 font-fork text-fork-ink">
 			<PageHeader
 				eyebrow="Design system"
-				title="FORK building blocks"
+				title="Kibo building blocks"
 				sub="Everything new pages are made of, in the app look and the calm onboarding look. The buddy you pick here is saved to your account."
 			/>
 

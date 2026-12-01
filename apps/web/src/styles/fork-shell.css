@@ -21,9 +21,9 @@
 .fork-app .sidebar-space { flex: none; width: 226px; }
 .fork-app .sidebar nav { display: block; }
 .fork-app .mark { display: flex; align-items: center; gap: 12px; padding: 0 13px 28px; color: var(--ink); }
-.fork-app .logo { font-family: var(--sans); font-size: 27px; font-weight: 700; letter-spacing: -2px; }
-.fork-app .logo i { font-style: normal; color: var(--deep); }
-.fork-app .mark-star { height: 27px; width: 27px; display: grid; place-items: center; background: var(--ink); border-radius: 9px; color: light-dark(white, #161616); font-size: 18px; }
+/* The Kibo logo (components/brand.tsx): the symbol, then the wordmark, which hides when the sidebar folds */
+.fork-app .logo { height: 21px; }
+.fork-app .mark-star { display: block; width: 30px; height: auto; flex: none; }
 .fork-app .aside-label { font-size: 10px; text-transform: uppercase; letter-spacing: .09em; color: var(--muted); padding: 16px 14px 9px; font-weight: 700; }
 .fork-app .nav-item { width: 100%; border: 0; background: none; display: flex; align-items: center; gap: 12px; text-align: left; border-radius: 12px; color: var(--deep); padding: 11px 13px; margin: 2px 0; font-size: 13px; white-space: nowrap; transition: .2s; }
 .fork-app .nav-item:hover, .fork-app .nav-item.active { background: var(--hover); color: var(--ink); }
