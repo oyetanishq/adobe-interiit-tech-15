@@ -237,12 +237,12 @@ export function firstName(name: string | null | undefined): string {
 
 /** Each circle's accent: a soft wash, the ring's line, and a deeper ink for small text. */
 export const TONES = [
-	{ wash: "#e6f1fc", line: "#9cc7ee", ink: "#28567f" }, // sky
-	{ wash: "#e8f3ec", line: "#9fcbb0", ink: "#2f6b4b" }, // sage
-	{ wash: "#f6ecdf", line: "#dfbb8f", ink: "#7a5126" }, // sand
-	{ wash: "#eeeaf8", line: "#b9addf", ink: "#4f4386" }, // lilac
-	{ wash: "#fbe9ea", line: "#e5a9ad", ink: "#8a3940" }, // rose
-	{ wash: "#e4f4f3", line: "#93cdc8", ink: "#24635e" }, // teal
+	{ wash: "light-dark(#e6f1fc, #1b2228)", line: "light-dark(#9cc7ee, #274763)", ink: "light-dark(#28567f, #80b1df)" }, // sky
+	{ wash: "light-dark(#e8f3ec, #1c231e)", line: "light-dark(#9fcbb0, #2e4f3c)", ink: "light-dark(#2f6b4b, #76b390)" }, // sage
+	{ wash: "light-dark(#f6ecdf, #272119)", line: "light-dark(#dfbb8f, #583f1c)", ink: "light-dark(#7a5126, #c89b6f)" }, // sand
+	{ wash: "light-dark(#eeeaf8, #24212a)", line: "light-dark(#b9addf, #524671)", ink: "light-dark(#4f4386, #aca3ee)" }, // lilac
+	{ wash: "light-dark(#fbe9ea, #291f20)", line: "light-dark(#e5a9ad, #6b393e)", ink: "light-dark(#8a3940, #e58b8e)" }, // rose
+	{ wash: "light-dark(#e4f4f3, #192322)", line: "light-dark(#93cdc8, #204f4b)", ink: "light-dark(#24635e, #78b5af)" }, // teal
 ];
 
 export const tone = (color: number) => TONES[((color % TONES.length) + TONES.length) % TONES.length];

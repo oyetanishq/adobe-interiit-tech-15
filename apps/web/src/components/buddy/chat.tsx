@@ -10,6 +10,7 @@ import { CHAT_TITLE_MAX, learnApi, type ChatPage, type ChatSession, type Proposa
 import type { BuddyChat, Item, ReplyStatus } from "./use-chat";
 import { DECIDED } from "./mood";
 import { useMyBuddy } from "@/lib/use-my-buddy";
+import { resolveTheme, useTheme } from "@/lib/theme";
 
 /**
  * The buddy's picture. `live` gives it a slow breath and a soft fade each time its pose changes (./mood, styles/buddy.css);
@@ -135,11 +136,12 @@ const REPLY_LABEL: Record<ReplyStatus["phase"], string> = {
 /** The thinking orb and a line saying what the buddy is doing, shown from Send until the reply arrives */
 function ReplyIndicator({ status }: { status: ReplyStatus | null }) {
 	const buddy = COMPANIONS[useMyBuddy()].name;
+	const dark = resolveTheme(useTheme()) === "dark";
 	return (
 		<div role="status" aria-atomic="true">
 			{status && (
 				<div className="buddy-working">
-					<ThinkingOrb className="buddy-working-orb" state={status.phase} size={20} color="#365ca3" theme="light" aria-hidden="true" />
+					<ThinkingOrb className="buddy-working-orb" state={status.phase} size={20} color={dark ? "#90aeeb" : "#365ca3"} theme="auto" aria-hidden="true" />
 					<div className="buddy-working-copy">
 						<strong>{buddy} {REPLY_LABEL[status.phase]}</strong>
 						{"detail" in status && <span>{` ${status.detail}`}</span>}

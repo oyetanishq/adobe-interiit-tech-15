@@ -114,10 +114,10 @@ export default function AdminStudent() {
 			{error && (
 				<div
 					role="alert"
-					className="fixed right-4 bottom-4 left-4 z-30 flex items-start gap-3 rounded-[14px] border border-[#f0d3cc] bg-[#fbeee9] p-4 text-[13px] font-medium text-[#a4442f] shadow-[0_12px_35px_#191d292b] sm:left-auto sm:max-w-md"
+					className="fixed right-4 bottom-4 left-4 z-30 flex items-start gap-3 rounded-[14px] border border-[color:light-dark(#f0d3cc,#3e2b27)] bg-[color:light-dark(#fbeee9,#251e1b)] p-4 text-[13px] font-medium text-[color:light-dark(#a4442f,#e07a63)] shadow-[0_12px_35px_light-dark(#191d292b,#00000069)] sm:left-auto sm:max-w-md"
 				>
 					<p className="flex-1">{error}</p>
-					<button type="button" aria-label="Dismiss" onClick={() => setError(null)} className="-m-1 cursor-pointer rounded-full p-1 hover:bg-[#f0d3cc]/60">
+					<button type="button" aria-label="Dismiss" onClick={() => setError(null)} className="-m-1 cursor-pointer rounded-full p-1 hover:bg-[color:light-dark(#f0d3cc,#3e2b27)]/60">
 						<X size={16} />
 					</button>
 				</div>

@@ -156,7 +156,7 @@ export default function AdminStudents() {
 												<button
 													type="button"
 													onClick={() => void deleteStudent(student)}
-													className="cursor-pointer rounded-full border border-[#f0d3cc] px-3 py-1 text-[11px] font-semibold text-[#a4442f] hover:bg-[#fbeee9] focus-visible:outline-2 focus-visible:outline-fork-deep"
+													className="cursor-pointer rounded-full border border-[color:light-dark(#f0d3cc,#3e2b27)] px-3 py-1 text-[11px] font-semibold text-[color:light-dark(#a4442f,#e07a63)] hover:bg-[color:light-dark(#fbeee9,#251e1b)] focus-visible:outline-2 focus-visible:outline-fork-deep"
 												>
 													Delete
 												</button>

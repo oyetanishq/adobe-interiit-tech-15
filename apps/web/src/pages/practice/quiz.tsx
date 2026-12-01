@@ -199,7 +199,7 @@ function Steps({ quiz, index, results, topic }: { quiz: Quiz; index: number; res
 					<div className="listline" key={question.id}>
 						{answered ? <span className={`check ${result === null ? "" : result ? "is-right" : "is-wrong"}`}>{result === null ? "·" : result ? "✓" : "✕"}</span> : <span className={`opencheck ${i === index ? "is-now" : ""}`}>{two(i + 1)}</span>}
 						<div>
-							<b style={{ color: i === index ? "#42495d" : "#75777d" }}>{`Question ${i + 1}`}</b>
+							<b style={{ color: i === index ? "light-dark(#42495d, #aab3ca)" : "light-dark(#75777d, #87898f)" }}>{`Question ${i + 1}`}</b>
 							<div className="tiny muted">{answered ? (result === null ? "Not counted" : result ? "Correct" : "Not quite") : i === index ? "Now" : "Up next"}</div>
 						</div>
 					</div>

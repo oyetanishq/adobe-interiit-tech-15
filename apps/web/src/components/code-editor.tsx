@@ -11,26 +11,26 @@ import { basicSetup } from "codemirror";
 
 /** The FORK look: white paper, the app's ink and greys, the system's monospace, and a quiet blue for focus. */
 const theme = EditorView.theme({
-	"&": { backgroundColor: "#ffffff", color: "#202123", fontSize: "13px", height: "100%" },
+	"&": { backgroundColor: "light-dark(#ffffff, #161616)", color: "light-dark(#202123, #d7d8db)", fontSize: "13px", height: "100%" },
 	".cm-scroller": { fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace', lineHeight: "1.6" },
-	".cm-content": { caretColor: "#333641", padding: "10px 0" },
-	".cm-gutters": { backgroundColor: "#f7f7f8", color: "#9a9ca3", border: "none", borderRight: "1px solid #e3e3e6" },
-	".cm-activeLine": { backgroundColor: "#f4f6fb" },
-	".cm-activeLineGutter": { backgroundColor: "#e8ecf5", color: "#333641" },
+	".cm-content": { caretColor: "light-dark(#333641, #bfc3d1)", padding: "10px 0" },
+	".cm-gutters": { backgroundColor: "light-dark(#f7f7f8, #1b1b1c)", color: "light-dark(#9a9ca3, #63656b)", border: "none", borderRight: "1px solid light-dark(#e3e3e6, #29292b)" },
+	".cm-activeLine": { backgroundColor: "light-dark(#f4f6fb, #1b1c1f)" },
+	".cm-activeLineGutter": { backgroundColor: "light-dark(#e8ecf5, #212329)", color: "light-dark(#333641, #bfc3d1)" },
 	"&.cm-focused": { outline: "none" },
-	"&.cm-focused .cm-cursor": { borderLeftColor: "#333641", borderLeftWidth: "2px" },
-	".cm-selectionBackground, &.cm-focused .cm-selectionBackground, ::selection": { backgroundColor: "rgb(90 99 172 / 0.2)" },
-	".cm-matchingBracket": { backgroundColor: "rgb(90 99 172 / 0.22)", outline: "none" },
+	"&.cm-focused .cm-cursor": { borderLeftColor: "light-dark(#333641, #bfc3d1)", borderLeftWidth: "2px" },
+	".cm-selectionBackground, &.cm-focused .cm-selectionBackground, ::selection": { backgroundColor: "light-dark(rgb(90 99 172 / 0.2), #848fdc33)" },
+	".cm-matchingBracket": { backgroundColor: "light-dark(rgb(90 99 172 / 0.22), #848fdc38)", outline: "none" },
 });
 
 const highlight = HighlightStyle.define([
-	{ tag: [tags.keyword, tags.controlKeyword, tags.modifier], color: "#465d96", fontWeight: "650" },
-	{ tag: [tags.typeName, tags.standard(tags.typeName)], color: "#2f6b4b", fontWeight: "650" },
-	{ tag: [tags.string, tags.character], color: "#9a5b13" },
-	{ tag: [tags.number, tags.bool], color: "#a4442f" },
-	{ tag: [tags.comment, tags.lineComment, tags.blockComment], color: "#7d8088", fontStyle: "italic" },
-	{ tag: [tags.processingInstruction, tags.meta], color: "#6d4fa1" },
-	{ tag: [tags.function(tags.variableName)], color: "#202123", fontWeight: "650" },
+	{ tag: [tags.keyword, tags.controlKeyword, tags.modifier], color: "light-dark(#465d96, #85a0de)", fontWeight: "650" },
+	{ tag: [tags.typeName, tags.standard(tags.typeName)], color: "light-dark(#2f6b4b, #76b390)", fontWeight: "650" },
+	{ tag: [tags.string, tags.character], color: "light-dark(#9a5b13, #c68444)" },
+	{ tag: [tags.number, tags.bool], color: "light-dark(#a4442f, #e07a63)" },
+	{ tag: [tags.comment, tags.lineComment, tags.blockComment], color: "light-dark(#7d8088, #7d8088)", fontStyle: "italic" },
+	{ tag: [tags.processingInstruction, tags.meta], color: "light-dark(#6d4fa1, #aa8ce4)" },
+	{ tag: [tags.function(tags.variableName)], color: "light-dark(#202123, #d7d8db)", fontWeight: "650" },
 ]);
 
 export type EditorLanguage = "cpp" | "python" | "sql";

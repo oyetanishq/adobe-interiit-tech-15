@@ -135,7 +135,7 @@ export default function DesignPage() {
 							role="radio"
 							aria-checked={a === mine}
 							onClick={() => void choose(a)}
-							className={`relative flex cursor-pointer flex-col items-center gap-2 rounded-[17px] border p-4 transition-colors ${a === mine ? "border-calm-focus bg-[#eef3ee]" : "border-fork-line bg-white hover:bg-fork-soft"}`}
+							className={`relative flex cursor-pointer flex-col items-center gap-2 rounded-[17px] border p-4 transition-colors ${a === mine ? "border-calm-focus bg-[color:light-dark(#eef3ee,#1d201d)]" : "border-fork-line bg-white hover:bg-fork-soft"}`}
 						>
 							{a === mine && (
 								<span className="absolute top-2 right-2 grid size-5 place-items-center rounded-full bg-calm-focus text-white">

@@ -5,6 +5,7 @@ import Avatar from "@/components/avatar";
 import BuddyDrawer from "@/components/buddy/drawer";
 import { Toaster } from "@/components/fork/buddy";
 import { NotificationBell } from "@/components/fork/notification-bell";
+import ThemeButton from "@/components/fork/theme-button";
 import type { Role } from "@/lib/api";
 import { homeFor, useAuthStore } from "@/store/auth";
 
@@ -118,19 +119,23 @@ export default function AppLayout() {
 						</div>
 					))}
 				</nav>
-				{user && (
-					<Link to={profileTo} className="user-row cw-sidebar-profile" style={{ marginTop: "auto" }}>
-						<Avatar user={user} />
-						<span>
-							<b>{user.name}</b>
-							<small>{user.role === "student" ? "View profile →" : "Sessions →"}</small>
-						</span>
-					</Link>
-				)}
+				<div className="sidebar-foot">
+					{user && (
+						<Link to={profileTo} className="user-row cw-sidebar-profile">
+							<Avatar user={user} />
+							<span>
+								<b>{user.name}</b>
+								<small>{user.role === "student" ? "View profile →" : "Sessions →"}</small>
+							</span>
+						</Link>
+					)}
+					<ThemeButton />
+				</div>
 			</aside>
 
 			<div className="workspace flex min-w-0 flex-1 flex-col">
 				<div className="notification-corner">
+					<ThemeButton className="theme-phone" />
 					<NotificationBell />
 				</div>
 				<nav className="mobile-primary" aria-label="Primary navigation">

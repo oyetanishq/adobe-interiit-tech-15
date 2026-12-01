@@ -4,9 +4,9 @@
  * its 14px root, every selector scoped under .fork-app. Variables come from fork-shell.css plus the block below.
  */
 .fork-app {
-  --focus: #5a63ac;
-  --section-active: #e3e7f1;
-  --section-paper: #f7f7f8;
+  --focus: light-dark(#5a63ac, #848fdc);
+  --section-active: light-dark(#e3e7f1, #24272d);
+  --section-paper: light-dark(#f7f7f8, #1b1b1c);
   --serif: var(--sans);
 }
 .fork-app :is(.buddy-page, .buddy-drawer, .buddy-panel) { font-family: var(--sans); font-size: 14px; line-height: normal; color: var(--ink); }
@@ -14,7 +14,7 @@
 .fork-app :is(.buddy-page, .buddy-drawer, .buddy-panel) button { cursor: pointer; }
 .fork-app :is(.buddy-page, .buddy-drawer, .buddy-panel) :is(h1, h2, h3, p, dl, dd) { margin: 0; }
 
-.fork-app .buddy-page, .fork-app .buddy-drawer, .fork-app .buddy-panel, .fork-app .buddy-launcher { --buddy-accent: #383e50; --buddy-accent-quiet: #e7e9ed; --buddy-paper: #fffefa; --buddy-muted: #5a5d64; --buddy-line: #dbdce1; color: var(--ink); }
+.fork-app .buddy-page, .fork-app .buddy-drawer, .fork-app .buddy-panel, .fork-app .buddy-launcher { --buddy-accent: light-dark(#383e50, #b4bcd2); --buddy-accent-quiet: light-dark(#e7e9ed, #242628); --buddy-paper: light-dark(#fffefa, #171714); --buddy-muted: light-dark(#5a5d64, #a0a3ab); --buddy-line: light-dark(#dbdce1, #2e2f32); color: var(--ink); }
 .fork-app .buddy-sr-only { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; white-space: nowrap; clip-path: inset(50%); }
 .fork-app .buddy-heading { display: flex; justify-content: space-between; align-items: end; gap: 16px 32px; flex-wrap: wrap; padding-block: 4px 20px; }
 .fork-app .buddy-heading h1 { margin: 5px 0 0; font: 400 clamp(38.5px, 5.3vw, 61.6px)/1.02 var(--serif); letter-spacing: -.045em; }
@@ -29,11 +29,11 @@
 .fork-app .buddy-layout { display: grid; grid-template-columns: minmax(0, .84fr) minmax(0, 1.6fr); gap: 24px; align-items: start; }
 .fork-app .buddy-layout.is-compact { grid-template-columns: minmax(0, .64fr) minmax(0, 1.8fr); }
 .fork-app .buddy-side { display: grid; min-width: 0; gap: 18px; }
-.fork-app .buddy-stage { position: relative; display: grid; min-width: 0; min-height: 252px; align-content: end; justify-items: center; margin: 0; padding: 16px 12px 20px; isolation: isolate; border-radius: 16px; background: #e5e6eb; }
-.fork-app .buddy-speech { position: relative; justify-self: start; max-inline-size: 90%; margin: 0 0 10px 8px; padding: 10px 14px; border: 1px solid #d5d7dd; border-radius: 13px; background: var(--buddy-paper); color: var(--buddy-accent); font-size: 12.18px; line-height: 1.35; }
-.fork-app .buddy-speech::after { position: absolute; inset: auto auto -5px 21px; width: 8px; height: 8px; border: solid #d5d7dd; border-width: 0 1px 1px 0; background: var(--buddy-paper); content: ''; transform: rotate(45deg); }
+.fork-app .buddy-stage { position: relative; display: grid; min-width: 0; min-height: 252px; align-content: end; justify-items: center; margin: 0; padding: 16px 12px 20px; isolation: isolate; border-radius: 16px; background: light-dark(#e5e6eb, #27272a); }
+.fork-app .buddy-speech { position: relative; justify-self: start; max-inline-size: 90%; margin: 0 0 10px 8px; padding: 10px 14px; border: 1px solid light-dark(#d5d7dd, #323337); border-radius: 13px; background: var(--buddy-paper); color: var(--buddy-accent); font-size: 12.18px; line-height: 1.35; }
+.fork-app .buddy-speech::after { position: absolute; inset: auto auto -5px 21px; width: 8px; height: 8px; border: solid light-dark(#d5d7dd, #323337); border-width: 0 1px 1px 0; background: var(--buddy-paper); content: ''; transform: rotate(45deg); }
 .fork-app .buddy-character { width: min(100%, 224px); height: clamp(168px, 21vw, 210px); animation: buddy-appear 230ms ease-out both; }
-.fork-app .buddy-ground { position: absolute; z-index: -1; inset: auto 29% 25px; height: 12px; border-radius: 50%; background: #dadce2; }
+.fork-app .buddy-ground { position: absolute; z-index: -1; inset: auto 29% 25px; height: 12px; border-radius: 50%; background: light-dark(#dadce2, #2e2f33); }
 @keyframes buddy-appear {from { opacity: .45; }
   to { opacity: 1; }}
 .fork-app .buddy-transparency { min-width: 0; border-top: 1px solid var(--buddy-line); color: var(--ink); }
@@ -42,7 +42,7 @@
 .fork-app .buddy-transparency dl > div { display: grid; gap: 2px; padding: 7px 2px 10px; }
 .fork-app .buddy-transparency dt, .fork-app .buddy-transparency p { margin: 0; color: var(--buddy-muted); font-size: 10.78px; line-height: 1.4; }
 .fork-app .buddy-transparency dd { margin: 0; overflow-wrap: anywhere; color: var(--buddy-accent); font-size: 11.62px; line-height: 1.4; }
-.fork-app .buddy-transparency .buddy-link { min-height: 27px; margin: -3px 0; padding-block: 3px; text-decoration: underline; text-decoration-color: #a8abb2; text-underline-offset: 3px; }
+.fork-app .buddy-transparency .buddy-link { min-height: 27px; margin: -3px 0; padding-block: 3px; text-decoration: underline; text-decoration-color: light-dark(#a8abb2, #55585e); text-underline-offset: 3px; }
 .fork-app .buddy-room { display: flex; flex-direction: column; height: clamp(476px, 66vh, 616px); min-width: 0; overflow: hidden; border: 1px solid var(--buddy-line); border-radius: 16px; background: var(--buddy-paper); }
 .fork-app .buddy-room-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 20px; min-height: 55px; border-bottom: 1px solid var(--buddy-line); }
 .fork-app .buddy-room-heading > div { display: flex; align-items: baseline; min-width: 0; gap: 6px 12px; flex-wrap: wrap; }
@@ -57,10 +57,10 @@
   width: fit-content;
   max-width: 100%;
   padding: 6px 11px 6px 8px;
-  border: 1px solid #dce5f3;
+  border: 1px solid light-dark(#dce5f3, #242932);
   border-radius: 12px;
-  background: #edf2fa;
-  color: #334d76;
+  background: light-dark(#edf2fa, #1d1f24);
+  color: light-dark(#334d76, #94b2e1);
   font-size: 12px;
   line-height: 1.4;
   animation: buddy-working-in 230ms cubic-bezier(.22, 1, .36, 1) both;
@@ -80,10 +80,10 @@
 .fork-app .buddy-intro p { margin: 0 0 20px; color: var(--buddy-muted); font-size: 12.74px; line-height: 1.5; }
 .fork-app .buddy-prompts { display: grid; border-top: 1px solid var(--buddy-line); }
 .fork-app .buddy-prompt { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 48px; padding: 8px 4px; border: 0; border-bottom: 1px solid var(--buddy-line); background: transparent; color: var(--buddy-accent); text-align: left; font: 650 12.32px/1.4 var(--sans); }
-.fork-app .buddy-prompt:hover { background: #f0f1f5; }
+.fork-app .buddy-prompt:hover { background: light-dark(#f0f1f5, #1f1f22); }
 .fork-app .buddy-prompt span:last-child { color: var(--buddy-muted); }
 .fork-app .buddy-compose { display: flex; align-items: center; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--buddy-line); }
-.fork-app .buddy-compose input { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 0 12px; border: 1px solid var(--buddy-line); border-radius: 9px; background: #f4f5f7; color: var(--ink); font: 400 14px/1.3 var(--sans); }
+.fork-app .buddy-compose input { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 0 12px; border: 1px solid var(--buddy-line); border-radius: 9px; background: light-dark(#f4f5f7, #1c1d1e); color: var(--ink); font: 400 14px/1.3 var(--sans); }
 .fork-app .buddy-compose input::placeholder { color: var(--buddy-muted); }
 .fork-app .buddy-compose .buddy-send { display: inline-flex; min-height: 44px; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 9px; background: var(--buddy-accent); font-size: 11.9px; white-space: nowrap; }
 .fork-app .buddy-send span:last-child { font-size: 14.7px; line-height: 1; }
@@ -92,7 +92,7 @@
 .fork-app .buddy-msg-you { width: fit-content; max-width: 88%; margin-left: auto; padding: 9px 13px; border-radius: 14px 14px 3px 14px; background: var(--buddy-accent-quiet); }
 .fork-app .buddy-msg-byline { display: flex; align-items: center; gap: 7px; margin: 0 0 6px; color: var(--buddy-muted); font-size: 10.92px; font-weight: 700; }
 .fork-app .buddy-msg-byline img { width: 28px; height: 28px; }
-.fork-app .buddy-msg-content { width: fit-content; max-width: 100%; padding: 11px 14px; border-radius: 3px 14px 14px; background: #f0f1f4; }
+.fork-app .buddy-msg-content { width: fit-content; max-width: 100%; padding: 11px 14px; border-radius: 3px 14px 14px; background: light-dark(#f0f1f4, #1f2021); }
 .fork-app .buddy-msg-rich .buddy-msg-content { width: 100%; padding: 0; background: transparent; }
 .fork-app .buddy-msg-rich .buddy-reply { max-inline-size: 66ch; }
 .fork-app .buddy-facts { display: grid; margin: 12px 0; border-top: 1px solid var(--buddy-line); }
@@ -104,17 +104,17 @@
 .fork-app .buddy-more-prompts .buddy-prompts { margin-top: 6px; }
 .fork-app .buddy-response-actions { margin-top: 9px; }
 .fork-app .buddy-response-actions .btn, .fork-app .buddy-edit-preview .btn, .fork-app .buddy-choices .btn { min-height: 36px; font-size: 11.48px; white-space: normal; }
-.fork-app .buddy-decision, .fork-app .buddy-exercise { margin: 14px 0 4px; padding: 13px; border: 1px solid var(--buddy-line); border-radius: 10px; background: #f3f4f6; }
+.fork-app .buddy-decision, .fork-app .buddy-exercise { margin: 14px 0 4px; padding: 13px; border: 1px solid var(--buddy-line); border-radius: 10px; background: light-dark(#f3f4f6, #1d1e1f); }
 .fork-app .buddy-decision-title, .fork-app .buddy-nudge-heading { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 .fork-app .buddy-decision h3, .fork-app .buddy-exercise h3, .fork-app .buddy-nudge h3 { margin: 0; font-size: 13.3px; line-height: 1.4; }
 .fork-app .buddy-decision-title span { color: var(--buddy-muted); font-size: 10.5px; text-align: right; }
-.fork-app .buddy-launcher { position: fixed; z-index: 12; right: max(16px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 6px; min-height: 48px; padding: 3px 12px 3px 6px; border: 1px solid #caccd3; border-radius: 999px; background: var(--buddy-paper); color: var(--buddy-accent); font: 700 11.2px/1.3 var(--sans); }
+.fork-app .buddy-launcher { position: fixed; z-index: 12; right: max(16px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 6px; min-height: 48px; padding: 3px 12px 3px 6px; border: 1px solid light-dark(#caccd3, #3a3b40); border-radius: 999px; background: var(--buddy-paper); color: var(--buddy-accent); font: 700 11.2px/1.3 var(--sans); }
 .fork-app .buddy-launcher img { width: 37px; height: 37px; }
 .fork-app .buddy-launcher:hover { background: var(--buddy-accent-quiet); }
 .fork-app .buddy-launcher:active { transform: translateY(1px); }
-.fork-app .buddy-launcher:focus-visible, .fork-app .buddy-page :focus-visible, .fork-app .buddy-drawer :focus-visible, .fork-app .buddy-panel :focus-visible { outline: 2px solid #5c6274; outline-offset: 2px; }
+.fork-app .buddy-launcher:focus-visible, .fork-app .buddy-page :focus-visible, .fork-app .buddy-drawer :focus-visible, .fork-app .buddy-panel :focus-visible { outline: 2px solid light-dark(#5c6274, #989eb2); outline-offset: 2px; }
 .fork-app .buddy-drawer, .fork-app .buddy-panel { padding: 0; border: 1px solid var(--buddy-line); background: var(--buddy-paper); font-family: var(--sans); }
-.fork-app .buddy-drawer::backdrop, .fork-app .buddy-panel::backdrop { background: rgba(38,40,45, .25); }
+.fork-app .buddy-drawer::backdrop, .fork-app .buddy-panel::backdrop { background: light-dark(rgba(38,40,45, .25), #00000096); }
 .fork-app .buddy-drawer { position: fixed; inset: 0 0 0 auto; width: min(434px, 100%); max-width: none; height: 100%; max-height: none; margin: 0; overflow: hidden; border-width: 0 0 0 1px; }
 .fork-app .buddy-drawer[open] { display: flex; flex-direction: column; animation: buddy-drawer-in 340ms cubic-bezier(.22, 1, .36, 1) both; }
 /* opening and closing slide from and back to the right edge, the backdrop fading with it (components/buddy/drawer.tsx) */
@@ -146,14 +146,14 @@
 .fork-app .buddy-history, .fork-app .buddy-studio-fit, .fork-app .buddy-mascots, .fork-app .buddy-settings-title, .fork-app .buddy-setting-row { margin: 16px 20px 20px; }
 .fork-app .buddy-history { display: grid; gap: 6px; }
 .fork-app .buddy-history .btn { justify-self: start; margin-top: 8px; }
-.fork-app .buddy-history-item, .fork-app .buddy-mascot-option { display: flex; min-height: 44px; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border: 0; border-radius: 8px; background: #f0f1f4; color: var(--ink); font: 650 11.9px/1.45 var(--sans); text-align: left; }
+.fork-app .buddy-history-item, .fork-app .buddy-mascot-option { display: flex; min-height: 44px; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border: 0; border-radius: 8px; background: light-dark(#f0f1f4, #1f2021); color: var(--ink); font: 650 11.9px/1.45 var(--sans); text-align: left; }
 .fork-app .buddy-history-item span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fork-app .buddy-history-item small { flex: none; color: var(--buddy-muted); font-weight: 400; }
 .fork-app .buddy-history-item[aria-current], .fork-app .buddy-history-item:hover, .fork-app .buddy-mascot-option:hover, .fork-app .buddy-mascot-option[aria-pressed="true"] { background: var(--buddy-accent-quiet); color: var(--buddy-accent); }
 .fork-app .buddy-settings-title { margin-bottom: 8px; font-size: 13.3px; }
 .fork-app .buddy-mascots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
 .fork-app .buddy-mascot-option { flex-direction: column; text-transform: capitalize; border: 1px solid transparent; }
-.fork-app .buddy-mascot-option[aria-pressed="true"] { border-color: #9296a2; }
+.fork-app .buddy-mascot-option[aria-pressed="true"] { border-color: light-dark(#9296a2, #676a76); }
 .fork-app .buddy-mascot-option img { width: min(100%, 84px); height: 70px; }
 .fork-app .buddy-setting-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding-top: 14px; border-top: 1px solid var(--buddy-line); }
 .fork-app .buddy-setting-row p { margin: 4px 0 0; color: var(--buddy-muted); font-size: 11.48px; }
@@ -182,9 +182,9 @@
 @media (prefers-reduced-motion: reduce) { .fork-app .buddy-launcher:active { transform: none; } }
 .fork-app .btn, .fork-app .head-btn, .fork-app .step-tab, .fork-app .buddy-compose .buddy-send { border-radius: 999px; }
 .fork-app .bubble, .fork-app .buddy-msg-content { background: transparent; color: var(--ink); }
-.fork-app .bubble.you, .fork-app .buddy-msg-you { background: #f1f1f3; color: var(--ink); border-radius: 19px; }
-.fork-app .buddy-page, .fork-app .buddy-drawer, .fork-app .buddy-panel, .fork-app .buddy-launcher { --buddy-accent: var(--ink); --buddy-accent-quiet: #f1f1f3; --buddy-paper: var(--paper); --buddy-muted: var(--muted); --buddy-line: var(--line); }
-.fork-app .buddy-compose { margin: 10px; padding: 5px; border: 1px solid #d8d9df; border-radius: 28px; background: white; box-shadow: 0 2px 8px #2021230b; }
+.fork-app .bubble.you, .fork-app .buddy-msg-you { background: light-dark(#f1f1f3, #1f1f21); color: var(--ink); border-radius: 19px; }
+.fork-app .buddy-page, .fork-app .buddy-drawer, .fork-app .buddy-panel, .fork-app .buddy-launcher { --buddy-accent: var(--ink); --buddy-accent-quiet: light-dark(#f1f1f3, #1f1f21); --buddy-paper: var(--paper); --buddy-muted: var(--muted); --buddy-line: var(--line); }
+.fork-app .buddy-compose { margin: 10px; padding: 5px; border: 1px solid light-dark(#d8d9df, #303135); border-radius: 28px; background: light-dark(white, #161616); box-shadow: 0 2px 8px light-dark(#2021230b, #00000022); }
 .fork-app .buddy-compose:focus-within { border-color: var(--focus); }
 .fork-app .buddy-compose input { background: transparent; border: 0; border-radius: 24px; }
 .fork-app .buddy-prompt:hover, .fork-app .buddy-quiet:hover { background: var(--surface); }
@@ -207,14 +207,14 @@
 @media(max-width:760px) { .fork-app .buddy-heading { gap:4px 12px; } }
 
 /* The template's shared .btn (styles.css, then theme.css), for the buttons inside My Buddy */
-.fork-app :is(.buddy-page, .buddy-drawer, .buddy-panel) .btn { border: 1px solid var(--ink); color: white; background: var(--ink); border-radius: 999px; padding: 13px 19px; font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; gap: 12px; justify-content: center; transition: .2s; }
-.fork-app :is(.buddy-page, .buddy-drawer, .buddy-panel) .btn:hover { background: #38393d; }
+.fork-app :is(.buddy-page, .buddy-drawer, .buddy-panel) .btn { border: 1px solid var(--ink); color: light-dark(white, #161616); background: var(--ink); border-radius: 999px; padding: 13px 19px; font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; gap: 12px; justify-content: center; transition: .2s; }
+.fork-app :is(.buddy-page, .buddy-drawer, .buddy-panel) .btn:hover { background: light-dark(#38393d, #c0c1c6); }
 .fork-app :is(.buddy-page, .buddy-drawer, .buddy-panel) .btn.sm { padding: 9px 13px; font-size: 11px; }
 .fork-app :is(.buddy-page, .buddy-drawer, .buddy-panel) .btn:disabled { opacity: .5; cursor: default; }
 /* Replies are markdown from the model: keep the template's reply size, without the poster theme's red headings */
 .fork-app .buddy-reply .md h1, .fork-app .buddy-reply .md h2, .fork-app .buddy-reply .md h3 { color: var(--ink); text-transform: none; letter-spacing: 0; font-size: 14px; }
-.fork-app .buddy-reply .md code { background: #f1f1f3; }
-.fork-app .buddy-reply .md pre { background: #202123; color: white; border-radius: 9px; }
+.fork-app .buddy-reply .md code { background: light-dark(#f1f1f3, #1f1f21); }
+.fork-app .buddy-reply .md pre { background: light-dark(#202123, #d7d8db); color: light-dark(white, #161616); border-radius: 9px; }
 
 /* Dialogs sit where the template puts them (Tailwind's reset removes the browser's centring margin) */
 .fork-app .buddy-panel { margin: auto; }
@@ -235,8 +235,8 @@
 .fork-app .buddy-side .buddy-history { margin: 0; }
 .fork-app .buddy-side .buddy-history-title { margin: 0 0 8px; font-size: 13px; font-weight: 650; }
 /* The open conversation is a shade darker than the others (they shared one grey); hover sits between */
-.fork-app .buddy-history-item:hover { background: #e9eaef; }
-.fork-app .buddy-history-item[aria-current] { background: #e0e2e8; }
+.fork-app .buddy-history-item:hover { background: light-dark(#e9eaef, #242427); }
+.fork-app .buddy-history-item[aria-current] { background: light-dark(#e0e2e8, #292a2e); }
 .fork-app .buddy-history-item { transition: background-color .24s var(--shell-ease, ease); }
 @media (prefers-reduced-motion: reduce) { .fork-app .buddy-history-item { transition: none; } }
 /* The hidden "You" labels are absolutely positioned: keep them inside the scrolling list, not the page */
@@ -247,10 +247,10 @@
 .fork-app .buddy-history-row .buddy-history-item { padding-right: 38px; }
 .fork-app .buddy-history-rename { position: absolute; top: 50%; right: 5px; display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 7px; background: transparent; color: var(--buddy-muted); cursor: pointer; opacity: 0; transform: translateY(-50%); transition: opacity .16s, background-color .16s; }
 .fork-app .buddy-history-row:hover .buddy-history-rename, .fork-app .buddy-history-rename:focus-visible { opacity: 1; }
-.fork-app .buddy-history-rename:hover { background: #d6d9e1; color: var(--buddy-accent); }
+.fork-app .buddy-history-rename:hover { background: light-dark(#d6d9e1, #2f3137); color: var(--buddy-accent); }
 @media (hover: none) { .fork-app .buddy-history-rename { opacity: 1; } }
-.fork-app .buddy-history-edit { display: grid; gap: 4px; padding: 6px; border-radius: 8px; background: #e0e2e8; }
-.fork-app .buddy-history-edit input { min-height: 32px; padding: 5px 8px; border: 1px solid var(--buddy-accent); border-radius: 6px; background: #fff; color: var(--ink); font: 650 11.9px/1.45 var(--sans); outline: none; }
+.fork-app .buddy-history-edit { display: grid; gap: 4px; padding: 6px; border-radius: 8px; background: light-dark(#e0e2e8, #292a2e); }
+.fork-app .buddy-history-edit input { min-height: 32px; padding: 5px 8px; border: 1px solid var(--buddy-accent); border-radius: 6px; background: light-dark(#fff, #161616); color: var(--ink); font: 650 11.9px/1.45 var(--sans); outline: none; }
 .fork-app .buddy-history-edit small { padding: 0 2px; color: var(--buddy-muted); font: 400 10.5px/1.35 var(--sans); }
 @media (prefers-reduced-motion: reduce) { .fork-app .buddy-history-rename { transition: none; } }
 /* The same text box in the floating buddy's bar, where the conversation's name was */
@@ -263,15 +263,15 @@
 @keyframes buddy-say-in { from { opacity: 0; transform: translateY(2px); } to { opacity: 1; transform: none; } }
 .fork-app .fork-mascot.buddy-live { transform-origin: 50% 100%; animation: buddy-pose-in 320ms ease-out both, buddy-breathe 5.5s ease-in-out 320ms infinite; }
 .fork-app .fork-mascot.buddy-poke { cursor: pointer; border-radius: 12px; }
-.fork-app .fork-mascot.buddy-poke:focus-visible { outline: 2px solid #5c6274; outline-offset: 2px; }
+.fork-app .fork-mascot.buddy-poke:focus-visible { outline: 2px solid light-dark(#5c6274, #989eb2); outline-offset: 2px; }
 .fork-app .buddy-speech { animation: buddy-say-in 240ms ease-out both; }
-.fork-app .buddy-drawer-say { overflow: hidden; max-width: 210px; padding: 4px 10px; border: 1px solid #d5d7dd; border-radius: 10px; background: var(--buddy-paper); color: var(--buddy-accent); font: 500 11.2px/1.35 var(--sans); white-space: nowrap; text-overflow: ellipsis; animation: buddy-say-in 240ms ease-out both; }
+.fork-app .buddy-drawer-say { overflow: hidden; max-width: 210px; padding: 4px 10px; border: 1px solid light-dark(#d5d7dd, #323337); border-radius: 10px; background: var(--buddy-paper); color: var(--buddy-accent); font: 500 11.2px/1.35 var(--sans); white-space: nowrap; text-overflow: ellipsis; animation: buddy-say-in 240ms ease-out both; }
 @media (prefers-reduced-motion: reduce) {
 	.fork-app .fork-mascot.buddy-live, .fork-app .buddy-speech, .fork-app .buddy-drawer-say { animation: none; }
 }
 
 /* The bell's panel (components/fork/notification-bell.tsx): the chat's preview card, a little tighter */
-.fork-app .bell-panel { --buddy-accent: var(--ink); --buddy-accent-quiet: #f1f1f3; --buddy-paper: var(--paper); --buddy-muted: var(--muted); --buddy-line: var(--line); }
+.fork-app .bell-panel { --buddy-accent: var(--ink); --buddy-accent-quiet: light-dark(#f1f1f3, #1f1f21); --buddy-paper: var(--paper); --buddy-muted: var(--muted); --buddy-line: var(--line); }
 .fork-app .bell-panel .buddy-decision h3 { font-size: 12.5px; }
 .fork-app .bell-panel .buddy-decision { margin: 0; padding: 11px; }
 .fork-app .bell-panel .buddy-facts { margin: 8px 0; }

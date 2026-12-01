@@ -71,7 +71,7 @@ export default function Library({ circle, bus, resync, onChange }: { circle: Cir
 						const Icon = KIND_ICON[l.kind];
 						const canRemove = l.author?.id === circle.me || circle.my_role === "owner";
 						return (
-							<li key={l.id} className="group relative flex flex-col rounded-[20px] border border-fork-line bg-white p-5 transition-shadow hover:shadow-[0_10px_28px_#1a1f2c0d]">
+							<li key={l.id} className="group relative flex flex-col rounded-[20px] border border-fork-line bg-white p-5 transition-shadow hover:shadow-[0_10px_28px_light-dark(#1a1f2c0d,#d2daec0d)]">
 								<div className="flex items-start gap-3">
 									<span className="grid size-10 flex-none place-items-center rounded-[12px]" style={{ background: t.wash, color: t.ink }}>
 										<Icon size={18} strokeWidth={1.7} />

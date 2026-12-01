@@ -94,10 +94,10 @@ export function NotificationBell() {
 		<div ref={box} className="relative">
 			<button type="button" aria-label={unread ? `Notifications, ${unread} new` : "Notifications"} aria-expanded={open} onClick={toggle} className={`${iconButtonClass} relative`}>
 				<Bell size={16} />
-				{unread > 0 && <span aria-hidden className="absolute top-[7px] right-[8px] size-2 rounded-full bg-[#e0663d] ring-2 ring-white" />}
+				{unread > 0 && <span aria-hidden className="absolute top-[7px] right-[8px] size-2 rounded-full bg-[color:light-dark(#e0663d,#bb4518)] ring-2 ring-white" />}
 			</button>
 			{open && (
-				<div role="dialog" aria-label="Notifications" className="bell-panel absolute top-12 right-0 z-50 flex max-h-[min(72vh,620px)] w-[min(360px,calc(100vw-24px))] flex-col overflow-hidden rounded-[17px] border border-fork-line bg-white shadow-[0_16px_40px_#191d2918]">
+				<div role="dialog" aria-label="Notifications" className="bell-panel absolute top-12 right-0 z-50 flex max-h-[min(72vh,620px)] w-[min(360px,calc(100vw-24px))] flex-col overflow-hidden rounded-[17px] border border-fork-line bg-white shadow-[0_16px_40px_light-dark(#191d2918,#0000003f)]">
 					{student && inbox ? <Feed inbox={inbox} onChange={replace} onDrop={drop} onClose={() => setOpen(false)} /> : <Empty />}
 				</div>
 			)}
@@ -173,7 +173,7 @@ function Item({ n, onChange, onDrop, onClose }: { n: BuddyNotification; onChange
 		});
 
 	return (
-		<li className={`border-b border-fork-line px-4 py-3.5 last:border-b-0 ${n.status === "unread" ? "bg-[#fbfaf5]" : ""}`}>
+		<li className={`border-b border-fork-line px-4 py-3.5 last:border-b-0 ${n.status === "unread" ? "bg-[color:light-dark(#fbfaf5,#1a1a17)]" : ""}`}>
 			<div className="flex items-start gap-3">
 				<BuddyFace size={32} className="mt-0.5" />
 				<div className="min-w-0 flex-1">
@@ -190,7 +190,7 @@ function Item({ n, onChange, onDrop, onClose }: { n: BuddyNotification; onChange
 						)}
 					</p>
 				</div>
-				<button type="button" aria-label="Dismiss" title="Dismiss" disabled={busy} onClick={() => void dismiss()} className="-mt-1 -mr-1.5 grid size-7 shrink-0 place-items-center rounded-full text-fork-muted hover:bg-[#f1f1f3] hover:text-fork-ink">
+				<button type="button" aria-label="Dismiss" title="Dismiss" disabled={busy} onClick={() => void dismiss()} className="-mt-1 -mr-1.5 grid size-7 shrink-0 place-items-center rounded-full text-fork-muted hover:bg-[color:light-dark(#f1f1f3,#1f1f21)] hover:text-fork-ink">
 					<X size={14} />
 				</button>
 			</div>
@@ -222,7 +222,7 @@ function Item({ n, onChange, onDrop, onClose }: { n: BuddyNotification; onChange
 					</div>
 				)}
 				{error && (
-					<p role="alert" className="mt-2 text-[11.5px] text-[#b4412b]">
+					<p role="alert" className="mt-2 text-[11.5px] text-[color:light-dark(#b4412b,#e36b54)]">
 						{error}
 					</p>
 				)}

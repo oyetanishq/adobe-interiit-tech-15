@@ -8,15 +8,15 @@
  * Everything is scoped to .fork-map, the root of a map in this look (pages/recommended-plan).
  */
 .fork-map {
-	--j-ink: #202123;
-	--j-muted: #666970;
-	--j-edge: #dbdce5;
-	--j-accent: #393d4d;
-	--j-light: #e7e9f2;
-	--j-paper: #ffffff;
-	--j-blue: #465d96; /* the full-window map's accent: current pin, primary button, control icons */
-	--j-card-line: #aab9d6;
-	--j-card-ink: #34436c;
+	--j-ink: light-dark(#202123, #d7d8db);
+	--j-muted: light-dark(#666970, #9598a0);
+	--j-edge: light-dark(#dbdce5, #2e2e34);
+	--j-accent: light-dark(#393d4d, #b7bcd0);
+	--j-light: light-dark(#e7e9f2, #24252a);
+	--j-paper: light-dark(#ffffff, #161616);
+	--j-blue: light-dark(#465d96, #85a0de); /* the full-window map's accent: current pin, primary button, control icons */
+	--j-card-line: light-dark(#aab9d6, #3f4c65);
+	--j-card-ink: light-dark(#34436c, #a3b6e7);
 }
 .fork-map svg.j-icon {
 	display: block;
@@ -35,9 +35,9 @@
 /* While the plan loads: the sky, with nothing on it yet */
 .fork-map.journey-wait {
 	background:
-		radial-gradient(ellipse at 26% 10%, #f1f5fc 0%, transparent 54%),
-		radial-gradient(ellipse at 71% 65%, #a9bbdf88 0%, transparent 60%),
-		linear-gradient(150deg, #e2eafa 5%, #cbd9f0 55%, #b3c5e5 100%);
+		radial-gradient(ellipse at 26% 10%, light-dark(#f1f5fc, #1b1d21) 0%, transparent 54%),
+		radial-gradient(ellipse at 71% 65%, light-dark(#a9bbdf88, #3b4a6888) 0%, transparent 60%),
+		linear-gradient(150deg, light-dark(#e2eafa, #20252f) 5%, light-dark(#cbd9f0, #2a3342) 55%, light-dark(#b3c5e5, #364259) 100%);
 	color: var(--j-card-ink);
 	font-size: 13px;
 	font-weight: 560;
@@ -50,8 +50,8 @@
 	padding: 12px 14px;
 	border: 1px solid var(--j-card-line);
 	border-radius: 13px;
-	background: #fbfcfff2;
-	box-shadow: 0 4px 16px #35486420;
+	background: light-dark(#fbfcfff2, #17181af2);
+	box-shadow: 0 4px 16px light-dark(#35486420, #00000051);
 	color: var(--j-card-ink);
 }
 /*
@@ -64,20 +64,20 @@
 }
 .fork-map .journey-map-hud h1 {
 	margin: 0;
-	color: #293858;
+	color: light-dark(#293858, #afc2e9);
 	font: 650 clamp(18.9px, 3vw, 30.1px) / 1.07 var(--font-fork);
 	letter-spacing: -0.055em;
 }
 .fork-map .journey-map-hud p {
 	margin: 5px 0 0;
-	color: #506282;
+	color: light-dark(#506282, #8da0c3);
 	font-size: 11.06px;
 	font-weight: 560;
 }
 /* The figures under the title: quieter than the template's one bold line, as there are more of them */
 .fork-map .journey-map-hud .journey-hud-facts {
 	margin-top: 7px;
-	color: #52688e;
+	color: light-dark(#52688e, #839bc3);
 	font-weight: 450;
 	line-height: 1.55;
 }
@@ -89,7 +89,7 @@
 	padding: 3px 0;
 	border: 0;
 	background: none;
-	color: #526999;
+	color: light-dark(#526999, #7e97ca);
 	font-size: 12px;
 	font-weight: 700;
 	text-align: left;
@@ -123,7 +123,7 @@
 .fork-map .journey-crumb-step > svg {
 	width: 13px;
 	height: 13px;
-	color: #8798ba;
+	color: light-dark(#8798ba, #5a6989);
 }
 
 /* ---------------------------------------------------------------------------------------------
@@ -142,8 +142,8 @@
 	padding: 8px 11px;
 	border: 1px solid var(--j-edge);
 	border-radius: 8px;
-	background: #f3f6fc;
-	color: #485e8d;
+	background: light-dark(#f3f6fc, #1b1c20);
+	color: light-dark(#485e8d, #89a1d5);
 	font-size: 11px;
 	font-weight: 650;
 	line-height: 1.2;
@@ -156,13 +156,13 @@
 	color: var(--j-accent);
 }
 .fork-map .journey-chapters button:is([aria-current], [aria-pressed="true"]) {
-	border-color: #bac9e4;
-	background: #e1eafa;
+	border-color: light-dark(#bac9e4, #353f52);
+	background: light-dark(#e1eafa, #20252f);
 	color: var(--j-accent);
 }
 /* A semester that is over */
 .fork-map .journey-chapters button.is-past:not([aria-pressed="true"]) {
-	color: #7c88a3;
+	color: light-dark(#7c88a3, #6d7893);
 }
 .fork-map .journey-chapters span.journey-chip-fixed {
 	padding: 8px 11px;
@@ -186,8 +186,8 @@
 	padding: 5px;
 	border: 1px solid var(--j-card-line);
 	border-radius: 13px;
-	background: #fbfcfff2;
-	box-shadow: 0 4px 16px #35486420;
+	background: light-dark(#fbfcfff2, #17181af2);
+	box-shadow: 0 4px 16px light-dark(#35486420, #00000051);
 }
 
 /* ---------------------------------------------------------------------------------------------
@@ -196,8 +196,8 @@
 .fork-map .journey-map-stop {
 	border: 1px solid var(--j-card-line);
 	border-radius: 13px;
-	background: #fbfcfff5;
-	box-shadow: 0 4px 17px #31486625;
+	background: light-dark(#fbfcfff5, #17181af5);
+	box-shadow: 0 4px 17px light-dark(#31486625, #0000005c);
 	color: var(--j-card-ink);
 }
 .fork-map .journey-key {
@@ -224,7 +224,7 @@
 .fork-map .journey-key-toggle svg {
 	width: 16px;
 	height: 16px;
-	color: #52688e;
+	color: light-dark(#52688e, #839bc3);
 }
 .fork-map .journey-key-body {
 	padding: 0 14px 12px;
@@ -236,9 +236,9 @@
 	gap: 7px 8px;
 	margin: 0;
 	padding: 10px 0 0;
-	border-top: 1px solid #dfe5f1;
+	border-top: 1px solid light-dark(#dfe5f1, #252930);
 	list-style: none;
-	color: #485e8d;
+	color: light-dark(#485e8d, #89a1d5);
 	font-weight: 560;
 }
 .fork-map .journey-key-legend li {
@@ -263,8 +263,8 @@
 .fork-map .journey-key .journey-overline {
 	margin: 11px 0 0;
 	padding-top: 10px;
-	border-top: 1px solid #dfe5f1;
-	color: #52688e;
+	border-top: 1px solid light-dark(#dfe5f1, #252930);
+	color: light-dark(#52688e, #839bc3);
 }
 .fork-map .journey-key-list {
 	max-height: 26vh;
@@ -288,10 +288,10 @@
 	cursor: pointer;
 }
 .fork-map :is(.journey-key-list, .journey-stop-list) button:hover {
-	background: #e5edfa;
+	background: light-dark(#e5edfa, #1e232b);
 }
 .fork-map :is(.journey-key-list, .journey-stop-list) button[aria-current] {
-	background: #e1eafa;
+	background: light-dark(#e1eafa, #20252f);
 }
 .fork-map :is(.journey-key-list, .journey-stop-list) button > span:nth-child(2) {
 	flex: 1;
@@ -299,7 +299,7 @@
 }
 .fork-map :is(.journey-key-list, .journey-stop-list) small {
 	padding-top: 2px;
-	color: #6b7da1;
+	color: light-dark(#6b7da1, #7184a8);
 	font-size: 10.5px;
 	font-variant-numeric: tabular-nums;
 }
@@ -310,22 +310,22 @@
 	place-items: center;
 	width: 20px;
 	height: 20px;
-	border: 1px solid #b6c4df;
+	border: 1px solid light-dark(#b6c4df, #394356);
 	border-radius: 50%;
-	background: #fff;
+	background: light-dark(#fff, #161616);
 	color: var(--j-blue);
 	font-size: 9px;
 	font-weight: 700;
 	font-variant-numeric: tabular-nums;
 }
 .fork-map .key-number.is-done {
-	border-color: #c3d2ee;
-	background: #d7e3fa;
+	border-color: light-dark(#c3d2ee, #2e384a);
+	background: light-dark(#d7e3fa, #232a39);
 }
 .fork-map .key-number.is-current {
 	border-color: var(--j-blue);
 	background: var(--j-blue);
-	color: #fff;
+	color: light-dark(#fff, #161616);
 }
 
 /* ---------------------------------------------------------------------------------------------
@@ -336,10 +336,10 @@
 	align-items: center;
 	gap: 1px;
 	padding: 2px;
-	border: 1px solid #b6c4df;
+	border: 1px solid light-dark(#b6c4df, #394356);
 	border-radius: 999px;
-	background: #fbfcff;
-	box-shadow: 0 2px 7px #34374214;
+	background: light-dark(#fbfcff, #17181a);
+	box-shadow: 0 2px 7px light-dark(#34374214, #00000036);
 }
 .fork-map .journey-map-controls button {
 	display: grid;
@@ -355,7 +355,7 @@
 	cursor: pointer;
 }
 .fork-map .journey-map-controls button:hover {
-	background: #e4ebf9;
+	background: light-dark(#e4ebf9, #20242d);
 }
 .fork-map .map-control-divider {
 	width: 1px;
@@ -382,7 +382,7 @@
 	border-radius: 16px;
 	background: var(--j-paper);
 	/* Lighter than the template's: this one does not dim the map behind it */
-	box-shadow: 0 14px 40px #2226303d;
+	box-shadow: 0 14px 40px light-dark(#2226303d, #cdd3e03d);
 	color: var(--j-ink);
 	font-size: 12.5px;
 }
@@ -453,18 +453,18 @@
 	stroke-width: 2.4;
 }
 .fork-map .journey-state.is-done {
-	background: #d7e3fa;
+	background: light-dark(#d7e3fa, #232a39);
 	color: var(--j-card-ink);
 }
 .fork-map .journey-state.is-current {
 	background: var(--j-blue);
-	color: #fff;
+	color: light-dark(#fff, #161616);
 }
 .fork-map .journey-state.is-upcoming,
 .fork-map .journey-state.is-plain {
 	border-color: var(--j-edge);
-	background: #f3f6fc;
-	color: #485e8d;
+	background: light-dark(#f3f6fc, #1b1c20);
+	color: light-dark(#485e8d, #89a1d5);
 }
 .fork-map .journey-facts {
 	display: grid;
@@ -504,7 +504,7 @@
 	font-size: 11.5px;
 }
 .fork-map .journey-dialog-actions > p.is-error {
-	color: #8a3b2a;
+	color: light-dark(#8a3b2a, #e68d79);
 	font-weight: 650;
 }
 .fork-map .journey-cta {
@@ -517,7 +517,7 @@
 	border: 1px solid var(--j-blue);
 	border-radius: 999px;
 	background: var(--j-blue);
-	color: #fff;
+	color: light-dark(#fff, #161616);
 	font-size: 11.06px;
 	font-weight: 700;
 	text-decoration: none;
@@ -535,12 +535,12 @@
 	pointer-events: none;
 }
 .fork-map .journey-cta.is-quiet {
-	border-color: #b6c4df;
-	background: #fff;
+	border-color: light-dark(#b6c4df, #394356);
+	background: light-dark(#fff, #161616);
 	color: var(--j-card-ink);
 }
 .fork-map .journey-cta.is-quiet:hover {
-	background: #f3f6fc;
+	background: light-dark(#f3f6fc, #1b1c20);
 	filter: none;
 }
 .fork-map .journey-panel-steps {
@@ -556,7 +556,7 @@
 	padding: 12px 16px;
 	border: 0;
 	background: none;
-	color: #465d8f;
+	color: light-dark(#465d8f, #88a2d9);
 	font-size: 12px;
 	font-weight: 700;
 	cursor: pointer;
@@ -566,7 +566,7 @@
 	border-left: 1px solid var(--j-edge);
 }
 .fork-map .journey-panel-steps button:hover:not(:disabled) {
-	background: #f0f2f7;
+	background: light-dark(#f0f2f7, #1e1f22);
 	color: var(--j-ink);
 }
 .fork-map .journey-panel-steps button:disabled {
@@ -609,9 +609,9 @@
 	position: relative;
 	overflow: hidden;
 	background:
-		radial-gradient(ellipse at 26% 10%, #f1f5fc 0%, transparent 54%),
-		radial-gradient(ellipse at 71% 65%, #a9bbdf88 0%, transparent 60%),
-		linear-gradient(150deg, #e2eafa 5%, #cbd9f0 55%, #b3c5e5 100%);
+		radial-gradient(ellipse at 26% 10%, light-dark(#f1f5fc, #1b1d21) 0%, transparent 54%),
+		radial-gradient(ellipse at 71% 65%, light-dark(#a9bbdf88, #3b4a6888) 0%, transparent 60%),
+		linear-gradient(150deg, light-dark(#e2eafa, #20252f) 5%, light-dark(#cbd9f0, #2a3342) 55%, light-dark(#b3c5e5, #364259) 100%);
 	color: var(--j-ink);
 }
 .fork-map .journey-viewport {
@@ -653,7 +653,7 @@
 
 /* Sea routes between islands */
 .fork-map .atlas-wake {
-	stroke: #eef3ff;
+	stroke: light-dark(#eef3ff, #1b1e25);
 	stroke-width: calc(12px * var(--inv));
 	opacity: 0.65;
 }
@@ -710,8 +710,8 @@
 	padding: 5px 10px 5px 5px;
 	border: 1px solid var(--j-edge);
 	border-radius: 9px;
-	background: #fffdf6f5;
-	box-shadow: 0 4px 16px #272b3722;
+	background: light-dark(#fffdf6f5, #191713f5);
+	box-shadow: 0 4px 16px light-dark(#272b3722, #00000055);
 	text-align: left;
 	white-space: nowrap;
 	transform-origin: 0 0;
@@ -739,10 +739,10 @@
 }
 .fork-map .journey-isle.map-current .journey-island-mark {
 	background: var(--j-blue);
-	color: #fff;
+	color: light-dark(#fff, #161616);
 }
 .fork-map .journey-isle.map-done .journey-island-mark {
-	background: #d7e3fa;
+	background: light-dark(#d7e3fa, #232a39);
 	color: var(--j-blue);
 }
 .fork-map .journey-island-label b,
@@ -781,8 +781,8 @@
 	padding: 4px 10px;
 	border: 1px solid var(--j-card-line);
 	border-radius: 999px;
-	background: #fbfcfff2;
-	box-shadow: 0 3px 10px #35486420;
+	background: light-dark(#fbfcfff2, #17181af2);
+	box-shadow: 0 3px 10px light-dark(#35486420, #00000051);
 	color: var(--j-card-ink);
 	font-size: 11px;
 	font-weight: 700;
@@ -794,18 +794,18 @@
 
 /* Trails on an open island: a soft bed under white stitches, slate where walked */
 .fork-map .trail-bed {
-	stroke: #685340;
+	stroke: light-dark(#685340, #baa38e);
 	stroke-width: calc(5.5px * var(--inv));
 	opacity: 0.18;
 }
 .fork-map .trail-stitch {
-	stroke: #fffaf0;
+	stroke: light-dark(#fffaf0, #1c1913);
 	stroke-width: calc(2.4px * var(--inv));
 	stroke-dasharray: calc(2px * var(--inv)) calc(6px * var(--inv));
 	opacity: 0.9;
 }
 .fork-map .trail-stitched .trail-stitch {
-	stroke: #455273;
+	stroke: light-dark(#455273, #9cabd0);
 }
 .fork-map .trail-current .trail-bed {
 	opacity: 0.29;
@@ -856,12 +856,12 @@
 	place-items: center;
 	width: 34px;
 	height: 34px;
-	border: 2px solid #fffaf0;
+	border: 2px solid light-dark(#fffaf0, #1c1913);
 	border-radius: 50% 50% 46% 46%;
 	background: var(--j-paper);
 	box-shadow:
-		0 4px 0 #4c638277,
-		0 7px 14px #354a6c40;
+		0 4px 0 light-dark(#4c638277, #000000),
+		0 7px 14px light-dark(#354a6c40, #00000097);
 	font-size: 12px;
 	font-weight: 700;
 	font-variant-numeric: tabular-nums;
@@ -871,7 +871,7 @@
 	height: 17px;
 }
 .fork-map .journey-step-pin.map-done .journey-pin-icon {
-	background: #d7e3fa;
+	background: light-dark(#d7e3fa, #232a39);
 }
 .fork-map .journey-step-pin.map-current {
 	z-index: 3;
@@ -885,7 +885,7 @@
 	border-width: 3px;
 	border-color: var(--j-blue);
 	background: var(--j-blue);
-	color: #fff;
+	color: light-dark(#fff, #161616);
 	font-size: 15px;
 }
 .fork-map .journey-step-pin.map-current .journey-pin-icon::after {
@@ -910,10 +910,10 @@
 	place-items: center;
 	width: 17px;
 	height: 17px;
-	border: 1.5px solid #fff;
+	border: 1.5px solid light-dark(#fff, #161616);
 	border-radius: 50%;
-	background: #26332f;
-	color: #fff;
+	background: light-dark(#26332f, #becec9);
+	color: light-dark(#fff, #161616);
 }
 .fork-map .journey-pin-flag svg {
 	width: 10px;
@@ -930,7 +930,7 @@
 	border: 1px solid var(--j-edge);
 	border-radius: 7px;
 	background: var(--j-paper);
-	box-shadow: 0 3px 13px #272a3235;
+	box-shadow: 0 3px 13px light-dark(#272a3235, #0000007f);
 	color: var(--j-ink);
 	line-height: 1.25;
 	text-align: left;
@@ -966,7 +966,7 @@
 	height: 77px;
 	object-fit: contain;
 	pointer-events: none;
-	filter: drop-shadow(0 2px 2px #2c2f3850);
+	filter: drop-shadow(0 2px 2px light-dark(#2c2f3850, #000000ba));
 	transform-origin: 0 0;
 	transform: scale(var(--inv)) translate(-122%, -35%);
 	transition:
@@ -989,7 +989,7 @@
 }
 .fork-map .journey-next p {
 	margin: 0;
-	color: #52688e;
+	color: light-dark(#52688e, #839bc3);
 	font-size: 10.5px;
 	font-weight: 560;
 }
@@ -1009,7 +1009,7 @@
 	padding: 3px 0;
 	border: 0;
 	background: none;
-	color: #465d8f;
+	color: light-dark(#465d8f, #88a2d9);
 	font-size: 12px;
 	font-weight: 700;
 	text-decoration: underline;
@@ -1021,7 +1021,7 @@
 }
 .fork-map .journey-map-controls output {
 	min-width: 41px;
-	color: #50668b;
+	color: light-dark(#50668b, #859dc5);
 	font-size: 11px;
 	font-variant-numeric: tabular-nums;
 	text-align: center;
@@ -1059,7 +1059,7 @@
 	padding: 0;
 }
 .fork-map .journey-outline::backdrop {
-	background: #25293568;
+	background: light-dark(#25293568, #000000ef);
 	backdrop-filter: blur(2px);
 }
 .fork-map .journey-outline[open] {

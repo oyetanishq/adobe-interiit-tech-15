@@ -3,15 +3,15 @@
  * has it, rem converted to px at its 14px root, scoped under .fork-app. The generic classes it leans on (seg,
  * card flush, circle-icon, round-btn) come first, from styles.css and theme.css; our additions are at the end.
  */
-.fork-app .calendar-page { --lav: #eee9fb; --blue: #e1f4f3; --sage: #edf3fa; --white: #fff; }
+.fork-app .calendar-page { --lav: light-dark(#eee9fb, #24212c); --blue: light-dark(#e1f4f3, #172423); --sage: light-dark(#edf3fa, #1c1f23); --white: light-dark(#fff, #161616); }
 .fork-app .fork-page .card.flush { padding: 0; overflow: hidden; }
-.fork-app .fork-page .seg { display: inline-flex; gap: 5px; padding: 6px; border-radius: 13px; background: #eeeff1; }
-.fork-app .fork-page .seg button { padding: 10px 15px; border: 0; border-radius: 9px; background: none; color: #85878e; font-size: 11px; }
-.fork-app .fork-page .seg button.active { background: white; color: #4b4f5b; box-shadow: 0 1px 4px #2a2c3313; font-weight: 700; }
+.fork-app .fork-page .seg { display: inline-flex; gap: 5px; padding: 6px; border-radius: 13px; background: light-dark(#eeeff1, #212122); }
+.fork-app .fork-page .seg button { padding: 10px 15px; border: 0; border-radius: 9px; background: none; color: light-dark(#85878e, #777980); font-size: 11px; }
+.fork-app .fork-page .seg button.active { background: light-dark(white, #161616); color: light-dark(#4b4f5b, #a9aebc); box-shadow: 0 1px 4px light-dark(#2a2c3313, #00000034); font-weight: 700; }
 .fork-app .fork-page .circle-icon { display: grid; place-items: center; width: 41px; height: 41px; border-radius: 13px; background: var(--surface); color: var(--deep); font-size: 17px; }
-.fork-app .round-btn { width: 34px; height: 34px; border: 1px solid #dcdce0; border-radius: 50%; background: white; color: var(--ink); }
-.fork-app .round-btn:hover { background: var(--surface); border-color: #bfc0c7; }
-.fork-app .calendar-page { --calendar-muted: #676970; --calendar-grid-line: #e6e7ea; }
+.fork-app .round-btn { width: 34px; height: 34px; border: 1px solid light-dark(#dcdce0, #2f2f31); border-radius: 50%; background: light-dark(white, #161616); color: var(--ink); }
+.fork-app .round-btn:hover { background: var(--surface); border-color: light-dark(#bfc0c7, #44454a); }
+.fork-app .calendar-page { --calendar-muted: light-dark(#676970, #95979f); --calendar-grid-line: light-dark(#e6e7ea, #262729); }
 .fork-app .calendar-heading { align-items: center; gap: 14px; margin: 0; padding: 14px 0 16px; }
 .fork-app .calendar-heading .h1 { margin: 0; font-size: clamp(30px, 3.5vw, 40px); }
 
@@ -26,22 +26,22 @@
 .fork-app .calendar-routine-actions { gap: 10px; }
 .fork-app .calendar-routine-actions .link { padding: 8px 5px; }
 .fork-app .calendar-divider { padding: 0 4px; }
-.fork-app .calendar-page .calendar-board { margin-bottom: 8px; border-color: var(--calendar-grid-line); background: #fff; }
+.fork-app .calendar-page .calendar-board { margin-bottom: 8px; border-color: var(--calendar-grid-line); background: light-dark(#fff, #161616); }
 .fork-app .calendar-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 12px; border-bottom: 1px solid var(--calendar-grid-line); }
 .fork-app .calendar-period { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; }
 .fork-app .calendar-period h2, .fork-app .calendar-practice h2 { margin: 0; font: 600 16px/1.2 var(--sans); }
 .fork-app .calendar-date-controls { flex-wrap: nowrap; }
 .fork-app .calendar-date-controls .btn { min-height: 33px; margin-inline-end: 4px; }
 .fork-app .calendar-nav { display: grid; place-items: center; width: 30px; height: 33px; padding: 0 0 3px; border: 0; border-radius: 8px; background: transparent; color: var(--deep); font-size: 21px; line-height: 1; }
-.fork-app .calendar-nav:hover { background: #edeef2; }
-.fork-app .calendar-page .calendar-views { flex-shrink: 0; gap: 2px; padding: 3px; border-radius: 10px; background: #edf2f7; }
+.fork-app .calendar-nav:hover { background: light-dark(#edeef2, #212224); }
+.fork-app .calendar-page .calendar-views { flex-shrink: 0; gap: 2px; padding: 3px; border-radius: 10px; background: light-dark(#edf2f7, #1d2023); }
 .fork-app .calendar-page .calendar-views button { padding: 6px 10px; }
 .fork-app .calendar-views button { color: var(--calendar-muted); text-transform: capitalize; }
-.fork-app .calendar-week-scroll { --calendar-hour: 44px; --calendar-columns: 46px repeat(7, minmax(0, 1fr)); position: relative; isolation: isolate; max-height: 590px; overflow: auto; scroll-padding-top: 104px; scrollbar-color: #cbd4df #fff; }
+.fork-app .calendar-week-scroll { --calendar-hour: 44px; --calendar-columns: 46px repeat(7, minmax(0, 1fr)); position: relative; isolation: isolate; max-height: 590px; overflow: auto; scroll-padding-top: 104px; scrollbar-color: light-dark(#cbd4df, #31373e) light-dark(#fff, #161616); }
 .fork-app .calendar-week-scroll:focus-visible { outline: 2px solid var(--deep); outline-offset: -2px; }
 .fork-app .calendar-week-grid { min-width: 660px; }
 .fork-app .calendar-week-head, .fork-app .calendar-week-body { display: grid; grid-template-columns: var(--calendar-columns); }
-.fork-app .calendar-week-head { position: sticky; z-index: 3; top: 0; border-bottom: 1px solid var(--calendar-grid-line); background: #fff; }
+.fork-app .calendar-week-head { position: sticky; z-index: 3; top: 0; border-bottom: 1px solid var(--calendar-grid-line); background: light-dark(#fff, #161616); }
 
 .fork-app .calendar-day-head { min-width: 0; padding: 4px 5px; }
 
@@ -50,24 +50,24 @@
 .fork-app .calendar-week-date span { color: var(--calendar-muted); font-size: 11px; font-weight: 500; }
 .fork-app .calendar-week-date strong { display: grid; place-items: center; min-width: 26px; height: 26px; font: 600 17px/1 var(--sans); }
 
-.fork-app .calendar-week-date[aria-current="date"] strong { border-radius: 50%; background: #244d80; color: #fff; }
-.fork-app .calendar-week-date:hover, .fork-app .calendar-month-day:hover { background: #eef3f9; }
+.fork-app .calendar-week-date[aria-current="date"] strong { border-radius: 50%; background: light-dark(#244d80, #87b4ee); color: light-dark(#fff, #161616); }
+.fork-app .calendar-week-date:hover, .fork-app .calendar-month-day:hover { background: light-dark(#eef3f9, #1c1f23); }
 .fork-app .calendar-hours, .fork-app .calendar-day-column { height: calc(var(--calendar-hour) * 24); }
-.fork-app .calendar-hours, .fork-app .calendar-time-head { position: sticky; left: 0; z-index: 2; background: #fff; }
+.fork-app .calendar-hours, .fork-app .calendar-time-head { position: sticky; left: 0; z-index: 2; background: light-dark(#fff, #161616); }
 .fork-app .calendar-hours > div { height: var(--calendar-hour); padding: 4px 5px 0 0; color: var(--calendar-muted); font-size: 10px; text-align: right; }
 .fork-app .calendar-day-column { position: relative; min-width: 0; border-left: 1px solid var(--calendar-grid-line); background: repeating-linear-gradient( to bottom, transparent 0 calc(var(--calendar-hour) - 1px), var(--calendar-grid-line) calc(var(--calendar-hour) - 1px) var(--calendar-hour) ); }
-.fork-app .calendar-day-column.is-today { background-color: #f6faff; }
-.fork-app .kind-class { --item-bg: #eceef1; --item-ink: #4f5359; --item-edge: #9aa0a8; }
-.fork-app .kind-sleep { --item-bg: #e9eaed; --item-ink: #5c5f66; --item-edge: #a0a3aa; }
-.fork-app .kind-practice { --item-bg: #e9eff8; --item-ink: #294464; --item-edge: #7898c6; }
-.fork-app .kind-task { --item-bg: var(--lav); --item-ink: #584570; --item-edge: #a18abf; }
-.fork-app .kind-event { --item-bg: var(--blue); --item-ink: #245855; --item-edge: #68a9a4; }
+.fork-app .calendar-day-column.is-today { background-color: light-dark(#f6faff, #181a1d); }
+.fork-app .kind-class { --item-bg: light-dark(#eceef1, #212224); --item-ink: light-dark(#4f5359, #a7acb3); --item-edge: light-dark(#9aa0a8, #5d636a); }
+.fork-app .kind-sleep { --item-bg: light-dark(#e9eaed, #242526); --item-ink: light-dark(#5c5f66, #9ea2a9); --item-edge: light-dark(#a0a3aa, #5c5f65); }
+.fork-app .kind-practice { --item-bg: light-dark(#e9eff8, #1e2227); --item-ink: light-dark(#294464, #9dbce2); --item-edge: light-dark(#7898c6, #4e6c97); }
+.fork-app .kind-task { --item-bg: var(--lav); --item-ink: light-dark(#584570, #b8a3d5); --item-edge: light-dark(#a18abf, #755f91); }
+.fork-app .kind-event { --item-bg: var(--blue); --item-ink: light-dark(#245855, #86bbb7); --item-edge: light-dark(#68a9a4, #31736e); }
 .fork-app .calendar-block, .fork-app .calendar-agenda-item, .fork-app .calendar-chip, .fork-app .calendar-reminder .circle-icon { background: var(--item-bg); color: var(--item-ink); }
 .fork-app .calendar-block { position: absolute; top: calc(var(--block-top) + 1px); left: calc(var(--block-left) + 3px); width: calc(var(--block-width) - 6px); height: calc(var(--block-height) - 2px); display: flex; gap: 2px; overflow: hidden; border-left: 2px solid var(--item-edge); border-radius: 5px; }
 
 .fork-app .calendar-block-title, .fork-app .calendar-agenda-title { flex: 1; min-width: 0; border: 0; background: transparent; color: inherit; text-align: left; }
 .fork-app .calendar-block-title { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 5px 3px 3px 5px; font-size: 11px; font-weight: 650; line-height: 1.2; }
-.fork-app .calendar-block-title:hover, .fork-app .calendar-agenda-title:hover, .fork-app .calendar-chip:hover { background: #292b330a; }
+.fork-app .calendar-block-title:hover, .fork-app .calendar-agenda-title:hover, .fork-app .calendar-chip:hover { background: light-dark(#292b330a, #cbced80a); }
 .fork-app .calendar-block-title:focus-visible, .fork-app .calendar-chip:focus-visible { outline-offset: -2px; }
 
 .fork-app .calendar-block.is-short .calendar-block-title { justify-content: center; padding-block: 0; }
@@ -78,17 +78,17 @@
 .fork-app .calendar-chip:hover { background: color-mix(in srgb, var(--item-bg), var(--item-edge) 14%); }
 .fork-app .calendar-day-head .calendar-chip { margin-bottom: 3px; }
 .fork-app .calendar-chip.is-done, .fork-app .is-done .calendar-item-title { text-decoration: line-through; }
-.fork-app .calendar-check { display: grid; place-items: center; flex-shrink: 0; align-self: flex-start; width: 21px; height: 20px; padding: 0; border: 1px solid color-mix(in srgb, var(--item-edge), transparent 33%); border-radius: 6px; background: #fffefa98; color: var(--item-ink); font-size: 12px; font-weight: 750; }
+.fork-app .calendar-check { display: grid; place-items: center; flex-shrink: 0; align-self: flex-start; width: 21px; height: 20px; padding: 0; border: 1px solid color-mix(in srgb, var(--item-edge), transparent 33%); border-radius: 6px; background: light-dark(#fffefa98, #17171498); color: var(--item-ink); font-size: 12px; font-weight: 750; }
 .fork-app .calendar-block .calendar-check { width: 16px; height: 16px; margin: 3px 2px 0 0; font-size: 10px; }
 .fork-app .calendar-block.is-short .calendar-check { align-self: center; margin-top: 0; }
 .fork-app .calendar-check:hover { background: var(--paper); }
 .fork-app .calendar-check:focus-visible { outline-offset: -2px; }
-.fork-app .calendar-check[aria-pressed="true"] { color: var(--item-ink); background: color-mix(in srgb, var(--item-edge) 28%, #ffffff); border-color: var(--item-edge); }
+.fork-app .calendar-check[aria-pressed="true"] { color: var(--item-ink); background: color-mix(in srgb, var(--item-edge) 28%, light-dark(#ffffff, #161616)); border-color: var(--item-edge); }
 .fork-app .calendar-block.is-done, .fork-app .calendar-agenda-item.is-done { background: color-mix(in srgb, var(--item-bg) 65%, var(--paper)); }
 /* Sleep and timetable classes: grey, with diagonal hatching so they read as fixed, non-editable time */
 .fork-app :is(.calendar-block, .calendar-agenda-item, .calendar-chip, .calendar-month-chip).kind-class,
 .fork-app :is(.calendar-block, .calendar-agenda-item, .calendar-chip, .calendar-month-chip).kind-sleep {
-	background-image: repeating-linear-gradient(135deg, transparent 0 5px, #b4b8bf73 5px 6px);
+	background-image: repeating-linear-gradient(135deg, transparent 0 5px, light-dark(#b4b8bf73, #494d5373) 5px 6px);
 }
 .fork-app .calendar-agenda { padding: 8px 18px 15px; }
 .fork-app .calendar-agenda-list, .fork-app .calendar-class-list, .fork-app .calendar-change-list { list-style: none; margin: 0; padding: 0; }
@@ -104,12 +104,12 @@
 .fork-app .calendar-agenda-title span { font-size: 11px; }
 .fork-app .calendar-agenda-item .calendar-check { align-self: center; width: 30px; height: 30px; margin-right: 9px; }
 .fork-app .calendar-month { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); background: var(--paper); }
-.fork-app .calendar-month-weekday { padding: 9px 6px; border-bottom: 1px solid var(--line); background: #f4f5f7; color: var(--calendar-muted); font-size: 11px; font-weight: 700; text-align: center; }
+.fork-app .calendar-month-weekday { padding: 9px 6px; border-bottom: 1px solid var(--line); background: light-dark(#f4f5f7, #1c1d1e); color: var(--calendar-muted); font-size: 11px; font-weight: 700; text-align: center; }
 .fork-app .calendar-month-cell { min-width: 0; min-height: 103px; padding: 4px; border-right: 1px solid var(--calendar-grid-line); border-bottom: 1px solid var(--calendar-grid-line); }
 .fork-app .calendar-month-cell:nth-child(7n) { border-right: 0; }
-.fork-app .calendar-month-cell.is-outside { background: #f3f4f6; }
+.fork-app .calendar-month-cell.is-outside { background: light-dark(#f3f4f6, #1d1e1f); }
 .fork-app .calendar-month-cell.is-outside .calendar-month-day { color: var(--calendar-muted); }
-.fork-app .calendar-month-cell.is-today { background: #ecedf1; }
+.fork-app .calendar-month-cell.is-today { background: light-dark(#ecedf1, #222225); }
 .fork-app .calendar-month-day { display: flex; align-items: center; justify-content: space-between; gap: 4px; width: 100%; min-height: 26px; padding: 2px 4px; border-radius: 6px; font-size: 12px; }
 .fork-app .calendar-month-day[aria-current="date"] { color: var(--deep); font-weight: 750; }
 .fork-app .calendar-month-dots { display: flex; align-items: center; flex-wrap: wrap; gap: 3px; }
@@ -120,7 +120,7 @@
 
 .fork-app .calendar-legend { display: flex; flex-wrap: wrap; gap: 6px 8px; padding: 10px 12px; border-top: 1px solid var(--calendar-grid-line); color: var(--calendar-muted); font-size: 11px; }
 .fork-app .calendar-legend-item { display: inline-flex; align-items: center; gap: 6px; padding: 3px 7px; border: 0; border-radius: 7px; background: transparent; color: inherit; font: inherit; }
-.fork-app .calendar-legend-item:hover { background: #eef3f9; color: var(--ink); }
+.fork-app .calendar-legend-item:hover { background: light-dark(#eef3f9, #1c1f23); color: var(--ink); }
 .fork-app .calendar-legend-item:focus-visible { outline: 2px solid var(--deep); outline-offset: 1px; }
 .fork-app .calendar-legend-item[aria-pressed="false"] { opacity: .45; }
 .fork-app .calendar-legend-item[aria-pressed="false"] .calendar-dot { background: transparent; box-shadow: inset 0 0 0 1px var(--item-edge); }
@@ -129,55 +129,55 @@
 
 .fork-app .calendar-practice { display: grid; grid-template-columns: 0.85fr minmax(160px, 1.35fr) auto; gap: 15px 22px; align-items: center; margin-top: 16px; padding: 16px; }
 .fork-app .calendar-practice h2 { font-size: 21px; }
-.fork-app .calendar-muted { margin: 5px 0 0; color: #676970; font-size: 12px; line-height: 1.5; }
+.fork-app .calendar-muted { margin: 5px 0 0; color: light-dark(#676970, #95979f); font-size: 12px; line-height: 1.5; }
 .fork-app .calendar-practice-progress > strong { font-size: 14px; }
 .fork-app .calendar-practice-progress > strong span { font-size: 12px; font-weight: 550; }
 .fork-app .calendar-practice-actions { justify-content: flex-end; }
-.fork-app .calendar-progress { display: flex; height: 6px; margin-top: 7px; overflow: hidden; border-radius: 10px; background: #e6e8ec; }
-.fork-app .calendar-progress span:first-child { background: #6a7082; }
+.fork-app .calendar-progress { display: flex; height: 6px; margin-top: 7px; overflow: hidden; border-radius: 10px; background: light-dark(#e6e8ec, #252629); }
+.fork-app .calendar-progress span:first-child { background: light-dark(#6a7082, #8990a3); }
 .fork-app .calendar-progress span:last-child { background: var(--sage2); }
 .fork-app .calendar-unscheduled { display: flex; align-items: center; flex-wrap: wrap; grid-column: 1 / -1; gap: 8px; color: var(--calendar-muted); font-size: 12px; }
 .fork-app .calendar-unscheduled .calendar-chip { width: auto; }
-.fork-app .calendar-dialog { width: min(580px, calc(100% - 28px)); max-height: calc(100dvh - 36px); padding: 22px; overflow: auto; border: 1px solid var(--line); border-radius: 19px; background: var(--paper); color: var(--ink); box-shadow: 0 18px 64px #282a3130; }
-.fork-app .calendar-dialog::backdrop { background: #282a3170; backdrop-filter: blur(3px); }
+.fork-app .calendar-dialog { width: min(580px, calc(100% - 28px)); max-height: calc(100dvh - 36px); padding: 22px; overflow: auto; border: 1px solid var(--line); border-radius: 19px; background: var(--paper); color: var(--ink); box-shadow: 0 18px 64px light-dark(#282a3130, #00000074); }
+.fork-app .calendar-dialog::backdrop { background: light-dark(#282a3170, #000000); backdrop-filter: blur(3px); }
 .fork-app .calendar-dialog-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; margin-bottom: 17px; }
 .fork-app .calendar-dialog-header h2 { margin: 0; font: 400 31px/1.1 var(--serif); }
 .fork-app .calendar-dialog-header .round-btn { flex: 0 0 34px; font-size: 20px; }
 .fork-app .calendar-dialog-note { margin: -4px 0 16px; color: var(--calendar-muted); font-size: 13px; line-height: 1.55; }
 .fork-app .calendar-dialog-section { margin: 0 0 10px; font-size: 14px; }
-.fork-app .calendar-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; color: #4b4d55; font-size: 12px; font-weight: 700; }
+.fork-app .calendar-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; color: light-dark(#4b4d55, #adb0b9); font-size: 12px; font-weight: 700; }
 .fork-app .calendar-field[hidden] { display: none; }
-.fork-app .calendar-field input, .fork-app .calendar-field select { width: 100%; min-width: 0; min-height: 39px; padding: 8px 10px; border: 1px solid #dbdce1; border-radius: 9px; background: var(--white); color: var(--ink); font: 400 13px var(--sans); }
+.fork-app .calendar-field input, .fork-app .calendar-field select { width: 100%; min-width: 0; min-height: 39px; padding: 8px 10px; border: 1px solid light-dark(#dbdce1, #2e2f32); border-radius: 9px; background: var(--white); color: var(--ink); font: 400 13px var(--sans); }
 .fork-app .calendar-field select:focus-visible { outline: 2px solid var(--deep); outline-offset: 3px; }
 .fork-app .calendar-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 13px; }
 .fork-app .calendar-goal-field { max-width: 165px; }
-.fork-app .calendar-checkbox { display: flex; align-items: center; gap: 7px; margin-top: 13px; font-size: 12px; color: #4b4d55; }
+.fork-app .calendar-checkbox { display: flex; align-items: center; gap: 7px; margin-top: 13px; font-size: 12px; color: light-dark(#4b4d55, #adb0b9); }
 .fork-app .calendar-checkbox input { accent-color: var(--deep); }
 .fork-app .calendar-free-time { margin-top: 8px; padding: 5px 0; }
-.fork-app .calendar-form-message { margin: 10px 0 0; color: #805a4c; font-size: 12px; line-height: 1.5; }
+.fork-app .calendar-form-message { margin: 10px 0 0; color: light-dark(#805a4c, #bc9283); font-size: 12px; line-height: 1.5; }
 .fork-app .calendar-form-message:empty { display: none; }
 .fork-app .calendar-dialog-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 17px; padding-top: 15px; border-top: 1px solid var(--line); }
 .fork-app .calendar-dialog-save { justify-content: flex-end; margin-left: auto; }
 .fork-app .calendar-dialog .btn:disabled { opacity: 0.48; cursor: default; transform: none; }
-.fork-app .calendar-dialog .calendar-delete { color: #925e50; border-color: #eadbd4; }
-.fork-app .calendar-dialog .calendar-delete:hover { background: #f7ece7; }
-.fork-app .calendar-dialog .btn.ghost:hover { background: #f0f1f4; }
+.fork-app .calendar-dialog .calendar-delete { color: light-dark(#925e50, #bb8475); border-color: light-dark(#eadbd4, #352b27); }
+.fork-app .calendar-dialog .calendar-delete:hover { background: light-dark(#f7ece7, #27201d); }
+.fork-app .calendar-dialog .btn.ghost:hover { background: light-dark(#f0f1f4, #1f2021); }
 .fork-app .calendar-sleep-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) auto; align-items: end; gap: 10px; }
 .fork-app .calendar-classes-heading { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: 17px 0 6px; padding-top: 15px; border-top: 1px solid var(--line); }
 .fork-app .calendar-classes-heading h3 { margin: 0; }
 .fork-app .calendar-class-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; padding: 9px 7px; border: 0; border-bottom: 1px solid var(--line); background: transparent; color: var(--deep); text-align: left; }
 .fork-app .calendar-class-row strong, .fork-app .calendar-change-list strong { display: block; color: var(--ink); font-size: 12px; overflow-wrap: anywhere; }
 .fork-app .calendar-class-row small, .fork-app .calendar-change-list small { display: block; margin-top: 3px; color: var(--calendar-muted); font-size: 11px; }
-.fork-app .calendar-class-row:hover { background: #eff0f3; }
-.fork-app .calendar-preview { margin-top: 10px; padding: 11px 12px; border: 1px solid #e0e2e7; border-radius: 11px; background: #eff0f4; }
-.fork-app .calendar-preview > p { margin: 0 0 6px; color: #4c4f59; font-size: 12px; line-height: 1.5; }
+.fork-app .calendar-class-row:hover { background: light-dark(#eff0f3, #202022); }
+.fork-app .calendar-preview { margin-top: 10px; padding: 11px 12px; border: 1px solid light-dark(#e0e2e7, #292b2e); border-radius: 11px; background: light-dark(#eff0f4, #202023); }
+.fork-app .calendar-preview > p { margin: 0 0 6px; color: light-dark(#4c4f59, #aaaeb9); font-size: 12px; line-height: 1.5; }
 .fork-app .calendar-preview > p:last-child { margin-bottom: 0; }
-.fork-app .calendar-change-list li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid #dfe1e6; }
+.fork-app .calendar-change-list li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid light-dark(#dfe1e6, #2a2b2f); }
 .fork-app .calendar-change-list li:last-child { border-bottom: 0; }
 .fork-app .calendar-change-list li > span { color: var(--deep); font-size: 11px; font-weight: 700; white-space: nowrap; }
 .fork-app .calendar-preview-actions { justify-content: flex-end; padding-top: 8px; }
 .fork-app .notifications-trigger { display: grid; place-items: center; flex: none; padding: 0; }
-.fork-app .notifications-panel { position: fixed; inset: var(--notifications-top, 64px) var(--notifications-right, 18px) auto auto; width: min(400px, calc(100% - var(--notifications-right, 18px) - 12px)); max-height: min(560px, calc(100dvh - var(--notifications-top, 64px) - 12px)); margin: 0; padding: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 18px; background: var(--paper); color: var(--ink); box-shadow: 0 12px 36px #20212320; }
+.fork-app .notifications-panel { position: fixed; inset: var(--notifications-top, 64px) var(--notifications-right, 18px) auto auto; width: min(400px, calc(100% - var(--notifications-right, 18px) - 12px)); max-height: min(560px, calc(100dvh - var(--notifications-top, 64px) - 12px)); margin: 0; padding: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 18px; background: var(--paper); color: var(--ink); box-shadow: 0 12px 36px light-dark(#20212320, #00000051); }
 .fork-app .notifications-panel:popover-open { display: flex; flex-direction: column; }
 body:has(.notifications-panel:popover-open) .notifications-trigger { background: var(--section-active); }
 .fork-app .notifications-heading { display: flex; flex: none; align-items: center; justify-content: space-between; gap: 12px; padding: 13px 16px; background: var(--section-paper); }
@@ -233,12 +233,12 @@ body:has(.notifications-panel:popover-open) .notifications-trigger { background:
 
 /* ── Our additions ── */
 /* the academic calendar (exams, recess, term dates) as all-day chips, in the template's warm task-free colour */
-.fork-app .kind-exam { --item-bg: #f4eacb; --item-ink: #6a5a2a; --item-edge: #c4a856; }
+.fork-app .kind-exam { --item-bg: light-dark(#f4eacb, #2b240f); --item-ink: light-dark(#6a5a2a, #b5a372); --item-edge: light-dark(#c4a856, #6b5506); }
 /* The weekly header links to the full day agenda. */
 .fork-app .calendar-week-roadmap { display: grid; gap: 3px; margin-bottom: 2px; }
-.fork-app .calendar-day-more { display: block; width: 100%; padding: 3px 4px; overflow: hidden; border: 0; border-radius: 5px; background: none; color: #405d82; font-size: 10px; font-weight: 550; text-align: left; text-overflow: ellipsis; white-space: nowrap; }
-.fork-app .calendar-day-more:hover { background: #292b330a; }
-.fork-app .calendar-chip.is-done, .fork-app .calendar-block.is-done .calendar-item-title { text-decoration: line-through; text-decoration-color: #8d90998c; }
+.fork-app .calendar-day-more { display: block; width: 100%; padding: 3px 4px; overflow: hidden; border: 0; border-radius: 5px; background: none; color: light-dark(#405d82, #87a7d0); font-size: 10px; font-weight: 550; text-align: left; text-overflow: ellipsis; white-space: nowrap; }
+.fork-app .calendar-day-more:hover { background: light-dark(#292b330a, #cbced80a); }
+.fork-app .calendar-chip.is-done, .fork-app .calendar-block.is-done .calendar-item-title { text-decoration: line-through; text-decoration-color: light-dark(#8d90998c, #6d70798c); }
 /* the day view's roadmap list */
 .fork-app .calendar-roadmap-list { display: grid; gap: 6px; margin: 0 0 14px; padding: 0; list-style: none; }
 .fork-app .calendar-roadmap-row { display: flex; align-items: center; gap: 6px; border-left: 3px solid var(--item-edge); border-radius: 8px; background: var(--item-bg); color: var(--item-ink); padding-right: 7px; }
@@ -257,8 +257,8 @@ body:has(.notifications-panel:popover-open) .notifications-trigger { background:
 @media (max-width: 720px) { .fork-app .calendar-routine { margin-top: 12px; } }
 
 .fork-app .calendar-month-cell { padding: 7px; min-height: 92px; }
-.fork-app .calendar-month-cell.is-today { background: #edf5ff; }
-.fork-app .calendar-month-cell.is-outside { background: #fafbfc; }
+.fork-app .calendar-month-cell.is-today { background: light-dark(#edf5ff, #191e24); }
+.fork-app .calendar-month-cell.is-outside { background: light-dark(#fafbfc, #181919); }
 .fork-app .calendar-month-items .calendar-chip { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fork-app .calendar-month-chip {
 	display: flex;
@@ -289,8 +289,8 @@ body:has(.notifications-panel:popover-open) .notifications-trigger { background:
 	text-overflow: ellipsis;
 	white-space: nowrap;
 }
-.fork-app .calendar-month-chip.is-done .calendar-month-chip-title { text-decoration: line-through; text-decoration-color: #8d90998c; }
-.fork-app .calendar-month-chip-title:hover { background: #292b330a; }
+.fork-app .calendar-month-chip.is-done .calendar-month-chip-title { text-decoration: line-through; text-decoration-color: light-dark(#8d90998c, #6d70798c); }
+.fork-app .calendar-month-chip-title:hover { background: light-dark(#292b330a, #cbced80a); }
 .fork-app .calendar-month-chip .calendar-check {
 	align-self: center;
 	width: 15px;
@@ -302,7 +302,7 @@ body:has(.notifications-panel:popover-open) .notifications-trigger { background:
 .fork-app .calendar-week-details > summary { cursor: pointer; padding: 12px 0; font-weight: 600; font-size: 14px; }
 .fork-app .buddy-compose:has(.calendar-mic) { flex-wrap: wrap; }
 .fork-app .calendar-voice-status { order: -1; flex-basis: 100%; padding: 4px 12px; font-size: 12px; }
-.fork-app .calendar-mic[aria-pressed=true] { color: #174c93; background: #dcecff; }
+.fork-app .calendar-mic[aria-pressed=true] { color: light-dark(#174c93, #7cb1fd); background: light-dark(#dcecff, #1c2631); }
 @media (min-width: 761px) {
 	.fork-app .calendar-month-dots { display: none; }
 }

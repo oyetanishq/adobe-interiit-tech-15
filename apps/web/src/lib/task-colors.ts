@@ -10,32 +10,32 @@ export interface SubtleTint {
 
 /** Unified subtle colour for all classes and course blocks. */
 export const CLASS_TINT: SubtleTint = {
-	bg: "#e9eff8",
-	hover: "#e0eaf6",
-	border: "#d5e0f0",
-	ink: "#294464",
-	edge: "#7898c6",
+	bg: "light-dark(#e9eff8, #1e2227)",
+	hover: "light-dark(#e0eaf6, #20262e)",
+	border: "light-dark(#d5e0f0, #262d38)",
+	ink: "light-dark(#294464, #9dbce2)",
+	edge: "light-dark(#7898c6, #4e6c97)",
 };
 
 /** Unified subtle colour for general calendar events. */
 export const EVENT_TINT: SubtleTint = {
-	bg: "#e7f4f3",
-	hover: "#dcf0ee",
-	border: "#cde6e4",
-	ink: "#245855",
-	edge: "#68a9a4",
+	bg: "light-dark(#e7f4f3, #1a2221)",
+	hover: "light-dark(#dcf0ee, #1a2726)",
+	border: "light-dark(#cde6e4, #1f302f)",
+	ink: "light-dark(#245855, #86bbb7)",
+	edge: "light-dark(#68a9a4, #31736e)",
 };
 
 /** Subtle, low-saturation skill palette (distinct from CLASS_TINT, never bold). */
 export const SKILL_TINTS: readonly SubtleTint[] = [
-	{ bg: "#ecf6f0", hover: "#e2f1e8", border: "#d4e8dc", ink: "#2b5040", edge: "#88b89f" }, // mist sage
-	{ bg: "#f3eefb", hover: "#ebe3f8", border: "#dfd6f1", ink: "#4b3d69", edge: "#ab98cf" }, // mist lavender
-	{ bg: "#f9eef2", hover: "#f4e4ea", border: "#ebd6df", ink: "#613a4b", edge: "#c996aa" }, // mist rose
-	{ bg: "#fbf2ea", hover: "#f6e9dc", border: "#ede0d0", ink: "#63452b", edge: "#cfa37e" }, // mist apricot
-	{ bg: "#eff0fc", hover: "#e5e7f9", border: "#dadcf2", ink: "#3a4170", edge: "#959ed6" }, // mist periwinkle
-	{ bg: "#f2f6ea", hover: "#eaf0de", border: "#dfe8d0", ink: "#455429", edge: "#a4b77b" }, // mist olive
-	{ bg: "#f6eff7", hover: "#efe4f1", border: "#e6d7e9", ink: "#593d5e", edge: "#bc96c4" }, // mist mauve
-	{ bg: "#ebf6f4", hover: "#e0f0ed", border: "#d2e7e3", ink: "#26534d", edge: "#80b5ae" }, // mist seafoam
+	{ bg: "light-dark(#ecf6f0, #1a201c)", hover: "light-dark(#e2f1e8, #1c2620)", border: "light-dark(#d4e8dc, #212e27)", ink: "light-dark(#2b5040, #98c0ad)", edge: "light-dark(#88b89f, #35634d)" }, // mist sage
+	{ bg: "light-dark(#f3eefb, #211e26)", hover: "light-dark(#ebe3f8, #292431)", border: "light-dark(#dfd6f1, #332c3e)", ink: "light-dark(#4b3d69, #bbace0)", edge: "light-dark(#ab98cf, #665486)" }, // mist lavender
+	{ bg: "light-dark(#f9eef2, #241d20)", hover: "light-dark(#f4e4ea, #2c2226)", border: "light-dark(#ebd6df, #382a30)", ink: "light-dark(#613a4b, #d4a5b8)", edge: "light-dark(#c996aa, #794c5e)" }, // mist rose
+	{ bg: "light-dark(#fbf2ea, #221d18)", hover: "light-dark(#f6e9dc, #2a221a)", border: "light-dark(#ede0d0, #31291f)", ink: "light-dark(#63452b, #cca98d)", edge: "light-dark(#cfa37e, #734c29)" }, // mist apricot
+	{ bg: "light-dark(#eff0fc, #1f1f26)", hover: "light-dark(#e5e7f9, #242530)", border: "light-dark(#dadcf2, #2c2d3b)", ink: "light-dark(#3a4170, #a8b3ea)", edge: "light-dark(#959ed6, #545b8e)" }, // mist periwinkle
+	{ bg: "light-dark(#f2f6ea, #1c1f18)", hover: "light-dark(#eaf0de, #212419)", border: "light-dark(#dfe8d0, #262c1c)", ink: "light-dark(#455429, #a6b889)", edge: "light-dark(#a4b77b, #4d5d23)" }, // mist olive
+	{ bg: "light-dark(#f6eff7, #221e22)", hover: "light-dark(#efe4f1, #2a232b)", border: "light-dark(#e6d7e9, #342b36)", ink: "light-dark(#593d5e, #c7a7cd)", edge: "light-dark(#bc96c4, #704e78)" }, // mist mauve
+	{ bg: "light-dark(#ebf6f4, #19201f)", hover: "light-dark(#e0f0ed, #1c2624)", border: "light-dark(#d2e7e3, #202e2c)", ink: "light-dark(#26534d, #8fbeb6)", edge: "light-dark(#80b5ae, #30645e)" }, // mist seafoam
 ];
 
 const KEYWORD_SKILLS: [RegExp, string][] = [

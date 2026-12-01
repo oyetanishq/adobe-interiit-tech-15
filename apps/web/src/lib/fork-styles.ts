@@ -13,11 +13,11 @@ const base =
 const looks: Record<Look, Record<ButtonVariant, string>> = {
 	app: {
 		primary: "border-fork-ink bg-fork-ink text-white hover:bg-fork-deep focus-visible:outline-fork-deep",
-		secondary: "border-[#dcdce0] bg-white text-fork-ink hover:bg-fork-soft focus-visible:outline-fork-deep",
+		secondary: "border-[color:light-dark(#dcdce0,#2f2f31)] bg-white text-fork-ink hover:bg-fork-soft focus-visible:outline-fork-deep",
 		ghost: "border-transparent bg-transparent text-fork-ink hover:bg-fork-hover focus-visible:outline-fork-deep",
 	},
 	calm: {
-		primary: "border-calm-forest bg-calm-forest text-white shadow-[0_3px_7px_#2b473326] hover:bg-[#2f4a43] focus-visible:outline-calm-focus",
+		primary: "border-calm-forest bg-calm-forest text-white shadow-[0_3px_7px_light-dark(#2b473326,#0000005e)] hover:bg-[color:light-dark(#2f4a43,#a2c0b7)] focus-visible:outline-calm-focus",
 		secondary: "border-calm-line bg-calm-white text-calm-forest hover:border-calm-sage focus-visible:outline-calm-focus",
 		ghost: "border-transparent bg-transparent text-calm-forest hover:bg-calm-water focus-visible:outline-calm-focus",
 	},
@@ -36,7 +36,7 @@ export const cardClass = {
 	plain: "rounded-[17px] border border-fork-line bg-fork-paper p-[23px]",
 	soft: "rounded-[17px] bg-fork-soft p-[23px]",
 	hero: "fork-hero rounded-[24px] p-8 sm:p-10",
-	calm: "rounded-[22px] border border-calm-line bg-calm-white p-6 shadow-[0_16px_42px_#283a3012]",
+	calm: "rounded-[22px] border border-calm-line bg-calm-white p-6 shadow-[0_16px_42px_light-dark(#283a3012,#00000032)]",
 };
 
 export const eyebrowClass = "text-[10px] font-bold tracking-[0.09em] text-fork-muted uppercase";
