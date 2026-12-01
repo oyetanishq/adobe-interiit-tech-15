@@ -274,10 +274,23 @@ export interface WeekChange {
 	finish_date: string | null;
 }
 
+/** New times for each day, previewed: the roadmap re-planned from tomorrow, applied only with changeWeek */
+export interface WeekPreview {
+	proposal_id: number;
+	status: "pending" | "impossible";
+	/** Why it can't be applied, when impossible */
+	message: string | null;
+	weekday_minutes: number[];
+	previous_finish: string | null;
+	finish_date: string | null;
+	changes_total: number;
+}
+
 export const profileApi = {
 	setBuddy: (buddy: string) => request<{ buddy: string }>("/api/me/buddy", { method: "PUT", body: { buddy } }),
 	mine: () => request<StudentProfile>("/api/me/profile"),
-	changeWeek: (weekday_minutes: number[]) => request<WeekChange>("/api/me/profile/week", { method: "POST", body: { weekday_minutes } }),
+	previewWeek: (weekday_minutes: number[]) => request<WeekPreview>("/api/me/profile/week/preview", { method: "POST", body: { weekday_minutes } }),
+	changeWeek: (proposal_id: number) => request<WeekChange>("/api/me/profile/week", { method: "POST", body: { proposal_id } }),
 	/** Set the profile photo (the server re-encodes it); returns its new version */
 	uploadAvatar: async (photo: Blob): Promise<{ avatar: number }> => {
 		const form = new FormData();

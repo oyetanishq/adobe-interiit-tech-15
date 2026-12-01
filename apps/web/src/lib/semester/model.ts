@@ -4,7 +4,8 @@
  * and hidden classes), the weekly timetable and the credit load. The elective explorer and the preference ranking
  * are not ported yet.
  */
-import type { ClassSession } from "../acads";
+import type { ClassSession, GoalFit } from "../acads";
+import { overlapMinutes } from "./sections";
 
 export type CourseCategory = "open" | "department" | "other";
 export type Course = {
@@ -17,7 +18,9 @@ export type Course = {
 	sessions: ClassSession[];
 	description: string;
 	skills: string[];
+	/** F-041 goal fit, 0-1 (api/fit.py); 0 when it can't be scored */
 	goalFit: number;
+	fit?: GoalFit;
 	ltp?: string;
 	taken?: boolean;
 	placeholder?: boolean;
@@ -67,7 +70,7 @@ export function forSlot(course: Course, group: Group): Course {
 }
 
 export function conflicts(course: Course, others: Course[]) {
-	return others.filter((other) => other.code !== course.code && course.sessions.some((a) => other.sessions.some((b) => a.day === b.day && a.start < b.end && b.start < a.end)));
+	return others.filter((other) => other.code !== course.code && course.sessions.some((a) => other.sessions.some((b) => overlapMinutes(a, b) > 0)));
 }
 
 export function firstChoices(term: Term, draft: Draft): Course[] {

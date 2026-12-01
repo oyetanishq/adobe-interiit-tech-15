@@ -159,12 +159,17 @@ function QuizQuestion({ view, q, number, last, reload }: { view: SetView; q: Que
 	const [picked, setPicked] = useState<string | null>(null);
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState<string | null>(null);
+	// when this question was shown (the component is keyed by question): its answer's response time
+	const shownAt = useRef(0);
+	useEffect(() => {
+		shownAt.current = performance.now();
+	}, []);
 	const save = async () => {
 		if (!picked) return;
 		setBusy(true);
 		setError(null);
 		try {
-			await learnApi.answerSet(view.id, q.id, picked);
+			await learnApi.answerSet(view.id, q.id, picked, Math.round(performance.now() - shownAt.current));
 			await reload();
 		} catch (e) {
 			setError(e instanceof Error ? e.message : "Couldn’t save the answer");

@@ -5,6 +5,10 @@ Everything comes from `data/seed/studio.json` (placeholder data for now: made-up
 addresses). Applying is an email the student sends themselves, so nothing is stored: this route only lists the
 catalogue, each item with the student's goal skills it uses and whether its prerequisite courses are passed, and
 the details the page puts into the email draft.
+
+"For you" orders items by goal fit (api/fit.item_fit): the share of the student's remaining gap, weighted by each
+goal skill's necessity, in the goal skills the item uses. It is the Opportunities page's goal fit, so a skill the
+student has already mastered adds nothing and one never tested counts in full.
 """
 
 from __future__ import annotations
@@ -16,11 +20,12 @@ from typing import Any
 
 from fastapi import APIRouter
 
-from api import engine
+from api import eligibility, engine, fit
 from api.config import get_settings
 from api.db import Db
 from api.engine import kb
 from api.profiles import load_profile
+from api.routes.acads import course_semesters
 from api.security import CurrentStudent
 
 router = APIRouter(prefix="/api/me/studio", tags=["studio"])
@@ -41,13 +46,19 @@ def _skills(ids: list[str], goal: set[str]) -> list[dict[str, Any]]:
     return sorted(rows, key=lambda r: not r["in_goal"])
 
 
-def _prerequisites(ids: list[str], passed: set[str]) -> list[dict[str, Any]]:
-    return [{"course_id": c, "name": kb().courses[c].name if c in kb().courses else c, "passed": c in passed} for c in ids]
+def _prerequisites(ids: list[str], record: dict[str, Any] | None, semester: int | None) -> list[dict[str, Any]]:
+    """Each prerequisite course against the record: passed True, False (verified not passed) or None (no grade yet, or
+    the record can't say), with the reason (api/eligibility.course_passed)."""
+    out = []
+    for c in ids:
+        ok, detail = eligibility.course_passed(record, c, course_semesters(c), semester) if record else (None, "no academic record yet")
+        out.append({"course_id": c, "name": kb().courses[c].name if c in kb().courses else c, "passed": ok, "detail": detail})
+    return out
 
 
 def _by_goal(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Most goal skills first; the catalogue's order otherwise (the sort is stable)."""
-    return sorted(items, key=lambda x: -x["goal_skills"])
+    """Best goal fit first, then most goal skills; the catalogue's order otherwise (the sort is stable)."""
+    return sorted(items, key=lambda x: (-((x.get("fit") or {}).get("score") or 0), -x["goal_skills"]))
 
 
 @router.get("")
@@ -59,7 +70,8 @@ def studio(user: CurrentStudent, db: Db) -> dict[str, Any]:
     s = engine.settings_row(db, uid)
     variant = kb().variants.get(s["goal_variant_id"]) if s["goal_variant_id"] else None
     goal = set(variant.skills) if variant else set()
-    passed = {line["course_id"] for sem in (record or {}).get("semesters", []) for line in sem["courses"] if line["status"] == "passed"}
+    semester = profile["current_semester"] if profile else None
+    gaps = fit.student_skills(db, uid, variant.variant_id if variant else None)
 
     people = {p["id"]: p for p in data["professors"]}
 
@@ -69,7 +81,13 @@ def studio(user: CurrentStudent, db: Db) -> dict[str, Any]:
 
     def item(x: dict[str, Any]) -> dict[str, Any]:
         skills = _skills(x.get("skills", []), goal)
-        return {**x, "skills": skills, "goal_skills": sum(r["in_goal"] for r in skills), "prerequisites": _prerequisites(x.get("prerequisites", []), passed)}
+        return {
+            **x,
+            "skills": skills,
+            "goal_skills": sum(r["in_goal"] for r in skills),
+            "fit": fit.item_fit(gaps, x.get("skills", [])),
+            "prerequisites": _prerequisites(x.get("prerequisites", []), record, semester),
+        }
 
     projects = [{**item(p), "professors": [q for q in map(person, p.get("professors", [])) if q]} for p in data["projects"]]
     professors = [{**item(p), "projects": [x["id"] for x in data["projects"] if p["id"] in x.get("professors", [])]} for p in data["professors"]]
@@ -88,4 +106,5 @@ def studio(user: CurrentStudent, db: Db) -> dict[str, Any]:
         "professors": _by_goal(professors),
         "openings": _by_goal(openings),
         "placeholder": bool(data.get("status")),
+        "provenance": eligibility.provenance(data.get("status")) if data.get("status") else None,
     }

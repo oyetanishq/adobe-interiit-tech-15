@@ -3,16 +3,17 @@ version history, and the demo clock."""
 
 from __future__ import annotations
 
-from typing import Any, Literal
+from typing import Any
 
 from fastapi import APIRouter, HTTPException, status
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel, Field
 
 from api import answers as evidence
-from api import bank, engine, semester
+from api import bank, capacity, engine, semester, tools
 from api.db import Db
 from api.engine import kb
+from api.roadmap.state import clamp_minutes
 from api.routes.practice import _attempted, _score_event
 from api.security import CurrentStudent
 
@@ -71,6 +72,7 @@ def get_plan(user: CurrentStudent, db: Db) -> dict[str, Any]:
         "skills": {s: kb().skills.get(s, s) for s in goal.skills},
         "topics": {t.topic_id: {"name": t.name, "skill_id": t.skill_id} for t in kb().topics.values()},
         "settings": engine.to_json({k: v for k, v in engine.settings_row(db, uid).items() if k in ("hard_date", "mode", "include_semester", "weekday_minutes", "breaks", "extra_tasks")}),
+        "capacity": capacity.capacity(db, uid),
     }
 
 
@@ -111,7 +113,7 @@ class DoneIn(BaseModel):
     module_id: str | None = None
     task_id: str | None = None
     unit_id: str | None = None
-    spent_minutes: int | None = Field(default=None, ge=1, le=24 * 60)
+    spent_minutes: float | None = Field(default=None, ge=0, le=24 * 60)  # active minutes the client measured
 
 
 def needs_check(module_id: str) -> bool:
@@ -134,7 +136,10 @@ def mark_done(body: DoneIn, user: CurrentStudent, db: Db) -> dict[str, str]:
     if body.task_id:
         # roadmap tasks are practice tests: done when their quiz is finished (routes/practice.py)
         raise HTTPException(status.HTTP_409_CONFLICT, "Take the test to complete it")
-    payload: dict[str, Any] = {k: v for k, v in body.model_dump(exclude_none=True).items()}
+    payload: dict[str, Any] = {k: v for k, v in body.model_dump(exclude_none=True).items() if k != "spent_minutes"}
+    spent = clamp_minutes(body.spent_minutes)  # active minutes, capped 1-180 (strategy B7)
+    if spent is not None:
+        payload["spent_minutes"] = spent
     cur = engine.current_plan(db, uid)
     if body.module_id and cur:
         m = cur["plan"].get("modules", {}).get(body.module_id)
@@ -145,38 +150,66 @@ def mark_done(body: DoneIn, user: CurrentStudent, db: Db) -> dict[str, str]:
     return {"status": "recorded"}
 
 
-@router.get("/plan/replan")
+# ---------------------------------------------------------------- changes the student previews, then accepts
+#
+# Every route below that changes the roadmap works in two steps, bound to the exact preview (handoff F-078):
+# the preview call stores each option as a proposal (tools.store_proposal: built, checked by the verifier,
+# hashed with the plan version it was built on), and the apply call takes that proposal's id and goes through
+# tools.decide. A preview made before the roadmap changed is refused with 412 (make a fresh one); an option
+# that is not possible, or not this route's kind, with 409 or 404.
+
+
+class ProposalIn(BaseModel):
+    proposal_id: int
+
+
+def apply_preview(db: Db, uid: int, proposal_id: int, kinds: set[str]) -> dict[str, Any]:
+    """Accept one stored preview of these kinds, inside a transaction. Returns tools.decide's result plus the row."""
+    try:
+        with db.transaction():
+            out = tools.decide(db, uid, proposal_id, True, kinds)
+    except LookupError:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "No such preview") from None
+    except tools.Stale as exc:
+        raise HTTPException(status.HTTP_412_PRECONDITION_FAILED, f"Your roadmap changed since this preview: {exc}. Make a fresh preview.") from None
+    except tools.ToolError as exc:
+        raise HTTPException(status.HTTP_409_CONFLICT, str(exc)) from None
+    row = db.execute("SELECT change, preview FROM proposals WHERE id = %s", (proposal_id,)).fetchone()
+    return {**out, "change": row["change"], "preview": row["preview"]}
+
+
+def option_view(stored: dict[str, Any]) -> dict[str, Any]:
+    """What a stored option adds to a route's preview: its id, status, and why it cannot be applied."""
+    return {"proposal_id": stored["id"], "status": stored["status"], "note": stored["note"], "alternatives": stored["alternatives"]}
+
+
+REPLAN_LABEL = {"shift": "Missed work: moved everything later", "compress": "Missed work: kept the finish date, trimmed optional work"}
+
+
+@router.post("/plan/replan/preview")
 def replan_options(user: CurrentStudent, db: Db) -> dict[str, Any]:
-    """Shift (keep everything, move the finish) or compress (keep the finish, cut optional work)."""
+    """Shift (keep everything, move the finish) or compress (keep the finish, cut optional work), each stored as
+    a proposal to accept with POST /plan/replan."""
     uid = user["id"]
-    _require_plan(db, uid)
+    cur = _require_plan(db, uid)
     opts = engine.replan_options(db, uid)
     assert opts is not None
+    tools.supersede(db, uid, ["replan_missed"])
     for k in ("shift", "compress"):
         p = opts[k].pop("plan")
+        stored = tools.store_proposal(db, uid, cur, {"tool": "replan_missed", "args": {"option": k}, "overrides": {"mode": "compress"} if k == "compress" else {}}, REPLAN_LABEL[k], p)
+        opts[k].update(option_view(stored))
+        if stored["status"] != "pending" and opts[k]["offered"]:  # the verifier rejected it
+            opts[k].update(offered=False, why_not=stored["note"])
         opts[k]["summary"] = engine.plan_summary(p)
         opts[k]["changes"] = p.get("changes", [])[:40]
     return engine.to_json(opts)
 
 
-class ReplanIn(BaseModel):
-    option: Literal["shift", "compress"]
-
-
 @router.post("/plan/replan")
-def accept_replan(body: ReplanIn, user: CurrentStudent, db: Db) -> dict[str, Any]:
-    uid = user["id"]
-    _require_plan(db, uid)
-    opts = engine.replan_options(db, uid)
-    assert opts is not None
-    choice = opts[body.option]
-    if not choice["offered"]:
-        raise HTTPException(status.HTTP_409_CONFLICT, choice["why_not"] or "Not possible")
-    reason = "Missed work: moved everything later" if body.option == "shift" else "Missed work: kept the finish date, trimmed optional work"
-    engine.save_plan(db, uid, choice["plan"], reason)
-    if body.option == "compress":
-        engine.update_settings(db, uid, mode="compress")
-    return {"summary": engine.plan_summary(choice["plan"])}
+def accept_replan(body: ProposalIn, user: CurrentStudent, db: Db) -> dict[str, Any]:
+    out = apply_preview(db, user["id"], body.proposal_id, {"replan_missed"})
+    return {"summary": out["summary"], "version": out["version"]}
 
 
 class ClockIn(BaseModel):
@@ -200,43 +233,58 @@ def reset_clock(user: CurrentStudent, db: Db) -> dict[str, str]:
     engine.update_settings(db, uid, clock_offset_days=0)
     today = engine.today_for(db, uid)
     cur = engine.current_plan(db, uid)
+    # Exempt from the preview-then-accept rule (F-078): this is the demo clock, a dev tool, not a change the
+    # student asks for. Moving time backwards leaves the saved roadmap starting in the future, so it is rebuilt.
     if cur is not None and cur["plan"].get("today", "") > today.isoformat():
         engine.rebuild_and_save(db, uid, "Demo clock moved back: roadmap rebuilt from today")
     return {"today": today.isoformat()}
 
 
 
-@router.get("/plan/update")
-def update_preview(user: CurrentStudent, db: Db) -> dict[str, Any]:
-    """Rebuild with everything recorded since this version (scores, finished work, admin edits to grades).
-    Shown as a preview: nothing changes until the student accepts it."""
-    uid = user["id"]
-    cur = _require_plan(db, uid)
+def _update_view(db: Db, uid: int, cur: dict[str, Any], plan: dict[str, Any]) -> dict[str, Any]:
     new_events = db.execute(
         "SELECT count(*) AS n FROM learner_events WHERE user_id = %s AND created_at > %s AND type = 'score'", (uid, cur["created_at"])
     ).fetchone()["n"]
-    plan = engine.build(db, uid)
     same = plan.get("fingerprint") == cur["plan"].get("fingerprint")
     changes = [c for c in plan.get("changes", []) if c.get("change") != "moved"] or plan.get("changes", [])
-    return engine.to_json(
-        {
-            "new_scores": new_events,
-            "changed": not same and bool(plan.get("changes")),
-            "current": engine.plan_summary(cur["plan"]),
-            "proposed": engine.plan_summary(plan),
-            "changes": changes[:40],
-            "changes_total": len(plan.get("changes", [])),
-        }
-    )
+    return {
+        "new_scores": new_events,
+        "changed": not same and bool(plan.get("changes")),
+        "current": engine.plan_summary(cur["plan"]),
+        "proposed": engine.plan_summary(plan),
+        "changes": changes[:40],
+        "changes_total": len(plan.get("changes", [])),
+    }
+
+
+@router.get("/plan/update")
+def update_check(user: CurrentStudent, db: Db) -> dict[str, Any]:
+    """Would a rebuild with everything recorded since this version (scores, finished work, admin edits to grades)
+    change the roadmap? Read-only: Home asks on every visit, to offer "Update my roadmap"."""
+    uid = user["id"]
+    cur = _require_plan(db, uid)
+    return engine.to_json(_update_view(db, uid, cur, engine.build(db, uid)))
+
+
+@router.post("/plan/update/preview")
+def update_preview(user: CurrentStudent, db: Db) -> dict[str, Any]:
+    """The update as a preview to accept with POST /plan/update: nothing changes until the student accepts it.
+    No proposal is made when nothing would change (proposal_id is null)."""
+    uid = user["id"]
+    cur = _require_plan(db, uid)
+    plan = engine.build(db, uid)
+    view = _update_view(db, uid, cur, plan)
+    tools.supersede(db, uid, ["update"])
+    opt: dict[str, Any] = {"proposal_id": None, "status": None, "note": None, "alternatives": None}
+    if view["changed"]:
+        opt = option_view(tools.store_proposal(db, uid, cur, {"tool": "update", "args": {}, "overrides": {}}, "Updated with new evidence", plan))
+    return engine.to_json({**view, **opt})
 
 
 @router.post("/plan/update")
-def apply_update(user: CurrentStudent, db: Db) -> dict[str, Any]:
-    uid = user["id"]
-    _require_plan(db, uid)
-    plan = engine.build(db, uid)
-    engine.save_plan(db, uid, plan, "Updated with new evidence")
-    return {"summary": engine.plan_summary(plan)}
+def apply_update(body: ProposalIn, user: CurrentStudent, db: Db) -> dict[str, Any]:
+    out = apply_preview(db, user["id"], body.proposal_id, {"update"})
+    return {"summary": out["summary"], "version": out["version"]}
 
 
 @router.get("/plan/map")
@@ -421,10 +469,12 @@ def _pass_mark(total: int) -> int:
 class CheckAnswer(BaseModel):
     question_id: str
     option_id: str
+    response_ms: int | None = Field(default=None, ge=0)  # from the question shown to this answer
 
 
 class CheckIn(BaseModel):
     answers: list[CheckAnswer] = Field(min_length=1, max_length=CHECK_QUESTIONS)
+    spent_minutes: float | None = Field(default=None, ge=0, le=24 * 60)  # active minutes on the activity, check included
 
 
 @router.post("/plan/check/{module_id}")
@@ -442,7 +492,7 @@ def check_answer(module_id: str, body: CheckIn, user: CurrentStudent, db: Db) ->
         q = pool.get(a.question_id)
         if q is None:
             raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Not a question of this module's topic")
-        graded = evidence.save_mcq(db, uid, q, a.option_id, "checkpoint", engine.engine_now(db, uid))
+        graded = evidence.save_mcq(db, uid, q, a.option_id, "checkpoint", engine.engine_now(db, uid), a.response_ms)
         public = bank.public(q)
         answers.append({"question_id": q.id, "prompt": public["statement_md"] or q.title, "options": public["options"], "chosen": a.option_id, "answer": graded["correct_option_id"], "correct": graded["correct"], "why": graded["explanation"] or "", "counted": graded["counted"]})
     correct = sum(1 for a in answers if a["correct"])
@@ -454,11 +504,13 @@ def check_answer(module_id: str, body: CheckIn, user: CurrentStudent, db: Db) ->
         entry = _module_entry(cur["plan"], module_id) if cur else None
         done = _done_ids(db, uid)
         members = (entry.get("modules") or [entry["module_id"]]) if entry else [module_id]
+        spent = clamp_minutes(body.spent_minutes)  # measured active minutes; planned minutes are not a measurement
         for mid in members:
             if mid in done:
                 continue
-            # no time spent is recorded: we do not measure it, and planned minutes are not a measurement
             payload: dict[str, Any] = {"module_id": mid}
+            if spent is not None:  # once: a merged one-shot's time goes on its first module
+                payload["spent_minutes"], spent = spent, None
             planned = (cur or {}).get("plan", {}).get("modules", {}).get(mid) or {}
             if planned.get("form") == "one_shot":
                 payload |= {"form": "one_shot", "base_minutes": planned.get("minutes")}

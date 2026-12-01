@@ -1,0 +1,45 @@
+\section{Worked example: interest against evidence}\label{sec:example}
+
+The brief's own edge case is ``a student targeting data science with a weak grade in linear algebra''. The system must ``surface the gap, adjust the plan to close it, and help the student reassess the goal, rather than ignore either signal''. Kibo's knowledge base has no data-science goal yet, so we run the same case on a goal it does have. Every number below comes from the live code and seed data; only the student is invented.
+
+\begin{note}[The student]
+\small Third-year B.Tech Chemical Engineering. Goal: \textbf{Backend SDE}, picked at onboarding and confirmed. Grade \textbf{C} in \code{CH2-03} Computer Programming (13 credits), the course the knowledge base maps to the first programming topics. Self-rating for data structures: 3, ``on my own''. Three hours on weekdays, five at weekends.
+\end{note}
+
+\subsection{What Kibo does today}
+
+\paragraph{1. The official record sets only the start.} A C is a weak grade (C to D). The programming topics \code{CH2-03} covers are flagged weak. Their prior stays at $p_0 = 0.20$, and nothing is skipped. A B$-$ or better would have given 0.45 and the \emph{provisional} state. An F would count for nothing. The grade is never treated as proof of skill.
+
+\paragraph{2. The self-rating chooses where the check starts, nothing more.} A rating of 3 starts the data-structures check mid-skill. On \emph{Trees and binary search trees} the student answers wrong, right, wrong. With the MCQ guess rate of 0.25:
+\[
+0.20 \xrightarrow{\ \text{W}\ } 0.129 \xrightarrow{\ \text{C}\ } 0.413 \xrightarrow{\ \text{W}\ } 0.177 .
+\]
+After three answers the estimate is under 0.40, so the topic is \emph{weak}. The self-rating said ``on my own''; the evidence says otherwise, and the evidence wins for competence.
+
+\paragraph{3. The gap is shown, and the goal is kept.} Data structures (\code{dsa}) is a MUST skill of Backend SDE at level 2, with necessity 86. Programming has 100. Together they carry 15\% of the goal's total necessity (186 of 1\,241). The mastery page shows the skill's gap next to the evidence behind it: the skill-check answers and the weak course grade, each with its source. It gives no verdict on whether the goal is right. Telling a student they are unqualified would break the ownership principle, and it is poorly supported, since early evidence is thin.
+
+\paragraph{4. The plan bridges the gap.} Because \emph{Trees} is weak and builds on \emph{Functions and recursion} (``tree traversals are recursive'', in the prerequisite graph), the builder puts a review of that prerequisite's last module, \emph{Recursion and the call stack}, in front of the trees modules. The two trees modules the goal needs (traversals and binary search trees, both level 2) stay in the plan, since nothing is skipped on a weak topic. The new plan is verified (all 18 rules) and dated within the student's hours.
+
+\paragraph{5. Evidence decides when the gap is closed.} After the bridge, the student practises. Four correct MCQs give
+\[
+0.177 \rightarrow 0.493 \rightarrow 0.800 \rightarrow 0.942 \rightarrow 0.985 ,
+\]
+so the topic is mastered on the fourth: $p \geq 0.95$ and the last three correct. If the first success is a graded hands-on task, the path is shorter: $0.177 \rightarrow 0.815 \rightarrow 0.947 \rightarrow 0.986$ with two more MCQs. The task carries five times the evidence of an MCQ (\secref{sec:tiers}). Seven days later the first re-check falls due.
+
+\paragraph{6. If the gap persists.} After 10 counted answers without mastery the topic becomes \emph{stuck}. Kibo then offers a worked example (a new method, which resets the count) and a short practice set from the bell. It does \emph{not} repeat the same quiz loop.
+
+\subsection{Reassessing the goal}
+
+The brief's last requirement, ``help the student reassess the goal'', was built on 1 December (B3, \secref{sec:todo-goal}):
+
+\begin{enumerate}[itemsep=0.2em]
+\item \textbf{A reassessment checkpoint.} 21 days after \emph{Trees} turned weak, the bell offers a 5-question check on it. It is a proposal the student accepts, never a silent addition. A student who keeps declining added tests is not offered another one unasked.
+\item \textbf{Branching on the result.}
+  \begin{itemize}
+  \item \emph{Gap closing}: the topic reaches mastery and $G$ falls. The plan simply continues, and the win is celebrated in the bell.
+  \item \emph{Gap persisting}: the goal gap is still LARGE and a must-have topic has had two different methods without mastery. The bell asks ``Want to look at your options together? Your goal stays yours.'' In chat, \code{compare\_goals} shows the current goal's gap beside every other goal's gap computed from the \emph{same} evidence (here, Entry-level SDE shares most skills), plus ``keep Backend SDE with a later date'' from the fit options.
+  \item \emph{The student switches}: a \code{change\_goal} card with its preview, applied only on yes. Evidence carries over, because mastery is per topic, not per goal.
+  \end{itemize}
+\end{enumerate}
+
+Research on goal regulation shows that disengaging from a goal that has become unattainable, and re-engaging with an alternative, protects wellbeing. It works when the decision is the person's own \citep{wrosch2003adaptive}. That is why Kibo surfaces evidence and options, and never pivots on the student's behalf.

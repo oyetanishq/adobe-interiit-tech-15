@@ -4,6 +4,7 @@
  * - Overview (overview.tsx): the old My Growth page, redesigned, with the same content.
  * - My skills (skills.tsx): the goal's skills as a web on two days, by default onboarding and today, with a growth bar
  *   for each skill.
+ * - My goals (goals.tsx): readiness, share, date and interest strength for each goal the student works towards (B15).
  * - Achievements: coming soon.
  *
  * The tab is kept in the URL (?tab=skills). Styled by styles/mastery.css.
@@ -13,12 +14,14 @@ import { useNavigate, useSearchParams } from "react-router";
 import { learnApi, type MasteryView, type SetList } from "@/lib/learn";
 import { toast } from "@/lib/toast";
 import Overview from "./overview";
+import MyGoals from "./goals";
 import MySkills from "./skills";
 import "@/styles/mastery.css";
 
 const TABS = [
 	["overview", "Overview"],
 	["skills", "My skills"],
+	["goals", "My goals"],
 	["achievements", "Achievements"],
 ] as const;
 type Tab = (typeof TABS)[number][0];
@@ -88,6 +91,8 @@ export default function Mastery() {
 					)
 				) : tab === "skills" ? (
 					<MySkills />
+				) : tab === "goals" ? (
+					<MyGoals />
 				) : (
 					<section className="mst-card mst-soon" aria-labelledby="mst-soon-title">
 						<h2 id="mst-soon-title">Achievements</h2>

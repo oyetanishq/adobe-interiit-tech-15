@@ -10,7 +10,7 @@ import { Bell, X } from "lucide-react";
 import { BuddyFace } from "@/components/fork/buddy";
 import { Decision } from "@/components/buddy/chat";
 import { CHAT_STARTED } from "@/components/buddy/use-chat";
-import { ApiError } from "@/lib/api";
+import { ApiError, request } from "@/lib/api";
 import { COMPANIONS } from "@/lib/buddy";
 import { iconButtonClass } from "@/lib/fork-styles";
 import { notificationsApi, VOICE_CHANGED, VOICES, type BuddyNotification, type Inbox, type Voice } from "@/lib/notifications";
@@ -29,6 +29,14 @@ function ago(iso: string): string {
 	return d === 1 ? "yesterday" : `${d} days ago`;
 }
 
+function browserZone(): string {
+	try {
+		return Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+	} catch {
+		return "";
+	}
+}
+
 export function NotificationBell() {
 	const role = useAuthStore((s) => s.user?.role);
 	const [open, setOpen] = useState(false);
@@ -36,13 +44,16 @@ export function NotificationBell() {
 	const box = useRef<HTMLDivElement>(null);
 	const student = role === "student";
 
-	const refresh = useCallback(
-		() =>
-			notificationsApi.list().then(setInbox, (e: unknown) => {
-				if (e instanceof ApiError && e.status === 403) setInbox(null);
-			}),
-		[],
-	);
+	// the first check of a page load also reports the browser's timezone, so quiet hours follow the student's clock
+	const zoneSent = useRef(false);
+	const refresh = useCallback(() => {
+		const tz = zoneSent.current ? "" : browserZone();
+		zoneSent.current = true;
+		const load = tz ? request<Inbox>(`/api/me/notifications?tz=${encodeURIComponent(tz)}`) : notificationsApi.list();
+		return load.then(setInbox, (e: unknown) => {
+			if (e instanceof ApiError && e.status === 403) setInbox(null);
+		});
+	}, []);
 
 	// poll while the page is visible, and catch up when it comes back
 	useEffect(() => {

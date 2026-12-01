@@ -1,11 +1,13 @@
 /**
  * Project Studio's building blocks, as the template's studio-view.js draws them: the discovery card, a section with
- * its heading, text lists, facts, the prerequisite checklist and the roadmap. "Why this fits", bookmarks and the
- * goal-fit ring are left out (docs/fork-redesign, Phase 6); a card's link is the email draft to apply.
+ * its heading, text lists, facts, the prerequisite checklist and the roadmap. The goal-fit ring shows the share of what
+ * is left for the student's goal that the item works on (api/fit.item_fit), with the sentence behind it under the
+ * title. Bookmarks are left out (docs/fork-redesign, Phase 6); a card's link is the email draft to apply.
  */
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { Link } from "react-router";
 import { CalmObject } from "@/components/calm";
+import { fitLabel, type GoalFit } from "@/lib/acads";
 import { application, hrefOf, initials, titleOf, type Prerequisite, type StudioItem, type StudioStudent } from "@/lib/studio";
 
 export function Section({ title, action, children, className = "" }: { title: string; action?: ReactNode; children: ReactNode; className?: string }) {
@@ -76,7 +78,7 @@ export function Tags({ values }: { values: { label: string; match?: boolean }[] 
 /** The template's readiness checklist, for prerequisite courses against the record */
 export function Prerequisites({ items }: { items: Prerequisite[] }) {
 	if (!items.length) return <p className="studio-meta">No prerequisite courses.</p>;
-	const done = items.filter((p) => p.passed).length;
+	const done = items.filter((p) => p.passed === true).length;
 	return (
 		<>
 			<p className={`studio-readiness-summary${done === items.length ? " is-full" : ""}`}>
@@ -89,7 +91,9 @@ export function Prerequisites({ items }: { items: Prerequisite[] }) {
 						<span>
 							{p.name} <small className="studio-meta">({p.course_id})</small>
 						</span>
-						<strong className={p.passed ? "is-ready" : ""}>{p.passed ? "Passed" : "Not yet"}</strong>
+						<strong className={p.passed ? "is-ready" : ""} title={p.detail}>
+							{p.passed ? "Passed" : p.passed === false ? "Not yet" : "Unknown: verify with the office"}
+						</strong>
 					</li>
 				))}
 			</ul>
@@ -130,7 +134,17 @@ function topics(x: StudioItem): { label: string; match: boolean }[] {
 	return [...goal, ...themes].slice(0, 2);
 }
 
-/** The template's discovery card (itemCard), with "Apply" in place of "Why this fits" and the bookmark */
+/** The template's goal-fit ring: the score as a share of the circle */
+export function FitRing({ fit }: { fit: GoalFit }) {
+	const pct = Math.round(100 * (fit.score ?? 0));
+	return (
+		<span className="studio-fit-ring" style={{ "--studio-score": `${pct}%` } as CSSProperties} role="img" aria-label={`${fitLabel(fit)}: ${pct}%`} title={fit.why}>
+			<b>{pct}%</b>
+		</span>
+	);
+}
+
+/** The template's discovery card (itemCard), with "Apply" in place of the bookmark and the fit's sentence as "Why" */
 export function ItemCard({ x, student }: { x: StudioItem; student: StudioStudent }) {
 	const icon = x.type === "opening" ? "lighthouse" : x.type === "project" && x.item.kind === "institutional" ? "microscope" : "blocks";
 	const chips = topics(x);
@@ -151,6 +165,11 @@ export function ItemCard({ x, student }: { x: StudioItem; student: StudioStudent
 					</Link>
 				</h3>
 				<p className="studio-meta">{meta(x)}</p>
+				{x.item.fit && (
+					<p className="studio-meta">
+						{fitLabel(x.item.fit)}. {x.item.fit.why}
+					</p>
+				)}
 				{chips.length > 0 && (
 					<div className="studio-brief-topics">
 						{chips.map((c) => (
@@ -162,6 +181,7 @@ export function ItemCard({ x, student }: { x: StudioItem; student: StudioStudent
 				)}
 			</div>
 			<div className="studio-brief-side">
+				{x.item.fit && <FitRing fit={x.item.fit} />}
 				<div className="studio-card-links">
 					<a className="studio-text-link" href={apply.href} aria-label={`${x.type === "professor" ? "Email" : "Apply to"} ${titleOf(x)} by email`}>
 						{x.type === "professor" ? "Email" : "Apply"} <span aria-hidden>↗</span>

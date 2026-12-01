@@ -22,12 +22,13 @@ from psycopg.types.json import Jsonb
 from pydantic import BaseModel, Field
 
 from api import answers as evidence
-from api import bank, diagnostic, engine, semester
+from api import consent
+from api import bank, comeback, diagnostic, engine, next_action, semester, stuck, tools
 from api.db import Db
 from api.engine import kb
 from api.roadmap.replan import replan
-from api.roadmap.state import build_state
-from api.routes.plan import _decorate, _done_ids, needs_check, verified
+from api.roadmap.state import build_state, clamp_minutes
+from api.routes.plan import ProposalIn, _decorate, _done_ids, apply_preview, needs_check, option_view, verified
 from api.routes.practice import _attempted, _score_event
 from api.security import CurrentStudent
 
@@ -243,41 +244,189 @@ def _assessment(db: Db, uid: int, days: list[dict[str, Any]], today: date, data:
     }
 
 
-def _recommendation(activities: list[dict[str, Any]], days: list[dict[str, Any]], today: date, assessment: dict[str, Any], plan: dict[str, Any], data: dict[str, Any]) -> dict[str, Any] | None:
-    """dashboard-model.js nextAction(), by day: started work first, then goal work, then the rest."""
+def _evidence(a: dict[str, Any], module: dict[str, Any], gap: dict[str, Any] | None, note: str | None, state: Any, goal: str) -> list[dict[str, str]]:
+    """The two strongest pieces of evidence behind a recommendation, each with where it came from and where the
+    student can see or correct it (strategy B4, handoff F-010 and UX-11). Fresh evidence first, then the topic's
+    counted answers or course grade, then the goal profile."""
+    out: list[dict[str, str]] = []
+    if gap:
+        r = gap["result"]
+        out.append({"text": f"{r['correct']} of {r['total']} right on {gap['name']} in this week's check", "source": "Weekly learning check", "href": "/mastery"})
+    if note == "difficulty":
+        out.append({"text": "You said this activity felt difficult", "source": "Your evening check-in", "href": "/"})
+    topic = a.get("topic_id")
+    if state is not None and topic:
+        ts = state.topics.get(topic)
+        grade = ts is not None and ts.status == "provisional" and ts.basis == "grade"
+        if ts is None:
+            out.append({"text": "Not tested yet: the plan starts from the beginning of this topic", "source": "Skill check", "href": "/skill-check"})
+        else:
+            # "See or correct" opens the fact on What Kibo knows, where its answers and their sources are listed
+            out.append({"text": state.why(topic), "source": "Your course record" if grade else "Your counted answers", "href": f"/profile/knows#topic-{topic}"})
+    if a.get("class") in ("MUST", "SHOULD") and a.get("kind") != "semester":
+        w = module.get("weight")
+        weight = f", weight {w:.2f}" if isinstance(w, (int, float)) else ""
+        out.append({"text": f"{a['class']} for {goal}{weight}", "source": "Your goal's skill profile", "href": "/profile/knows#goal-goal"})
+    return out[:2]
+
+
+def _days_to_exam(today: date) -> int | None:
+    """Days until the next mid- or end-semester exam starts (the academic calendar), or None."""
+    ahead = [(span[0] - today).days for term in kb().terms for span in (term.midsem, term.endsem) if span[0] >= today]
+    return min(ahead) if ahead else None
+
+
+def _topic_gain(state: Any, topic: str | None) -> float:
+    """m for a topic: what is left to learn there (api/next_action.py)."""
+    if state is None or not topic:
+        return next_action.NEUTRAL
+    ts = state.topics.get(topic)
+    return next_action.gain(ts.estimate if ts is not None else None, ts is not None and ts.status == "stuck")
+
+
+def _topic_weight(plan: dict[str, Any], topic: str | None) -> float | None:
+    ws = [m.get("weight") for mid, m in plan.get("modules", {}).items() if mid in kb().modules and kb().modules[mid].topic_id == topic]
+    ws = [w for w in ws if isinstance(w, (int, float))]
+    return max(ws) if ws else None
+
+
+def _activity_view(a: dict[str, Any], plan: dict[str, Any], gaps: list[dict[str, Any]], data: dict[str, Any], state: Any, goal: str, escalations: dict[str, Any]) -> dict[str, Any]:
+    """The recommendation card for one of today's activities: the why lines and the evidence (B4)."""
+    module = plan.get("modules", {}).get(a["id"]) or {}
+    gap = next((g for g in gaps if g["id"] == a["topic_id"]), None)
+    note = next((r["reasons"].get(a["id"]) for r in data.get("_recent_checkins", []) if a["id"] in r["reasons"]), None)
+    reason = (
+        "You already started this activity. Picking up here preserves your progress." if a["status"] == "partial"
+        else f"Your weekly check showed that {gap['name']} could use another example." if gap
+        else f"It’s a must-have for your goal{': ' + module['reason'] if module.get('reason') else ''}." if a["class"] == "MUST"
+        else module.get("reason") and f"It’s on your roadmap because of {module['reason']}."
+        or "This activity is on today’s plan."
+    )
+    why = [reason, f"It fits in the {a['minutes']} minutes your plan sets aside for it today."]
+    esc = escalations.get(a.get("topic_id") or "")
+    if esc:
+        # a method that measurably did not help is never offered again (B12)
+        why.append(esc["text"])
+    elif note == "difficulty":
+        why.append("You said this activity felt difficult. Try the worked example first.")
+    return {"title": a["title"], "minutes": a["minutes"], "task": a["id"], "why": why, "evidence": _evidence(a, module, gap, note, state, goal), "timing": "Planned for today", "description": "", "route": a["route"]}
+
+
+def _recommendation(
+    activities: list[dict[str, Any]],
+    days: list[dict[str, Any]],
+    today: date,
+    assessment: dict[str, Any],
+    plan: dict[str, Any],
+    data: dict[str, Any],
+    state: Any = None,
+    goal: str = "your goal",
+    escalations: dict[str, Any] | None = None,
+    skill_check_done: bool = True,
+) -> dict[str, Any] | None:
+    """The next best step (strategy B9): every open candidate scored with one utility (api/next_action.py), the
+    best shown with its band. MEDIUM adds the runner-up to compare; LOW offers a short diagnostic instead.
+    Candidates: today's open activities, a review of each gap in this week's check, and the next roadmap step after
+    today. `_log` carries the scored candidate set for dashboard_state (the route stores it)."""
+    escalations = escalations or {}
     gaps = [t for t in assessment["topics"] if t["result"] and t["result"]["correct"] < t["result"]["total"]]
-    open_ = [a for a in activities if a["status"] in ("upcoming", "partial")]
-    open_.sort(key=lambda a: (a["status"] != "partial", a["kind"] == "semester", a["class"] != "MUST"))
-    if open_:
-        a = open_[0]
+    to_exam = _days_to_exam(today)
+    cands: list[next_action.Candidate] = []
+    for a in activities:
+        if a["status"] not in ("upcoming", "partial"):
+            continue  # gate: only open work
+        partial = a["status"] == "partial"
+        semester = a["kind"] == "semester"
         module = plan.get("modules", {}).get(a["id"]) or {}
-        gap = next((g for g in gaps if g["id"] == a["topic_id"]), None)
-        note = next((r["reasons"].get(a["id"]) for r in data.get("_recent_checkins", []) if a["id"] in r["reasons"]), None)
-        reason = (
-            "You already started this activity. Picking up here preserves your progress." if a["status"] == "partial"
-            else f"Your weekly check showed that {gap['name']} could use another example." if gap
-            else f"It’s a must-have for your goal{': ' + module['reason'] if module.get('reason') else ''}." if a["class"] == "MUST"
-            else module.get("reason") and f"It’s on your roadmap because of {module['reason']}."
-            or "This activity is on today’s plan."
-        )
-        why = [reason, f"It fits in the {a['minutes']} minutes your plan sets aside for it today."]
-        if note == "difficulty":
-            why.append("You said this activity felt difficult. Try the worked example first.")
-        return {"title": a["title"], "minutes": a["minutes"], "task": a["id"], "why": why, "timing": "Planned for today", "description": "", "route": a["route"]}
-    if gaps:
-        g = gaps[0]
-        return {"title": f"Review {g['name'].lower()}", "minutes": 5, "review_topic": g["id"], "timing": "Learn when you have a moment",
-                "why": [f"Your weekly answers showed that {g['name']} could use another example."], "description": "Work through one example from your weekly learning check."}
+        weight = module.get("weight") if module else _topic_weight(plan, a.get("topic_id"))
+        d = next_action.D_PARTIAL if partial else next_action.exam_deadline(to_exam) if semester else next_action.D_TODAY
+        when = "you already started it" if partial else (f"your exams start in {to_exam} days" if semester and to_exam is not None and to_exam <= next_action.EXAM_DAYS else "planned for today")
+        cands.append(next_action.Candidate(
+            a["id"], a["title"], a["minutes"],
+            m=next_action.NEUTRAL if semester else _topic_gain(state, a.get("topic_id")),
+            g=next_action.relevance(weight, a.get("class"), a["kind"]),
+            d=d, partial=partial, when=when, data={"activity": a},
+        ))
+    today_topics = {a.get("topic_id") for a in activities if a["status"] in ("upcoming", "partial")}
+    for g in gaps:
+        if g["id"] in today_topics:
+            continue  # today's activity on that topic already carries the gap in its why
+        r = g["result"]
+        cands.append(next_action.Candidate(
+            f"review:{g['id']}", f"Review {g['name'].lower()}", 5,
+            m=round(1 - (1 + r["correct"]) / (2 + r["total"]), 4),
+            g=next_action.relevance(_topic_weight(plan, g["id"]), None),
+            d=next_action.D_GAP, when="from this week’s check", data={"gap": g},
+        ))
     t = today.isoformat()
-    for d in days:
-        if d["date"] <= t:
-            continue
-        e = next((e for e in d["entries"] if e["kind"] != "semester" and not e["done"]), None)
-        if e:
-            when = date.fromisoformat(d["date"]).strftime("%A %-d %b")
-            return {"title": e["title"], "minutes": e["minutes"], "route": _route(e, _goal_skills(plan)), "timing": "Learn when you have a moment",
-                    "why": [f"It’s the next step on your roadmap, planned for {when}.", "Starting early leaves room later in the week."], "description": ""}
-    return None
+    later = next(((d, e) for d in days if d["date"] > t for e in d["entries"] if e["kind"] != "semester" and not e["done"]), None)
+    if later:
+        d, e = later
+        module = plan.get("modules", {}).get(_entry_id(e)) or {}
+        cands.append(next_action.Candidate(
+            f"later:{_entry_id(e)}", e["title"], e["minutes"],
+            m=_topic_gain(state, e.get("topic_id")),
+            g=next_action.relevance(module.get("weight"), e.get("class"), e["kind"]),
+            d=next_action.D_LATER, when=f"planned for {date.fromisoformat(d['date']).strftime('%A %-d %b')}", data={"day": d, "entry": e},
+        ))
+    picked = next_action.decide(cands)
+    if picked is None:
+        return None
+
+    def view(c: next_action.Candidate) -> dict[str, Any]:
+        if "activity" in c.data:
+            return _activity_view(c.data["activity"], plan, gaps, data, state, goal, escalations)
+        if "gap" in c.data:
+            g = c.data["gap"]
+            return {"title": c.title, "minutes": 5, "review_topic": g["id"], "timing": "Learn when you have a moment",
+                    "why": [f"Your weekly answers showed that {g['name']} could use another example."], "description": "Work through one example from your weekly learning check."}
+        d, e = c.data["day"], c.data["entry"]
+        when = date.fromisoformat(d["date"]).strftime("%A %-d %b")
+        return {"title": e["title"], "minutes": e["minutes"], "route": _route(e, _goal_skills(plan)), "timing": "Learn when you have a moment",
+                "why": [f"It’s the next step on your roadmap, planned for {when}.", "Starting early leaves room later in the week."], "description": ""}
+
+    top: next_action.Candidate = picked["top"]
+    out = view(top)
+    out |= {"utility": top.u, "band": picked["band"], "factors": picked["factors"]}
+    if picked["second"] is not None:
+        s = picked["second"]
+        out["alternative"] = {**{k: v for k, v in view(s).items() if k in ("title", "minutes", "task", "review_topic", "route", "timing")}, "utility": s.u, "why": view(s)["why"][0]}
+    if picked["diagnostic"]:
+        topic = (top.data.get("activity") or {}).get("topic_id") or (top.data.get("gap") or {}).get("id") or (top.data.get("entry") or {}).get("topic_id")
+        if not skill_check_done:
+            out["diagnostic"] = {"title": "Take the skill check", "route": "/skill-check", "text": "None of today’s options stands out. A short skill check shows Kibo where to start."}
+        elif topic and bank.topic_questions(topic, "mcq"):
+            name = kb().topics[topic].name if topic in kb().topics else topic
+            out["diagnostic"] = {"title": f"A 3-question check on {name}", "route": f"/practice/quiz/{quote(topic)}?count=3", "text": "None of today’s options stands out. Three quick questions show whether this is worth your time now."}
+        else:
+            out["diagnostic"] = {"title": "Take the skill check", "route": "/skill-check", "text": "None of today’s options stands out. A short skill check shows Kibo where to focus."}
+    out["_log"] = {"chosen": top.id, "band": picked["band"], "u": top.u, "candidates": picked["candidates"]}
+    return out
+
+
+NEXT_LOG_CAP = 50  # recommendations kept in dashboard_state.next_action_log, newest last
+
+
+def _log_recommendation(db: Db, uid: int, today: date, data: dict[str, Any], log: dict[str, Any] | None) -> None:
+    """Keep the scored candidate set behind each recommendation, so the weights can be fitted later (EXPERIMENT-10).
+    A page view that shows the same set as the last entry adds nothing. Written as one key, so it never overwrites
+    another writer's part of dashboard_state."""
+    if not log:
+        return
+    entries = list(data.get("next_action_log") or [])
+    entry = {"day": today.isoformat(), "at": engine.engine_now(db, uid), "weights": [next_action.W_M, next_action.W_G, next_action.W_D, next_action.W_C], **log}
+    if entries and {k: v for k, v in entries[-1].items() if k != "at"} == {k: v for k, v in entry.items() if k != "at"}:
+        return
+    _patch_state(db, uid, "next_action_log", [*entries, entry][-NEXT_LOG_CAP:])
+
+
+def _patch_state(db: Db, uid: int, key: str, value: Any) -> None:
+    """Set one top-level key of dashboard_state without rewriting the rest."""
+    db.execute(
+        "INSERT INTO dashboard_state (user_id, data) VALUES (%s, jsonb_build_object(%s::text, %s::jsonb)) "
+        "ON CONFLICT (user_id) DO UPDATE SET data = dashboard_state.data || jsonb_build_object(%s::text, %s::jsonb)",
+        (uid, key, Jsonb(value), key, Jsonb(value)),
+    )
 
 
 def _pattern(db: Db, uid: int, today: date, data: dict[str, Any], assessment: dict[str, Any], days: list[dict[str, Any]], checkins: list[dict[str, Any]]) -> dict[str, Any] | None:
@@ -352,6 +501,7 @@ def dashboard(user: CurrentStudent, db: Db) -> dict[str, Any]:
     data = _state(db, uid)
     days = _days(db, uid, plan)
     by_date = {d["date"]: d for d in days}
+    consent.apply_mood_retention(db, uid, today)  # moods and notes past the retention window are blanked (B17)
     checkins = db.execute("SELECT * FROM check_ins WHERE user_id = %s AND day >= %s ORDER BY day", (uid, today - timedelta(days=60))).fetchall()
     data["_recent_checkins"] = [c for c in reversed(checkins) if c["day"].isoformat() >= (today - timedelta(days=14)).isoformat()]
     record = next((c for c in checkins if c["day"] == today), None)
@@ -373,6 +523,17 @@ def dashboard(user: CurrentStudent, db: Db) -> dict[str, Any]:
     pattern = _pattern(db, uid, today, data, assessment, days, checkins)
     if pattern and any(not a.get("undone") and a.get("signature") == pattern["signature"] for a in data["adjustments"]):
         pattern = None
+    if pattern and pattern["signature"] != data["dismissal"] and (data.get("pattern_shown") or {}).get("day") != t:
+        # the bell does not repeat a pattern the dashboard already asked about today (B13)
+        _patch_state(db, uid, "pattern_shown", {"day": t, "signature": pattern["signature"], "kind": pattern["kind"]})
+    try:
+        escalations = stuck.escalations(db, uid, today)
+    except Exception:  # noqa: BLE001 - a measurement must never take the dashboard down
+        escalations = {}
+    skill = _skill_check(db, uid)
+    rec = _recommendation(activities, days, today, assessment, plan, data, build_state(kb(), engine.engine_profile(db, uid), engine.events(db, uid)), goal, escalations, skill["status"] == "done")
+    if rec is not None:
+        _log_recommendation(db, uid, today, data, rec.pop("_log", None))
     missed = sum(1 for d in days if d["date"] < t for e in d["entries"] if e["kind"] != "semester" and not e["done"])
     adjustments = [a for a in data["adjustments"] if not a.get("undone")]
     return engine.to_json({
@@ -384,7 +545,8 @@ def dashboard(user: CurrentStudent, db: Db) -> dict[str, Any]:
         "summary": engine.plan_summary(plan),
         "activities": activities,
         "tomorrow_tasks": _activities(by_date.get(tomorrow), {}, tomorrow, None, goal_skills),
-        "recommendation": _recommendation(activities, days, today, assessment, plan, data),
+        "recommendation": rec,
+        "escalations": [{k: e[k] for k in ("topic_id", "name", "step", "kind", "text", "href", "evidence")} for e in escalations.values()],
         "streak": _streak(db, uid, today, data, {c["day"].isoformat() for c in checkins}),
         "assessment": assessment,
         "learned_topics": _learned_topics(db, uid, today, assessment),
@@ -396,7 +558,7 @@ def dashboard(user: CurrentStudent, db: Db) -> dict[str, Any]:
         "ratings": data["ratings"],
         "celebrated": data["celebrated"],
         "missed_count": missed,
-        "skill_check": _skill_check(db, uid),
+        "skill_check": skill,
     })
 
 
@@ -421,12 +583,34 @@ def hide_skill_check(user: CurrentStudent, db: Db) -> dict[str, str]:
     return {"status": "saved"}
 
 
+# ---------------------------------------------------------------- coming back after a break (B19, api/comeback.py)
+
+
+@router.get("/comeback")
+def comeback_card(user: CurrentStudent, db: Db) -> dict[str, Any]:
+    """Home's "welcome back" card after ABSENCE_DAYS without activity: an optional reason and one small start."""
+    return {"comeback": comeback.view(db, user["id"])}
+
+
+class ComebackIn(BaseModel):
+    reason: Literal["busy", "content", "navigation", "other"] | None = None  # None: "skip"
+    close: bool = False
+
+
+@router.post("/comeback")
+def comeback_answer(body: ComebackIn, user: CurrentStudent, db: Db) -> dict[str, Any]:
+    if not comeback.answer(db, user["id"], body.reason, body.close):
+        raise HTTPException(status.HTTP_409_CONFLICT, "Nothing to answer: you've been active recently")
+    return {"comeback": comeback.view(db, user["id"])}
+
+
 # ---------------------------------------------------------------- activities
 
 
 class OutcomeIn(BaseModel):
     entry_id: str
     outcome: Literal["done", "partial", "skipped", "upcoming"]
+    spent_minutes: float | None = Field(default=None, ge=0, le=24 * 60)  # active minutes the client measured (B7)
 
 
 def _find(db: Db, uid: int, entry_id: str) -> tuple[dict[str, Any], dict[str, Any]]:
@@ -440,18 +624,21 @@ def _find(db: Db, uid: int, entry_id: str) -> tuple[dict[str, Any], dict[str, An
     raise HTTPException(status.HTTP_404_NOT_FOUND, "This activity is no longer on your plan")
 
 
-def _finish(db: Db, uid: int, e: dict[str, Any]) -> None:
+def _finish(db: Db, uid: int, e: dict[str, Any], spent_minutes: float | None = None) -> None:
     if e.get("block_id"):
         semester.mark_block(db, uid, e["block_id"], True)
         return
+    # only measured active minutes (capped 1-180) are recorded: planned minutes are not a measurement
+    spent = clamp_minutes(spent_minutes)
     if e.get("task_id"):
-        engine.add_event(db, uid, "finished", {"task_id": e["task_id"]}, "student")
+        engine.add_event(db, uid, "finished", {"task_id": e["task_id"]} | ({"spent_minutes": spent} if spent else {}), "student")
         return
     for mid in e.get("modules") or [e["module_id"]]:
-        # no time spent is recorded: planned minutes are not a measurement, and pace must not learn from them
         payload: dict[str, Any] = {"module_id": mid}
         if e["kind"] == "one_shot":
             payload |= {"form": "one_shot", "base_minutes": e["minutes"]}
+        if spent is not None:  # once: a merged one-shot's time goes on its first module
+            payload["spent_minutes"], spent = spent, None
         engine.add_event(db, uid, "finished", payload, "student")
 
 
@@ -469,7 +656,7 @@ def outcome(body: OutcomeIn, user: CurrentStudent, db: Db) -> dict[str, str]:
         raise HTTPException(status.HTTP_409_CONFLICT, "Pass the short check to complete this module")
     if body.outcome == "done":
         if not e["done"]:
-            _finish(db, uid, e)
+            _finish(db, uid, e, body.spent_minutes)
         data["marks"].pop(body.entry_id, None)
     elif body.outcome == "upcoming":
         if e["done"]:
@@ -527,10 +714,13 @@ def check_in(body: CheckInIn, user: CurrentStudent, db: Db) -> dict[str, Any]:
     for ident in elsewhere:
         _finish(db, uid, entries[ident])
     done = sum(1 for e in entries.values() if e["done"]) + len(elsewhere)
+    # with the mood scope off, how the day felt is not taken in at all (F-082); what was done still is
+    keep_mood = consent.allowed(db, uid, "mood")
     db.execute(
         "INSERT INTO check_ins (user_id, day, mood, note, reasons, done, total, at) VALUES (%s, %s, %s, %s, %s, %s, %s, %s)",
-        (uid, today, body.mood, body.note.strip(), Jsonb(reasons), done, len(entries), engine.engine_now(db, uid)),
+        (uid, today, body.mood if keep_mood else None, body.note.strip() if keep_mood else "", Jsonb(reasons), done, len(entries), engine.engine_now(db, uid)),
     )
+    consent.apply_mood_retention(db, uid, today)
     return {"status": "saved", "completed_elsewhere": len(elsewhere)}
 
 
@@ -607,6 +797,7 @@ def _is_recheck(db: Db, uid: int, topic_id: str) -> bool:
 class Answer(BaseModel):
     question_id: str
     option_id: str
+    response_ms: int | None = Field(default=None, ge=0)  # from the question shown to this answer (B11)
 
 
 class WeeklyIn(BaseModel):
@@ -629,7 +820,7 @@ def weekly_answer(topic_id: str, body: WeeklyIn, user: CurrentStudent, db: Db) -
         q = pool.get(a.question_id)
         if q is None:
             raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Not a question of this topic")
-        graded = evidence.save_mcq(db, uid, q, a.option_id, "practice", engine.engine_now(db, uid))
+        graded = evidence.save_mcq(db, uid, q, a.option_id, "practice", engine.engine_now(db, uid), a.response_ms)
         public = bank.public(q)
         answers.append({
             "question_id": q.id,
@@ -680,69 +871,71 @@ def _load(plan: dict[str, Any], start: date, n: int = 7) -> dict[str, int]:
     return {d["date"]: sum(e["minutes"] for e in d["entries"]) for d in plan["days"] if d["date"] in keys}
 
 
-def _reschedule_options(db: Db, uid: int) -> tuple[dict[str, Any], dict[str, Any], date]:
+RESCHEDULE_LABEL = {"shift": "Rescheduled unfinished work: kept everything", "compress": "Rescheduled unfinished work: kept the finish date"}
+
+
+def _changes(plan: dict[str, Any]) -> list[dict[str, Any]]:
+    return [{"title": ch["title"], "change": ch["change"], "reason": ch["reason"]} for ch in plan.get("changes", [])[:12]]
+
+
+@router.post("/reschedule/preview")
+def reschedule_preview(user: CurrentStudent, db: Db) -> dict[str, Any]:
+    """Move unfinished work (today's and anything missed) into the coming days: keep everything and finish
+    later, or keep the finish date and trim optional work. Each option is stored as a proposal (checked by the
+    verifier, bound to this roadmap version); nothing changes until the student confirms one with POST /reschedule."""
+    uid = user["id"]
     cur = engine.current_plan(db, uid)
     if cur is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "No roadmap yet")
     tomorrow = engine.today_for(db, uid) + timedelta(days=1)
     opts = replan(kb(), engine.engine_profile(db, uid), engine.events(db, uid), tomorrow, cur["plan"])
-    return cur, opts, tomorrow
-
-
-@router.get("/reschedule")
-def reschedule_preview(user: CurrentStudent, db: Db) -> dict[str, Any]:
-    """Move unfinished work (today's and anything missed) into the coming days: keep everything and finish
-    later, or keep the finish date and trim optional work. Nothing changes until the student confirms."""
-    uid = user["id"]
-    cur, opts, tomorrow = _reschedule_options(db, uid)
     today = tomorrow - timedelta(days=1)
     before = _load(cur["plan"], today)
+    tools.supersede(db, uid, ["reschedule"])
     out: dict[str, Any] = {"first": tomorrow.isoformat(), "options": []}
     for key in ("shift", "compress"):
         c = opts[key]
+        extra = {"option": key, "finish_date": c["finish_date"], "shortened": c.get("shortened", 0), "dropped": c.get("dropped", 0)}
+        stored = tools.store_proposal(db, uid, cur, {"tool": "reschedule", "args": {"option": key}, "overrides": {"mode": "compress"} if key == "compress" else {}}, RESCHEDULE_LABEL[key], c["plan"], extra)
+        rejected = c["offered"] and stored["status"] != "pending"  # the verifier said no
         after = _load(c["plan"], today)
         out["options"].append({
             "id": key,
-            "offered": c["offered"],
-            "why_not": c["why_not"],
+            **option_view(stored),
+            "offered": c["offered"] and not rejected,
+            "why_not": stored["note"] if rejected else c["why_not"],
             "finish_date": c["finish_date"],
             "keeps_previous_finish_date": c.get("keeps_previous_finish_date", False),
             "shortened": c.get("shortened", 0),
             "dropped": c.get("dropped", 0),
             "load": [{"date": (today + timedelta(days=i)).isoformat(), "before": before.get((today + timedelta(days=i)).isoformat(), 0), "after": after.get((today + timedelta(days=i)).isoformat(), 0)} for i in range(7)],
-            "changes": [{"title": ch["title"], "change": ch["change"], "reason": ch["reason"]} for ch in c["plan"].get("changes", [])[:12]],
+            "changes": _changes(c["plan"]),
         })
-    out["recommended"] = "shift" if opts["shift"]["offered"] else "compress" if opts["compress"]["offered"] else None
+    offered = {o["id"] for o in out["options"] if o["offered"]}
+    out["recommended"] = "shift" if "shift" in offered else "compress" if "compress" in offered else None
     out["previous_finish"] = cur["plan"]["summary"].get("finish_date")
     return engine.to_json(out)
 
 
-class RescheduleIn(BaseModel):
-    option: Literal["shift", "compress"]
-
-
 @router.post("/reschedule")
-def reschedule(body: RescheduleIn, user: CurrentStudent, db: Db) -> dict[str, Any]:
+def reschedule(body: ProposalIn, user: CurrentStudent, db: Db) -> dict[str, Any]:
+    """Apply the option the student saw (its proposal id). Recorded as an adjustment, so it can be undone."""
     uid = user["id"]
-    cur, opts, tomorrow = _reschedule_options(db, uid)
-    choice = opts[body.option]
-    if not choice["offered"]:
-        raise HTTPException(status.HTTP_409_CONFLICT, choice["why_not"] or "Not possible")
-    reason = "Rescheduled unfinished work: kept everything" if body.option == "shift" else "Rescheduled unfinished work: kept the finish date"
-    version = engine.save_plan(db, uid, choice["plan"], reason)
-    if body.option == "compress":
-        engine.update_settings(db, uid, mode="compress")
-    finish = choice["finish_date"]
-    summary = ("Moved unfinished work to the coming days" + (f" · finish on {date.fromisoformat(finish).strftime('%-d %b')}" if finish else "") + ".") if body.option == "shift" else (
-        f"Kept the finish date: {choice.get('shortened', 0)} optional modules shortened, {choice.get('dropped', 0)} dropped.")
+    mode_before = engine.settings_row(db, uid)["mode"]
+    applied = apply_preview(db, uid, body.proposal_id, {"reschedule"})
+    extra = applied["preview"].get("extra") or {}
+    option, finish = extra.get("option"), extra.get("finish_date")
+    summary = ("Moved unfinished work to the coming days" + (f" · finish on {date.fromisoformat(finish).strftime('%-d %b')}" if finish else "") + ".") if option == "shift" else (
+        f"Kept the finish date: {extra.get('shortened', 0)} optional modules shortened, {extra.get('dropped', 0)} dropped.")
     record = {
         "id": secrets.token_hex(6),
         "kind": "move",
         "summary": summary,
         "at": engine.engine_now(db, uid),
-        "from_version": cur["version"],
-        "to_version": version,
-        "changes": [{"title": ch["title"], "change": ch["change"], "reason": ch["reason"]} for ch in choice["plan"].get("changes", [])[:12]],
+        "from_version": applied["base_version"],
+        "to_version": applied["version"],
+        "changes": _changes(applied["preview"]["plan"]),
+        **({"settings_before": {"mode": mode_before}} if applied["change"]["overrides"].get("mode", mode_before) != mode_before else {}),
     }
     data = _state(db, uid)
     data["adjustments"].append(record)
@@ -820,16 +1013,23 @@ def undo(adjustment_id: str, user: CurrentStudent, db: Db) -> dict[str, str]:
     rec = next((a for a in data["adjustments"] if a["id"] == adjustment_id and not a.get("undone")), None)
     if rec is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "This change is already undone")
-    if rec["kind"] == "move":
-        cur = engine.current_plan(db, uid)
-        if cur is None or cur["version"] != rec["to_version"]:
-            raise HTTPException(status.HTTP_409_CONFLICT, "Your roadmap has changed since. Review it in My Journey.")
-        prev = db.execute("SELECT plan FROM plans WHERE user_id = %s AND version = %s", (uid, rec["from_version"])).fetchone()
-        engine.save_plan(db, uid, prev["plan"], "Undid a reschedule")
-        if rec.get("settings_before"):  # a change of daily times (Profile) puts the old times back too
-            engine.update_settings(db, uid, **rec["settings_before"])
-    rec["undone"] = engine.engine_now(db, uid)
-    _save_state(db, uid, data)
+    with db.transaction():
+        if rec["kind"] == "move":
+            # A direct restore of the roadmap the student had, not a new preview: it is allowed only while the
+            # roadmap is still the one this change saved (checked under the student's lock, so nothing can slip
+            # in between). The verifier is not re-run here: it judges a roadmap against today's progress, and
+            # the restored one predates the work done since, so it would refuse almost every undo.
+            engine.lock_student(db, uid)
+            cur = engine.current_plan(db, uid)
+            if cur is None or cur["version"] != rec["to_version"]:
+                raise HTTPException(status.HTTP_409_CONFLICT, "Your roadmap has changed since. Review it in My Journey.")
+            prev = db.execute("SELECT plan FROM plans WHERE user_id = %s AND version = %s", (uid, rec["from_version"])).fetchone()
+            engine.save_plan(db, uid, prev["plan"], "Undid a reschedule")
+            if rec.get("settings_before"):  # a change of daily times (Profile) puts the old times back too
+                engine.update_settings(db, uid, **rec["settings_before"])
+            tools.supersede(db, uid, ["reschedule", "week", "replan_missed", "update"])
+        rec["undone"] = engine.engine_now(db, uid)
+        _save_state(db, uid, data)
     return {"status": "undone"}
 
 

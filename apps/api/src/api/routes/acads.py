@@ -20,7 +20,7 @@ from typing import Any
 from fastapi import APIRouter, HTTPException, status
 from pydantic import BaseModel
 
-from api import engine, planning_window, semester, tools
+from api import eligibility, engine, fit, planning_window, semester, tools
 from api.db import Db
 from api.engine import kb
 from api.profiles import load_profile
@@ -86,6 +86,19 @@ def _view(db: Db, uid: int, for_term: Term | None = None) -> dict[str, Any]:
     prog = profile["programme"]
     s = engine.settings_row(db, uid)
     goal_skills = set(kb().variants[s["goal_variant_id"]].skills) if s["goal_variant_id"] in kb().variants else set()
+    # F-041 fit, weighted by the student's remaining gap per goal skill (api/fit.py); one per course
+    skills = fit.student_skills(db, uid, s["goal_variant_id"] if s["goal_variant_id"] in kb().variants else None)
+    fits: dict[str, dict[str, Any]] = {}
+
+    def fit_of(course_id: str) -> dict[str, Any]:
+        if course_id not in fits:
+            fits[course_id] = fit.course_fit(course_id, s["goal_variant_id"], skills)
+        return fits[course_id]
+
+    def by_fit(course_id: str, name: str) -> tuple[Any, ...]:
+        f = fit_of(course_id)
+        return (f["score"] is None, -(f["score"] or 0), -sum(t["in_goal"] for t in _topics(course_id, goal_skills)), name)
+
     today = engine.today_for(db, uid)
     terms = semester.terms_now_and_next(today)
     if not terms:
@@ -112,12 +125,14 @@ def _view(db: Db, uid: int, for_term: Term | None = None) -> dict[str, Any]:
             "name": c["name"],
             "credits": c["credits"],
             "ltp": cat.ltp if cat else "",
+            "weekly_hours": fit.weekly_hours(cat.ltp if cat else None),
             "kind": kind,
             "chosen": c["chosen"],
             "slot_id": slot_id,
             "source": "registered" if slot_id in registered else "plan" if slot_id in planned else None,
             "department": _department(cid, prog["department_name"]),
             "topics": _topics(cid, goal_skills),
+            "fit": fit_of(cid),
             "sessions": _sessions(cid, slot_id),
             "placeholder": bool(kb().course_meta.get(cid, {}).get("placeholder")),
         })
@@ -137,6 +152,8 @@ def _view(db: Db, uid: int, for_term: Term | None = None) -> dict[str, Any]:
             "slots": [{"slot_id": x.course_id, "name": x.name, "semester": x.semester} for x in slots],
             "topics": topics,
             "goal_topics": sum(t["in_goal"] for t in topics),
+            "fit": fit_of(o.course_id),
+            "weekly_hours": fit.weekly_hours(o.ltp),
             "taken": o.course_id in taken,
             "chosen_for": next((slot for slot, course in {**planned, **registered}.items() if course == o.course_id), None),
             "placeholder": bool(kb().course_meta.get(o.course_id, {}).get("placeholder")),
@@ -159,38 +176,48 @@ def _view(db: Db, uid: int, for_term: Term | None = None) -> dict[str, Any]:
             "credits": slot.credits,
             "chosen": {"course_id": chosen, "name": kb().courses[chosen].name} if chosen in kb().courses else None,
             "source": "registered" if slot.course_id in registered else "plan" if slot.course_id in planned else None,
-            "options": [option_row(o, slot.course_id) for o in sorted(opts, key=lambda o: (-sum(t["in_goal"] for t in _topics(o.course_id, goal_skills)), o.name))],
+            "options": [option_row(o, slot.course_id) for o in sorted(opts, key=lambda o: by_fit(o.course_id, o.name))],
             "sessions": _sessions(slot.course_id, None),
             # the student's ranking of every course on offer (Semester Planning), first choice first
             "preference": ranked.get(slot.course_id),
         })
 
     # Overloads: an active backlog taken again. A course runs in odd or even terms only, like the semester it belongs to.
+    # Each carries its precheck (api/eligibility.py) for adding it alone, and its clashes with this term's courses.
     in_term = {c["course_id"] for c in courses}
+    limit = _credit_limit(db, uid, prog["id"])
+    term_sections = [{"course_id": c["course_id"], "sessions": resolve_sessions(c["course_id"], c["slot_id"])} for c in your_courses if c["chosen"]]
     backlogs = []
     for b in record.get("active_backlogs") or []:
         cat = kb().courses.get(b["course_id"])
+        credits = cat.credits if cat else 0
+        clash = eligibility.clash_check([{"course_id": b["course_id"], "sessions": resolve_sessions(b["course_id"], None)}, *term_sections], _timetable_source())
         backlogs.append({
             "course_id": b["course_id"],
             "name": b["name"],
-            "credits": cat.credits if cat else 0,
+            "credits": credits,
             "ltp": cat.ltp if cat else "",
+            "weekly_hours": fit.weekly_hours(cat.ltp if cat else None),
             "semester": cat.semester if cat else None,
             "department": _department(b["course_id"], prog["department_name"]),
             "offered": bool(cat) and (cat.semester % 2 == 1) == (term.season == "odd"),
             "in_term": b["course_id"] in in_term,
             "topics": _topics(b["course_id"], goal_skills),
             "sessions": _sessions(b["course_id"], None),
+            "precheck": _overload_precheck(b["course_id"], term, b["course_id"] in in_term, record.get("cgpa"), sum(c["credits"] for c in courses) + credits, limit, prog["id"]),
+            "clash": {**clash, "pairs": [p for p in clash["pairs"] if b["course_id"] in p["courses"]]},
         })
 
     return engine.to_json({
         "programme": {"name": prog["name"], "department": prog["department_name"]},
-        "credit_limit": _credit_limit(db, uid, prog["id"]),
+        "credit_limit": limit,
         "backlogs": backlogs,
         "semester": sem,
         "term": {"term_id": term.term_id, "season": term.season, "current": current_term, "teaching_start": term.teaching_start, "teaching_end": term.teaching_end},
         "credits": sum(c["credits"] for c in courses),
         "courses": your_courses,
+        # F-042: the study hours a week the student set, against which the draft's workload is weighed
+        "capacity_hours": _capacity(s),
         "electives": {
             "this_term": this_term,
             "all": [option_row(o) for o in sorted(options, key=lambda o: (min(kb().courses[x].semester for x in o.slots if x in kb().courses), o.course_id))],
@@ -201,7 +228,83 @@ def _view(db: Db, uid: int, for_term: Term | None = None) -> dict[str, Any]:
             "minors": bool(kb().minors),
             "timetable": bool(kb().timetable),
         },
+        # where each set of rules comes from: verified, assumed or placeholder (api/eligibility.provenance)
+        "provenance": {
+            "credit_limit": limit["provenance"],
+            "minors": eligibility.provenance(kb().sources.get("minors"), meta=kb().source_meta.get("minors")),
+            "timetable": _timetable_source(),
+            "open_electives": eligibility.provenance(kb().sources.get("open_electives"), meta=kb().source_meta.get("open_electives")),
+            "grades": eligibility.provenance(kb().rules.get("grades", {}).get("status"), kb().rules.get("grades", {}).get("source"), meta=kb().rules.get("grades")),
+            "overload": _overload_provenance(prog["id"]),
+        },
     })
+
+
+def _capacity(settings: dict[str, Any]) -> float | None:
+    """C for F-042: the study hours a week the student set (Monday to Sunday minutes), None when not set."""
+    minutes = settings.get("weekday_minutes")
+    return sum(int(m) for m in minutes) / 60 if minutes else None
+
+
+def draft_workload(view: dict[str, Any], sections: list[tuple[str, str | None]], overloads: list[str]) -> dict[str, Any]:
+    """F-042 for a draft of the term: the term's courses, each open elective slot filled by the course the draft picks
+    for it (else what the plan has, else the slot's own L-T-P), and the overloads added. Courses the draft only
+    shortlists don't count."""
+    open_slots = {x["slot_id"] for x in view["electives"]["this_term"] if x["source"] != "registered"}
+    picked = {slot: cid for cid, slot in sections if slot in open_slots}
+    rows: list[tuple[str, float | None]] = []
+    for c in view["courses"]:
+        cid = picked.get(c["slot_id"], c["course_id"]) if c["slot_id"] in open_slots else c["course_id"]
+        cat = kb().courses.get(cid)
+        rows.append((cid, fit.weekly_hours(cat.ltp if cat else c["ltp"])))
+    backlogs = {b["course_id"]: b for b in view["backlogs"]}
+    rows += [(cid, backlogs[cid]["weekly_hours"]) for cid in overloads if cid in backlogs and cid not in {r[0] for r in rows}]
+    return fit.workload(rows, view["capacity_hours"])
+
+
+def resolve_sessions(course_id: str, slot_id: str | None) -> list[dict[str, Any]] | None:
+    """A course's weekly sessions for a clash check: its own times, else its slot's; [] for a project course (5 or more
+    practical hours: the timetable gives those no class times); None when the times aren't known."""
+    tt = kb().timetable
+    if course_id in tt:
+        return tt[course_id]
+    if slot_id and slot_id in tt:
+        return tt[slot_id]
+    c = kb().courses.get(course_id)
+    parts = (c.ltp if c else "").split("-")
+    if len(parts) == 3 and parts[2].strip().isdigit() and int(parts[2]) >= 5:
+        return []
+    return None
+
+
+def _overload_rule(programme_id: str) -> dict[str, Any] | None:
+    """The institute's overload rule (rules.json, programmes.<id>.overload), None while the rules don't give one."""
+    return kb().rules.get("programmes", {}).get(programme_id, {}).get("overload") or None
+
+
+def _overload_provenance(programme_id: str) -> dict[str, Any]:
+    rule = _overload_rule(programme_id)
+    if rule is None:
+        return {"label": "missing", "note": "The institute's rules on file have no overload rule (CGPA, terms allowed): verify with the academic office."}
+    return eligibility.provenance(rule.get("status"), rule.get("source"), meta=rule)
+
+
+def _timetable_source() -> dict[str, Any]:
+    """The timetable's provenance with its freshness and validity (strategy B16); a stale one makes clashes unknown."""
+    return eligibility.provenance(kb().sources.get("timetable"), meta=kb().source_meta.get("timetable"))
+
+
+def _overload_precheck(course_id: str, term: Term, in_term: bool, cgpa: float | None, credits_after: int, limit: dict[str, Any], programme_id: str) -> dict[str, Any]:
+    cat = kb().courses.get(course_id)
+    return eligibility.overload_precheck(
+        semester=cat.semester if cat else None,
+        season=term.season,
+        in_term=in_term,
+        cgpa=cgpa,
+        credits_after=credits_after,
+        limit=limit,
+        rule=_overload_rule(programme_id),
+    )
 
 
 def _credit_limit(db: Db, uid: int, programme_id: str) -> dict[str, Any]:
@@ -210,31 +313,59 @@ def _credit_limit(db: Db, uid: int, programme_id: str) -> dict[str, Any]:
     table = kb().rules.get("programmes", {}).get(programme_id, {}).get("credits_per_semester", [])
     prof = engine.academic_profile(db, uid) or {}
     row = next((r for r in table if all(prof.get(k, False) == v for k, v in r.get("if", {}).items())), {})
-    return {"min": row.get("min"), "max": row.get("max"), "source": row.get("source")}
+    return {"min": row.get("min"), "max": row.get("max"), "source": row.get("source"), "provenance": eligibility.provenance(row.get("source"), meta=row) if row else eligibility.provenance()}
+
+
+def course_semesters(course_id: str) -> list[int] | None:
+    """The semesters a course can be taken in: its own, or for an elective option those of the slots it fills."""
+    c = kb().courses.get(course_id)
+    if c is None:
+        return None
+    if c.kind == "option":
+        return sorted({kb().courses[x].semester for x in c.slots if x in kb().courses}) or None
+    return [c.semester]
 
 
 def _minor(m: dict[str, Any], record: dict[str, Any], profile: dict[str, Any]) -> dict[str, Any]:
-    """A minor or double major with each of its rules checked against the record today."""
-    passed = {line["course_id"] for sem in record["semesters"] for line in sem["courses"] if line["status"] == "passed"}
+    """A minor or double major with each of its rules checked against the record today: met (True), not met (False)
+    or unknown (None, when the record can't say yet). Eligible only when every rule is met (api/eligibility.py)."""
     cgpa = record.get("cgpa")
     active = len(record.get("active_backlogs") or [])
+    ungraded = record.get("ungraded") or 0  # past courses with no grade: one of them could still be a fail
+    missing = f"{ungraded} past course{'s' if ungraded != 1 else ''} with no grade yet"
+    sem = profile["current_semester"]
     rules: list[dict[str, Any]] = []
     if m.get("cgpa_min") is not None:
-        rules.append({"label": f"CGPA {m['cgpa_min']:.1f} or higher", "met": cgpa is not None and cgpa >= m["cgpa_min"], "detail": f"yours is {cgpa:.2f}" if cgpa is not None else "no CGPA yet"})
+        floor = m["cgpa_min"]
+        rules.append({
+            "label": f"CGPA {floor:.1f} or higher",
+            "pass": None if cgpa is None else cgpa >= floor,
+            "detail": f"yours is {cgpa:.2f}" if cgpa is not None else f"no CGPA yet: {eligibility.OFFICE}",
+        })
     if m.get("max_active_backlogs") is not None:
         n = m["max_active_backlogs"]
-        rules.append({"label": "No active backlogs" if n == 0 else f"At most {n} active backlog{'s' if n > 1 else ''}", "met": active <= n, "detail": f"you have {active}"})
+        ok = False if active > n else True if not ungraded else None
+        rules.append({
+            "label": "No active backlogs" if n == 0 else f"At most {n} active backlog{'s' if n > 1 else ''}",
+            "pass": ok,
+            "detail": f"you have {active}" + (f"; {missing}" if ok is None else ""),
+        })
     if m.get("no_backlogs_ever"):
         total = len(record.get("total_backlogs") or [])
-        rules.append({"label": "Never failed a course", "met": total == 0, "detail": f"{total} so far" if total else "none so far"})
+        ok = False if total else True if not ungraded else None
+        rules.append({"label": "Never failed a course", "pass": ok, "detail": f"{total} so far" if total else "none so far" + (f"; {missing}" if ok is None else "")})
     for cid in m.get("prerequisites", []):
         c = kb().courses.get(cid)
-        rules.append({"label": f"Passed {c.name if c else cid} ({cid})", "met": cid in passed, "detail": "passed" if cid in passed else "not yet"})
-    sem = profile["current_semester"]
+        ok, detail = eligibility.course_passed(record, cid, course_semesters(cid), sem)
+        rules.append({"label": f"Passed {c.name if c else cid} ({cid})", "pass": ok, "detail": detail})
+    for r in rules:
+        r["met"] = r["pass"] is True  # older readers: met only when verified
     window = m.get("apply_in_semester")
     when = None
     if window:
         when = "open now" if sem == window else "passed" if sem > window else f"in semester {window}"
+    source = eligibility.provenance(kb().sources.get("minors"), m.get("source"), meta={**kb().source_meta.get("minors", {}), **m})
+    result = eligibility.gate(eligibility.all_of(r["pass"] for r in rules), source)  # a stale rule never makes you eligible
     return {
         "id": m["id"],
         "kind": m.get("kind", "minor"),
@@ -245,7 +376,54 @@ def _minor(m: dict[str, Any], record: dict[str, Any], profile: dict[str, Any]) -
         "apply_in_semester": window,
         "window": when,
         "rules": rules,
-        "eligible": all(r["met"] for r in rules),
+        # True only when every rule is met; None when any is unknown and none fails
+        "eligible": result,
+        "status": eligibility.verdict(result),
+        "source": source,
+    }
+
+
+class SectionIn(BaseModel):
+    course_id: str
+    slot_id: str | None = None
+
+
+class CheckIn(BaseModel):
+    sections: list[SectionIn] = []
+    overloads: list[str] = []
+
+
+@router.post("/planning/check")
+def check_plan(body: CheckIn, user: CurrentStudent, db: Db) -> dict[str, Any]:
+    """Check a draft of the term being planned: clashes between the chosen course sections (pairs and minutes a week)
+    and the precheck of every overload added, with the credits of all of them together. Nothing is saved."""
+    uid = user["id"]
+    win = planning_window.window(engine.today_for(db, uid))
+    term = next((t for t in kb().terms if t.term_id == win["term_id"]), None)
+    try:
+        view = _view(db, uid, term)
+    except LookupError as e:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Set your goal on the roadmap first: your semester is worked out from it.") from e
+    backlogs = {b["course_id"]: b for b in view["backlogs"]}
+    added = [c for c in dict.fromkeys(body.overloads) if c in backlogs]
+    total = view["credits"] + sum(backlogs[c]["credits"] for c in added)
+    planned = next(t for t in kb().terms if t.term_id == view["term"]["term_id"])
+    student = load_profile(db, uid) or {}
+    cgpa = (student.get("record") or {}).get("cgpa")
+    prog_id = (student.get("profile") or {}).get("programme", {}).get("id", "")
+    items = [{"course_id": c, **_overload_precheck(c, planned, backlogs[c]["in_term"], cgpa, total, view["credit_limit"], prog_id)} for c in added]
+    sections = [{"course_id": x.course_id, "sessions": resolve_sessions(x.course_id, x.slot_id)} for x in body.sections]
+    sections += [{"course_id": c, "sessions": resolve_sessions(c, None)} for c in added if c not in {x.course_id for x in body.sections}]
+    statuses = {i["status"] for i in items}
+    return {
+        "workload": draft_workload(view, [(x.course_id, x.slot_id) for x in body.sections], added),
+        "clashes": eligibility.clash_check(sections, _timetable_source()),
+        "overloads": {
+            "credits": total,
+            "max": view["credit_limit"]["max"],
+            "status": "FAIL" if "FAIL" in statuses else "UNKNOWN" if "UNKNOWN" in statuses else "PASS" if items else None,
+            "items": items,
+        },
     }
 
 

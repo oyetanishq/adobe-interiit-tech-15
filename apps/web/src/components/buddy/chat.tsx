@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ThinkingOrb } from "thinking-orbs";
 import { Markdown } from "@/components/markdown";
 import { ANIMALS, buddySrc, COMPANIONS, type Pose } from "@/lib/buddy";
-import { CHAT_TITLE_MAX, learnApi, type ChatPage, type ChatSession, type Proposal } from "@/lib/learn";
+import { CHAT_TITLE_MAX, learnApi, type Change, type ChatPage, type ChatSession, type Proposal, type RejectReason } from "@/lib/learn";
 import type { BuddyChat, Item, ReplyStatus } from "./use-chat";
 import { DECIDED } from "./mood";
 import { useMyBuddy } from "@/lib/use-my-buddy";
@@ -39,22 +39,50 @@ export function Mascot({ pose = "idle", className = "", animal, live = false, on
 
 /** A change the buddy prepared (a proposal), as the template's decision card: apply it or keep the current plan.
  * `applyOnly` shows just a full-width "Apply change" (for a popup where closing it keeps the plan). */
+const REASONS: [RejectReason, string][] = [
+	["too_much_work", "Too much work"],
+	["not_interested", "Not interested"],
+	["already_know", "I already know it"],
+	["wrong_time", "Wrong time"],
+	["other", "Something else"],
+];
+const SIZE = { minor: "Small", moderate: "Medium", major: "Large" } as const;
+
 export function Decision({ proposal, applyOnly = false, onDecided }: { proposal: Proposal; applyOnly?: boolean; onDecided?: (accepted: boolean) => void }) {
 	const [p, setP] = useState(proposal);
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState<string | null>(null);
+	// "Keep current plan" asks why first (optional); an elective can also be ruled out for good (strategy B2)
+	const [asking, setAsking] = useState(false);
+	const [reason, setReason] = useState<RejectReason | null>(null);
+	const [ruleOut, setRuleOut] = useState(false);
+	const elective = p.tool === "choose_elective";
 	const decide = async (accept: boolean) => {
 		setBusy(true);
 		setError(null);
 		try {
-			const res = await learnApi.decide(p.id, accept);
-			setP({ ...p, status: res.status as Proposal["status"] });
+			const res = await learnApi.decide(p.id, accept, accept ? undefined : { reason: reason ?? undefined, rule_out: elective && ruleOut });
+			setP({ ...p, status: res.status as Proposal["status"], reject_reason: res.reason ?? p.reject_reason, lock_id: res.lock?.id ?? p.lock_id });
+			setAsking(false);
 			onDecided?.(accept);
 			window.dispatchEvent(new CustomEvent(DECIDED, { detail: { accepted: accept } }));
 			if (accept) window.dispatchEvent(new Event("plan-changed"));
 		} catch (e) {
 			setError(e instanceof Error ? e.message : "Couldn’t save your decision");
 			if (e instanceof Error && /changed since|no longer passes/.test(e.message)) setP({ ...p, status: "stale" });
+		} finally {
+			setBusy(false);
+		}
+	};
+	const release = async () => {
+		if (p.lock_id === undefined) return;
+		setBusy(true);
+		setError(null);
+		try {
+			await learnApi.releaseLock(p.lock_id);
+			setP({ ...p, lock_id: undefined });
+		} catch (e) {
+			setError(e instanceof Error ? e.message : "Couldn’t undo that");
 		} finally {
 			setBusy(false);
 		}
@@ -66,6 +94,8 @@ export function Decision({ proposal, applyOnly = false, onDecided }: { proposal:
 		["Goal work", p.before.goal_hours === p.after.goal_hours ? `${p.after.goal_hours} h` : `${p.before.goal_hours} h → ${p.after.goal_hours} h`],
 		["Fits your target date", p.after.status === "fits" ? `Yes, ${p.after.slack_hours} h to spare` : `No, ${p.after.shortfall_hours} h short`],
 	];
+	if (p.disruption) rows.push(["Next two weeks", `${SIZE[p.disruption.band]} change`]);
+	const given = REASONS.find(([r]) => r === p.reject_reason)?.[1];
 	return (
 		<section className="buddy-decision">
 			<div className="buddy-decision-title">
@@ -81,17 +111,58 @@ export function Decision({ proposal, applyOnly = false, onDecided }: { proposal:
 					</div>
 				))}
 			</dl>
-			{p.status === "pending" && (
+			<WhatChanges changes={p.changes ?? []} moved={p.moved ?? 0} />
+			{p.status === "pending" && !asking && (
 				<div className={`buddy-response-actions${applyOnly ? " is-apply-only" : ""}`}>
 					<button type="button" className="btn sm" disabled={busy} onClick={() => void decide(true)}>
 						Apply change
 					</button>
 					{!applyOnly && (
-						<button type="button" className="buddy-link" disabled={busy} onClick={() => void decide(false)}>
+						<button type="button" className="buddy-link" disabled={busy} onClick={() => setAsking(true)}>
 							Keep current plan
 						</button>
 					)}
 				</div>
+			)}
+			{p.status === "pending" && asking && (
+				<div className="buddy-reasons">
+					<p>Why not? It helps your buddy suggest better next time. You can skip this.</p>
+					<div role="group" aria-label="Reason">
+						{REASONS.map(([r, label]) => (
+							<button key={r} type="button" aria-pressed={reason === r} className={reason === r ? "is-on" : undefined} onClick={() => setReason(reason === r ? null : r)}>
+								{label}
+							</button>
+						))}
+					</div>
+					{elective && (
+						<label className="buddy-rule-out">
+							<input type="checkbox" checked={ruleOut} onChange={(e) => setRuleOut(e.target.checked)} />
+							Don’t suggest this course again
+						</label>
+					)}
+					<div className="buddy-response-actions">
+						<button type="button" className="btn sm" disabled={busy} onClick={() => void decide(false)}>
+							Keep current plan
+						</button>
+						<button type="button" className="buddy-link" disabled={busy} onClick={() => setAsking(false)}>
+							Back
+						</button>
+					</div>
+				</div>
+			)}
+			{p.status === "rejected" && (given || p.lock_id !== undefined) && (
+				<p className="buddy-reasons-done">
+					{given && `You said: ${given.toLowerCase()}.`}
+					{p.lock_id !== undefined && (
+						<>
+							{" "}
+							This course won’t be suggested again.{" "}
+							<button type="button" className="buddy-link" disabled={busy} onClick={() => void release()}>
+								Undo
+							</button>
+						</>
+					)}
+				</p>
 			)}
 			{p.status === "stale" && <p>Your roadmap changed since this preview. Ask again for an up-to-date one.</p>}
 			{error && <p role="alert">{error}</p>}
@@ -99,7 +170,65 @@ export function Decision({ proposal, applyOnly = false, onDecided }: { proposal:
 	);
 }
 
-function Message({ item }: { item: Item }) {
+const GROUPS: [string, string[]][] = [
+	["Added", ["added", "restored"]],
+	["Removed", ["skipped", "dropped"]],
+	["Shortened", ["shortened"]],
+	["Retimed", ["retimed"]],
+];
+
+/** Why the plan changes: the engine's own line for each module it adds, removes or shortens, so the card says
+ * how the plan changed and why, not only the new finish date (strategy B4). Modules that only move dates are counted. */
+function WhatChanges({ changes, moved }: { changes: Change[]; moved: number }) {
+	const groups = GROUPS.map(([label, kinds]) => [label, changes.filter((c) => kinds.includes(c.change))] as const).filter(([, items]) => items.length > 0);
+	if (groups.length === 0 && moved === 0) return null;
+	const total = changes.length;
+	return (
+		<details className="buddy-changes" open={total > 0 && total <= 3}>
+			<summary>
+				What changes and why
+				{total > 0 && <span> · {total} {total === 1 ? "module" : "modules"}</span>}
+			</summary>
+			{groups.map(([label, items]) => (
+				<div key={label} className="buddy-changes-group">
+					<h4>{label}</h4>
+					<ul>
+						{items.map((c) => (
+							<li key={c.module_id}>
+								<b>{c.title}</b>
+								<span>{c.reason}</span>
+							</li>
+						))}
+					</ul>
+				</div>
+			))}
+			{moved > 0 && (
+				<p className="buddy-changes-moved">
+					{moved} other {moved === 1 ? "module moves" : "modules move"} to new dates.
+				</p>
+			)}
+		</details>
+	);
+}
+
+/** The buddy's one clarifying question: tapping an option sends it as the answer. Only on the latest reply,
+ * and never while a reply is on its way. */
+function ClarifyChips({ item, chat }: { item: Item; chat: BuddyChat }) {
+	if (!item.clarify?.options.length) return null;
+	return (
+		<div className="buddy-reasons buddy-clarify">
+			<div role="group" aria-label={item.clarify.question}>
+				{item.clarify.options.map((o) => (
+					<button key={o.intent} type="button" disabled={chat.busy || !chat.enabled} onClick={() => void chat.send(o.label)}>
+						{o.label}
+					</button>
+				))}
+			</div>
+		</div>
+	);
+}
+
+function Message({ item, chat, last = false }: { item: Item; chat?: BuddyChat; last?: boolean }) {
 	const buddy = COMPANIONS[useMyBuddy()].name;
 	if (item.role === "user")
 		return (
@@ -121,6 +250,7 @@ function Message({ item }: { item: Item }) {
 				{item.proposals.map((p) => (
 					<Decision key={p.id} proposal={p} />
 				))}
+				{last && chat && <ClarifyChips item={item} chat={chat} />}
 			</div>
 		</article>
 	);
@@ -190,8 +320,8 @@ export function Room({ chat, page, prompts, pose, inDrawer = false, name, onPoke
 						{promptList}
 					</div>
 				)}
-				{chat.items.map((item) => (
-					<Message key={item.key} item={item} />
+				{chat.items.map((item, i) => (
+					<Message key={item.key} item={item} chat={chat} last={i === chat.items.length - 1} />
 				))}
 				<ReplyIndicator status={chat.error ? null : chat.status} />
 				{chat.error && (

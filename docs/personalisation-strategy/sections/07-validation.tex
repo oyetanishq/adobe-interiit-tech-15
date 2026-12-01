@@ -1,0 +1,82 @@
+\section{How we know it works}\label{sec:validation}
+
+The brief asks the team to ``define the evaluation process: how the team will test that the buddy actually works''. It suggests running ``50--100 or more'' test profiles, varied enough that the solution ``cannot be hand-tuned for a few personas''. We validate at three levels: the maths, the plans, and the decisions.
+
+\subsection{Release gates: where we stand}
+
+The handoff defines twelve release gates. The table gives an honest status for each, and the Part~B item that closes it.
+
+\begin{center}\small
+\begin{longtable}{@{}L{2.1cm}L{5.0cm}L{1.3cm}L{5.4cm}@{}}
+\toprule
+\hd{Gate} & \hd{Acceptance condition (handoff)} & \hd{Status} & \hd{Evidence today, and what closes it}\\
+\midrule
+\endhead
+MATH-01 & All worked numeric cases match a reference to $10^{-6}$ & \PART & BKT matches the F-005 vector exactly (test). Deviations are documented with their own expected values. To close: one test per implemented row.\\
+EVIDENCE-02 & No rapid guesses in mastery gating; no inferred sensitive traits & \DONE & First attempt only; every answer path is timed; the rushed rule is $\max(2\,\text{s}, 0.2\times\text{median})$ once a question has 30 timings; nothing sensitive is inferred (B11).\\
+KT-03 & BKT beats an unpersonalised prior on held-out next answers & \TODO & No real data yet. The simulation (20\,000 students per rule) tests the mastery \emph{rule}, not the fit. Closed by B18.\\
+PATH-04 & Every action respects prerequisites, goals, credits and locks & \DONE & The 18-rule verifier, plus the student's locks, runs on every saved plan (B1, B2) and passes for every goal in tests.\\
+POLICY-05 & No invented academic rules; unknown never gives approval & \DONE & Every rule is TRUE, FALSE or UNKNOWN and shows its source (verified, assumed, placeholder); UNKNOWN never passes (B6). Recording real clauses for the assumed rules is the team's data task.\\
+CONSENT-06 & 100\% of consequential changes confirmed against the exact preview & \DONE & Every path: hash, version and re-verification at accept; stale, foreign and wrong-kind proposals refused, with tests per route (B1).\\
+DATA-07 & Validated events; deduplication; late-event replay; provenance & \PART & Mastery is recomputed from the full, sorted event log on every read, so late events are replayed by construction. No schema registry yet.\\
+COLD-08 & Zero events give UNKNOWN or safe defaults & \DONE & Topics, gaps and every eligibility rule start UNKNOWN; a missing CGPA is UNKNOWN, not ``not met'' (B6).\\
+SLA-09 & p95 profile read under 200\,ms; update under 2\,s & \TODO & Not measured. Add a load test before the demo.\\
+EXPERIMENT-10 & No unverified uplift claims & \DONE & This document claims no learning gains. Every constant is labelled as proposed or simulation-tested.\\
+UX-11 & The student sees why, can reject or undo, can correct facts & \DONE & Reasons and evidence on every change (B4); reject with a reason, undo for adjustments and locks (B2); every fact, its source and state on ``What Kibo knows'', with corrections (B8).\\
+REVIEW-12 & Every constant has an owner and a calibration ticket & \PART & Constants live in one file per module, with comments. \secref{sec:deviations} lists the deliberate changes.\\
+\bottomrule
+\end{longtable}
+\end{center}
+
+\subsection{The plan checklist}
+
+Every generated plan, on every test profile, must pass these checks. Most are already the verifier's rules, so they run on each proposal in production too.
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}L{3.6cm}YL{1.4cm}@{}}
+\toprule
+\hd{Check} & \hd{Pass condition} & \hd{Today}\\
+\midrule
+Every rule holds & 0 plans breaking prerequisites, the credit limit, exam periods, break days or locks & \DONE\\
+Only real courses & Every course code and module id exists in the knowledge base & \DONE\\
+No mastered content & 0 modules on topics already shown, except re-checks and the one confirming module after a provisional skip & \DONE\\
+Goal covered & Every needed MUST module present in full when the plan fits & \DONE\\
+Fits the week & Each day within its minutes; the buffer still free & \DONE\\
+Changes need consent & 100\% of applied changes match an accepted preview & \DONE\\
+Empty profiles are safe & Zero-event students get UNKNOWN, never invented mastery or eligibility & \DONE\\
+Same input, same plan & Identical fingerprint on re-run, and with event order reversed & \DONE{} (tested)\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{The profile set}
+
+Today the database has 11 seeded students; the tests cover all 3 goals with mixed evidence, and 65 database tests drive real students through every consent path, lock and eligibility rule. To meet the brief, we will generate \textbf{60 synthetic profiles}: 3 goals × 20. They vary year (2--4), CGPA (5.5--9.5), backlogs (0--2), completed courses, weekly hours (3--25) and preferences. The set includes the brief's edge cases: backlogs, a goal change mid-plan, interest against evidence, a CGPA just under a minor's floor, and a student who rejects a recommendation. Each profile runs through a scripted sequence of answers and events. The checklist runs on every resulting plan, and each conflict in \secref{sec:conflicts} gets at least one scripted profile with its expected outcome. Synthetic profiles test the system's \emph{rules}, never its learning claims \citep{kaser2023simulated}.
+
+\subsection{Success metrics}
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}L{3.4cm}YL{2.6cm}@{}}
+\toprule
+\hd{Metric} & \hd{Definition} & \hd{Target}\\
+\midrule
+False mastery & A simulated guesser marked mastered within 10 MCQs & $\leq 5\%$ (now 2.9\%)\\
+Redundant work & Planned minutes on topics already shown, over all planned minutes & 0\% except confirmations\\
+Plan validity & Plans passing all verifier rules, over all plans generated & 100\%\\
+Consent integrity & Applied changes with a matching accepted preview & 100\%\\
+Explanation quality & ``Why'' lines naming real profile evidence, on a 30-item sample checked by a teammate & $\geq 95\%$\\
+Adaptation demo & Two mid-semester quiz results (strong vs weak) produce visibly different, explained plans & Shown live\\
+Retention (pilot) & Re-checks answered correctly at 7, 14 and 28 days & Tracked, no target until real data\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Limits of this strategy}
+
+We state what this document cannot yet claim.
+\begin{itemize}[itemsep=0.15em]
+\item \textbf{No real-student evidence.} Every constant is either the handoff's proposal or simulation-tested. None is fitted to real learners. The simulation assumes the BKT model is true, so it tests the rule, not the model.
+\item \textbf{Draft content.} Goal profiles, module durations, prerequisite edges and course-to-topic mappings are hand-written drafts marked ``not yet reviewed''. Open electives, minors, the timetable and Studio items are placeholders, and the UI labels them so.
+\item \textbf{Assumed rules.} The grade scale and the 75-credit limit come from the team, not from a recorded clause. B6 and B16 make that visible to the student.
+\item \textbf{Three goals.} The brief's own persona (data analytics) has no goal profile yet. B15 starts with it.
+\end{itemize}

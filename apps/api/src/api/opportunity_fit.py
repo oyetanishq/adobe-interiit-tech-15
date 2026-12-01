@@ -27,6 +27,8 @@ from dataclasses import dataclass, field
 from datetime import date, timedelta
 from typing import Any, Callable
 
+from api.eligibility import all_of
+
 ACT_READINESS = 0.7
 ACT_WINDOW_DAYS = 56
 STALE_DAYS = 365
@@ -192,7 +194,7 @@ def score(item: dict[str, Any], s: Student) -> dict[str, Any]:
         free_total = free + spare
 
     rows = eligibility(item, s)
-    blocked = [r for r in rows if r["pass"] is False]
+    blocked = [r for r in rows if r["pass"] is False]  # all_of(rows) is False exactly when this is non-empty
     stale = (s.today - date.fromisoformat(item["source"]["checked"])).days > STALE_DAYS if item.get("source", {}).get("checked") else False
     clash = None
     if cycle:
@@ -290,7 +292,10 @@ def score(item: dict[str, Any], s: Student) -> dict[str, Any]:
         "builds": [{"skill_id": b, "name": name(b), "share": round(left[b] / total, 3) if total else 0} for b in builds] if in_goal else [],
         "skills": skills,
         "eligibility": rows,
+        # not ruled out: no rule fails (a rule the student confirms themselves stays open). `eligibility_status` is the
+        # three-valued AND of the rows (api/eligibility.all_of): True only when every rule is verified
         "eligible": not blocked,
+        "eligibility_status": all_of(r["pass"] for r in rows),
         "stale": stale,
         "why": why,
         "reasons": reasons,

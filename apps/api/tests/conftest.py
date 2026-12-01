@@ -1,4 +1,12 @@
-"""Shared test data: the seed files themselves, read the way the seed migrations read them. No database needed."""
+"""Shared test data: the seed files themselves, read the way the seed migrations read them. No database needed.
+
+Tests that need Postgres and Redis use the `api_client` fixture, and are skipped unless TEST_DATABASE_URL and
+TEST_REDIS_URL point at throwaway servers (never the dev database: the migrations run and accounts are made):
+
+    docker run -d --rm --name kibo-test-pg -p 55432:5432 -e POSTGRES_PASSWORD=x postgres:18-alpine
+    docker run -d --rm --name kibo-test-redis -p 56379:6379 redis:8-alpine
+    TEST_DATABASE_URL=postgresql://postgres:x@127.0.0.1:55432/postgres TEST_REDIS_URL=redis://127.0.0.1:56379/0 uv run pytest -q
+"""
 
 import os
 from pathlib import Path
@@ -11,6 +19,12 @@ API = Path(__file__).resolve().parents[1]
 # Absolute paths, so the tests pass from any working directory (set before api.config is first read)
 os.environ.setdefault("SEED_DIR", str(API.parents[1] / "data" / "seed"))
 os.environ.setdefault("CATALOGUE_DIR", str(API.parents[1] / "data" / "seed" / "roadmap"))
+TEST_DB = os.environ.get("TEST_DATABASE_URL")
+if TEST_DB:  # before api.config is first read: point the app at the throwaway servers only
+    os.environ["DATABASE_URL"] = TEST_DB
+    os.environ["REDIS_URL"] = os.environ.get("TEST_REDIS_URL", "redis://127.0.0.1:56379/0")
+    os.environ["BUDDY_LOOP"] = "false"
+    os.environ["LLM_MODEL"] = ""
 
 from api import seedfiles  # noqa: E402
 
@@ -35,3 +49,16 @@ def seeded(catalogue: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
         course = courses[row["course_id"]]
         out[row["roll_no"]]["rows"].append({**row, "id": row_id, "source": "institute", "name": course["name"], "credits": course["credits"], "kind": course["kind"]})
     return out
+
+
+@pytest.fixture(scope="session")
+def api_client() -> Any:
+    """The whole app against the throwaway database (migrated and seeded on start). Skipped without one."""
+    if not TEST_DB:
+        pytest.skip("set TEST_DATABASE_URL and TEST_REDIS_URL to run the database tests")
+    from fastapi.testclient import TestClient
+
+    from api.main import app
+
+    with TestClient(app) as client:
+        yield client

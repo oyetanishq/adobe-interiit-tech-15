@@ -16,6 +16,7 @@ from api import answers, bank, engine, grader, llm
 from api.db import Db, redis_client
 from api.engine import kb
 from api.mastery import required_levels
+from api.roadmap.state import clamp_minutes
 from api.security import CurrentStudent
 
 router = APIRouter(prefix="/api/me", tags=["practice"])
@@ -32,9 +33,13 @@ QUIZ_TTL = 24 * 3600
 QUIZ_LENGTH = {"5–10 min": 3, "15–30 min": 5, "30+ min": 10}
 
 
-def _score_event(db: Db, uid: int, topic_id: str, score: float, source: str) -> None:
-    """One row per sitting, for the topic's history and the streak. Mastery reads the answers, not this."""
-    engine.add_event(db, uid, "score", {"topic_id": topic_id, "score": round(score, 3), "source": source}, source)
+def _score_event(db: Db, uid: int, topic_id: str, score: float, source: str, spent_minutes: int | None = None) -> None:
+    """One row per sitting, for the topic's history and the streak. Mastery reads the answers, not this.
+    `spent_minutes`: the sitting's measured active minutes (its answer times), for observed capacity (B7)."""
+    payload: dict[str, Any] = {"topic_id": topic_id, "score": round(score, 3), "source": source}
+    if spent_minutes is not None:
+        payload["spent_minutes"] = spent_minutes
+    engine.add_event(db, uid, "score", payload, source)
 
 
 def _attempted(db: Db, uid: int) -> dict[str, dict[str, Any]]:
@@ -111,7 +116,11 @@ def start_quiz(body: QuizIn, user: CurrentStudent, db: Db) -> dict[str, Any]:
 class QuizAnswer(BaseModel):
     question_id: str
     option_id: str
-    response_ms: int | None = None
+    response_ms: int | None = Field(default=None, ge=0)
+
+
+# one answer's time counts toward the sitting up to this: a longer gap is idle time, as on the activity clock
+IDLE_MS = 5 * 60 * 1000
 
 
 @router.post("/quiz/{quiz_id}/answer")
@@ -128,12 +137,14 @@ def quiz_answer(quiz_id: str, body: QuizAnswer, user: CurrentStudent, db: Db) ->
     context = "checkpoint" if state["task_id"] else "practice"
     graded = answers.save_mcq(db, uid, q, body.option_id, context, engine.engine_now(db, uid), body.response_ms)
     state["answers"][q.id] = graded["correct"]
+    if body.response_ms is not None:  # the sitting's active time: the sum of its answer times
+        state["ms"] = state.get("ms", 0) + min(body.response_ms, IDLE_MS)
     finished = len(state["answers"]) == len(state["questions"])
     score = None
     topic = None
     if finished:
         score = sum(state["answers"].values()) / len(state["questions"])
-        _score_event(db, uid, state["topic_id"], score, "checkpoint quiz" if state["task_id"] else "practice quiz")
+        _score_event(db, uid, state["topic_id"], score, "checkpoint quiz" if state["task_id"] else "practice quiz", clamp_minutes(state.get("ms", 0) / 60000))
         if state["task_id"]:
             engine.add_event(db, uid, "finished", {"task_id": state["task_id"]}, "student")
         redis_client.delete(f"quiz:{quiz_id}")

@@ -169,6 +169,13 @@
 .dash-insight-list { padding: 0; list-style: none; margin: 0; }
 .dash-insight-list li { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 7px; padding: 11px; border-radius: 9px; background: var(--dash-soft); }
 .dash-insight-list .dash-icon { margin-top: 2px; color: var(--dash-accent); }
+.dash-evidence { margin: 14px 0 4px; }
+.dash-evidence h4 { margin: 0 0 6px; color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
+.dash-evidence ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.dash-evidence li { padding: 10px 11px; border: 1px solid var(--line); border-radius: 9px; }
+.dash-evidence p { margin: 0 0 3px; color: var(--ink); line-height: 1.45; }
+.dash-evidence span { color: var(--muted); font-size: 12px; }
+.dash-evidence a { color: var(--ink); font-weight: 600; text-underline-offset: 2px; }
 .dash-reflection-progress { display: grid; grid-template-columns: auto minmax(0,1fr); align-items: center; gap: 13px; border: 1px solid var(--line); border-radius: 11px; background: var(--dash-tint); padding: 12px; margin-bottom: 18px; }
 .dash-reflection-progress > strong { font: 540 28.28px/1 var(--sans); letter-spacing: -.05em; }
 .dash-reflection-progress > strong small { color: var(--dash-muted); font-size: 14px; }

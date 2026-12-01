@@ -1,0 +1,52 @@
+\thispagestyle{empty}
+\vspace*{0.6cm}
+\includegraphics[height=1.55cm]{figures/kibo-logo.png}
+
+\vspace{1.3cm}
+{\sffamily\fontsize{30}{34}\selectfont\bfseries\color{ink} Personalisation Strategy\par}
+\vspace{0.35cm}
+{\sffamily\Large\color{muted} How Kibo decides what each student should do next, what is built today, and what we build next\par}
+
+\vspace{0.7cm}
+{\sffamily\small\color{muted}
+Inter IIT Tech Meet 15.0 \quad·\quad Adobe problem statement: Personalised Learning Buddy \quad·\quad 1 December 2026 \quad·\quad Version 1.0\par}
+
+\vspace{0.9cm}
+{\color{accent}\rule{\linewidth}{1.2pt}}
+
+\vspace{0.2cm}
+\begin{minipage}[t]{0.58\linewidth}
+{\sffamily\bfseries\small\color{accent} ABSTRACT}\par\vspace{0.3em}
+\small
+Kibo personalises by \emph{narrowing}, not by generating. A student faces hundreds of courses, modules and openings, and only a few hours a week. Every screen answers one question: \emph{given where this student is aiming and what they have actually shown, what is the most relevant, achievable next step, and does it still fit their week?}
+
+This document is the team's personalisation strategy. It merges three earlier sources: the P0 Engineering Handoff (the contract), the first strategy paper, and the personalisation philosophy. It then checks every claim against the running code. Part~A (\secref{sec:built}) records what is built, with the formulas, constants and files. Part~B (\secref{sec:todo}) gives a ranked list of what we build next. Each item has a reason from research, the handoff row it closes, and a test that shows it is done.
+
+The core position is simple. \textbf{Evidence decides what a student knows; the student decides where they are going; deterministic code decides what is possible; and nothing changes without the student's yes.} The language model reads, explains and drafts. It never decides mastery, eligibility or the plan.
+\end{minipage}\hfill
+\begin{minipage}[t]{0.37\linewidth}
+{\sffamily\bfseries\small\color{accent} STATUS AT A GLANCE}\par\vspace{0.4em}
+\small\sffamily
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}p{0.68\linewidth}r@{}}
+Handoff P0 inferences & 42\\
+\quad \DONE\ built as specified or better & 25\\
+\quad \PART\ partly built & 7\\
+\quad \TODO\ not built yet & 10\\
+\midrule
+Built beyond the handoff & 11\\
+Backend tests passing & 357 / 357\\
+Part B items built & 17 of 19\\
+Plan rules the verifier checks & 18\\
+False mastery (simulated guesser) & 2.9\%\\
+\end{tabular}
+
+\vspace{0.6em}
+{\footnotesize\color{muted}\rmfamily Counts are from a line-by-line audit of the code on branch \code{mastery-model} on 1 December 2026, updated after seventeen Part~B items were built the same day. Appendix~\ref{app:coverage} lists all 42 rows.}
+\end{minipage}
+
+\vfill
+\begin{note}[Sources and how conflicts between them were settled]
+\small Three team documents describe personalisation, and they differ in places. We ranked them as the team asked: \textbf{(1)} the P0 Engineering Handoff spreadsheet (42 inference contracts, numerical QA, shared contracts, release gates); \textbf{(2)} the Personalisation Strategy paper of 26 November; \textbf{(3)} the Personalisation Philosophy note (the five-layer framework and survey figures). When two sources disagree, the higher one wins, \emph{unless} the code already does something different on purpose and we can show evidence for it. Then the code's choice is kept and recorded as a \emph{deviation} with its reason (\secref{sec:deviations}). All three sources were read in full. So were the Adobe brief and the team's mastery spec.
+\end{note}
+\clearpage

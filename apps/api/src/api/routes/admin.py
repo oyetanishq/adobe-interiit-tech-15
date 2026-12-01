@@ -1,13 +1,16 @@
+import logging
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from psycopg.errors import UniqueViolation
 
-from api import engine
+from api import engine, tools
 from api.db import Db
 from api.profiles import grade_scale, list_students, load_catalogue, load_profile
 from api.schemas import CatalogueOut, CourseRowUpdate, NewCourseRow, NewStudent, ProfileFields, StudentOut, StudentProfile, StudentUpdate
 from api.security import password_hash, require_admin, revoke_user_sessions
+
+log = logging.getLogger(__name__)
 
 # Every route on this router needs an admin session (403 for students, 401 when logged out)
 router = APIRouter(prefix="/api/admin", tags=["admin"], dependencies=[Depends(require_admin)])
@@ -39,14 +42,43 @@ def _check_profile(db: Db, body: ProfileFields) -> None:
         raise _invalid(f"This programme has {programme['semesters']} semesters")
 
 
+RECORD_LABEL = "Your academic record was updated"
+
+
 def _changed(db: Db, student_id: int) -> StudentProfile:
-    """After an edit to the record: rebuild the student's roadmap at once, so the buddy reflects it."""
-    if engine.current_plan(db, student_id) is not None:
-        try:
-            engine.rebuild_and_save(db, student_id, "Academic record updated by an admin")
-        except Exception:  # noqa: BLE001 - a record edit must not fail because a plan cannot be built
-            pass
+    """After an edit to the record: the student's roadmap is not replaced behind their back (F-078). A rebuild
+    with the new record is stored as a proposal and put in the student's bell, where they apply it or keep
+    their plan. An older such proposal still waiting is replaced by this one."""
+    try:
+        with db.transaction():
+            _propose_record_update(db, student_id)
+    except Exception:  # a record edit must not fail because a plan cannot be built
+        log.exception("preparing a roadmap update after a record edit failed")
     return _profile(db, student_id)
+
+
+def _propose_record_update(db: Db, student_id: int) -> int | None:
+    cur = engine.current_plan(db, student_id)
+    if cur is None:
+        return None
+    old = tools.supersede(db, student_id, ["record_changed"])
+    if old:  # their bell cards are out of date too
+        db.execute("UPDATE buddy_notifications SET status = 'dismissed' WHERE user_id = %s AND proposal_id = ANY(%s)", (student_id, old))
+    plan = engine.build(db, student_id)
+    if plan.get("fingerprint") == cur["plan"].get("fingerprint") or not plan.get("changes"):
+        return None  # the edit does not change the roadmap: nothing to ask
+    stored = tools.store_proposal(db, student_id, cur, {"tool": "record_changed", "args": {}, "overrides": {}}, RECORD_LABEL, plan)
+    body = (
+        "Your academic record was updated, so I worked out what that means for your roadmap. Have a look and apply it, or keep your current plan."
+        if stored["status"] == "pending"
+        else "Your academic record was updated, and your roadmap no longer fits it as it is. Your current plan stays for now: ask me about the options."
+    )
+    db.execute(
+        "INSERT INTO buddy_notifications (user_id, family, kind, trigger_key, body, chips, proposal_id) VALUES (%s, 'record', 'suggestion', %s, %s, '[]', %s) "
+        "ON CONFLICT (user_id, trigger_key) DO NOTHING",
+        (student_id, f"record:{stored['id']}", body, stored["id"]),
+    )
+    return stored["id"]
 
 
 def _profile(db: Db, student_id: int) -> StudentProfile:

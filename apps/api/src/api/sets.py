@@ -275,8 +275,9 @@ def view(db: Conn, uid: int, set_id: int, resolve=None) -> dict[str, Any]:
     return out
 
 
-def answer(db: Conn, uid: int, set_id: int, question_id: str, option_id: str) -> dict[str, Any]:
-    """One answer in a timed quiz. Nothing is revealed until the set is over."""
+def answer(db: Conn, uid: int, set_id: int, question_id: str, option_id: str, response_ms: int | None = None) -> dict[str, Any]:
+    """One answer in a timed quiz. Nothing is revealed until the set is over. `response_ms`: the time from the
+    question being shown to this answer, so a rushed guess does not count (answers.py)."""
     row = _row(db, uid, set_id)
     if "mcq" not in KINDS[row["kind"]]["software"]:
         raise SetError("This set is answered on each task's own page")
@@ -288,7 +289,7 @@ def answer(db: Conn, uid: int, set_id: int, question_id: str, option_id: str) ->
         raise SetError("Already answered")
     q = bank.get(question_id)
     assert q is not None
-    answers.save_mcq(db, uid, q, option_id, "checkpoint", engine.engine_now(db, uid))
+    answers.save_mcq(db, uid, q, option_id, "checkpoint", engine.engine_now(db, uid), response_ms)
     return {"saved": True}
 
 

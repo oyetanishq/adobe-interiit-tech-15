@@ -10,6 +10,7 @@ import { learnApi, type UpdatePreview } from "@/lib/learn";
 import { toast } from "@/lib/toast";
 import { useAuthStore } from "@/store/auth";
 import { dashboardApi, duration, formatDate, MILESTONES, STATUSES, type Activity, type DashboardView } from "@/lib/dashboard";
+import { ComebackCard } from "./comeback";
 import DashPanel, { NextButton, type Mode } from "./panels";
 import { Bar, DashButton, DashLink, Icon, Marker, Mascot, WeekDays, WeeklyTopics } from "./parts";
 
@@ -125,6 +126,8 @@ export default function Home() {
 					<StreakBody view={view} onProtect={(kind) => void act(() => dashboardApi.streak(kind), kind === "grace" ? "Grace day applied." : "Learning streak repaired.")} />
 				</section>
 			</header>
+
+			<ComebackCard view={view} open={open} />
 
 			<Hero view={view} phase={phase} open={open} />
 
@@ -336,9 +339,40 @@ function Hero({ view, phase, open }: { view: DashboardView; phase: string; open:
 						</DashLink>
 					)}
 				</div>
+				{next && !closed && !evening && <Compare next={next} open={open} />}
 			</div>
 		</section>
 	);
+}
+
+/** Strategy B9's bands: MEDIUM shows the runner-up to compare, LOW offers a short check instead of a guess */
+function Compare({ next, open }: { next: NonNullable<DashboardView["recommendation"]>; open: (m: Mode) => void }) {
+	if (next.band === "MEDIUM" && next.alternative) {
+		const alt = next.alternative;
+		return (
+			<>
+				<p className="dash-hero-description">
+					A close call. You could also do <strong>{alt.title}</strong> ({duration(alt.minutes)}): {alt.why}
+				</p>
+				<div className="dash-actions">
+					<NextButton next={{ ...alt, why: [alt.why], description: "" }} kind="text" label="Do this instead" open={open} />
+				</div>
+			</>
+		);
+	}
+	if (next.band === "LOW" && next.diagnostic) {
+		return (
+			<>
+				<p className="dash-hero-description">{next.diagnostic.text}</p>
+				<div className="dash-actions">
+					<DashLink to={next.diagnostic.route} kind="text" arrow="arrow">
+						{next.diagnostic.title}
+					</DashLink>
+				</div>
+			</>
+		);
+	}
+	return null;
 }
 
 function TaskRow({ task, nextId, open }: { task: Activity; nextId?: string; open: (m: Mode) => void }) {

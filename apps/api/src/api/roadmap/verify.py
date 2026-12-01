@@ -7,7 +7,8 @@ from datetime import date, timedelta
 
 from .daycap import day_info, on_break
 from .enrol import credit_checks, enrolment
-from .kb import KB
+from .goals import allot, check_goals, lanes, other_goals
+from .kb import KB, KBError
 from .policy import r5
 from .state import build_state
 
@@ -22,6 +23,15 @@ def verify(kb: KB, profile: dict, events: list[dict], plan: dict) -> list[str]:
     variant = kb.variants[plan["variant_id"]]
     modules = plan["modules"]
     enrolled = enrolment(kb, profile, today)
+    # several goals (B15): every goal is checked against its own date and its own share of the minutes
+    lanes_ = None
+    if other_goals(profile):
+        try:
+            check_goals(kb, profile)
+            lanes_ = lanes(profile, hard)
+        except KBError as exc:
+            problems.append(f"goals: {exc}")
+    horizon = max(lane.hard for lane in lanes_) if lanes_ else hard
 
     # where each module sits, in study order
     first: dict[str, tuple] = {}
@@ -36,7 +46,7 @@ def verify(kb: KB, profile: dict, events: list[dict], plan: dict) -> list[str]:
     task_minutes: dict[str, int] = {}
     for day in plan["days"]:
         d = date.fromisoformat(day["date"])
-        if not today <= d <= hard:
+        if not today <= d <= horizon:
             problems.append(f"{day['date']}: outside today..hard date")
         if on_break(profile, d) and day["entries"]:
             problems.append(f"{day['date']}: work placed on one of the student's break days")
@@ -155,7 +165,7 @@ def verify(kb: KB, profile: dict, events: list[dict], plan: dict) -> list[str]:
             problems.append(f"{mid}: marked {kind} but no weak estimate calls for it")
         # one-shot rule
         info = modules[mid]
-        full = max(5, r5(m.minutes * state.pace / 1000))
+        full = max(5, r5(m.minutes * state.pace_for(m.level) / 1000))
         if info["form"] == "one_shot":
             floor = -(-int(full * policy["one_shot_floor"]) // 5) * 5
             if info["class"] == "MUST":
@@ -165,22 +175,32 @@ def verify(kb: KB, profile: dict, events: list[dict], plan: dict) -> list[str]:
         elif info["minutes"] != full:
             problems.append(f"{mid}: planned {info['minutes']} min, module hours x pace gives {full}")
 
-    # every MUST module that is still needed is in the roadmap in full
-    if plan["status"] == "fits":
+    def must_needed(v) -> list:
+        """The MUST modules goal `v` still needs."""
+        out = []
         for m in kb.modules.values():
-            gs = variant.skills.get(kb.topics[m.topic_id].skill_id)
+            gs = v.skills.get(kb.topics[m.topic_id].skill_id)
             if gs is None or gs.necessity < policy["must_cut"]:
                 continue
-            needed_level = variant.topic_levels.get(m.topic_id, gs.required_level)
+            needed_level = v.topic_levels.get(m.topic_id, gs.required_level)
             if m.level > needed_level or shown(m.module_id) or covered.get(m.topic_id, 0) >= m.level:
                 continue
             if confirmed_later(m.module_id, needed_level):
                 continue
+            out.append(m)
+        return out
+
+    # every MUST module that is still needed is in the roadmap in full
+    if plan["status"] == "fits":
+        for m in must_needed(variant):
             if modules.get(m.module_id, {}).get("form") != "full":
                 problems.append(f"{m.module_id}: a needed MUST module is missing or shortened")
         if plan["unplaced"]:
             problems.append("status is fits but some entries are unplaced")
-        # the buffer is still free between the finish and the hard date
+    if lanes_:
+        problems += _check_goals(kb, profile, plan, lanes_, today, extra, enrolled, must_needed, last, used_goal)
+    # the buffer is still free between the finish and the hard date (each goal's own buffer when there are several)
+    if plan["status"] == "fits" and lanes_ is None:
         finish = plan["summary"]["finish_date"]
         if finish is not None:
             by_date = {d["date"]: d for d in plan["days"]}
@@ -192,8 +212,10 @@ def verify(kb: KB, profile: dict, events: list[dict], plan: dict) -> list[str]:
                 d += timedelta(days=1)
             if slack < plan["summary"]["buffer_minutes"]:
                 problems.append(f"only {slack} free minutes before the hard date, buffer is {plan['summary']['buffer_minutes']}")
-            if plan.get("finish_by") and finish > plan["finish_by"]:
-                problems.append(f"finishes {finish}, after the promised {plan['finish_by']}")
+    if plan["status"] == "fits":
+        finish = plan["summary"]["finish_date"]
+        if finish is not None and plan.get("finish_by") and finish > plan["finish_by"]:
+            problems.append(f"finishes {finish}, after the promised {plan['finish_by']}")
 
     # dropped modules take their dependents with them
     for mid in cut_ids:
@@ -228,4 +250,60 @@ def verify(kb: KB, profile: dict, events: list[dict], plan: dict) -> list[str]:
     for uid, got in unit_minutes.items():
         if uid not in short and got != all_units[uid].minutes:
             problems.append(f"semester unit {uid}: {got} minutes placed, {all_units[uid].minutes} in the syllabus")
+    return problems
+
+
+def _check_goals(kb: KB, profile: dict, plan: dict, lanes_: list, today: date, extra: int, enrolled: dict, must_needed, last: dict, used_goal: dict) -> list[str]:
+    """Several goals (B15): each goal's minutes stay inside its share, every goal's MUST work is placed in full and
+    ends on or before that goal's own date, and each goal's buffer is free before its date."""
+    problems: list[str] = []
+    min_part = kb.policy["min_part_minutes"]
+    by_date = {d["date"]: d for d in plan["days"]}
+    names = {lane.variant_id: i for i, lane in enumerate(lanes_)}
+    # the goal minutes of every day up to the last date, as the planner saw them
+    horizon = max(lane.hard for lane in lanes_)
+    seq: list[tuple[date, int]] = []
+    d = today
+    while d <= horizon:
+        key = d.isoformat()
+        seq.append((d, by_date[key]["minutes"]["goal"] if key in by_date else day_info(kb, profile, d, extra, enrolled).goal))
+        d += timedelta(days=1)
+    caps = allot(seq, lanes_, min_part)
+    used = [[0] * len(lanes_) for _ in seq]
+    for k, (d, _) in enumerate(seq):
+        day = by_date.get(d.isoformat())
+        for e in (day or {}).get("entries", []):
+            if e["kind"] == "semester":
+                continue
+            paid = e.get("paid_by") or {e.get("goal"): e["minutes"]}
+            if sum(paid.values()) != e["minutes"] or any(v not in names for v in paid):
+                problems.append(f"{d.isoformat()}: goal work not paid from the student's goals ({paid})")
+                continue
+            for v, m in paid.items():
+                used[k][names[v]] += m
+        for li, lane in enumerate(lanes_):
+            if used[k][li] > caps[k][li]:
+                problems.append(f"{d.isoformat()}: {used[k][li]} minutes for {lane.variant_id}, over its share of {caps[k][li]}")
+
+    stated = {g["variant_id"]: g for g in plan.get("goals") or []}
+    for li, lane in enumerate(lanes_):
+        g = stated.get(lane.variant_id)
+        if g is None:
+            problems.append(f"goal {lane.variant_id} is not in the roadmap's goals")
+            continue
+        fits = plan["status"] == "fits"
+        for m in must_needed(kb.variants[lane.variant_id]):
+            info = plan["modules"].get(m.module_id)
+            if info is None or info.get("form") != "full":
+                if fits:
+                    problems.append(f"{lane.variant_id}: the needed MUST module {m.module_id} is missing or shortened")
+            elif m.module_id in last and last[m.module_id][0] > lane.hard.isoformat():
+                problems.append(f"{lane.variant_id}: MUST module {m.module_id} ends {last[m.module_id][0]}, after the goal's date {lane.hard.isoformat()}")
+        if fits:
+            # the goal's buffer is still free in its own minutes between its finish and its date
+            days_used = [k for k in range(len(seq)) if used[k][li]]
+            start = days_used[-1] if days_used else 0
+            slack = sum(caps[k][li] - used[k][li] for k in range(start, len(seq)) if seq[k][0] <= lane.hard)
+            if slack < g["buffer_minutes"]:
+                problems.append(f"{lane.variant_id}: only {slack} free minutes before its date, buffer is {g['buffer_minutes']}")
     return problems

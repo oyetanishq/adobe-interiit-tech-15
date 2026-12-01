@@ -46,6 +46,7 @@ import PlaygroundPage from "@/pages/playground";
 import MyBuddy from "@/pages/buddy";
 import NotFound from "@/pages/not-found";
 import Profile from "@/pages/profile";
+import WhatKiboKnows from "@/pages/profile/knows";
 import Register from "@/pages/register";
 import Sessions from "@/pages/sessions";
 import SetPage from "@/pages/practice/set";
@@ -79,6 +80,7 @@ createRoot(document.getElementById("root")!).render(
 						<Route element={<RequireAuth role="student" />}>
 							<Route path="/" element={<Home />} />
 							<Route path="/profile" element={<Profile />} />
+							<Route path="/profile/knows" element={<WhatKiboKnows />} />
 							{/* My Journey: the roadmap as islands, filling the page beside the sidebar. The old Roadmap and map pages lead here. */}
 							<Route path="/journey" element={<Journey />} />
 							<Route path="/roadmap" element={<Navigate to="/journey" replace />} />

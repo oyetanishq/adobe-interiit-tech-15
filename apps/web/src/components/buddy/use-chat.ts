@@ -3,7 +3,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { Pose } from "@/lib/buddy";
 import { CHAT_TITLE_MAX, learnApi, streamChat, type ChatMessage, type ChatPage, type ChatSession, type Proposal } from "@/lib/learn";
 
-export type Item = { key: string; role: "user" | "assistant"; content: string; proposals: Proposal[]; streaming?: boolean };
+/** The intent guard's one short question (api/intent.py): its options are sent back as the student's answer */
+export type Clarify = { question: string; options: { intent: string; label: string }[] };
+type ClarifyEvent = { type: "clarify"; data: Clarify };
+export type Item = { key: string; role: "user" | "assistant"; content: string; proposals: Proposal[]; streaming?: boolean; clarify?: Clarify };
 /** What the buddy is doing between the question and its reply (./chat.tsx draws it as the orb + a line) */
 export type ReplyStatus = { phase: "working" | "composing" } | { phase: "searching" | "weaving"; detail: string };
 
@@ -121,8 +124,10 @@ export function useBuddyChat(page?: ChatPage) {
 		try {
 			await streamChat(
 				message,
-				(ev) => {
-					if (ev.type === "text") {
+				(raw) => {
+					const ev = raw as typeof raw | ClarifyEvent;
+					if (ev.type === "clarify") patch((r) => ({ ...r, clarify: ev.data }));
+					else if (ev.type === "text") {
 						if (ev.data.trim()) setStatus(WRITING);
 						patch((r) => ({ ...r, content: r.content + ev.data }));
 					} else if (ev.type === "tool") {
@@ -195,6 +200,7 @@ export function pageFor(path: string): { page: ChatPage | undefined; prompts: st
 	if (quiz) return { page: { path, label: "Practice quiz", activity: decodeURIComponent(quiz[1]) }, prompts: ["How did I do in my practice?", "Help me revise the tricky part", "I already know this topic"], pose: "focused", line: "One question at a time." };
 	if (task) return { page: { path, label: "Hands-on task", activity: decodeURIComponent(task[1]) }, prompts: ["Explain this task", "Help me get started", "Why did my answer fail?"], pose: "explaining", line: "Let’s work through a small example." };
 	if (path.startsWith("/playground")) return { page: { path, label: "Playground" }, prompts: ["Explain this error", "What should I try next?", "Give me a small exercise"], pose: "curious", line: "Ready when you are." };
+	if (path.startsWith("/semester")) return { page: { path, label: "Semester Planning" }, prompts: ["What SGPA do I need for my target CGPA?", "Which electives fit my goal?", "What are my exam dates?"], pose: "thinking", line: "Let’s check what fits your semester." };
 	if (path.startsWith("/profile")) return { page: { path, label: "Profile" }, prompts: ["What SGPA do I need for my target CGPA?", "Which electives fit my goal?", "How are my backlogs affecting my plan?"], pose: "thinking", line: "Let’s check what fits your semester." };
 	return { page: undefined, prompts: general, pose: "welcoming", line: "Ready when you are." };
 }

@@ -1,0 +1,28 @@
+% Kibo: Personalisation Strategy
+% Build: ./build.sh   (XeLaTeX; see preamble.tex for fonts)
+\documentclass[10pt,a4paper]{article}
+\input{preamble}
+\begin{document}
+\input{sections/00-title}
+
+{\setlength{\parskip}{0.15em}\renewcommand{\contentsname}{Contents}
+\setcounter{tocdepth}{2}
+\tableofcontents}
+\clearpage
+
+\input{sections/01-strategy}
+\input{sections/02-model}
+\input{sections/03-conflicts}
+\input{sections/04-built}
+\input{sections/05-example}
+\input{sections/06-todo}
+\input{sections/07-validation}
+
+\clearpage
+\bibliographystyle{unsrtnat}
+{\small\setlength{\bibsep}{0.35em}\bibliography{refs}}
+
+\appendix
+\input{sections/A-coverage}
+\input{sections/B-glossary}
+\end{document}

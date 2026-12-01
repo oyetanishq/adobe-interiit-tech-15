@@ -10,14 +10,15 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import re
-from datetime import date
+from datetime import date, datetime, timezone
 from typing import Any
 
 from psycopg.types.json import Jsonb
 from api.roadmap.kb import KBError
 
-from api import bank, engine
+from api import bank, engine, fit
 from api.engine import Conn, kb
 from api.mastery import mastery, required_levels
 
@@ -41,6 +42,14 @@ READ_TOOLS = [
     _fn("find_topic", "Find topic ids by name or keyword (e.g. 'sql joins', 'graphs'). Use before add_test.", {"query": {"type": "string"}}, ["query"]),
     _fn("list_goals", "The goals a roadmap can be built for, with their main skills.", {}, []),
     _fn("list_electives", "Elective slots in the student's programme that are not taken yet, and their options.", {}, []),
+    _fn(
+        "compare_goals",
+        "For a goal conversation: every goal's gap (0 = ready, LARGE >= 0.5) computed from the student's SAME evidence, "
+        "with its largest gaps, the skills it shares with the current goal, and the later date that would make the current goal fit. "
+        "Show the student both the alternatives and 'keep this goal, later date'; never recommend switching on their behalf.",
+        {},
+        [],
+    ),
     _fn(
         "get_record",
         "The student's academic record from the institute: CGPA, SGPA and courses per semester, credits earned, backlogs. "
@@ -115,6 +124,24 @@ WRITE_TOOLS = [
         ["changes"],
     ),
     _fn("replan_missed", "Propose a replan after missed work: 'shift' keeps all work and moves the finish date, 'compress' keeps the date and trims optional work.", {"option": {"type": "string", "enum": ["shift", "compress"]}}, ["option"]),
+    _fn(
+        "set_goals",
+        "Propose the student's OTHER goals besides the primary one, best first (several goals at once). Each gets a share of the weekly "
+        "goal time (default 0.3, 0.2, 0.1 by rank; together at most 0.8, so the primary keeps 20%) and its own date (default: the "
+        "primary's). Skills two goals share are planned once. An empty list removes the other goals. To change the primary use change_goal.",
+        {
+            "goals": {
+                "type": "array",
+                "maxItems": 3,
+                "items": {
+                    "type": "object",
+                    "properties": {"variant_id": {"type": "string"}, "hard_date": {"type": "string", "description": "YYYY-MM-DD"}, "share": {"type": "number", "minimum": 0.05, "maximum": 0.8}},
+                    "required": ["variant_id"],
+                },
+            }
+        },
+        ["goals"],
+    ),
 ]
 
 WRITE_NAMES = {t["function"]["name"] for t in WRITE_TOOLS}
@@ -122,6 +149,10 @@ WRITE_NAMES = {t["function"]["name"] for t in WRITE_TOOLS}
 
 class ToolError(ValueError):
     pass
+
+
+class Stale(ToolError):
+    """The preview no longer applies: the roadmap moved on since it was made, or it no longer passes the checks."""
 
 
 # ---------------------------------------------------------------- read tools
@@ -238,17 +269,53 @@ def list_goals(db: Conn, uid: int) -> list[dict[str, Any]]:
     ]
 
 
+def compare_goals(db: Conn, uid: int) -> dict[str, Any]:
+    """Each goal's gap from the same evidence, the current one marked, and the later date that keeps it (B3)."""
+    from api.mastery import goal_gap, student_state
+
+    state = student_state(db, uid)
+    current = engine.settings_row(db, uid)["goal_variant_id"]
+    mine = set(kb().variants[current].skills) if current in kb().variants else set()
+    goals = []
+    for v in kb().variants.values():
+        g = goal_gap(state, v.variant_id)
+        g["current"] = v.variant_id == current
+        g["shares_skills_with_current"] = round(len(mine & set(v.skills)) / len(v.skills), 2) if mine and v.skills else None
+        goals.append(g)
+    goals.sort(key=lambda g: (not g["current"], g["gap"] if g["gap"] is not None else 9, g["variant_id"]))
+    keep = None
+    if current in kb().variants and engine.current_plan(db, uid) is not None:
+        try:
+            keep = engine.fit_choices(db, uid)
+        except (KBError, ValueError, LookupError):
+            keep = None
+    return {
+        "goals": goals,
+        "keep_current_goal": keep,
+        "how_to_use": "Mastery is per topic, so evidence carries over to any goal. A switch is a change_goal preview the student accepts; offer it, never push it.",
+    }
+
+
 def list_electives(db: Conn, uid: int) -> list[dict[str, Any]]:
     prof = engine.academic_profile(db, uid) or {}
     taken = prof.get("electives", {})
     sem = int(prof.get("semester") or 1)
+    ruled = engine.ruled_out_courses(db, uid)
     out = []
     for c in kb().courses.values():
         if c.kind == "slot" and c.programme == prof.get("programme") and c.semester >= sem and c.course_id not in taken:
             opts = [o for o in kb().courses.values() if o.kind == "option" and c.course_id in o.slots]
             if not opts:
                 continue  # open electives have no option list in the catalogue
-            out.append({"slot_id": c.course_id, "slot": c.name, "semester": c.semester, "credits": c.credits, "options": [{"course_id": o.course_id, "name": o.name} for o in opts]})
+            out.append(
+                {
+                    "slot_id": c.course_id,
+                    "slot": c.name,
+                    "semester": c.semester,
+                    "credits": c.credits,
+                    "options": [{"course_id": o.course_id, "name": o.name, **({"ruled_out": True} if o.course_id in ruled else {})} for o in opts],
+                }
+            )
     return out
 
 
@@ -275,6 +342,7 @@ def get_record(db: Conn, uid: int, semester: int | None = None) -> dict[str, Any
             raise ToolError(f"no semester {semester} in the record")
         x = match[0]
         return {
+            **_record_sources(db, uid),
             "semester": x["semester"],
             "sgpa": x["sgpa"],
             "credits_registered": x["credits"],
@@ -285,6 +353,7 @@ def get_record(db: Conn, uid: int, semester: int | None = None) -> dict[str, Any
             ],
         }
     return {
+        **_record_sources(db, uid),
         "programme": p["programme"]["name"],
         "roll_no": p["roll_no"],
         "batch": p["admission_year"],
@@ -300,6 +369,19 @@ def get_record(db: Conn, uid: int, semester: int | None = None) -> dict[str, Any
         "sgpa_by_semester": [{"semester": x["semester"], "sgpa": x["sgpa"], "credits": x["credits"]} for x in sems if x["sgpa"] is not None or x["credits"]],
         "note": "Grades and CGPA come from the institute record. Ask an admin to correct anything wrong.",
     }
+
+
+def _record_sources(db: Conn, uid: int) -> dict[str, Any]:
+    """Strategy B16 (F-083): the record is the institute's, so its own official_status / can_assert lead; SGPA and
+    CGPA are worked out with the grade scale on file, which has its own (assumed today)."""
+    from api import official
+
+    rec = official.record_source(db, uid)
+    scale = official.source("grades")
+    out: dict[str, Any] = {"official_status": rec["official_status"], "can_assert": rec["can_assert"], "sources": {"record": official.brief(rec), "grade_scale": official.brief(scale)}}
+    if not scale["can_assert"]:
+        out["gpa_note"] = "SGPA and CGPA are worked out with a grade scale that is not verified: say so if you quote them, and point to the academic office for the official figure."
+    return out
 
 
 def _term_label(term_id: str, sem: int | None) -> str:
@@ -343,7 +425,14 @@ def get_term_courses(db: Conn, uid: int) -> dict[str, Any]:
                 "courses": [{"code": cid or None, "name": name, "credits": cr, "type": _course_type(cid, name)} for cid, name, cr in courses],
             }
         )
-    return {"today": today.isoformat(), "terms": out, "college_courses_in_roadmap": engine.settings_row(db, uid)["include_semester"]}
+    from api import official
+
+    srcs = {
+        "catalogue": official.source("catalogue", target=today),
+        "credit_limit": official.source("credit_limit", programme_id=prof.get("programme"), profile=prof, target=today),
+        "calendar": official.source("calendar", target=today),
+    }
+    return {**official.tool_sources(srcs), "today": today.isoformat(), "terms": out, "college_courses_in_roadmap": engine.settings_row(db, uid)["include_semester"]}
 
 
 def get_course(db: Conn, uid: int, course: str) -> dict[str, Any]:
@@ -361,7 +450,12 @@ def get_course(db: Conn, uid: int, course: str) -> dict[str, Any]:
     goal_skills = set(kb().variants[variant].skills) if variant else set()
     covers = kb().course_topics.get(hit.course_id, {})
     options = [{"code": o.course_id, "name": o.name} for o in cats.values() if o.kind == "option" and hit.course_id in o.slots]
+    from api import official
+
+    placeholder = (kb().course_meta.get(hit.course_id) or {}).get("placeholder")
+    srcs = {"open_electives" if placeholder else "catalogue": official.source("open_electives" if placeholder else "catalogue", target=engine.today_for(db, uid))}
     return {
+        **official.tool_sources(srcs),
         "code": hit.course_id,
         "name": hit.name,
         "semester": hit.semester,
@@ -376,6 +470,9 @@ def get_course(db: Conn, uid: int, course: str) -> dict[str, Any]:
             if t in kb().topics
         ],
         "note": None if covers else "No topic mapping recorded for this course yet, so it does not count toward goal skills.",
+        # how much of the student's remaining goal gap it closes (F-041) and its weekly self-study estimate (F-042)
+        "goal_fit": fit.course_fit(hit.course_id, variant, fit.student_skills(db, uid, variant)) if variant else None,
+        "weekly_hours_estimate": fit.weekly_hours(hit.ltp),
     }
 
 
@@ -412,7 +509,10 @@ def get_calendar(db: Conn, uid: int) -> dict[str, Any]:
                 n += 1
             d = date.fromordinal(d.toordinal() + 1)
         teaching_left = n
+    from api import official
+
     return {
+        **official.tool_sources({"calendar": official.source("calendar", target=today)}),
         "today": today.isoformat(),
         "current_term": term_view(term) if term else None,
         "teaching_days_left": teaching_left,
@@ -469,7 +569,7 @@ def get_progress(db: Conn, uid: int, days: int = 7) -> dict[str, Any]:
         "answers_and_runs_in_window": runs,
         "missed_planned_work": missed[:15],
         "missed_count": len(missed),
-        "pace": {"ratio": st.pace / 1000, "meaning": "time taken vs planned. Time spent is not measured yet, so this stays 1.0"},
+        "pace": {"ratio": st.pace / 1000, "meaning": "time taken vs planned, from the active minutes measured on finished modules (1.0 until five are timed)"},
     }
 
 
@@ -535,6 +635,7 @@ READERS = {
     "find_topic": find_topic,
     "list_goals": list_goals,
     "list_electives": list_electives,
+    "compare_goals": compare_goals,
     "get_record": get_record,
     "get_term_courses": get_term_courses,
     "get_course": get_course,
@@ -579,7 +680,13 @@ def overrides_for(db: Conn, uid: int, name: str, args: dict[str, Any], earlier: 
             raise ToolError(f"unknown goal {v!r}; call list_goals")
         if v == s["goal_variant_id"]:
             raise ToolError("that is already the goal")
+        others = s.get("goals") or []
+        if any(g["variant_id"] == v for g in others):  # an other goal becomes the primary: it leaves the other goals
+            kept = [g for g in others if g["variant_id"] != v]
+            return {"goal_variant_id": v, "goals": [{**g, "rank": i} for i, g in enumerate(kept, 1)]}, f"Switch goal to {kb().variants[v].name}", None
         return {"goal_variant_id": v}, f"Switch goal to {kb().variants[v].name}", None
+    if name == "set_goals":
+        return _goals_overrides(s, args, today)
     if name == "change_deadline":
         d = _date(args.get("date"), "date")
         if d <= today:
@@ -661,6 +768,12 @@ def overrides_for(db: Conn, uid: int, name: str, args: dict[str, Any], earlier: 
             raise ToolError("not an open elective slot; call list_electives")
         if course not in {o["course_id"] for o in options[slot]["options"]}:
             raise ToolError("not an option for that slot")
+        ruled = engine.ruled_out_courses(db, uid).get(course)
+        if ruled is not None:
+            raise ToolError(
+                f"the student ruled out {kb().courses[course].name} on {ruled['created_at']:%d %b} ({(ruled['reason'] or 'no reason').replace('_', ' ')}). "
+                "Don't suggest it; it can be released from the card where they ruled it out if they change their mind"
+            )
         picks = {**(s["elective_choices"] or {}), slot: course}
         return {"elective_choices": picks}, f"Choose {kb().courses[course].name} ({course}) for {options[slot]['slot']}", None
     if name == "replan_missed":
@@ -676,6 +789,40 @@ def overrides_for(db: Conn, uid: int, name: str, args: dict[str, Any], earlier: 
         ov = {"mode": "compress"} if opt == "compress" else {}
         return ov, ("Replan: move everything later" if opt == "shift" else "Replan: keep the finish date, trim optional work"), [choice["plan"]]
     raise ToolError(f"unknown tool {name}")
+
+
+def _goals_overrides(s: dict[str, Any], args: dict[str, Any], today: date) -> tuple[dict[str, Any], str, None]:
+    """set_goals (strategy B15): the other goals, ranked in the order given, with shares and dates checked."""
+    from api.roadmap.goals import DEFAULT_SHARES, check_goals
+
+    given = args.get("goals")
+    if not isinstance(given, list):
+        raise ToolError("goals must be a list of {variant_id, hard_date?, share?}, best first")
+    primary_date = s["hard_date"] if isinstance(s["hard_date"], str) else s["hard_date"].isoformat()
+    goals = []
+    for rank, g in enumerate(given, 1):
+        if not isinstance(g, dict):
+            raise ToolError("each goal is {variant_id, hard_date?, share?}")
+        vid = g.get("variant_id")
+        if vid not in kb().variants:
+            raise ToolError(f"unknown goal {vid!r}; call list_goals")
+        hard = _date(g.get("hard_date") or primary_date, "hard_date")
+        if hard <= today:
+            raise ToolError(f"the date for {kb().variants[vid].name} must be after today")
+        share = g.get("share")
+        if share is None:
+            share = DEFAULT_SHARES[min(rank, len(DEFAULT_SHARES)) - 1]
+        goals.append({"variant_id": vid, "hard_date": hard.isoformat(), "rank": rank, "share": round(float(share), 3)})
+    try:
+        check_goals(kb(), {"goal": {"variant_id": s["goal_variant_id"]}, "goals": goals})
+    except KBError as exc:
+        raise ToolError(str(exc)) from None
+    if goals == (s.get("goals") or []):
+        raise ToolError("those are already the other goals")
+    if not goals:
+        return {"goals": []}, "Remove the other goals: plan only for the primary goal", None
+    parts = [f"{kb().variants[g['variant_id']].name} ({round(100 * g['share'])}% of goal time, by {g['hard_date']})" for g in goals]
+    return {"goals": goals}, "Other goals: " + "; ".join(parts), None
 
 
 def _module_before_topic(db: Conn, uid: int, topic_id: str) -> str | None:
@@ -699,16 +846,24 @@ def _hash(base_version: int, change: dict[str, Any], fingerprint: str) -> str:
     return hashlib.sha256(json.dumps([base_version, change, fingerprint], sort_keys=True, default=str).encode()).hexdigest()
 
 
-def propose(db: Conn, uid: int, name: str, args: dict[str, Any]) -> dict[str, Any]:
-    """Build and store a proposal. Returns what the model should tell the student."""
-    cur = engine.current_plan(db, uid)
-    if cur is None:
-        raise ToolError("no roadmap yet: the student has to finish onboarding")
-    overrides, label, ready = overrides_for(db, uid, name, args)
-    try:
-        plan = ready[0] if ready else engine.build(db, uid, overrides=overrides)
-    except (KBError, ValueError, LookupError) as exc:
-        raise ToolError(str(exc)) from None
+def store_proposal(
+    db: Conn,
+    uid: int,
+    cur: dict[str, Any],
+    change: dict[str, Any],
+    label: str,
+    plan: dict[str, Any],
+    extra: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Check a candidate roadmap and store it as a proposal bound to the plan it was built from (handoff F-078).
+
+    Every path that changes a saved roadmap comes through here, then through `decide`: the chat's write tools,
+    the bell's suggestions, Home's update and reschedule, the replan routes, the Profile week editor and an
+    admin's edit to the academic record. `change` is {"tool", "args", "overrides"}; the overrides are the settings
+    written when it is accepted. `extra` is shown with the preview (the route's own numbers).
+    Returns the stored preview with its id and status: "pending", or "impossible" (with the reason and the
+    alternatives, and no plan that could be applied)."""
+    overrides = change["overrides"]
     problems = engine.check(db, uid, plan, overrides)
     status = "pending"
     alternatives = None
@@ -733,19 +888,44 @@ def propose(db: Conn, uid: int, name: str, args: dict[str, Any]) -> dict[str, An
             "moved": sum(c["change"] == "moved" for c in changes),
             "note": note,
             "alternatives": alternatives,
+            "disruption": plan.get("disruption"),
+            **({"extra": extra} if extra is not None else {}),
             "plan": plan if status == "pending" else None,
         }
     )
-    change = {"tool": name, "args": args, "overrides": overrides}
     h = _hash(cur["version"], change, plan.get("fingerprint", ""))
     row = db.execute(
         "INSERT INTO proposals (user_id, base_plan_version, change, preview, hash, status) VALUES (%s, %s, %s, %s, %s, %s) RETURNING id",
         (uid, cur["version"], Jsonb(change), Jsonb(preview), h, status),
     ).fetchone()
-    out = {k: v for k, v in preview.items() if k not in ("plan", "changes")}
-    out["proposal_id"] = row["id"]
-    out["status"] = status
-    out["changes_count"] = len(changes)
+    return {**{k: v for k, v in preview.items() if k != "plan"}, "id": row["id"], "status": status, "changes_total": len(changes)}
+
+
+def supersede(db: Conn, uid: int, tools: list[str]) -> list[int]:
+    """Previews from these sources that are still waiting are out of date once a new one is made (or one of them
+    is accepted): mark them stale, so only the latest can be applied and the buddy does not list old ones."""
+    rows = db.execute(
+        "UPDATE proposals SET status = 'stale', decided_at = now() WHERE user_id = %s AND status = 'pending' AND change->>'tool' = ANY(%s) RETURNING id",
+        (uid, tools),
+    ).fetchall()
+    return [r["id"] for r in rows]
+
+
+def propose(db: Conn, uid: int, name: str, args: dict[str, Any]) -> dict[str, Any]:
+    """Build and store a proposal. Returns what the model should tell the student."""
+    cur = engine.current_plan(db, uid)
+    if cur is None:
+        raise ToolError("no roadmap yet: the student has to finish onboarding")
+    overrides, label, ready = overrides_for(db, uid, name, args)
+    try:
+        plan = ready[0] if ready else engine.build(db, uid, overrides=overrides)
+    except (KBError, ValueError, LookupError) as exc:
+        raise ToolError(str(exc)) from None
+    stored = store_proposal(db, uid, cur, {"tool": name, "args": args, "overrides": overrides}, label, plan)
+    status = stored["status"]
+    out = {k: v for k, v in stored.items() if k not in ("id", "changes", "changes_total")}
+    out["proposal_id"] = stored["id"]
+    out["changes_count"] = stored["changes_total"]
     out["this_card_contains_only"] = label
     out["instruction"] = (
         "A preview card is shown to the student. Tell them briefly what would change and ask them to accept or reject it on the card. Do not say it is done. "
@@ -756,35 +936,128 @@ def propose(db: Conn, uid: int, name: str, args: dict[str, Any]) -> dict[str, An
     return out
 
 
+def _rule_out(db: Conn, uid: int, row: dict[str, Any], reason: str | None) -> dict[str, Any]:
+    """Lock the course a rejected elective choice proposed out of every later preview."""
+    change = row["change"]
+    picks = (change.get("overrides") or {}).get("elective_choices") or {}
+    course = (change.get("args") or {}).get("course_id")
+    if change.get("tool") != "choose_elective" or not course or course not in picks.values():
+        raise ToolError("only an elective choice can be ruled out")
+    lock = db.execute(
+        "INSERT INTO plan_locks (user_id, kind, target, reason, proposal_id) VALUES (%s, 'elective_out', %s, %s, %s) RETURNING id",
+        (uid, Jsonb({"course_id": course}), reason, row["id"]),
+    ).fetchone()
+    # the card shows "Ruled out" with an undo for as long as the lock holds (the preview is not part of the hash)
+    db.execute("UPDATE proposals SET preview = preview || jsonb_build_object('lock_id', %s::bigint) WHERE id = %s", (lock["id"], row["id"]))
+    return {"id": lock["id"], "kind": "elective_out", "course_id": course}
+
+
+def release_lock(db: Conn, uid: int, lock_id: int) -> None:
+    row = db.execute(
+        "UPDATE plan_locks SET released_at = now() WHERE id = %s AND user_id = %s AND released_at IS NULL RETURNING proposal_id", (lock_id, uid)
+    ).fetchone()
+    if row is None:
+        raise LookupError("no such lock")
+    if row["proposal_id"] is not None:
+        db.execute("UPDATE proposals SET preview = preview - 'lock_id' WHERE id = %s", (row["proposal_id"],))
+
+
+ACCEPT_DECAY_DAYS = 30
+ACCEPT_MIN_N = 5
+
+
+def acceptance(db: Conn, uid: int, now: datetime | None = None) -> dict[str, dict[str, Any]]:
+    """How readily the student takes each kind of suggestion (handoff F-077): mu = (1 + sum w a) / (2 + sum w),
+    w = exp(-age / 30 days), a = 1 for accept and 0 for reject; stale, impossible and waiting previews don't count.
+    PREFERRED mu >= 0.70, MIXED 0.40-0.70, AVOID below 0.40, and only with 5 or more effective decisions."""
+    now = now or datetime.now(timezone.utc)
+    rows = db.execute(
+        "SELECT change->>'tool' AS tool, status, decided_at FROM proposals WHERE user_id = %s AND status IN ('accepted', 'rejected') AND decided_at IS NOT NULL",
+        (uid,),
+    ).fetchall()
+    return acceptance_bands([(r["tool"], r["status"] == "accepted", (now - r["decided_at"]).total_seconds() / 86400) for r in rows])
+
+
+def acceptance_bands(decisions: list[tuple[str, bool, float]]) -> dict[str, dict[str, Any]]:
+    """decisions: (tool, accepted, age in days). Pure, for tests."""
+    acc: dict[str, list[float]] = {}
+    for tool, ok, age in decisions:
+        w = math.exp(-max(0.0, age) / ACCEPT_DECAY_DAYS)
+        s, n = acc.setdefault(tool, [0.0, 0.0])
+        acc[tool] = [s + w * ok, n + w]
+    out = {}
+    for tool, (s, n) in sorted(acc.items()):
+        mu = (1 + s) / (2 + n)
+        band = "UNKNOWN" if n < ACCEPT_MIN_N else "PREFERRED" if mu >= 0.70 else "MIXED" if mu >= 0.40 else "AVOID"
+        out[tool] = {"mu": round(mu, 3), "n_eff": round(n, 2), "band": band}
+    return out
+
+
 def public_proposal(row: dict[str, Any]) -> dict[str, Any]:
     p = dict(row["preview"])
     p.pop("plan", None)
-    return engine.to_json({"id": row["id"], "status": row["status"], "created_at": row["created_at"], "base_plan_version": row["base_plan_version"], **p})
+    extra = {"tool": (row.get("change") or {}).get("tool"), "reject_reason": row.get("reject_reason")}
+    return engine.to_json({"id": row["id"], "status": row["status"], "created_at": row["created_at"], "base_plan_version": row["base_plan_version"], **extra, **p})
 
 
-def decide(db: Conn, uid: int, proposal_id: int, accept: bool) -> dict[str, Any]:
+REJECT_REASONS = ("too_much_work", "not_interested", "already_know", "wrong_time", "other")
+
+
+def decide(
+    db: Conn,
+    uid: int,
+    proposal_id: int,
+    accept: bool,
+    tools: set[str] | None = None,
+    reason: str | None = None,
+    rule_out: bool = False,
+) -> dict[str, Any]:
+    """Accept or reject a stored preview. Call inside a transaction. Accepting applies exactly the previewed roadmap,
+    and only if the roadmap has not moved on since (else the proposal turns stale), the stored preview still matches
+    its hash, and the checker still passes it. `tools` limits which kinds of proposal a route may apply (another
+    student's id, or a proposal of another kind, is "no such proposal"). A rejection may carry a reason, and for an
+    elective choice `rule_out` locks the course out of every later preview (strategy B2)."""
     engine.lock_student(db, uid)
     row = db.execute("SELECT * FROM proposals WHERE id = %s AND user_id = %s FOR UPDATE", (proposal_id, uid)).fetchone()
-    if row is None:
+    if row is None or (tools is not None and row["change"].get("tool") not in tools):
         raise LookupError("no such proposal")
+    if row["status"] == "stale":
+        raise Stale("the roadmap changed since this preview; ask again for a fresh one")
     if row["status"] != "pending":
         raise ToolError(f"this proposal is {row['status']}")
     if not accept:
-        db.execute("UPDATE proposals SET status = 'rejected', decided_at = now() WHERE id = %s", (proposal_id,))
-        return {"status": "rejected"}
+        if reason is not None and reason not in REJECT_REASONS:
+            raise ToolError(f"reason must be one of {', '.join(REJECT_REASONS)}")
+        db.execute("UPDATE proposals SET status = 'rejected', decided_at = now(), reject_reason = %s WHERE id = %s", (reason, proposal_id))
+        lock = None
+        if rule_out:
+            lock = _rule_out(db, uid, row, reason)
+        return {"status": "rejected", "reason": reason, "lock": lock}
     cur = engine.current_plan(db, uid)
     plan = row["preview"].get("plan")
     if cur is None or cur["version"] != row["base_plan_version"] or plan is None:
         db.execute("UPDATE proposals SET status = 'stale', decided_at = now() WHERE id = %s", (proposal_id,))
-        raise ToolError("the roadmap changed since this preview; ask again for a fresh one")
+        raise Stale("the roadmap changed since this preview; ask again for a fresh one")
     if _hash(row["base_plan_version"], row["change"], plan.get("fingerprint", "")) != row["hash"]:
         raise ToolError("the preview does not match what was proposed")
     overrides = row["change"]["overrides"]
     if engine.check(db, uid, plan, overrides):  # the rules may have changed (an admin edit, new events)
         db.execute("UPDATE proposals SET status = 'stale', decided_at = now() WHERE id = %s", (proposal_id,))
-        raise ToolError("this preview no longer passes the checks; ask again for a fresh one")
+        raise Stale("this preview no longer passes the checks; ask again for a fresh one")
+    before_goal = engine.settings_row(db, uid)["goal_variant_id"] if "goal_variant_id" in overrides else None
     if overrides:
         engine.update_settings(db, uid, **overrides)
+    if "goal_variant_id" in overrides or "goals" in overrides:  # the student ranked their goals (B15, F-064)
+        from api import interest
+
+        after = engine.settings_row(db, uid)
+        ranked = [g["variant_id"] for g in sorted(after["goals"] or [], key=lambda g: g["rank"])]
+        interest.record_ranking(db, uid, after["goal_variant_id"], ranked, pivot_from=before_goal)
     version = engine.save_plan(db, uid, plan, row["preview"]["label"])
     db.execute("UPDATE proposals SET status = 'accepted', decided_at = now() WHERE id = %s", (proposal_id,))
-    return {"status": "accepted", "version": version, "summary": engine.plan_summary(plan)}
+    # the other options shown beside it were built on the roadmap just replaced
+    db.execute(
+        "UPDATE proposals SET status = 'stale', decided_at = now() WHERE user_id = %s AND status = 'pending' AND base_plan_version < %s",
+        (uid, version),
+    )
+    return {"status": "accepted", "version": version, "base_version": row["base_plan_version"], "summary": engine.plan_summary(plan)}

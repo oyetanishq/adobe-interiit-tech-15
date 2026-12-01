@@ -7,15 +7,66 @@
  *   pop-up (ranking.tsx) to put every course on offer in order; the top of the saved ranking shows on the card.
  * - Overloads: the student's active backlogs, which they may take again this semester. One can be added only while
  *   planning is open, when it runs this term, and when it keeps the semester within the institute's credit limit.
+ *   Each shows the API's precheck (api/eligibility.py): met, not met or unknown per rule. With no overload rule on
+ *   file the CGPA and term rules stay unknown, so the precheck never passes; permission is a separate step.
+ * - Minors & double majors: each one's rules checked against the record, unknown where the record can't say yet.
  *
+ * Every rule and limit carries where it comes from (verified, assumed, placeholder), from the seed files' own notes.
  * No search or filters. While planning is closed everything is read-only.
  */
 import { Check, Plus } from "lucide-react";
-import { meetingTimes, type AcadsView, type Backlog, type ClassSession, type CourseTopic, type ElectiveSlot, type TermCourse } from "@/lib/acads";
-import { TABS, clashesWith, slotLabel, tabContent, tabCount, type Tab } from "@/lib/semester/sections";
+import {
+	clashText,
+	meetingTimes,
+	provenanceLabel,
+	provenanceNote,
+	type AcadsView,
+	type Backlog,
+	type ClassSession,
+	type CourseTopic,
+	type ElectiveSlot,
+	type PlanCheck,
+	type Provenance,
+	type RuleCheck,
+	type TermCourse,
+} from "@/lib/acads";
+import { TABS, slotLabel, tabContent, tabCount, type Tab } from "@/lib/semester/sections";
 
 function Times({ sessions }: { sessions: ClassSession[] }) {
 	return <span>{sessions.length ? meetingTimes(sessions).join(" · ") : "Class times not out yet"}</span>;
+}
+
+/** Where a rule comes from, as a tag: its note on hover */
+export function Source({ source }: { source: Provenance | null }) {
+	if (!source) return null;
+	return (
+		<span className={source.label === "verified" && source.official_status !== "STALE" ? undefined : "sp-unknown"} title={provenanceNote(source)}>
+			{provenanceLabel(source)}
+		</span>
+	);
+}
+
+const VERDICT = { pass: "Met", fail: "Not met", unknown: "Unknown: verify with the office" } as const;
+const verdictOf = (pass: boolean | null) => (pass === true ? "pass" : pass === false ? "fail" : "unknown");
+
+/** Each rule met, not met, or unknown (the record or the rules can't say yet) */
+function Rules({ rules }: { rules: (RuleCheck & { source?: Provenance | null })[] }) {
+	return (
+		<ul className="sp-rule-list">
+			{rules.map((rule) => {
+				const verdict = verdictOf(rule.pass);
+				return (
+					<li key={rule.label} className={`is-${verdict}`}>
+						<span>
+							{rule.label}
+							<small>{rule.detail}</small>
+						</span>
+						<b>{VERDICT[verdict]}</b>
+					</li>
+				);
+			})}
+		</ul>
+	);
 }
 
 function Topics({ topics }: { topics: CourseTopic[] }) {
@@ -134,12 +185,15 @@ function Electives({
 	);
 }
 
+const PRECHECK = { PASS: "Precheck passed", FAIL: "Precheck: not possible", UNKNOWN: "Precheck: unknown" } as const;
+
 function Overloads({
 	view,
 	backlogs,
 	added,
 	editable,
 	load,
+	check,
 	toggle,
 }: {
 	view: AcadsView;
@@ -147,15 +201,26 @@ function Overloads({
 	added: string[];
 	editable: boolean;
 	load: { total: number; max: number | null };
+	check?: PlanCheck;
 	toggle: (code: string) => void;
 }) {
 	if (!backlogs.length) return <p className="sp-empty-note">No overloads: you have no active backlogs.</p>;
+	const together = new Map(check?.overloads.items.map((item) => [item.course_id, item]));
 	return (
 		<>
-			<p className="sp-note">An active backlog can be taken again this semester as an overload, within the credit limit.</p>
+			<p className="sp-note">
+				An active backlog can be taken again this semester as an overload, within the credit limit. Kibo only prechecks it: the academic office gives permission.
+			</p>
+			<div className="sp-tags">
+				<span title={view.credit_limit.provenance.note}>Credit limit: {view.credit_limit.max ?? "none on file"}</span>
+				<Source source={view.credit_limit.provenance} />
+				<span className="sp-unknown" title={view.provenance.overload.note}>
+					Overload rule: {provenanceLabel(view.provenance.overload).toLowerCase()}
+				</span>
+			</div>
 			{backlogs.map((course) => {
 				const on = added.includes(course.course_id);
-				const clash = course.offered ? clashesWith(course.sessions, view) : [];
+				const precheck = (on && together.get(course.course_id)) || course.precheck;
 				const after = load.total + (on ? 0 : course.credits);
 				const tooMany = !on && load.max !== null && after > load.max;
 				const blocked = course.in_term
@@ -179,13 +244,26 @@ function Overloads({
 								<span className="sp-clash">Active backlog</span>
 								<span>{course.offered ? "Runs this term" : "Not offered this term"}</span>
 								<Times sessions={course.sessions} />
-								{clash.length > 0 && <span className="sp-clash">Clashes with {clash.join(", ")}</span>}
+								{course.offered &&
+									course.clash.pairs.map((pair) => (
+										<span key={pair.courses.join()} className="sp-clash" title={clashText(pair)}>
+											Clashes with {pair.courses.find((id) => id !== course.course_id)}: {pair.minutes} min a week
+										</span>
+									))}
+								{course.offered && !course.clash.pairs.length && course.clash.status === "UNKNOWN" && <span className="sp-unknown">Clashes unknown: class times not out</span>}
+								<span className={precheck.status === "PASS" ? "sp-chosen" : precheck.status === "FAIL" ? "sp-clash" : "sp-unknown"}>{PRECHECK[precheck.status]}</span>
 							</div>
 							{!on && load.max !== null && course.offered && !course.in_term && (
 								<p className="sp-note">
 									Adds {course.credits} credits: {after} of {load.max}.
 								</p>
 							)}
+							<details>
+								<summary>Overload precheck{on && together.has(course.course_id) ? " with everything you added" : ""}</summary>
+								<Rules rules={precheck.checks} />
+								<p>{precheck.next_step}</p>
+								<p>{precheck.permission}</p>
+							</details>
 							<Topics topics={course.topics} />
 						</div>
 						<div className="sp-card-tools">
@@ -202,6 +280,36 @@ function Overloads({
 	);
 }
 
+const PATHWAY = { pass: "You meet the rules", fail: "Not eligible yet", unknown: "Unknown: verify with the office" } as const;
+
+function Minors({ view }: { view: AcadsView }) {
+	if (!view.minors.length) return <p className="sp-empty-note">No minors or double majors are on file yet.</p>;
+	return (
+		<>
+			<p className="sp-note">Each one’s rules, checked against your record today. Unknown means your record can’t say yet: check it with the academic office.</p>
+			{view.minors.map((m) => (
+				<article key={m.id} className="sp-card">
+					<div className="sp-card-main">
+						<small>
+							<b>{m.kind === "minor" ? "Minor" : "Double major"}</b> · {m.department}
+							{m.credits ? ` · ${m.credits} credits` : ""}
+							{m.apply_in_semester ? ` · apply in Semester ${m.apply_in_semester}` : ""}
+						</small>
+						<h3>{m.name}</h3>
+						<div className="sp-tags">
+							<span className={m.status === "pass" ? "sp-chosen" : m.status === "fail" ? "sp-clash" : "sp-unknown"}>{PATHWAY[m.status]}</span>
+							{m.window && <span>Applications {m.window}</span>}
+							<Source source={m.source} />
+						</div>
+						{m.description && <p className="sp-note">{m.description}</p>}
+						<Rules rules={m.rules} />
+					</div>
+				</article>
+			))}
+		</>
+	);
+}
+
 export default function SemesterTabs({
 	view,
 	tab,
@@ -209,6 +317,7 @@ export default function SemesterTabs({
 	added,
 	editable,
 	load,
+	check,
 	toggleOverload,
 	onRank,
 }: {
@@ -218,6 +327,7 @@ export default function SemesterTabs({
 	added: string[];
 	editable: boolean;
 	load: { total: number; max: number | null };
+	check?: PlanCheck;
 	toggleOverload: (code: string) => void;
 	onRank: (slot: ElectiveSlot) => void;
 }) {
@@ -248,7 +358,9 @@ export default function SemesterTabs({
 						<p className="sp-empty-note">No compulsory courses are listed for this semester yet.</p>
 					)
 				) : tab === "overloads" ? (
-					<Overloads view={view} backlogs={content.overloads} added={added} editable={editable} load={load} toggle={toggleOverload} />
+					<Overloads view={view} backlogs={content.overloads} added={added} editable={editable} load={load} check={check} toggle={toggleOverload} />
+				) : tab === "minors" ? (
+					<Minors view={view} />
 				) : (
 					<Electives slots={content[tab].slots} registered={content[tab].registered} kind={tab} editable={editable} onRank={onRank} />
 				)}

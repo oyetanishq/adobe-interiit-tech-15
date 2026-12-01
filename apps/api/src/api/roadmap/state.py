@@ -9,6 +9,7 @@ module is skipped and the rest stay, so the next module's check confirms it.
 
 from __future__ import annotations
 
+import math
 import statistics
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -34,6 +35,14 @@ class State:
     ratios: list[float] = field(default_factory=list)  # time spent / planned, in finish order
     pace: int = 1000  # per mille
     spread: int = 300  # per mille of a module's planned minutes
+    # (module level, time spent / planned, when) per finished module with a usable time, for F-027
+    timed: list[tuple[int, float, datetime]] = field(default_factory=list)
+    type_pace: dict[int, int] = field(default_factory=dict)  # module level -> per mille, only with enough data
+
+    def pace_for(self, level: int) -> int:
+        """Per mille of planned minutes for a module of this level: its own shrunk estimate (F-027) when there is
+        enough recent data for that level, else the overall pace."""
+        return self.type_pace.get(level, self.pace)
 
     def level(self, topic_id: str) -> int:
         return self.topic_level.get(topic_id, 0)
@@ -69,6 +78,30 @@ class State:
 
 def _when(event: dict) -> datetime:
     return datetime.fromisoformat(event["at"])
+
+
+# F-027: per-type durations, shrunk to the type's prior mean so one long session cannot swing them
+DURATION_KAPPA = 4.0
+DURATION_HALF_LIFE_DAYS = 30.0  # w = exp(-age / 30)
+DURATION_MIN_NEFF = 3.0  # below this the estimate is LOW_CONFIDENCE and is not used
+ACTIVE_MINUTES_MIN, ACTIVE_MINUTES_MAX = 1, 180  # raw observations are capped to this
+
+
+def clamp_minutes(minutes: float | None) -> int | None:
+    """A measured active time, capped to 1-180 minutes. None or nothing measured stays None."""
+    if minutes is None or minutes <= 0:
+        return None
+    return int(min(ACTIVE_MINUTES_MAX, max(ACTIVE_MINUTES_MIN, round(minutes))))
+
+
+def shrunk_duration(mu: float, observations: list[tuple[float, float]], kappa: float = DURATION_KAPPA) -> dict:
+    """F-027: D = (kappa * mu + sum w_i t_i) / (kappa + sum w_i), w_i = exp(-age_i / 30 days).
+    `observations` are (t_i, age in days). n_eff = sum w_i; under 3 the result is LOW_CONFIDENCE.
+    Example: mu 20, kappa 4, 30 and 25 minutes at age 0 -> (80 + 55) / 6 = 22.5."""
+    weights = [(math.exp(-max(0.0, age) / DURATION_HALF_LIFE_DAYS), t) for t, age in observations]
+    n_eff = sum(w for w, _ in weights)
+    estimate = (kappa * mu + sum(w * t for w, t in weights)) / (kappa + n_eff)
+    return {"estimate": estimate, "n_eff": n_eff, "confidence": "LOW_CONFIDENCE" if n_eff < DURATION_MIN_NEFF else "OK"}
 
 
 def build_state(kb: KB, profile: dict, events: list[dict]) -> State:
@@ -126,15 +159,17 @@ def build_state(kb: KB, profile: dict, events: list[dict]) -> State:
             st.exposure[module.topic_id] = max(st.exposure.get(module.topic_id, 0), seen)
             start = st.started_at.get(ident)
             planned = int(e.get("base_minutes") or module.minutes)
-            # time spent = finished - started, unless the caller tracked the sittings itself
-            spent = e.get("spent_minutes")
+            # time spent: the active minutes the client measured (capped 1-180), else finished - started
+            spent = clamp_minutes(e.get("spent_minutes"))
             if spent is None and start is not None:
                 spent = (_when(e) - start).total_seconds() / 60
             if spent is not None and e.get("form") != "one_shot":
                 ratio = spent / planned
-                # a very long gap is idle time, not slowness
-                if 0 < ratio <= policy["idle_ratio"]:
+                # a very long gap is idle time, not slowness; a very short one means the work happened where we
+                # could not see it (material studied away from Kibo), not speed
+                if 1 / policy["idle_ratio"] <= ratio <= policy["idle_ratio"]:
                     st.ratios.append(ratio)
+                    st.timed.append((module.level, ratio, _when(e)))
         elif kind == "claim":
             st.claimed.add(e["module_id"])
         elif kind == "answer":
@@ -201,4 +236,13 @@ def build_state(kb: KB, profile: dict, events: list[dict]) -> State:
         st.pace = int(round(pace * 1000))
         spread = max(policy["min_spread"], statistics.pstdev(window) / pace)
         st.spread = int(round(spread * 1000))
+    # F-027 per module level, in ratio space (prior 1.0 = the planned minutes, so D = planned x estimate). Ages are
+    # counted back from the newest timed finish, not the wall clock, so the same log always gives the same plan.
+    if st.timed:
+        newest = max(at for _, _, at in st.timed)
+        for lvl in sorted({lvl for lvl, _, _ in st.timed}):
+            obs = [(r, (newest - at).total_seconds() / 86400) for l2, r, at in st.timed if l2 == lvl]
+            est = shrunk_duration(1.0, obs)
+            if est["confidence"] != "LOW_CONFIDENCE":
+                st.type_pace[lvl] = int(round(min(policy["pace_max"], max(policy["pace_min"], est["estimate"])) * 1000))
     return st

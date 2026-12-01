@@ -1,0 +1,224 @@
+\section{Part A: What is built}\label{sec:built}
+
+This part records what runs in the prototype today, layer by layer. Every claim was checked in the code on branch \code{mastery-model} on 1 December 2026, and the backend test suite passes (124 of 124). File paths are under \code{apps/api/src/api/} unless stated. Constants are the live values.
+
+\begin{built}[In one paragraph]
+Kibo builds a goal-specific roadmap from a curated knowledge base. It traces mastery per topic with a strict, simulation-tested bar and re-checks mastered topics at 7, 14 and 28 days. It plans only what the evidence says is still missing, in prerequisite order, classed MUST, SHOULD or COULD. Each day is split between semester courses and the goal according to the academic calendar. An independent verifier checks every chat proposal against 18 rules. Missed work gives two complete options, and impossible requests get the best valid alternatives. The buddy turns requests into previews bound to the exact plan version, and nudges are timed by code and capped per day.
+\end{built}
+
+\subsection{Layer 1: Direction}\label{sec:built-direction}
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}L{3.1cm}YL{1.3cm}@{}}
+\toprule
+\hd{Capability} & \hd{How it works} & \hd{Status}\\
+\midrule
+Goal profiles & Three goals: Entry-level SDE (12 skills), Backend SDE (14) and Chemical core graduate trainee (18). Each skill has a class, a required level 1--3 and a necessity 0--100 (\code{data/seed/roadmap/goals.json}). & \DONE\\
+Onboarding & 16 screens: identity, goal, domain detail, career comparison, skill setup, skill check, results, preferences, practice setup, week setup, plan build, first week, first action. Only the goal and the target date are required. The skill check and the preference screens can be done later, and a refresh resumes on the same screen. & \DONE\\
+Elective ranking & Open elective slots list their options with the topics each teaches. Options are sorted by how many of their topics fall in the goal's skills (\code{acads.py:139}). Ranking is allowed only while the registration window is open. Choosing an option is a proposal. & \PART\\
+Minors & Four programmes, each with a CGPA floor, a backlog limit, prerequisite courses and an application semester. Every rule shows met or not met, with the window ``open now'', ``passed'' or ``in semester $N$''. & \PART\\
+Opportunities & 18 programmes, competitions and openings. Each gets three numbers (\code{opportunity\_fit.py}). \emph{Fit} is the share of the student's remaining weighted gap that the item exercises, $\sum_{k\in E} \ell_k/\sum_k \ell_k$ with $\ell_k = w_k\cdot g_k$ (or $w_k$ if untested). \emph{Readiness} is the shown share of required levels, or UNKNOWN. \emph{Time} is preparation hours against the free minutes in the roadmap. The mode is \emph{act} (opens within 56 days, fits, no exam clash, no backlog, readiness known and at least 0.7), \emph{prepare}, or \emph{later}. & \DONE\\
+Project Studio & ``For you'' ranks projects, professors and openings by how many goal skills they use, showing course prerequisites as passed or not. & \PART\\
+Study circles & Peers are matched by complementary need: score $= 3\,|\text{my need} \cap \text{their offer}| + 2\,|\text{my offer} \cap \text{their need}| + [\text{same semester}]$. ``Offer'' is mastered topics and A-grade courses; ``need'' is learning or stuck topics and failed courses (\code{circles.py:163}). & \DONE\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Layer 2: Readiness (the learning engine)}\label{sec:built-readiness}
+
+\S\ref{sec:model} describes the model. The table records the engine's parts and their constants.
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}L{3.1cm}YL{1.3cm}@{}}
+\toprule
+\hd{Capability} & \hd{How it works and where} & \hd{Status}\\
+\midrule
+Knowledge tracing & BKT with $p_0 = 0.20$ (0.45 after a strong grade), slip 0.10, learn 0.10, guess 0.25 for MCQs and 0.05 for tasks. Mastery needs $p \geq 0.95$ (0.98 for gateway topics) plus the last three counted answers correct. \code{roadmap/evidence.py:18--37,125}. & \DONE\\
+Evidence counting & First attempts only. Worked-example questions never count. MCQs under 2\,000\,ms are dropped. ``Not sure'' counts as wrong. Tasks pass at a score of 0.70. \code{answers.py}. & \DONE\\
+Topic states & Unknown, provisional, learning, mastered, stuck; ``needs refresh'' is derived. Stuck after 10 counted answers without mastery. A new method, such as a worked example, resets it. & \DONE\\
+Re-checks & 7 $\rightarrow$ 14 $\rightarrow$ 28 days. A miss halves the interval (floor 7) and adds a repeat review. Up to 3 due re-checks join each weekly check. & \DONE\\
+Skill check & Adaptive, at most 24 questions, binary search over each skill's topics, seeded and reproducible (\code{diagnostic.py}). & \DONE\\
+Skill and goal mastery & Four skill rules (coverage, prerequisites, retention, transfer) and five goal rules, including timed mock sets (\code{mastery.py}, \code{sets.py}). & \DONE\\
+Goal gap & F-065, normalised over known skills; UNKNOWN never counted as zero. & \DONE\\
+Quiz length & Set from the session length the student chose: 3, 5 or 10 questions for 5--10, 15--30 or 30+ minutes. & \DONE\\
+Written grading & One LLM call at temperature 0 against a rubric. The points are summed in code, and every quote the grader cites is checked against the student's answer (\code{llm.py:98--150}). & \DONE\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Layer 3: Pathway}\label{sec:built-pathway}
+
+The roadmap builder (\code{roadmap/build.py}) turns the goal and the evidence into an ordered list of modules:
+
+\begin{enumerate}[itemsep=0.2em]
+\item \textbf{Needed modules.} For each topic the goal needs, take the modules at or below the required level. Drop any that are \emph{satisfied}: finished, claimed and verified, at or below the level the evidence shows, or \textbf{taught by a course the student takes this term} (\code{covered\_now}). This is how Kibo avoids assigning content the student has already mastered or is about to be taught, as the brief requires.
+\item \textbf{Prerequisites pulled in.} Walk back along the prerequisite graph and add missing prerequisites, even from skills outside the goal. A cycle is a build error (\code{PREREQ\_CYCLE}).
+\item \textbf{Bridges for weak topics.} A topic whose estimate is under 0.40 after 3 answers gets a review of each prerequisite's last module in front of it. A missed re-check adds one repeat.
+\item \textbf{Priority.} A module's weight is its skill's necessity, raised to the highest weight of any module that depends on it. So a foundation inherits the importance of what it unlocks. MUST if the weight is at least 75, SHOULD if at least 50, otherwise COULD (\code{policy.py:51--56}).
+\item \textbf{Order.} A topological sort (Kahn's algorithm with a heap) that never breaks a prerequisite. Ties are broken by: in progress first, then weight, necessity, topic order, level and id. The result is fully deterministic.
+\end{enumerate}
+
+\subsection{Layer 4: Life fit}\label{sec:built-lifefit}
+
+\paragraph{Daily capacity.} The student sets minutes for each weekday. The academic calendar then decides how they are split (\code{daycap.py}):
+
+\begin{center}\small
+\begin{tabular}{@{}lc@{}}
+\toprule
+\hd{Kind of day} & \hd{Share for semester courses}\\
+\midrule
+Teaching day or weekend in term & 0.5\\
+Exam day and the 5 days before an exam & 1.0\\
+After teaching ends, before end-semester exams & 1.0\\
+Recess and between terms & 0 (all goal work)\\
+Break day the student added & no work at all\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\paragraph{Placement and the buffer.} Goal modules are placed greedily in study order, in pieces of at least 30 minutes. A plan \emph{fits} only if nothing is left unplaced and the slack before the hard date covers a buffer:
+\[
+\text{buffer} = \max\Big(1.28\sqrt{\textstyle\sum_i (\sigma\, m_i)^2},\ 0.10 \sum_i m_i\Big),
+\]
+where $m_i$ is module $i$'s minutes and $\sigma$ the relative spread of the student's pace (default 0.30). The factor 1.28 is the one-sided 90\% normal quantile, so the buffer covers a 90\% overrun of the summed durations. There is a floor of 10\% of the total.
+
+\paragraph{Compress.} When the date is fixed and the work does not fit, CP-SAT solves a lexicographic problem (\code{compress.py:68--80}). In order, it minimises the weighted SHOULD minutes dropped, then maximises the SHOULD minutes kept, then does the same for COULD, then prefers cutting the latest modules. MUST is never cut. Dropping a prerequisite forces its dependents out. A module can be shortened to a ``one-shot'' version of at least 40\% of its length. The solver runs with one worker and a fixed seed, so it is deterministic.
+
+\paragraph{The independent verifier.} \code{roadmap/verify.py} re-derives every rule from the knowledge base without calling the planner \citep{kambhampati2024position}. It checks 18 rules:
+\begin{multicols}{2}\small
+\begin{enumerate}[itemsep=0.05em,leftmargin=1.4em]
+\item days in order, today to the hard date
+\item no work on break days
+\item no semester work when courses are off
+\item day total within the day's minutes
+\item goal work within the goal's share
+\item every course code exists
+\item every module id exists
+\item full or one-shot form consistent
+\item extra tasks placed in full
+\item full modules placed in full
+\item prerequisite order kept
+\item no module kept after its prerequisite was dropped
+\item nothing finished, claimed or shown placed again
+\item every review justified by a weak estimate
+\item one-shot bounds; MUST never shortened
+\item every needed MUST present when the plan fits
+\item buffer still free; the finish-by date kept
+\item credits within the limit (75 a semester); semester units end before their exam
+\end{enumerate}
+\end{multicols}
+
+\subsection{Layer 5: Next step and adaptation}\label{sec:built-adapt}
+
+\paragraph{Missed work: shift or compress.} Work placed before today and not finished is \emph{missed} (\code{replan.py}). Kibo offers two complete plans, never a growing pile of overdue tasks. \emph{Shift} keeps all the work and moves the finish; it is offered only if it still fits. \emph{Compress} keeps the date and trims SHOULD and COULD work as above. When neither fits, Kibo computes by binary search the extra minutes a day, or the later date, that would make it fit.
+
+\paragraph{Chat requests become verified previews.} The buddy has 12 read tools and 12 write tools: change goal, change date, set hours, add or remove a break, add or remove a test, set this term's courses, choose an elective, ``I already know this'', several changes at once, and replan missed work. A write tool never writes. It calls \code{tools.propose} (\code{tools.py:702--756}), which:
+\begin{enumerate}[itemsep=0.1em]
+\item validates the arguments;
+\item builds the candidate plan;
+\item runs the verifier;
+\item stores the proposal with a SHA-256 hash over the base plan version, the change and the plan fingerprint.
+\end{enumerate}
+An impossible request comes back marked \emph{impossible} with the shortfall and the alternatives. The student accepts only with the card's button. \code{tools.decide} then:
+\begin{enumerate}[itemsep=0.1em]
+\item locks the student's row;
+\item marks the proposal \emph{stale} if the plan changed since the preview;
+\item re-checks the hash;
+\item re-runs the verifier;
+\item applies the change.
+\end{enumerate}
+This is handoff F-078 on the main path.
+
+\paragraph{Proactive nudges.} A background loop runs every 15 minutes for students active in the last 14 days (\code{proactive.py}). Code decides \emph{whether} and \emph{what}; the LLM only writes the words (at most two sentences, under 200 characters, never claiming a change, never inventing numbers, with a fixed fallback line). The triggers, in priority order, are:
+\begin{itemize}[itemsep=0.05em]
+\item a calendar item in the next 30 minutes;
+\item goal date at risk (missed minutes in 7 days exceed the plan's slack), with shift and compress chips that open previews;
+\item yesterday's work missed;
+\item a draining or difficult day;
+\item a stuck topic;
+\item a re-check due;
+\item a win.
+\end{itemize}
+The limits are:
+\begin{itemize}[itemsep=0.05em]
+\item a daily cap by buddy voice: quiet 1, normal 3, chatty 5;
+\item 2 hours between messages;
+\item 3 days' rest for a dismissed kind of nudge;
+\item quiet hours from the sleep routine;
+\item never the same trigger twice (a unique key in the database).
+\end{itemize}
+Nudging alone has weak effects on college students \citep{oreopoulos2019remarkable}. So every nudge ends in a concrete, one-tap next step rather than a reminder.
+
+\paragraph{Check-ins and the weekly learning check.} An evening check-in records mood (0--4), a note, and a reason for each unfinished activity: time, difficulty, planning, energy, external or other. If the same friction appears twice or more in 14 days, the dashboard asks ``Does that match your experience?'' and suggests an approach, such as a worked example first. The weekly learning check (Saturday) asks 2 questions on each of 4 topics plus up to 3 due re-checks, and its answers count as evidence.
+
+\paragraph{Memory and context.} Each buddy turn receives a fresh \code{<learner\_state>}: goal, date, hours, roadmap summary, the next two days, weak, stuck and due topics, preferences, recent evidence and check-ins, and any pending previews. It also gets the student's memory profile and the 16 most recent messages. Long-term memory is written by a separate summarising call when a conversation ends. Each fact keeps the date it was stated and its source session, and corrections are dated, never silent rewrites. This meets the brief's ``the student never has to repeat themselves''.
+
+\subsection{Built on 1 December: seventeen Part B items}\label{sec:built-now}
+
+Seventeen of Part~B's items were built after the audit above: the six ``Now'' items, seven ``Next'' items and four ``Later'' items (one of them in part). All 357 backend tests pass, including database tests run against a throwaway Postgres.
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}L{2.3cm}YL{3.3cm}@{}}
+\toprule
+\hd{Item} & \hd{What the code does now} & \hd{Where}\\
+\midrule
+B1 Consent everywhere & Replan, update, reschedule and the weekly-hours editor now preview first and apply only the stored, hash-bound proposal through \code{tools.decide}. A preview made before the plan changed is refused (HTTP 412); another student's id is refused (404). An admin's record edit no longer replaces the plan: it creates a ``your record changed'' proposal in the student's bell. The verifier runs on every saved plan. & \code{tools.store\_proposal}, \code{routes/plan.py}, \code{dashboard.py}, \code{profile.py}, \code{admin.py}\\
+B2 Overrides stick & ``Keep current plan'' asks an optional reason. An elective can be ruled out: the lock is a hard rule for the buddy and the checker until the student taps Undo. Compress keeps each module's accepted form where it can (in a test, 2 changed modules instead of 6 after three lost days). Each preview shows its disruption $J$ over the next 14 days. Acceptance per suggestion type is Beta-smoothed with 30-day decay (F-077); after 5 or more decisions below 0.40 the buddy stops offering that kind unasked. & \code{compress.py}, \code{replan.disruption}, \code{tools.decide}, \code{tools.acceptance}, migration \code{0027}\\
+B3 Goal reassessment & A bell suggestion offers a 5-question re-check 21 days after a MUST-skill topic turned weak. When the goal gap is still LARGE and a MUST topic has had two new methods without mastery, a goal check-in opens. The buddy's \code{compare\_goals} tool shows every goal's gap from the same evidence and the later date that keeps the current goal. A switch is a card the student accepts. & \code{proactive.goal\_triggers}, \code{mastery.goal\_gap}, \code{tools.compare\_goals}\\
+B4 Show the why & The preview card lists what is added, removed, shortened or retimed, each with the engine's reason. ``Why this?'' on the Dashboard shows the two strongest pieces of evidence with their source and a ``See or correct'' link. & \code{chat.tsx}, \code{dashboard.\_evidence}\\
+B5 Buddy's scope & The prompt says ``You are not a tutor'' and points to My Journey, worked examples and Study Circles. The stuck nudge links to Study Circles instead of the chat. \code{scripts/eval\_buddy\_scope.py} checks 20 subject questions against the live model. & \code{chat.py}, \code{proactive.py}\\
+B6 Three-valued rules & One shared AND/OR (TRUE, FALSE, UNKNOWN) for minors, course prerequisites, Studio prerequisites, opportunities and overload prechecks. A missing CGPA is UNKNOWN, never ``not met''. Clashes are checked on the server, with every pair and its minutes. Every rule shows its source: verified, assumed or placeholder. & \code{eligibility.py}, \code{acads.py}, \code{studio.py}\\
+B7 Observed capacity & Active minutes on an activity (tab visible, idle gaps over 5 minutes dropped, capped 1--180) are stored on the finish event, so the pace model can move. Weekly hours give $E_t = 0.5x_t + 0.5E_{t-1}$ and $C = \min(H, E_t)$ after two complete weeks. Below $R = 0.60$ the student is asked about constraints first, then offered a week sized to $C$ as a preview. Per-level durations use F-027's shrinkage ($\kappa = 4$, 30-day decay). & \code{capacity.py}, \code{lib/active-time.ts}, \code{state.py}\\
+B8 What Kibo knows & One page at \code{/profile/knows} with every fact grouped as goal, evidence by skill, preferences, buddy memory and academic record. Each fact shows its value, source, date and state (CURRENT, STALE, CONFLICT, UNKNOWN). Goal changes open a preview; preferences and memory facts can be edited (dated revisions) or deleted; evidence can only be re-tested. & \code{routes/learner\_model.py}, \code{memory/review.py}\\
+B9 Next-action score & One utility over today's activities, check gaps and the next roadmap step: $U = \mathrm{clip}(0.475m + 0.275g + 0.25d - 0.125c)$. Started work wins unless another option is 0.15 higher. MEDIUM shows a second option, LOW offers a diagnostic, and every candidate set is logged for later fitting. & \code{next\_action.py}\\
+B10 Elective fit and load & Fit is the share of the remaining goal gap a course closes, $A_e = \sum_k w_k s_{ek} g_k / \sum_k w_k g_k$; over 20\% unmapped goal weight gives INSUFFICIENT\_DATA. Workload $\rho = 1.2\sum h_j / C$ with $h_j = 2L + T$, the catalogue's own credit rule minus class hours. Studio ranks by the same fit as Opportunities. & \code{fit.py}, \code{acads.py}, \code{studio.py}\\
+B11 Answer timing & Every answer path sends its response time. A rushed MCQ is one under $\max(2\,\text{s}, 0.2 \times \text{median})$ once a question has 30 valid timings, else under 2\,s. & \code{answers.py}, \code{sets.py}\\
+B12 Stuck escalation & Gain around each worked example or practice set: $\Delta = \mu_{\text{post}} - \mu_{\text{pre}}$, Beta-smoothed, both sides at least 3 answers. After two with no gain: the next resource, then a study circle, then a mentor with the evidence. The buddy is never the next step. & \code{stuck.py}, \code{proactive.py}\\
+B13 Missing nudges & Nudges 14 and 3 days before an elective or saved opportunity opens; ``A lighter day, please'' builds a verified preview that moves today's optional work; repeated friction becomes a bell question; quiet hours use the student's time zone. & \code{proactive.py}, \code{lighter.py}\\
+B15 Several goals & Up to three other goals, ranked, each with a share of weekly goal time (the main goal keeps at least 20\%) and its own date. Shared modules are planned once; the verifier checks each goal's MUST work against its own date and share. Interest strength $\pi_k = (1 + a_k)/(K + \sum_j a_j)$ with 60-day decay (F-064); PRIMARY only for the goal the student confirmed. Changes go through \code{set\_goals}, a preview. & \code{roadmap/goals.py}, \code{interest.py}, migration \code{0029}\\
+B16 Freshness & Every rule carries freshness $F = e^{-\text{age}/180}$, validity (BLOCK outside its dates), state and an official status (VERIFIED, ASSUMED, PLACEHOLDER, STALE). A stale or conflicting rule makes the decision UNKNOWN. The buddy's academic tools return \code{can\_assert}; it may state a rule as official only when it is true. & \code{freshness.py}, \code{official.py}\\
+B17 Consent & Three scopes (memory, the buddy speaking first, mood data), each the student's explicit choice on ``What Kibo knows''. Memory off stops every memory write; the bell keeps only calendar reminders; moods are kept 30 days unless kept by choice. A JSON export of the student's own data. & \code{consent.py}, migration \code{0028}\\
+B19 Intent and comeback (part) & A deterministic intent score (F-074) hints the buddy, and an unclear plan request gets one question with tap options, never two in a row (F-088). After four or more days away: a calm welcome-back card, an optional reason (F-057) and a first task sized by its expected value (F-058), with no backlog shown. & \code{intent.py}, \code{comeback.py}\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Built beyond the handoff}\label{sec:beyond}
+
+The handoff is a list of inferences. Eleven things the prototype does are not in it, and they carry much of the brief's weight:
+(1)~the independent 18-rule verifier;
+(2)~CP-SAT compress that never cuts MUST work;
+(3)~shift and compress with computed fit options;
+(4)~spaced re-checks that can revoke mastery;
+(5)~stuck detection with a change of method;
+(6)~the provisional state, which skips only one module and confirms it later;
+(7)~calendar-aware daily capacity around exams;
+(8)~skipping content taught by this term's courses;
+(9)~capped, prioritised proactive nudges;
+(10)~opportunity fit, readiness and act, prepare or later;
+(11)~peer matching by complementary need.
+
+\subsection{Recorded deviations from the handoff}\label{sec:deviations}
+
+Where the code differs from the top-priority source on purpose, the difference and its evidence are recorded here. The handoff itself marks every constant as ``PROPOSED, not empirically validated'' (release gate REVIEW-12), so a deviation backed by evidence is within its own rules.
+
+\begin{center}\small
+\begin{longtable}{@{}L{2.2cm}L{3.0cm}L{3.0cm}L{5.7cm}@{}}
+\toprule
+\hd{Item} & \hd{Handoff} & \hd{Kibo} & \hd{Evidence for the change}\\
+\midrule
+\endhead
+Mastery bar (F-011) & $p \geq 0.80$ with 3 items, guess 0.20 & $p \geq 0.95$ (0.98 gateway) and the last 3 correct, guess 0.25 & On 20\,000 simulated students per rule (\code{docs/personalisation/rules\_sim.py}, seeded), a pure guesser on 4-option MCQs is marked mastered within 10 answers 22.7\% of the time under the handoff rule and 2.9\% under Kibo's. The mastery spec targets $\leq 5\%$. The cost is one more answer (4 instead of 3) for a student who already knows the topic. The guess rate 0.25 is the true chance on a 4-option item.\\
+MCQ vs task & One guess rate & 0.25 MCQ, 0.05 task & A hands-on task is far harder to pass by chance; one rate would over-trust MCQs or under-trust tasks.\\
+Goal gap (F-065) & $G = \sum_k w_k \max(0, r_k - m_k)$ over all skills & Per-topic share of the required level, normalised over skills with evidence & Required levels are ordinal (1--3), so a ratio per topic is better defined than a difference. Normalising over known skills stops UNKNOWN skills from silently shrinking the gap. UNKNOWN is reported beside $G$.\\
+Feasibility (F-031) & $F = \min(1, H/R)$, $R = 1.25\sum t$ & Fits only if slack $\geq$ the buffer formula above & The variance-based buffer grows with the number and length of modules, not by a flat 25\%. The output is binary plus the shortfall in minutes, which is what the student must act on.\\
+Rapid guess (F-005) & $< \max(2\,\text{s}, 0.2\times\text{median})$ & The same, once a question has 30 valid timings; 2\,s before that; MCQs only & A median from a handful of answers is noise. Thirty is the handoff's own minimum for learning a rate from impressions (F-006).\\
+Disruption $J$ (F-087) & $J$ over all tasks in the accepted plan & $J$ over work planned in the next 14 days & Over a whole roadmap, one missed day moves every later module, so every replan would score ``major''. Fourteen days is what the student feels this fortnight.\\
+Acceptance (F-036/F-077) & Per plan-edit size bucket & Per suggestion type (the tool that made it) & The decision the buddy faces is which \emph{kind} of suggestion to offer. Edit-size buckets can be added once there are enough decisions.\\
+Elective fit (F-041) & $A_e = \sum_k w_k s_{ek}$ & Weighted by the remaining gap $g_k = 1 - m_k$ & A course should score for closing what is still missing, not for repeating what is mastered. With no evidence it equals the handoff's formula (the handoff example still gives 0.60).\\
+Durations (F-027) & Per node type & Per module level, relative to planned time & The catalogue has no node types; level is the closest stable grouping. Ages count from the newest timed finish so plans stay deterministic.\\
+Several goals (F-035) & Split each day's goal minutes by share & 60-minute blocks, each to the goal furthest behind its share & A 20\% share of a 90-minute day is an 18-minute slice, under the 30-minute minimum piece, so a small goal's modules never got placed. Over a week each goal still gets its share.\\
+Freshness (F-049) & Undated rule $\Rightarrow$ review & Undated rules keep deciding, labelled ASSUMED, and the buddy may not assert them & Every rule on file today is undated; blocking them all would turn every pass into UNKNOWN. The label and \code{can\_assert} keep the doubt visible instead.\\
+\bottomrule
+\end{longtable}
+\end{center}

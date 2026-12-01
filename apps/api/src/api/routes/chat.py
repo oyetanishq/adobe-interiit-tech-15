@@ -1,6 +1,6 @@
 """Chat with the study buddy, and the student's decisions on the changes it proposes."""
 
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import APIRouter, HTTPException, status
 from fastapi.responses import StreamingResponse
@@ -145,13 +145,25 @@ def propose_test(body: AddTestIn, user: CurrentStudent, db: Db) -> dict[str, Any
 
 class DecisionIn(BaseModel):
     accept: bool
+    # with a rejection: why (optional), and for an elective choice whether to rule the course out for good
+    reason: Literal["too_much_work", "not_interested", "already_know", "wrong_time", "other"] | None = None
+    rule_out: bool = False
+
+
+@router.delete("/locks/{lock_id}", status_code=status.HTTP_204_NO_CONTENT)
+def release_lock(lock_id: int, user: CurrentStudent, db: Db) -> None:
+    """The student changed their mind about something they ruled out: later previews may include it again."""
+    try:
+        tools.release_lock(db, user["id"], lock_id)
+    except LookupError:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "No such lock") from None
 
 
 @router.post("/proposals/{proposal_id}")
 def decide(proposal_id: int, body: DecisionIn, user: CurrentStudent, db: Db) -> dict[str, Any]:
     try:
         with db.transaction():
-            out = tools.decide(db, user["id"], proposal_id, body.accept)
+            out = tools.decide(db, user["id"], proposal_id, body.accept, reason=body.reason, rule_out=body.rule_out)
     except LookupError:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "No such proposal") from None
     except tools.ToolError as exc:

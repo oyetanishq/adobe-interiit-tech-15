@@ -12,6 +12,7 @@
  */
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Camera } from "lucide-react";
+import { Link } from "react-router";
 import AcademicRecord from "@/components/academic-record";
 import Avatar from "@/components/avatar";
 import SessionsCard from "@/components/sessions-card";
@@ -19,9 +20,9 @@ import { CalmButton, CalmDialog, Choice } from "@/components/calm";
 import { ANIMALS, buddySrc, COMPANIONS, type Animal } from "@/lib/buddy";
 import { domainFor, practiceOptions, preferenceOptions } from "@/lib/calm-catalog";
 import { dashboardApi } from "@/lib/dashboard";
-import { learnApi, type OnboardingState, type SettingsUpdate } from "@/lib/learn";
+import { isStale, learnApi, type OnboardingState, type SettingsUpdate } from "@/lib/learn";
 import { notificationsApi, VOICE_CHANGED, VOICES, type Voice } from "@/lib/notifications";
-import { profileApi, type StudentProfile, type WeekChange } from "@/lib/api";
+import { profileApi, type StudentProfile, type WeekChange, type WeekPreview } from "@/lib/api";
 import { useMyBuddy } from "@/lib/use-my-buddy";
 import { DayTargets } from "@/pages/onboarding/week";
 import { useAuthStore } from "@/store/auth";
@@ -188,7 +189,9 @@ function Tools({ state, onSettings }: { state: OnboardingState; onSettings: (s: 
 	return (
 		<div className="card cw-profile-tools">
 			<h3>Make Kibo work for you</h3>
-			<p className="sub">Review setup or adjust the information Kibo uses to suggest a plan.</p>
+			<p className="sub">
+				Review setup or adjust the information Kibo uses to suggest a plan. <Link className="link" to="/profile/knows">See everything Kibo knows about you</Link>
+			</p>
 			<div className="cw-actions">
 				<CalmButton kind="secondary" onClick={() => setEditing("learning")}>
 					Learning formats
@@ -243,7 +246,7 @@ function Tools({ state, onSettings }: { state: OnboardingState; onSettings: (s: 
 }
 
 /** Learning formats or practice activities, as on their onboarding screens (pages/onboarding/preferences.tsx) */
-function PreferenceDialog({ kind, state, onClose, onSave }: { kind: "learning" | "practice"; state: OnboardingState; onClose: () => void; onSave: (picked: string[], style: Record<string, string>) => Promise<void> }) {
+export function PreferenceDialog({ kind, state, onClose, onSave }: { kind: "learning" | "practice"; state: OnboardingState; onClose: () => void; onSave: (picked: string[], style: Record<string, string>) => Promise<void> }) {
 	const learn = kind === "learning";
 	const options = preferenceOptions(kind, domainFor(state.settings.goal_variant_id));
 	const [picked, setPicked] = useState<string[]>(learn ? state.settings.learning_formats : state.settings.practice_types);
@@ -298,25 +301,66 @@ function PreferenceDialog({ kind, state, onClose, onSave }: { kind: "learning" |
 	);
 }
 
-/** Time for each day: saving re-plans the roadmap from tomorrow (refused if the goal would no longer fit) */
+const day = (d: string | null) => (d ? new Date(`${d}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "no finish date");
+
+/** Time for each day, in two steps: the new times give a preview of the roadmap re-planned from tomorrow (refused if
+ * the goal would no longer fit), and only that preview is applied. If the roadmap changed in between, the
+ * server refuses and the preview is made again. */
 function WeekDialog({ mins, onClose, onChanged }: { mins: number[]; onClose: () => void; onChanged: (c: WeekChange) => void }) {
 	const [error, setError] = useState<string | null>(null);
 	const [busy, setBusy] = useState(false);
+	const [preview, setPreview] = useState<WeekPreview | null>(null);
+	const [draft, setDraft] = useState(mins);
+	const ask = (m: number[]) => {
+		setDraft(m);
+		setBusy(true);
+		setError(null);
+		profileApi.previewWeek(m).then(
+			(p) => {
+				setBusy(false);
+				if (p.status === "pending") setPreview(p);
+				else setError(p.message ?? "These times don’t work with your roadmap");
+			},
+			(err: unknown) => {
+				setError(message(err, "Couldn’t work out the change"));
+				setBusy(false);
+			},
+		);
+	};
+	const apply = (p: WeekPreview) => {
+		if (busy) return;
+		setBusy(true);
+		setError(null);
+		profileApi.changeWeek(p.proposal_id).then(onChanged, (err: unknown) => {
+			setBusy(false);
+			if (isStale(err)) {
+				setPreview(null);
+				ask(p.weekday_minutes);
+			} else setError(message(err, "Couldn’t change your times"));
+		});
+	};
 	return (
 		<CalmDialog open onClose={onClose} title="Time for each day">
-			<p className="cw-muted">Saving re-plans your roadmap from tomorrow, keeping all its work. Today stays as it is, and you can undo it.</p>
-			<DayTargets
-				mins={mins}
-				onSave={(m) => {
-					if (busy) return;
-					setBusy(true);
-					setError(null);
-					profileApi.changeWeek(m).then(onChanged, (err: unknown) => {
-						setError(message(err, "Couldn’t change your times"));
-						setBusy(false);
-					});
-				}}
-			/>
+			{preview ? (
+				<>
+					<p className="cw-muted">
+						{preview.finish_date === preview.previous_finish ? `You’d still finish on ${day(preview.finish_date)}.` : `You’d finish on ${day(preview.finish_date)} instead of ${day(preview.previous_finish)}.`} Your roadmap is re-planned from tomorrow, keeping all its work. Today stays as it is, and you can undo it.
+					</p>
+					<div className="cw-actions">
+						<CalmButton disabled={busy} onClick={() => apply(preview)}>
+							Apply new times
+						</CalmButton>
+						<CalmButton kind="text" disabled={busy} onClick={() => setPreview(null)}>
+							Change times
+						</CalmButton>
+					</div>
+				</>
+			) : (
+				<>
+					<p className="cw-muted">You’ll see how your roadmap changes before anything is saved. It is re-planned from tomorrow, keeping all its work; today stays as it is.</p>
+					<DayTargets mins={draft} onSave={(m) => !busy && ask(m)} />
+				</>
+			)}
 			{error && (
 				<p className="cw-muted" role="alert">
 					{error}

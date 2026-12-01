@@ -1,0 +1,136 @@
+% ---------------------------------------------------------------------------
+% Preamble: compile with XeLaTeX (see build.sh). Falls back to Latin Modern
+% when the macOS fonts below are not installed.
+% ---------------------------------------------------------------------------
+\usepackage{fontspec}
+\IfFontExistsTF{Charter}{\setmainfont{Charter}}{}
+\IfFontExistsTF{Avenir Next}{\setsansfont{Avenir Next}[Scale=0.94,BoldFont={Avenir Next Demi Bold}]}{}
+\IfFontExistsTF{Menlo}{\setmonofont{Menlo}[Scale=0.80]}{}
+\usepackage{microtype}
+\usepackage[a4paper,left=2.1cm,right=2.1cm,top=2.3cm,bottom=2.4cm,headheight=14pt]{geometry}
+\usepackage[table]{xcolor}
+\usepackage{booktabs,tabularx,longtable,array,enumitem,titlesec,fancyhdr,graphicx}
+\usepackage{amsmath,amssymb,pifont,fontawesome5,listings,caption,float,ragged2e,multicol,calc,afterpage,pdflscape}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,calc,backgrounds,shapes.geometric,shapes.misc,decorations.pathreplacing,matrix,chains}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[colorlinks=true,linkcolor=ink,urlcolor=link,citecolor=link,pdftitle={Kibo: Personalisation Strategy},pdfauthor={Team Kibo},bookmarksnumbered=true]{hyperref}
+\usepackage{bookmark}
+
+% ---- colours ---------------------------------------------------------------
+\definecolor{accent}{HTML}{B84573}
+\definecolor{accentbg}{HTML}{FAF0F4}
+\definecolor{ink}{HTML}{191919}
+\definecolor{muted}{HTML}{5F6470}
+\definecolor{rule}{HTML}{D9DCE3}
+\definecolor{link}{HTML}{1F5FA8}
+\definecolor{det}{HTML}{14607A}      % deterministic code
+\definecolor{detbg}{HTML}{EAF4F7}
+\definecolor{llm}{HTML}{8A4FBF}      % LLM
+\definecolor{llmbg}{HTML}{F4EEFA}
+\definecolor{ok}{HTML}{2E7D32}
+\definecolor{okbg}{HTML}{EAF5EB}
+\definecolor{warn}{HTML}{B26A00}
+\definecolor{warnbg}{HTML}{FFF5E1}
+\definecolor{bad}{HTML}{B3261E}
+\definecolor{badbg}{HTML}{FCECEA}
+\definecolor{store}{HTML}{4A5568}
+\definecolor{storebg}{HTML}{F1F3F6}
+\definecolor{codebg}{HTML}{F6F7F9}
+\color{ink}
+
+% ---- layout ----------------------------------------------------------------
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.55em plus 0.1em minus 0.1em}
+\linespread{1.06}
+\setlist{itemsep=0.15em,topsep=0.25em,parsep=0.1em,leftmargin=1.5em}
+\setlist[description]{leftmargin=1.5em,labelindent=0em,font=\sffamily\bfseries}
+\emergencystretch=2em
+\widowpenalty=8000 \clubpenalty=8000
+\raggedbottom
+
+\titleformat{\section}{\sffamily\LARGE\bfseries\color{ink}}{\textcolor{accent}{\thesection}}{0.6em}{}[\vspace{-0.3em}{\color{accent}\titlerule[1.2pt]}]
+\titleformat{\subsection}{\sffamily\large\bfseries\color{ink}}{\textcolor{accent}{\thesubsection}}{0.6em}{}
+\titleformat{\subsubsection}{\sffamily\normalsize\bfseries\color{det}}{}{0em}{}
+\titlespacing*{\section}{0pt}{1.6em}{0.8em}
+\titlespacing*{\subsection}{0pt}{1.1em}{0.3em}
+\titlespacing*{\subsubsection}{0pt}{0.8em}{0.1em}
+
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\fancyhead[L]{\sffamily\footnotesize\color{muted}Kibo · Personalisation Strategy}
+\fancyhead[R]{\sffamily\footnotesize\color{muted}\nouppercase{\leftmark}}
+\fancyfoot[C]{\sffamily\footnotesize\color{muted}\thepage}
+\renewcommand{\sectionmark}[1]{\markboth{#1}{}}
+
+\captionsetup{font={small,sf},labelfont={bf,color=accent},labelsep=period,skip=6pt}
+\renewcommand{\arraystretch}{1.22}
+\newcolumntype{L}[1]{>{\RaggedRight\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\RaggedRight\arraybackslash}X}
+\newcommand{\hd}[1]{\textsf{\textbf{#1}}}
+
+% ---- callouts --------------------------------------------------------------
+\newsavebox{\calloutbox}
+\newcommand{\calloutcolour}{accent}
+\newcommand{\calloutbg}{accentbg}
+\newenvironment{callout}[3]{% #1 colour, #2 background, #3 title
+  \renewcommand{\calloutcolour}{#1}\renewcommand{\calloutbg}{#2}%
+  \par\addvspace{0.7em}\noindent\begin{lrbox}{\calloutbox}%
+  \begin{minipage}{\dimexpr\linewidth-2\fboxsep-3pt\relax}\setlength{\parskip}{0.4em}%
+  {\sffamily\bfseries\small\color{#1}#3}\par\vspace{0.15em}}
+  {\end{minipage}\end{lrbox}%
+  {\color{\calloutcolour}\rule[\dimexpr-\dp\calloutbox-\fboxsep\relax]{3pt}{\dimexpr\ht\calloutbox+\dp\calloutbox+2\fboxsep\relax}}%
+  \colorbox{\calloutbg}{\usebox{\calloutbox}}\par\addvspace{0.7em}}
+\newenvironment{decision}[1][Decision]{\begin{callout}{accent}{accentbg}{#1}}{\end{callout}}
+\newenvironment{evidence}[1][Evidence]{\begin{callout}{det}{detbg}{#1}}{\end{callout}}
+\newenvironment{judgetest}[1][How a judge will test this]{\begin{callout}{warn}{warnbg}{#1}}{\end{callout}}
+\newenvironment{edgeidea}[1][Idea other teams are unlikely to have]{\begin{callout}{llm}{llmbg}{#1}}{\end{callout}}
+\newenvironment{note}[1][Note]{\begin{callout}{store}{storebg}{#1}}{\end{callout}}
+
+% inline tags
+\newcommand{\tagbox}[3]{{\setlength{\fboxsep}{1.6pt}\colorbox{#2}{\sffamily\scriptsize\bfseries\color{#1}\strut\,#3\,}}}
+\newcommand{\DET}{\tagbox{det}{detbg}{CODE}}
+\newcommand{\LLM}{\tagbox{llm}{llmbg}{LLM}}
+\newcommand{\MUST}{\tagbox{bad}{badbg}{MUST}}
+\newcommand{\SHOULD}{\tagbox{warn}{warnbg}{SHOULD}}
+\newcommand{\COULD}{\tagbox{ok}{okbg}{COULD}}
+\newcommand{\yes}{\textcolor{ok}{\ding{51}}}
+\newcommand{\no}{\textcolor{bad}{\ding{55}}}
+\newcommand{\why}{\textbf{Why:} }
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\secref}[1]{\hyperref[#1]{\S\ref*{#1}}}
+
+% ---- listings --------------------------------------------------------------
+\lstset{basicstyle=\ttfamily\footnotesize,backgroundcolor=\color{codebg},frame=single,rulecolor=\color{rule},
+  framesep=4pt,xleftmargin=6pt,xrightmargin=6pt,columns=fullflexible,keepspaces=true,breaklines=true,
+  showstringspaces=false,aboveskip=0.7em,belowskip=0.5em,tabsize=2,
+  literate={→}{{$\rightarrow$}}1 {≥}{{$\geq$}}1 {≤}{{$\leq$}}1 {σ}{{$\sigma$}}1 {μ}{{$\mu$}}1 {θ}{{$\theta$}}1 {×}{{$\times$}}1 {≠}{{$\neq$}}1 {∈}{{$\in$}}1 {Σ}{{$\Sigma$}}1 {Δ}{{$\Delta$}}1 {λ}{{$\lambda$}}1 {−}{{-}}1}
+
+% ---- tikz styles -----------------------------------------------------------
+\tikzset{
+  >={Stealth[length=1.8mm,width=1.5mm]},
+  every node/.style={font=\sffamily\scriptsize,execute at begin node={\hyphenpenalty=10000\exhyphenpenalty=10000}},
+  base/.style={rounded corners=2pt,align=center,inner sep=3pt,line width=0.5pt},
+  detbox/.style={base,draw=det,fill=detbg,text=ink},
+  llmbox/.style={base,draw=llm,fill=llmbg,text=ink},
+  storebox/.style={base,draw=store,fill=storebg,text=ink},
+  uibox/.style={base,draw=accent,fill=accentbg,text=ink},
+  plain/.style={base,draw=rule,fill=white,text=ink},
+  okbox/.style={base,draw=ok,fill=okbg,text=ink},
+  warnbox/.style={base,draw=warn,fill=warnbg,text=ink},
+  badbox/.style={base,draw=bad,fill=badbg,text=ink},
+  flow/.style={->,draw=muted,line width=0.5pt},
+  dflow/.style={->,draw=muted,line width=0.5pt,dashed},
+  lbl/.style={font=\sffamily\tiny,text=muted,inner sep=1pt},
+  group/.style={draw=rule,dashed,rounded corners=3pt,inner sep=5pt},
+}
+
+\definecolor{sakura}{HTML}{E879A4}
+\definecolor{blush}{HTML}{F3BCD0}
+\newenvironment{todo}[1][To do next]{\begin{callout}{warn}{warnbg}{#1}}{\end{callout}}
+\newenvironment{built}[1][Built]{\begin{callout}{ok}{okbg}{#1}}{\end{callout}}
+\newcommand{\DONE}{\tagbox{ok}{okbg}{BUILT}}
+\newcommand{\PART}{\tagbox{warn}{warnbg}{PARTIAL}}
+\newcommand{\TODO}{\tagbox{bad}{badbg}{TO DO}}
+\newcommand{\ROW}[1]{\textsf{\small\color{muted}#1}}

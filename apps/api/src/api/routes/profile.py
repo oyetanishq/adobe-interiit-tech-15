@@ -12,12 +12,13 @@ from fastapi import APIRouter, HTTPException, Request, Response, UploadFile, sta
 from PIL import Image, ImageOps, UnidentifiedImageError
 from pydantic import BaseModel, Field
 
-from api import engine
+from api import capacity, engine, tools
 from api.db import Db
 from api.engine import kb
 from api.profiles import load_profile
 from api.roadmap.replan import replan
 from api.routes.dashboard import _save_state, _state
+from api.routes.plan import ProposalIn, apply_preview, option_view
 from api.schemas import StudentProfile
 from api.security import CurrentStudent, CurrentUser
 
@@ -50,11 +51,11 @@ class WeekIn(BaseModel):
     weekday_minutes: list[int] = Field(min_length=7, max_length=7)
 
 
-@router.post("/profile/week")
-def change_week(body: WeekIn, user: CurrentStudent, db: Db) -> dict[str, Any]:
-    """New time for each day: saved, and the roadmap is re-planned from tomorrow keeping all its work (today
-    stays as it is). Refused, with nothing saved, if the goal would no longer fit before the target date. Undo
-    (the dashboard's /adjustments/{id}/undo) restores both the old roadmap and the old times."""
+@router.post("/profile/week/preview")
+def week_preview(body: WeekIn, user: CurrentStudent, db: Db) -> dict[str, Any]:
+    """New time for each day, as a preview: the roadmap re-planned from tomorrow keeping all its work (today stays
+    as it is), stored as a proposal to accept with POST /profile/week. If the goal would no longer fit before the
+    target date, the preview comes back "impossible" with the shortfall and what would make it fit."""
     uid = user["id"]
     minutes = body.weekday_minutes
     if any(m < 0 or m > 16 * 60 for m in minutes):
@@ -64,32 +65,90 @@ def change_week(body: WeekIn, user: CurrentStudent, db: Db) -> dict[str, Any]:
     before = list(engine.settings_row(db, uid)["weekday_minutes"])
     if minutes == before:
         raise HTTPException(status.HTTP_409_CONFLICT, "These are already your times")
+    return _week_proposal(db, uid, minutes, before, "Changed the time for each day")
+
+
+def _week_proposal(db: Any, uid: int, minutes: list[int], before: list[int], label: str, more: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Store a new week as a proposal (re-planned from tomorrow, keeping all the work). Nothing changes until it is
+    accepted with POST /profile/week."""
     cur = engine.current_plan(db, uid)
     if cur is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "No roadmap yet")
     tomorrow = engine.today_for(db, uid) + timedelta(days=1)
-    shift = replan(kb(), engine.engine_profile(db, uid, {"weekday_minutes": minutes}), engine.events(db, uid), tomorrow, cur["plan"])["shift"]
-    if not shift["offered"]:
-        hours = round(shift["plan"]["summary"]["shortfall_minutes"] / 60, 1)
-        when = date.fromisoformat(str(shift["plan"]["hard_date"])).strftime("%-d %b %Y")
-        raise HTTPException(status.HTTP_409_CONFLICT, f"With these times your goal no longer fits before {when}: it needs {hours} more hours. Add some time, or ask My Buddy about moving the target date.")
-    version = engine.save_plan(db, uid, shift["plan"], "Changed the time for each day")
-    engine.update_settings(db, uid, weekday_minutes=minutes)
-    finish = shift["finish_date"]
+    overrides = {"weekday_minutes": minutes}
+    shift = replan(kb(), engine.engine_profile(db, uid, overrides), engine.events(db, uid), tomorrow, cur["plan"])["shift"]
+    tools.supersede(db, uid, ["week"])
+    extra = {"weekday_minutes": minutes, "settings_before": {"weekday_minutes": before}, "finish_date": shift["finish_date"], **(more or {})}
+    stored = tools.store_proposal(db, uid, cur, {"tool": "week", "args": overrides, "overrides": overrides}, label, shift["plan"], extra)
+    message = None
+    if stored["status"] != "pending":
+        if not shift["offered"]:
+            hours = round(shift["plan"]["summary"]["shortfall_minutes"] / 60, 1)
+            when = date.fromisoformat(str(shift["plan"]["hard_date"])).strftime("%-d %b %Y")
+            message = f"With these times your goal no longer fits before {when}: it needs {hours} more hours. Add some time, or ask My Buddy about moving the target date."
+        else:
+            message = stored["note"]
+    return engine.to_json({
+        **option_view(stored),
+        "message": message,
+        "weekday_minutes": minutes,
+        "previous_finish": cur["plan"]["summary"].get("finish_date"),
+        "finish_date": shift["finish_date"],
+        "changes_total": stored["changes_total"],
+    })
+
+
+@router.get("/profile/capacity")
+def my_capacity(user: CurrentStudent, db: Db) -> dict[str, Any]:
+    """Observed weekly hours against the declared week (handoff F-026; api/capacity.py). Read-only."""
+    return engine.to_json(capacity.capacity(db, user["id"]))
+
+
+class CapacityIn(BaseModel):
+    # what the student said when asked what is getting in the way: the question comes first, always
+    constraint: str = Field(min_length=1, max_length=600)
+
+
+@router.post("/profile/capacity/preview")
+def capacity_preview(body: CapacityIn, user: CurrentStudent, db: Db) -> dict[str, Any]:
+    """After the student has answered the constraints question: a smaller week sized to the time they have been
+    finding (C from F-026), stored as a preview. The declared week stays as it is until the student accepts it
+    with POST /profile/week. Only offered at UNDER_CAPACITY (R < 0.60)."""
+    uid = user["id"]
+    cap = capacity.capacity(db, uid)
+    if cap["band"] != "UNDER_CAPACITY":
+        raise HTTPException(status.HTTP_409_CONFLICT, "Your week matches the time you have been finding: nothing to resize")
+    before = [int(m) for m in engine.settings_row(db, uid)["weekday_minutes"]]
+    minutes = capacity.scale_week(before, cap["capacity_minutes"])
+    if minutes == before:
+        raise HTTPException(status.HTTP_409_CONFLICT, "These are already your times")
+    more = {"capacity": {k: cap[k] for k in ("band", "declared_minutes", "capacity_minutes", "ratio", "weeks")}, "constraint": body.constraint.strip()}
+    out = _week_proposal(db, uid, minutes, before, "A lighter week, sized to the time you've been finding", more)
+    return {**out, "capacity": cap}
+
+
+@router.post("/profile/week")
+def change_week(body: ProposalIn, user: CurrentStudent, db: Db) -> dict[str, Any]:
+    """Apply the previewed times and roadmap (the proposal id from /profile/week/preview). Undo (the dashboard's
+    /adjustments/{id}/undo) restores both the old roadmap and the old times."""
+    uid = user["id"]
+    applied = apply_preview(db, uid, body.proposal_id, {"week"})
+    extra = applied["preview"]["extra"]
+    finish = extra["finish_date"]
     record = {
         "id": secrets.token_hex(6),
         "kind": "move",
-        "summary": "Changed your time for each day" + (f" · finish on {date.fromisoformat(finish).strftime('%-d %b')}" if finish else "") + ".",
+        "summary": ("Sized your week to the time you've been finding" if extra.get("capacity") else "Changed your time for each day") + (f" · finish on {date.fromisoformat(finish).strftime('%-d %b')}" if finish else "") + ".",
         "at": engine.engine_now(db, uid),
-        "from_version": cur["version"],
-        "to_version": version,
-        "settings_before": {"weekday_minutes": before},
-        "changes": [{"title": ch["title"], "change": ch["change"], "reason": ch["reason"]} for ch in shift["plan"].get("changes", [])[:12]],
+        "from_version": applied["base_version"],
+        "to_version": applied["version"],
+        "settings_before": extra["settings_before"],
+        "changes": [{"title": ch["title"], "change": ch["change"], "reason": ch["reason"]} for ch in applied["preview"]["plan"].get("changes", [])[:12]],
     }
     data = _state(db, uid)
     data["adjustments"].append(record)
     _save_state(db, uid, data)
-    return engine.to_json({**record, "weekday_minutes": minutes, "previous_finish": cur["plan"]["summary"].get("finish_date"), "finish_date": finish})
+    return engine.to_json({**record, "weekday_minutes": extra["weekday_minutes"], "previous_finish": applied["preview"]["before"].get("finish_date"), "finish_date": finish})
 
 
 # ---------------------------------------------------------------- profile photo

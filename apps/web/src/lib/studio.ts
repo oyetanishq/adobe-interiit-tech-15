@@ -1,4 +1,5 @@
 /** Project Studio (routes/studio.py, docs/fork-redesign Phase 6): projects, professors and openings, and the email draft to apply. */
+import type { GoalFit } from "@/lib/acads";
 import { request } from "@/lib/api";
 
 export interface SkillUse {
@@ -11,8 +12,9 @@ export interface SkillUse {
 export interface Prerequisite {
 	course_id: string;
 	name: string;
-	/** Passed, by the student's record */
-	passed: boolean;
+	/** By the student's record: passed (true), not passed (false), or unknown (null: no grade yet, or the record can't say) */
+	passed: boolean | null;
+	detail?: string;
 }
 
 export interface PersonRef {
@@ -28,6 +30,9 @@ interface Common {
 	skills: SkillUse[];
 	/** How many of the student's goal skills it uses */
 	goal_skills: number;
+	/** Goal fit (api/fit.item_fit): the share of what is left for the goal in the goal skills it uses, as the
+	 * Opportunities page works it out. null with no goal */
+	fit: GoalFit | null;
 	prerequisites: Prerequisite[];
 }
 
@@ -137,7 +142,7 @@ function signature(s: StudioStudent): string {
 }
 
 function passed(x: { prerequisites: Prerequisite[] }): string {
-	const done = x.prerequisites.filter((p) => p.passed).map((p) => p.name);
+	const done = x.prerequisites.filter((p) => p.passed === true).map((p) => p.name);
 	return done.length ? `I have completed ${names(done)}.\n\n` : "";
 }
 

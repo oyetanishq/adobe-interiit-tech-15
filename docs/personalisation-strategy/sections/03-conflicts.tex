@@ -1,0 +1,44 @@
+\section{Conflicting signals}\label{sec:conflicts}
+
+The brief asks the team to ``define the personalisation strategy, including how conflicting signals (e.g.\ interest vs grades) are weighed''. Kibo resolves conflicts by a \textbf{fixed order of precedence, not by averaging}. The losing signal is never deleted. It is shown to the student as a gap, a question or a trade-off.
+
+\begin{decision}[Order of precedence]
+\begin{enumerate}[itemsep=0.1em]
+\item \textbf{Hard rules and consent}: prerequisites, the credit limit, exam periods, locked items and the student's yes are never traded away.
+\item \textbf{Official records}, for facts the institute owns: grades, credits, programme rules.
+\item \textbf{The student's explicit word}, for what they own: the goal, the date, weekly hours, preferences.
+\item \textbf{Scored evidence}, for what they can do.
+\item \textbf{Behaviour}, only to fill a gap or prompt a question.
+\item \textbf{LLM inference}, only as a suggestion to confirm.
+\end{enumerate}
+\end{decision}
+
+Two pairs are deliberately \emph{never} averaged. \textbf{Explicit preference and behaviour} are not blended: the explicit choice wins outright, and behaviour can only prompt a question. \textbf{Interest and competence} are not blended either: interest says \emph{where} the student wants to go, evidence says \emph{how far} they are, and both are shown side by side. Averaging them would hide exactly the mismatch the brief wants surfaced.
+
+\clearpage
+\subsection{Each conflict, its rule, and what Kibo does today}
+
+\begin{center}\small
+\begin{longtable}{@{}L{2.3cm}L{5.4cm}L{6.4cm}@{}}
+\toprule
+\hd{Conflict} & \hd{Resolution rule} & \hd{What the code does today}\\
+\midrule
+\endhead
+Interest vs evidence & Keep the goal: the student owns it. Show the gap with its evidence, add a bridge, set a reassessment checkpoint. Offer alternative goals only if the gap stays LARGE after the bridge. Never pivot without confirmation. & \DONE{} gap shown per skill with UNKNOWN kept apart; weak topics get a prerequisite review in front; a reassessment after 21 days; a goal check-in with every goal's gap when the gap stays LARGE after two methods (\secref{sec:todo-goal}).\\
+Self-report vs assessment & Assessment wins for competence. A claim triggers a short verification quiz whose result replaces the claim. & \DONE{} self-rating only sets the start of the check; ``I already know this'' becomes a 3-question check placed before the topic's modules.\\
+Old vs new evidence & Recent scored evidence wins for mastery; the grade only set the start. & \DONE{} grade is a prior (0.45 or 0.20); every later answer updates it. A wrong re-check or $p < 0.40$ revokes mastery.\\
+Declared hours vs observed capacity & The cap stays authoritative. Plans are sized to $\min(\text{cap}, \text{observed})$. Below 60\%, ask about constraints first. Never cut the cap silently. & \PART{} the EWMA, the bands and the ask-then-propose flow are built, and the declared cap is never cut silently (\secref{sec:todo-capacity}). Active minutes are recorded from the Dashboard's activity drawer.\\
+Request vs hard rule & The rule wins. Say exactly which rule fails, and offer the best valid alternative. & \DONE{} impossible proposals name the shortfall and offer extra minutes a day, a later date, or compress.\\
+Recommendation vs override & The rejection stands and is locked into the plan with its reason. The plan is repaired around it with the smallest change. & \DONE{} the reason is kept; a ruled-out elective is locked out of every later preview until released; compress keeps what the student accepted; repeated rejections stop that kind of suggestion (\secref{sec:todo-override}).\\
+Goal vs CGPA and load & Show the trade-off: goal fit vs workload vs grade risk. Protect core courses. Never auto-select an overload. & \PART{} credit limit enforced (75); overload prechecks are three-valued; semester time protected around exams. The draft's workload ratio $\rho$ warns above 1 (B10).\\
+Two goals at once & The student ranks them. Weekly time is split by rank, and deadlines reorder tasks within it. & \DONE{} up to three other goals, ranked, each with a share of weekly goal time and its own date; changes are previews; interest strength (F-064) is a hint, never a switch.\\
+Source vs source & The institute record wins. The fact shows as CONFLICT with both values until resolved. & \DONE{} the record is read-only for students; an admin edits it. Every official fact shows its status and freshness; a stale or conflicting rule decides nothing (UNKNOWN), and the buddy may not state an unverified rule as official.\\
+More AI help vs no measured gain & Stop repeating the AI explanation. Change resource or method; offer a mentor or peers. & \DONE{} each intervention's pre/post gain is measured (F-024); after two with no gain the next step escalates: another resource, then a study circle, then a mentor with the evidence.\\
+Ambiguous request & Ask one clarifying question only if the answer would change the action; otherwise take the safe, reversible action. & \DONE{} a deterministic guard (F-074) scores the request's intent; when it is unclear and the answer would change the action, it asks one question with tap options, never twice in a row (F-088).\\
+\bottomrule
+\end{longtable}
+\end{center}
+
+\subsection{Why precedence instead of a weighted blend}
+
+A weighted blend would be simpler to write, but it fails the brief in three ways. \textbf{First}, it is not auditable: a student cannot tell which signal moved their plan. \textbf{Second}, it lets volume beat reliability: twenty clicks would outweigh one test. \textbf{Third}, it violates ownership. A student's own stated goal should not be quietly ``corrected'' by a model of their behaviour. Research on open learner models finds that students trust and use a model more when they can see and contest each fact \citep{bull2016smili,abdi2020complementing}. Research on algorithm aversion finds that people accept imperfect algorithms far more readily when they can modify the output, even slightly \citep{dietvorst2018overcoming}. Precedence plus visible losing signals gives both.

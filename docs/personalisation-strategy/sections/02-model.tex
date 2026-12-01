@@ -1,0 +1,131 @@
+\section{The learner model and how evidence is weighed}\label{sec:model}
+
+\subsection{What Kibo knows about a student}
+
+The handoff defines six blocks of facts about each student, each with its storage contract. The table shows each block, who owns the truth when sources disagree, and what Kibo stores today. ``Owner of truth'' is the authority whose word wins. It is the core idea for resolving conflicts (\secref{sec:conflicts}).
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}L{1.9cm}L{2.6cm}L{2.3cm}Y@{}}
+\toprule
+\hd{Block} & \hd{Key facts} & \hd{Owner of truth} & \hd{What Kibo stores today}\\
+\midrule
+Goals & goal, target date, skills needed & \textbf{Student} for the goal; \textbf{evidence} for the gap & One goal (\code{goal\_variant\_id}) and one hard date. The goal profile gives each skill a class, a required level (1--3) and a necessity (0--100). \PART: one goal only, no interest strength.\\
+Knowledge & per-topic mastery, state, re-checks & \textbf{Scored evidence} & Not stored at all: recomputed from \code{attempts} and \code{learner\_events} on every read, so it can never drift from the evidence. \DONE\\
+Academics & grades, CGPA, credits, backlogs, electives & \textbf{Institute record} & Seeded record with \code{source} = institute or admin. CGPA and SGPA are computed in code (\code{record.py}). The student cannot edit it; an admin must. \DONE\\
+Pacing & weekly hours, durations, pace & \textbf{Student} for the cap; \textbf{observation} for the estimate & Declared minutes for each weekday (default 180 on weekdays, 300 at weekends), plus observed weekly hours (EWMA) from recorded active minutes; plans use the smaller after asking. \DONE\\
+Preferences & formats, practice style, notes, buddy voice, quiet hours & \textbf{Student} & Stored at onboarding. Only session length (quiz size) and the voice cap act on code; the rest goes to the buddy as context. \PART\\
+Trust and consent & proposals, decisions, memory & \textbf{Student} & Every plan change is a proposal with status, hash, base version and, if turned down, the reason. Courses the student ruled out are locks. Memory notes keep the date stated and source session. Every fact can be seen, with its source, date and state, on ``What Kibo knows''. No consent scopes yet. \PART\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Evidence tiers}\label{sec:tiers}
+
+The brief is explicit: ``grades and assessed results are strong evidence, while self-declared interests and skills are weak until backed by evidence. The system must record the source of each item and weigh it accordingly.'' The handoff labels every signal by source class: E explicit, I interaction, H historical or official, O observed outcome, S synthetic. The table fixes what each tier may do, and what the code does with it today.
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}c L{2.4cm} YY L{3.5cm}@{}}
+\toprule
+\hd{Tier} & \hd{Source} & \hd{May change what they can do?} & \hd{May change what they want?} & \hd{In code today}\\
+\midrule
+1 & Official record (H) & Sets the starting estimate only & No & Grade B$-$ or better: prior 0.45 and \emph{provisional}. C to D: flagged weak, prior unchanged. F: nothing. A grade is never goal evidence.\\
+2 & Scored, independent answers (O) & \textbf{Yes}: one update per counted first attempt & Only matched comprehension checks & BKT update per counted answer. Guess rate depends on item type (below).\\
+3 & Explicit statement (E) & No. It triggers a short verification quiz & \textbf{Yes, overrides} anything learned & Self-rating 0--4 picks where the skill check starts. ``I already know this'' adds a 3-question check, not a skip.\\
+4 & Behaviour (I) & No & Only above a minimum sample, and only with no explicit choice & Recorded (proposal decisions, check-in reasons, ratings). Not learned from yet.\\
+5 & LLM inference & No & Only as a suggestion to confirm & The buddy may suggest; every change is a proposal.\\
+6 & Synthetic (S) & Never & Never & Simulated students are used only in tests and \code{rules\_sim.py}.\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\paragraph{How reliability enters the arithmetic.} Kibo does not multiply evidence by hand-picked weights. Reliability enters through the likelihood model. In knowledge tracing, a correct answer multiplies the odds of mastery by the \emph{likelihood ratio} $(1-s)/g$, where $s$ is the slip rate and $g$ the guess rate. So the more an item resists guessing, the more a correct answer is worth:
+
+\[
+\underbrace{\frac{1-0.10}{0.25} = 3.6}_{\text{4-option MCQ}}
+\qquad\text{vs}\qquad
+\underbrace{\frac{1-0.10}{0.05} = 18}_{\text{graded hands-on task}}
+\]
+
+One passed hands-on task is worth about five correct MCQs. A course grade is weaker still: it moves the prior from 0.20 to 0.45, and then the student's own answers take over. This is the principled form of ``weigh evidence by its reliability''. It follows from the measurement model, not from tuned constants \citep{corbett1994knowledge,pelanek2018conceptual}.
+
+\paragraph{What does not count as evidence.} Validity filters in \code{answers.py} run before any update:
+\begin{itemize}
+\item \textbf{Only a first attempt counts.} Later attempts at the same question are practice. A question shown in a worked example never counts.
+\item \textbf{Rushed answers are dropped.} An MCQ answered in under 2\,000\,ms is treated as rapid guessing \citep{wise2005response}.
+\item \textbf{``I'm not sure yet'' counts as wrong.} It is honest evidence of not knowing.
+\item \textbf{Graded work passes at 0.70.} A hands-on or written answer counts as correct at a score of 0.70 or more. A passed hands-on task also shows level~3 (applied).
+\end{itemize}
+
+\subsection{Topic mastery: knowledge tracing with a strict bar}\label{sec:bkt}
+
+Each topic carries one estimate $p$, the probability that the student has mastered it. It is updated by Bayesian knowledge tracing \citep{corbett1994knowledge}, exactly as handoff F-005/F-011 specifies:
+\[
+q =
+\begin{cases}
+\dfrac{p(1-s)}{p(1-s)+(1-p)\,g} & \text{correct}\\[2ex]
+\dfrac{p\,s}{p\,s+(1-p)(1-g)} & \text{wrong}
+\end{cases}
+\qquad\quad p_{\text{next}} = q + (1-q)\,\ell
+\]
+with $s = 0.10$, $\ell = 0.10$ and $p_0 = 0.20$, all as the handoff says. Simpler knowledge-tracing models remain competitive with deep ones on small data and are far easier to explain \citep{gervet2020deep,wilson2016back}. That is why Kibo keeps BKT.
+
+\begin{decision}[A topic is mastered when \dots]
+\dots there are at least 3 counted answers, the \textbf{last three are all correct}, and $p \geq 0.95$. The bar is $0.98$ for \emph{gateway} topics, which three or more other topics depend on. The handoff's bar is $p \geq 0.80$ with 3 items. We changed it on evidence (\secref{sec:deviations}).
+\end{decision}
+
+\paragraph{Topic states.} Every topic is in exactly one state. The philosophy note names six, and the code has them all. Five are stored; ``needs refresh'' is derived from the re-check date.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[every node/.style={font=\sffamily\scriptsize},lb/.style={lbl,fill=white,inner sep=1.5pt}]
+\node[plain,minimum width=2cm] (u) at (0,0) {Unknown};
+\node[storebox,minimum width=2cm] (pv) at (6,0) {Provisional};
+\node[detbox,minimum width=2cm] (l) at (0,-2.2) {Learning};
+\node[okbox,minimum width=2cm] (m) at (6,-2.2) {Mastered};
+\node[warnbox,minimum width=2cm] (r) at (10.5,-2.2) {Needs refresh};
+\node[badbox,minimum width=2cm] (st) at (-4.2,-2.2) {Stuck};
+\draw[flow] (u)--node[lb,above]{3/3 in the check, grade B$-$ or better, or inferred}(pv);
+\draw[flow] (u)--node[lb,left]{first counted answer}(l);
+\draw[flow] (pv)--node[lb,pos=0.45]{first wrong answer}(l);
+\draw[flow] (pv)--node[lb,right]{bar met}(m);
+\draw[flow] (l)--node[lb,below]{$p\geq0.95$ and last 3 right}(m);
+\draw[flow] (m)--node[lb,above]{re-check due}(r);
+\draw[dflow] (r.south) |- node[lb,pos=0.75,below]{wrong re-check, or $p<0.40$} ([yshift=-1.1cm]l.south) -- (l.south);
+\draw[flow] ([yshift=1mm]l.west)--node[lb,above]{10 answers, no mastery}([yshift=1mm]st.east);
+\draw[flow] (st.south) to[out=-60,in=-120] node[lb,below]{new method (worked example)} ([xshift=-6mm]l.south);
+\end{tikzpicture}
+\caption{The topic state machine (\code{roadmap/evidence.py}). \emph{Provisional} skips only a topic's first module, and only while a later module stays in the plan to confirm it. A single slip after mastery does not undo it (CCCCW leaves 0.917).}
+\end{figure}
+
+\paragraph{Spaced re-checks.} Mastery is not forever. A mastered topic is re-checked 7, then 14, then 28 days later. A correct re-check moves to the next interval. A wrong one sends the topic back to learning, halves the interval (never below 7 days), and adds one short ``repeat'' review of the topic's last finished module. Up to three due re-checks are mixed into each weekly learning check. Spacing and retrieval are among the best-supported learning techniques \citep{cepeda2008spacing,dunlosky2013improving}.
+
+\subsection{Three levels of mastery: topic, skill, goal}\label{sec:levels}
+
+The brief separates ``the student completed the course'' from ``the student demonstrated the required level of proficiency''. Kibo keeps the two apart at every level. Modules finished count as \emph{completed}. Only evidence counts as \emph{demonstrated}.
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}L{1.4cm}Y@{}}
+\toprule
+\hd{Level} & \hd{Rule (all in \code{mastery.py}; a missing piece of evidence is UNKNOWN, never a fail)}\\
+\midrule
+Topic & The bar above.\\
+Skill & Four rules. (1) \emph{Coverage}: every needed topic mastered. (2) \emph{Prerequisites}: every topic outside the skill that it builds on has evidence. (3) \emph{Retention}: at least 3 re-checks, with the smoothed rate $(1+c)/(2+n) \geq 0.70$, i.e.\ 3 of 3 or 4 of 5. (4) \emph{Transfer}: hands-on tasks passed at the first full submit, $(1+c)/(2+n) \geq 0.65$ with at least 3 tasks, or a timed quiz across the skill at 70\% where the bank has no task.\\
+Goal & The gap is SMALL ($G < 0.20$), no needed skill is UNKNOWN, every MUST skill is mastered, the plan passes the academic rules (credit limit), and the goal's own evidence is in: timed mock tests and sets. This is the brief's ``placement readiness shown through mock tests rather than course grades alone''.\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\paragraph{The goal gap (F-065).} For each skill $k$ of the goal, Kibo averages, over the topics the goal needs, the share of the required level the student has shown:
+\[
+m_k = \frac{1}{|T_k|}\sum_{t\in T_k}\frac{\min(\text{shown}_t,\ \text{req}_t)}{\text{req}_t},
+\qquad g_k = 1-m_k,
+\qquad G = \frac{\sum_{k\,\text{known}} w_k\, g_k}{\sum_{k\,\text{known}} w_k},
+\quad w_k \propto \text{necessity}_k .
+\]
+A skill with no evidence is listed as UNKNOWN and left out of $G$. It is never counted as zero, as F-065 requires. Bands: LARGE $\geq 0.50$, MODERATE $\geq 0.20$, SMALL below.
+
+\subsection{The adaptive skill check}\label{sec:check}
+
+The brief asks for a diagnostic that is ``short and adaptive''. The skill check (\code{diagnostic.py}) has a budget of at most 24 questions. It visits 3 topics in each MUST skill, 2 in each SHOULD and 1 in each COULD, with up to 3 questions per topic, and skills take turns in order of necessity. The student's self-rating (0--4) only chooses the \emph{starting} topic: low ratings start at the first topic, a middle rating in the middle, ``can teach others'' at the last. Then it moves by binary search over the skill's ordered topics. Three correct answers pass a topic. A miss after three, or a wrong answer that leaves the estimate under 0.40, fails it. Questions come from a shuffle seeded by student and topic, so a re-run is reproducible. A rushed answer is replaced, at most 3 times per topic.
+
+Self-assessment is a weak predictor of real ability \citep{zell2014people}. So a high self-rating saves time only if the answers confirm it. On the team's measurements, an all-correct check removes 12 planned hours for a student who rated themselves low, 26 for ``on my own'' and 47.5 for ``can teach others''. In every case it keeps a later module of each skipped topic to confirm the pass.

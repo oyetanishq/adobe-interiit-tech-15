@@ -26,7 +26,8 @@ function asCourse(course: ElectiveOption): Course {
 		sessions: course.sessions,
 		description: course.description,
 		skills: [...new Set(course.topics.map((topic) => topic.skill))],
-		goalFit: course.goal_topics,
+		goalFit: course.fit.score ?? 0,
+		fit: course.fit,
 		taken: course.taken,
 		placeholder: course.placeholder,
 	};
@@ -44,7 +45,8 @@ function fixed(course: TermCourse): Course {
 		sessions: course.sessions,
 		description: "",
 		skills: [...new Set(course.topics.map((topic) => topic.skill))],
-		goalFit: course.topics.filter((topic) => topic.in_goal).length,
+		goalFit: course.fit.score ?? 0,
+		fit: course.fit,
 		placeholder: course.placeholder,
 	};
 }

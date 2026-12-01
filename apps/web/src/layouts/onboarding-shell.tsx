@@ -1,9 +1,44 @@
-import type { CSSProperties, ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Toaster } from "@/components/fork/buddy";
 import { KiboLockup } from "@/components/brand";
 
 /** The five phases on the onboarding progress bar (template `phases`). */
 const PHASES = ["Arrive", "Meet your buddy", "Find direction", "Shape your path", "Begin"] as const;
+
+// Where the bar was on the previous screen: each screen mounts its own shell, so the bar would otherwise jump
+let lastPercent: number | null = null;
+
+/** The phase progress: the fill grows from where the last screen left it and the number counts up with it. */
+function Progress({ phase, percent }: { phase: number; percent: number }) {
+	const [shown, setShown] = useState(lastPercent ?? 0);
+	const [count, setCount] = useState(lastPercent ?? 0);
+	const raf = useRef(0);
+	useEffect(() => {
+		const from = lastPercent ?? 0;
+		lastPercent = percent;
+		const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+		// next frame, so the width transition runs from the old value; the number eases up alongside it
+		const start = performance.now();
+		const tick = (now: number) => {
+			const t = reduce || from === percent ? 1 : Math.min(1, (now - start) / 700);
+			setShown(percent);
+			setCount(Math.round(from + (percent - from) * (1 - (1 - t) ** 3)));
+			if (t < 1) raf.current = requestAnimationFrame(tick);
+		};
+		raf.current = requestAnimationFrame(tick);
+		return () => cancelAnimationFrame(raf.current);
+	}, [percent]);
+	return (
+		<div className="cw-progress">
+			<span>
+				{PHASES[phase]} <b>{count}%</b>
+			</span>
+			<div className="cw-progress-track" role="progressbar" aria-label="Onboarding progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} style={{ "--setup-progress": `${shown}%` } as CSSProperties}>
+				<i />
+			</div>
+		</div>
+	);
+}
 
 /**
  * The calm-waters page frame, the same markup as the FORK template's onboarding shell (template/index.html,
@@ -43,16 +78,7 @@ export function CalmShell({
 				<a className="cw-wordmark" href="/" aria-label="Kibo home">
 					<KiboLockup on="light" />
 				</a>
-				{phase !== undefined && percent !== undefined && (
-					<div className="cw-progress">
-						<span>
-							{PHASES[phase]} <b>{percent}%</b>
-						</span>
-						<div className="cw-progress-track" role="progressbar" aria-label="Onboarding progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} style={{ "--setup-progress": `${percent}%` } as CSSProperties}>
-							<i />
-						</div>
-					</div>
-				)}
+				{phase !== undefined && percent !== undefined && <Progress phase={phase} percent={percent} />}
 				{exit ?? <span />}
 			</header>
 			<main className="cw-main" aria-labelledby="cw-title">

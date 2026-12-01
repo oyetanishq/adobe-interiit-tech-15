@@ -6,7 +6,7 @@ from __future__ import annotations
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, status
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from api import engine, sets
 from api.db import Db
@@ -53,12 +53,13 @@ def get_set(set_id: int, user: CurrentStudent, db: Db) -> dict[str, Any]:
 class SetAnswer(BaseModel):
     question_id: str
     option_id: str
+    response_ms: int | None = Field(default=None, ge=0)  # from the question shown to this answer
 
 
 @router.post("/{set_id}/answer")
 def answer_set(set_id: int, body: SetAnswer, user: CurrentStudent, db: Db) -> dict[str, Any]:
     try:
-        return sets.answer(db, user["id"], set_id, body.question_id, body.option_id)
+        return sets.answer(db, user["id"], set_id, body.question_id, body.option_id, body.response_ms)
     except LookupError as exc:
         raise HTTPException(status.HTTP_404_NOT_FOUND, str(exc)) from None
     except sets.SetError as exc:

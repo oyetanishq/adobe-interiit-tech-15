@@ -1,0 +1,128 @@
+\section{The strategy in brief}\label{sec:strategy}
+
+\subsection{What personalisation means in Kibo}
+
+The brief asks for a buddy that ``creates a personalised plan from the institute's courses'' and adapts it as the student learns. The brief's evaluation gives personalisation and adaptation 30\% of the marks together. They are judged on whether the plan weighs evidence by its reliability, is valid against every constraint, cites real course codes, and changes sensibly when goals, behaviour or evidence change.
+
+We read ``personalise'' as \textbf{narrowing a very large space down to one next step}, and being honest about why. A student does not need more content. They need fewer, better choices. So Kibo personalises five things:
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}L{3.2cm}YL{3.1cm}@{}}
+\toprule
+\hd{What is personalised} & \hd{How Kibo decides it} & \hd{Where it lives}\\
+\midrule
+Direction & The goal the student picks fixes which skills matter, at what level, and how much (necessity 0--100). Courses, electives, projects and openings are then ranked by how much of that goal they serve. & \code{goals.json}, \code{acads.py}, \code{opportunity\_fit.py}\\
+Readiness & Knowledge tracing on counted answers gives each topic a state, and topics roll up into skills and the goal. & \code{roadmap/evidence.py}, \code{mastery.py}\\
+Pathway & Only modules still needed are planned. Missing prerequisites are pulled in, in an order that never breaks a prerequisite, and work is classed MUST, SHOULD or COULD. & \code{roadmap/build.py}, \code{policy.py}\\
+Life fit & Each day's minutes are split between semester courses and the goal by the academic calendar. An independent verifier checks the whole plan. & \code{daycap.py}, \code{verify.py}\\
+Next step and adaptation & Missed work gives two complete options (shift or compress). Chat requests become verified previews. Nudges are chosen by code and worded by the LLM. & \code{replan.py}, \code{tools.py}, \code{proactive.py}\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{The one question}
+
+Every recommendation, screen and nudge answers one question:
+
+\begin{decision}[The question Kibo answers]
+\emph{Given what this student is aiming for and what they have actually shown, what is the most relevant, achievable next step, and does it still fit their life this week?}
+\end{decision}
+
+Each part of the question rules out a common failure of generic learning platforms. The survey figures come from the team's survey of students at the institute, as reported in the philosophy note.
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}L{3.6cm}YL{4.1cm}@{}}
+\toprule
+\hd{Part of the question} & \hd{What it rules out} & \hd{Survey signal}\\
+\midrule
+\emph{what they are aiming for} & Recommending courses because they are popular, not because they serve the goal & 61.5\% want a career outside their branch; 40.8\% do not know which skills to build\\
+\emph{what they have actually shown} & Treating a self-rating, certificate or finished course as proof of skill & 40.0\% judge learning by confidence; 33.8\% struggle to assess their level\\
+\emph{achievable next step} & Static plans that list everything at once, or replay what the student knows & 40.8\% do not know where to start; 16.2\% find material too basic or too advanced\\
+\emph{fits their life this week} & Plans that ignore exams, courses, rules and real hours, then collapse into a backlog & 39.2\% lack time alongside academics; 38.5\% cannot keep a schedule\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Ten principles}\label{sec:principles}
+
+The strategy paper gave seven principles and the philosophy note gave three commitments. They agree, so we merged them into ten. The tag after each one says how far the code honours it today.
+
+\begin{enumerate}[leftmargin=1.8em,itemsep=0.35em]
+\item \textbf{Evidence decides what a student knows; the student decides where they are going.} Goals, dates, hours and preferences belong to the student. Competence belongs to tested evidence. \DONE
+\item \textbf{Mastery, not completion, is the unit of progress.} Finishing a module is exposure. A topic is mastered only when counted answers show it \citep{kulik1990effectiveness,pelanek2018analysis}. \DONE
+\item \textbf{Hard rules before preferences.} Prerequisites, credit limits, exam periods and locked items are checked before anything is ranked. No score can outweigh a failed rule, and a rule the student set (a course they ruled out) is a hard rule too. \DONE
+\item \textbf{Weigh evidence by reliability, not volume.} Scored, independent answers move mastery. A course grade only sets the start. Self-ratings only choose where a check begins \citep{zell2014people,brookhart2016century}. \DONE
+\item \textbf{Unknown is a state, not a zero.} Missing data gives UNKNOWN and a safe default, never an invented value. \DONE{} for mastery, gaps, minors, prerequisites, overloads and clashes.
+\item \textbf{No personalising on thin data.} A learned preference needs a minimum sample before it changes anything. \DONE: acceptance needs 5 effective decisions, observed capacity 2 complete weeks, a duration estimate 3 timed modules.
+\item \textbf{The system proposes; the student decides.} Consequential changes are previews that the student accepts against the exact version shown \citep{amershi2019guidelines}. \DONE{} on every path that changes the plan (\secref{sec:todo-consent})
+\item \textbf{Every adaptation shows its reason.} The fact, its source and how to correct it are one tap away \citep{bull2016smili,kizilcec2016much}. \DONE{} (reasons and evidence on every change; ``What Kibo knows'' lets the student correct facts)
+\item \textbf{Code plans; the LLM talks.} Plans are built and checked by deterministic code. The LLM interprets, explains and drafts, but never writes a plan \citep{kambhampati2024position}. \DONE
+\item \textbf{The buddy is a guide, not a teacher.} Buddy gives general help: planning, motivation, records, navigation. Doubts and topic teaching go to the content, worked examples and peers \citep{bastani2025generative}. \DONE{} (\secref{sec:todo-scope})
+\end{enumerate}
+
+\subsection{Three layers of decision-making}
+
+Each kind of decision goes to the layer that can make it reliably. This split is the most important design choice in the strategy, because it makes every decision checkable.
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}L{2.6cm}YY@{}}
+\toprule
+\hd{Layer} & \hd{What it decides in Kibo} & \hd{Why this layer}\\
+\midrule
+\textcolor{det}{\textbf{Deterministic rules}} & Prerequisite order, credit limit (75 a semester), exam-period capacity, break days, plan validity (18 checks), consent binding, eligibility for minors and openings & Must be exact and auditable. The brief requires plans that are ``verifiable against'' every constraint.\\
+\textcolor{det}{\textbf{Small statistical models}} & Topic mastery (Bayesian knowledge tracing), the goal gap, opportunity fit and readiness, the timing buffer, compress (CP-SAT optimisation) & Cheap, explainable, testable and deterministic: the same input always gives the same plan.\\
+\textcolor{llm}{\textbf{Language model}} & Reading chat requests into tool calls, explaining, wording nudges, grading written answers against a rubric (one call, temperature 0, quotes checked in code), summarising memory & Language work only. It cannot change a plan except through a proposal that code builds and verifies.\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{evidence}[Why the LLM never writes the plan]
+LLMs alone fail at multi-constraint planning, but they plan well when an external, sound verifier checks every candidate \citep{kambhampati2024position,valmeekam2023planning}. In the TravelPlanner benchmark, even the best model met all hard constraints in only a small fraction of trips \citep{xie2024travelplanner}. Kibo follows the ``LLM-Modulo'' pattern: the LLM proposes a \emph{change} (``move my date'', ``fewer hours on Friday''). Code builds the candidate plan, the independent verifier checks it, and the student sees an exact preview.
+\end{evidence}
+
+\subsection{The five-layer framework}\label{sec:layers}
+
+The philosophy note organises personalisation as five layers. Each layer narrows the space the previous one produced. Evidence from the last layer flows back to the second. We keep this framework as the structure for Part A and Part B.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=1.5mm]
+\def\w{11.2cm}
+\node[uibox,minimum width=\w,minimum height=8mm,text width=10.8cm] (l1) {\textbf{1 Direction}\quad Where am I heading, and what is relevant to me?\\[-1pt]{\color{muted}all courses, skills, openings $\rightarrow$ what serves this goal}};
+\node[detbox,minimum width=10.2cm,minimum height=8mm,text width=9.8cm,below=of l1] (l2) {\textbf{2 Readiness}\quad What can I already show, and what is missing?\\[-1pt]{\color{muted}everything relevant $\rightarrow$ what is not yet demonstrated}};
+\node[detbox,minimum width=9.2cm,minimum height=8mm,text width=8.8cm,below=of l2] (l3) {\textbf{3 Pathway}\quad What is the shortest valid route?\\[-1pt]{\color{muted}what is missing $\rightarrow$ an ordered, prioritised route}};
+\node[storebox,minimum width=8.2cm,minimum height=8mm,text width=7.8cm,below=of l3] (l4) {\textbf{4 Life fit}\quad Does it fit my semester and my week?\\[-1pt]{\color{muted}the route $\rightarrow$ a dated, verified plan}};
+\node[okbox,minimum width=7.2cm,minimum height=8mm,text width=6.8cm,below=of l4] (l5) {\textbf{5 Next step \& adaptation}\quad What now, and what changes?\\[-1pt]{\color{muted}the plan $\rightarrow$ one next action and new evidence}};
+\draw[flow,line width=0.8pt,draw=accent] (l5.east) -- ++(2.6,0) |- node[lbl,pos=0.25,right,text=accent,align=left]{evidence loop:\\answers, check-ins,\\missed work} (l2.east);
+\end{tikzpicture}
+\caption{The five layers narrow from everything relevant to the goal down to today's step. What happens at layer 5 is new evidence, which flows back into Readiness and changes the route.}
+\end{figure}
+
+\subsection{The decision pipeline}\label{sec:pipeline}
+
+Every consequential change, whether it starts in chat, a nudge, the dashboard or an elective choice, should pass the same eight steps. The figure marks each step \DONE, \PART{} or \TODO{} as it stands today.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=6mm and 4.5mm, every node/.style={font=\sffamily\scriptsize}]
+\tikzset{pbox/.style={text width=2.45cm,minimum height=13mm}}
+\node[llmbox,pbox] (a) {\textbf{Interpret request}\\LLM tool call\\[1pt]\PART};
+\node[detbox,pbox,right=of a] (b) {\textbf{Update profile}\\evidence replay\\[1pt]\DONE};
+\node[detbox,pbox,right=of b,draw=accent,line width=0.9pt] (c) {\textbf{Hard gates}\\prereqs, credits, locks\\[1pt]\DONE};
+\node[detbox,pbox,right=of c] (d) {\textbf{Rank}\\one next-action score\\[1pt]\DONE};
+\node[detbox,pbox,below=9mm of d] (e) {\textbf{Build plan}\\greedy + CP-SAT\\[1pt]\DONE};
+\node[detbox,pbox,left=of e,draw=accent,line width=0.9pt] (f) {\textbf{Verify}\\18 independent checks\\[1pt]\DONE};
+\node[uibox,pbox,left=of f] (g) {\textbf{Preview + why}\\changes and evidence\\[1pt]\DONE};
+\node[okbox,pbox,left=of g] (h) {\textbf{Apply on yes}\\hash + version bound\\[1pt]\DONE};
+\draw[flow] (a)--(b); \draw[flow] (b)--(c); \draw[flow] (c)--(d); \draw[flow] (d)--(e); \draw[flow] (e)--(f);
+\draw[flow] (f)--node[lbl,above]{fits}(g); \draw[flow] (g)--node[lbl,above]{accept}(h);
+\node[badbox,text width=3.0cm,below=7mm of f] (x) {\textbf{Say it is not possible}\\shortfall + best valid options};
+\draw[flow] (f)--node[lbl,right]{fails}(x);
+\node[storebox,text width=3.0cm,below=7mm of g,xshift=-1.6cm] (r) {\textbf{Reject}: reason kept; an elective can be locked out \DONE};
+\draw[dflow] (g.south) -- ++(0,-0.25) -| (r.north);
+\draw[dflow] (h.west) -- ++(-0.4,0) |- ([yshift=4mm]b.north) node[lbl,above,pos=0.75]{applied changes produce new evidence} -- (b.north);
+\end{tikzpicture}
+\caption{The decision pipeline. Hard rules filter before anything is ranked, the verifier is separate from the planner, and the student approves every change. The full chain now runs on every path that changes a saved plan.}
+\end{figure}
+
+Ranking happens only among options that already passed every hard rule. So a high score can never smuggle in an ineligible course. When no valid plan exists, Kibo says so, names the shortfall in minutes, and computes the best valid options: how many extra minutes a day would make it fit, or which later date would (\code{replan.fit\_options}, a binary search with 15-minute steps up to 360 minutes a day, and up to 365 days). This meets the brief's requirement to ``say clearly when a request is not possible and offer the best valid option''.

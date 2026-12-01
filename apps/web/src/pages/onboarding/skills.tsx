@@ -214,6 +214,9 @@ function splitStatement(md: string): { prompt: string; more: string } {
 	return { prompt: plain(prompt ?? ""), more: rest.join("\n\n").trim() };
 }
 
+const AUTO_NEXT_RIGHT = 4; // seconds
+const AUTO_NEXT_READ = 9;
+
 export function Diagnostic({ go, back, setError }: ScreenProps) {
 	const [view, setView] = useState<DiagView | null>(null);
 	const [picked, setPicked] = useState<string | null>(null);
@@ -221,6 +224,9 @@ export function Diagnostic({ go, back, setError }: ScreenProps) {
 	const [nextView, setNextView] = useState<DiagView | null>(null);
 	const [busy, setBusy] = useState(false);
 	const shownAt = useRef(0);
+	// After an answer is checked, the next question comes by itself: a short wait after a right answer, a longer
+	// one to read the explanation after a wrong or unsure one. "Stay here" stops it.
+	const [left, setLeft] = useState<number | null>(null);
 
 	useEffect(() => {
 		learnApi
@@ -240,6 +246,20 @@ export function Diagnostic({ go, back, setError }: ScreenProps) {
 		if (over && view) void go(view.progress.asked > 0 ? "check-done" : "results");
 	}, [over, view, go]);
 
+	useEffect(() => {
+		if (left === null) return;
+		const t = setTimeout(() => {
+			if (left > 1) return setLeft(left - 1);
+			// time's up: the same as pressing Next
+			setLeft(null);
+			setView(nextView);
+			setNextView(null);
+			setGraded(null);
+			setPicked(null);
+		}, 1000);
+		return () => clearTimeout(t);
+	}, [left, nextView]);
+
 	if (!view || !question) return <Frame screen="diagnostic">{null}</Frame>;
 
 	const answer = async (option: string) => {
@@ -249,6 +269,7 @@ export function Diagnostic({ go, back, setError }: ScreenProps) {
 			const res = await learnApi.diagAnswer(question.id, option, Math.round(performance.now() - shownAt.current));
 			if (res.graded) setGraded({ ...res.graded, answer: option });
 			setNextView(res);
+			setLeft(res.graded?.correct ? AUTO_NEXT_RIGHT : AUTO_NEXT_READ);
 		} catch (e) {
 			setError(e instanceof Error ? e.message : "Couldn’t save the answer");
 		} finally {
@@ -256,6 +277,7 @@ export function Diagnostic({ go, back, setError }: ScreenProps) {
 		}
 	};
 	const advance = () => {
+		setLeft(null);
 		setView(nextView);
 		setNextView(null);
 		setGraded(null);
@@ -272,7 +294,14 @@ export function Diagnostic({ go, back, setError }: ScreenProps) {
 			actions={
 				<Actions>
 					{graded ? (
-						<CalmButton onClick={advance}>Next</CalmButton>
+						<>
+							<CalmButton onClick={advance}>{left !== null ? `Next in ${left}s` : "Next"}</CalmButton>
+							{left !== null && (
+								<CalmButton kind="text" arrow={false} onClick={() => setLeft(null)}>
+									Stay here
+								</CalmButton>
+							)}
+						</>
 					) : (
 						<CalmButton type="submit" form="cw-step-form" disabled={!picked || busy}>
 							Check my answer
