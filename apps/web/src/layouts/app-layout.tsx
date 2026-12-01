@@ -28,7 +28,7 @@ const NAV: Record<Role, NavSection[]> = {
 				{ to: "/", label: "Dashboard", icon: "⌂", end: true },
 				{ to: "/journey", label: "My Journey", icon: "⌁" },
 				{ to: "/buddy", label: "My Buddy", icon: "✳" },
-				{ to: "/mastery", label: "My Growth", icon: "◈" },
+				{ to: "/mastery", label: "Mastery", icon: "◈" },
 				{ to: "/playground", label: "Playground", icon: "▱" },
 			],
 		},
@@ -169,6 +169,7 @@ export default function AppLayout() {
 										: user?.role === "student" &&
 											  (path === "/profile" ||
 													path === "/playground" ||
+													path === "/mastery" ||
 													path === "/calendar" ||
 													path === "/interview-studio" ||
 													path === "/study-circles" ||

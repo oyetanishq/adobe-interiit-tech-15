@@ -402,7 +402,7 @@ def dashboard(user: CurrentStudent, db: Db) -> dict[str, Any]:
 
 def _skill_check(db: Db, uid: int) -> dict[str, Any]:
     """Whether the skill check was taken. Skipped at onboarding ("Do this later"), it stays on offer here,
-    until the student takes it or says "Not now" (`hidden`). My Growth keeps a link to it either way."""
+    until the student takes it or says "Not now" (`hidden`). Mastery keeps a link to it either way."""
     diag = diagnostic.load(db, uid)
     hidden = bool(_state(db, uid).get("skill_check_hidden"))
     if not diagnostic.is_current(diag) or not diag["asked"]:
@@ -412,7 +412,7 @@ def _skill_check(db: Db, uid: int) -> dict[str, Any]:
 
 @router.post("/skill-check/hide")
 def hide_skill_check(user: CurrentStudent, db: Db) -> dict[str, str]:
-    """"Not now" on Home's skill check card: the card goes, the check stays available from My Growth."""
+    """"Not now" on Home's skill check card: the card goes, the check stays available from Mastery."""
     uid = user["id"]
     data = _state(db, uid)
     data.pop("_recent_checkins", None)

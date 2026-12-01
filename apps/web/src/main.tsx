@@ -85,7 +85,7 @@ createRoot(document.getElementById("root")!).render(
 							<Route path="/roadmap/map" element={<Navigate to="/journey" replace />} />
 							<Route path="/mastery" element={<Mastery />} />
 							<Route path="/buddy" element={<MyBuddy />} />
-							{/* Practice runs from the dashboard, My Journey and My Growth: a topic's quiz and a hands-on task */}
+							{/* Practice runs from the dashboard, My Journey and Mastery: a topic's quiz and a hands-on task */}
 							<Route path="/practice/quiz/:topicId" element={<QuizPage />} />
 							<Route path="/practice/q/:questionId" element={<QuestionPage />} />
 							{/* A timed set: a coding mock, a mock-interview set or a timed quiz (the goal's own evidence) */}

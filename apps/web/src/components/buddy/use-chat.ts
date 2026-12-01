@@ -191,7 +191,7 @@ export function pageFor(path: string): { page: ChatPage | undefined; prompts: st
 	if (path === "/" || path === "")
 		return { page: { path: "/", label: "Dashboard" }, prompts: ["What should I do today?", "Help me plan a lighter week", "How am I doing this week?"], pose: "welcoming", line: "Ready when you are." };
 	if (path.startsWith("/journey")) return { page: { path, label: "My Journey" }, prompts: ["What should I learn next?", "Why is this first on my roadmap?", "I already know this topic"], pose: "exploring", line: "Here’s a place to start." };
-	if (path.startsWith("/mastery")) return { page: { path, label: "My Growth" }, prompts: ["What skills should I work on?", "How close am I to my goal?", "Which topic is weakest?"], pose: "thinking", line: "Let’s check the details." };
+	if (path.startsWith("/mastery")) return { page: { path, label: "Mastery" }, prompts: ["What skills should I work on?", "How close am I to my goal?", "Which topic is weakest?"], pose: "thinking", line: "Let’s check the details." };
 	if (quiz) return { page: { path, label: "Practice quiz", activity: decodeURIComponent(quiz[1]) }, prompts: ["How did I do in my practice?", "Help me revise the tricky part", "I already know this topic"], pose: "focused", line: "One question at a time." };
 	if (task) return { page: { path, label: "Hands-on task", activity: decodeURIComponent(task[1]) }, prompts: ["Explain this task", "Help me get started", "Why did my answer fail?"], pose: "explaining", line: "Let’s work through a small example." };
 	if (path.startsWith("/playground")) return { page: { path, label: "Playground" }, prompts: ["Explain this error", "What should I try next?", "Give me a small exercise"], pose: "curious", line: "Ready when you are." };

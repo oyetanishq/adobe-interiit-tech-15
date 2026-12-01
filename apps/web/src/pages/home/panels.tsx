@@ -134,7 +134,7 @@ function Support({ view, activity }: { view: DashboardView; activity: Activity }
 		],
 		initiation: ["Start with five minutes", "Open your material, choose one small example, and write down the first step. Then decide whether you want to keep going."],
 		"short-start": ["Start with five minutes", "Use the first five minutes to work through one small example. You can pause and record partial progress."],
-		goal: ["Check how it fits your goal", `Your current goal is ${view.goal}. Write down one skill this activity would build for that direction. If you’re unsure, compare paths in My Growth.`],
+		goal: ["Check how it fits your goal", `Your current goal is ${view.goal}. Write down one skill this activity would build for that direction. If you’re unsure, compare paths in Mastery.`],
 		estimate: ["Check the time estimate", "Look over the material and break the work into two or three steps. If it needs longer than planned, change your hours in Profile."],
 	};
 	const m = messages[adaptation];

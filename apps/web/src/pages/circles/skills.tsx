@@ -16,7 +16,7 @@ const SIDE_TEXT: Record<Side, { title: string; empty: string }> = {
 	need: { title: "I'd like help with", empty: "Nothing yet. Topics you're learning or stuck on show up here, or add your own." },
 };
 const SOURCE_ICON = { mastery: Diamond, grade: Award, you: UserRound } as const;
-const SOURCE_TEXT = { mastery: "From My Growth", grade: "From your grades", you: "Added by you" } as const;
+const SOURCE_TEXT = { mastery: "From Mastery", grade: "From your grades", you: "Added by you" } as const;
 
 export default function SkillExchange({ circle, onChange }: { circle: CircleDetail; onChange: () => void }) {
 	const t = tone(circle.color);

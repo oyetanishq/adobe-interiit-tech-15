@@ -12,6 +12,7 @@ The goal gap follows handoff F-065: missing evidence is UNKNOWN, never zero. Not
 
 from __future__ import annotations
 
+from datetime import date
 from typing import Any
 
 from api.roadmap.enrol import credit_checks
@@ -284,4 +285,74 @@ def mastery(db: Conn, user_id: int) -> dict[str, Any]:
             "rechecks_due": sum(1 for s in skills for r in s["topics"] if r["state"] == "refresh"),
             "stuck": sum(1 for s in skills for r in s["topics"] if r["state"] == "stuck"),
         },
+    }
+
+
+# ---------------------------------------------------------------- skills over time (the Mastery page's "My skills")
+
+
+def shown_by_skill(state: State, variant_id: str) -> dict[str, float | None]:
+    """Each goal skill's share shown, as mastery() works it out: the mean over the skill's needed topics of
+    min(level, required) / required. None when the skill has no evidence at all (unknown, never zero)."""
+    required = required_levels(variant_id)
+    out: dict[str, float | None] = {}
+    for gs in kb().variants[variant_id].skills.values():
+        parts, any_evidence = [], False
+        for t in (t for t in kb().topics.values() if t.skill_id == gs.skill_id):
+            req = required.get(t.topic_id, 0)
+            if req <= 0 or not any(mod.level <= req for mod in kb().chain.get(t.topic_id, [])):
+                continue
+            any_evidence |= bool(state.evidence.get(t.topic_id)) or state.topics.get(t.topic_id) is not None
+            parts.append(min(state.level(t.topic_id), req) / req)
+        if parts:
+            out[gs.skill_id] = round(sum(parts) / len(parts), 3) if any_evidence else None
+    return out
+
+
+def compare(db: Conn, user_id: int, start: date | None = None, end: date | None = None) -> dict[str, Any]:
+    """Every goal skill's share shown on two days, from the evidence up to the end of each day. Days are real dates:
+    the first is onboarding (or the first roadmap) by default, the second today. Grades on the record count on
+    both days; answers and finished modules count from the day they were given."""
+    s = engine.settings_row(db, user_id)
+    variant_id = s["goal_variant_id"]
+    if not variant_id or variant_id not in kb().variants:
+        raise LookupError("no goal yet")
+    profile = engine.engine_profile(db, user_id)
+    log = engine.events(db, user_id)
+    row = db.execute(
+        "SELECT u.onboarded_at, (SELECT min(created_at) FROM plans p WHERE p.user_id = u.id) AS first_plan FROM users u WHERE u.id = %s",
+        (user_id,),
+    ).fetchone()
+    today = date.today()
+    began = (row and (row["onboarded_at"] or row["first_plan"])) or None
+    earliest = min(began.date(), today) if began else today
+    a = min(max(start or earliest, earliest), today)
+    b = min(max(end or today, earliest), today)
+    if a > b:
+        a, b = b, a
+
+    def on(day: date) -> dict[str, float | None]:
+        upto = day.isoformat()
+        return shown_by_skill(build_state(kb(), profile, [e for e in log if str(e.get("at", ""))[:10] <= upto]), variant_id)
+
+    then, now = on(a), on(b)
+    variant = kb().variants[variant_id]
+    skills = [
+        {
+            "skill_id": gs.skill_id,
+            "name": kb().skills.get(gs.skill_id, gs.skill_id),
+            "importance": gs.importance,
+            "from": then.get(gs.skill_id),
+            "to": now.get(gs.skill_id),
+        }
+        for gs in sorted(variant.skills.values(), key=lambda g: (-g.necessity, g.skill_id))
+        if gs.skill_id in now or gs.skill_id in then
+    ]
+    return {
+        "goal": {"variant_id": variant_id, "name": variant.name},
+        "earliest": earliest.isoformat(),
+        "today": today.isoformat(),
+        "from": a.isoformat(),
+        "to": b.isoformat(),
+        "skills": skills,
     }
