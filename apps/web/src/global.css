@@ -93,7 +93,7 @@
 	line-height: 1.05;
 }
 
-/* The soft blue wash behind hero cards (Dashboard, Acads, Project Studio) */
+/* The soft blue wash behind hero cards (Dashboard, Project Studio) */
 @utility fork-hero {
 	background:
 		radial-gradient(120% 140% at 100% 50%, var(--color-fork-sky) 0%, transparent 60%),

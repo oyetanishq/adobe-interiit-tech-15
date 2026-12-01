@@ -6,6 +6,10 @@ roadmap (learner_settings.elective_choices). A slot the record already fills is 
 admin changes the record. Picking a course for an open slot goes through the roadmap's change preview, as the
 buddy's choose_elective does. Open electives, class times and the minors are placeholder data for now (each
 seed file says so); `placeholder` tells the page which parts are.
+
+The web app's Semester Planning page (it replaced the Acads page) reads GET /planning: the registration window from
+the academic calendar and this view for the term that window plans. While the window is open, PUT
+/planning/preferences/{slot_id} saves the student's ranking of a slot's courses (elective_preferences, migration 0026).
 """
 
 from __future__ import annotations
@@ -16,10 +20,11 @@ from typing import Any
 from fastapi import APIRouter, HTTPException, status
 from pydantic import BaseModel
 
-from api import engine, semester, tools
+from api import engine, planning_window, semester, tools
 from api.db import Db
 from api.engine import kb
 from api.profiles import load_profile
+from api.roadmap.kb import Term
 from api.security import CurrentStudent
 
 router = APIRouter(prefix="/api/me/acads", tags=["acads"])
@@ -55,7 +60,25 @@ def _department(course_id: str, programme_department: str) -> str:
 
 @router.get("")
 def acads(user: CurrentStudent, db: Db) -> dict[str, Any]:
+    return _view(db, user["id"])
+
+
+@router.get("/planning")
+def planning(user: CurrentStudent, db: Db) -> dict[str, Any]:
+    """Semester Planning: the registration window (api/planning_window.py) and the view of the term it plans. With no
+    window ahead, the view is of the current term."""
     uid = user["id"]
+    win = planning_window.window(engine.today_for(db, uid))
+    term = next((t for t in kb().terms if t.term_id == win["term_id"]), None)
+    try:
+        view = _view(db, uid, term)
+    except LookupError as e:  # the term's courses come from the roadmap profile, which needs a goal
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Set your goal on the roadmap first: your semester is worked out from it.") from e
+    return {"window": engine.to_json(win), "view": view}
+
+
+def _view(db: Db, uid: int, for_term: Term | None = None) -> dict[str, Any]:
+    """This term's courses and elective slots (or `for_term`'s), the electives on offer, minors and double majors."""
     student = load_profile(db, uid)
     if student is None or student.get("profile") is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "No academic profile yet")
@@ -68,6 +91,8 @@ def acads(user: CurrentStudent, db: Db) -> dict[str, Any]:
     if not terms:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "No term in the academic calendar")
     term, current_term = terms[0]
+    if for_term is not None and for_term.term_id != term.term_id:
+        term, current_term = for_term, for_term.teaching_start <= today <= for_term.end
     sem, courses = semester.courses_in(db, uid, term)
     registered: dict[str, str] = (engine.academic_profile(db, uid) or {}).get("electives", {})
     planned: dict[str, str] = {k: v for k, v in (s["elective_choices"] or {}).items() if k not in registered}
@@ -119,6 +144,10 @@ def acads(user: CurrentStudent, db: Db) -> dict[str, Any]:
         }
 
     options = [c for c in kb().courses.values() if c.kind == "option" and c.programme == prog["id"]]
+    ranked = {
+        r["slot_id"]: list(r["ranking"])
+        for r in db.execute("SELECT slot_id, ranking FROM elective_preferences WHERE user_id = %s AND term_id = %s", (uid, term.term_id))
+    }
     this_term = []
     for slot in sorted((c for c in kb().courses.values() if c.kind == "slot" and c.programme == prog["id"] and c.semester == sem), key=lambda c: c.course_id):
         chosen = registered.get(slot.course_id) or planned.get(slot.course_id)
@@ -132,10 +161,32 @@ def acads(user: CurrentStudent, db: Db) -> dict[str, Any]:
             "source": "registered" if slot.course_id in registered else "plan" if slot.course_id in planned else None,
             "options": [option_row(o, slot.course_id) for o in sorted(opts, key=lambda o: (-sum(t["in_goal"] for t in _topics(o.course_id, goal_skills)), o.name))],
             "sessions": _sessions(slot.course_id, None),
+            # the student's ranking of every course on offer (Semester Planning), first choice first
+            "preference": ranked.get(slot.course_id),
+        })
+
+    # Overloads: an active backlog taken again. A course runs in odd or even terms only, like the semester it belongs to.
+    in_term = {c["course_id"] for c in courses}
+    backlogs = []
+    for b in record.get("active_backlogs") or []:
+        cat = kb().courses.get(b["course_id"])
+        backlogs.append({
+            "course_id": b["course_id"],
+            "name": b["name"],
+            "credits": cat.credits if cat else 0,
+            "ltp": cat.ltp if cat else "",
+            "semester": cat.semester if cat else None,
+            "department": _department(b["course_id"], prog["department_name"]),
+            "offered": bool(cat) and (cat.semester % 2 == 1) == (term.season == "odd"),
+            "in_term": b["course_id"] in in_term,
+            "topics": _topics(b["course_id"], goal_skills),
+            "sessions": _sessions(b["course_id"], None),
         })
 
     return engine.to_json({
         "programme": {"name": prog["name"], "department": prog["department_name"]},
+        "credit_limit": _credit_limit(db, uid, prog["id"]),
+        "backlogs": backlogs,
         "semester": sem,
         "term": {"term_id": term.term_id, "season": term.season, "current": current_term, "teaching_start": term.teaching_start, "teaching_end": term.teaching_end},
         "credits": sum(c["credits"] for c in courses),
@@ -151,6 +202,15 @@ def acads(user: CurrentStudent, db: Db) -> dict[str, Any]:
             "timetable": bool(kb().timetable),
         },
     })
+
+
+def _credit_limit(db: Db, uid: int, programme_id: str) -> dict[str, Any]:
+    """The institute's credits a semester (rules.json): the first row whose conditions the profile meets, as the
+    roadmap's credit check reads it. min/max are None when the rule doesn't give them."""
+    table = kb().rules.get("programmes", {}).get(programme_id, {}).get("credits_per_semester", [])
+    prof = engine.academic_profile(db, uid) or {}
+    row = next((r for r in table if all(prof.get(k, False) == v for k, v in r.get("if", {}).items())), {})
+    return {"min": row.get("min"), "max": row.get("max"), "source": row.get("source")}
 
 
 def _minor(m: dict[str, Any], record: dict[str, Any], profile: dict[str, Any]) -> dict[str, Any]:
@@ -187,6 +247,56 @@ def _minor(m: dict[str, Any], record: dict[str, Any], profile: dict[str, Any]) -
         "rules": rules,
         "eligible": all(r["met"] for r in rules),
     }
+
+
+class RankingIn(BaseModel):
+    ranking: list[str]
+
+
+def ranking_problem(options: list[str], ranking: list[str]) -> str | None:
+    """Why a ranking can't be saved, or None. It must hold every course on offer exactly once."""
+    if len(set(ranking)) != len(ranking):
+        return "A course appears more than once in the ranking."
+    unknown = [c for c in ranking if c not in options]
+    if unknown:
+        return f"{unknown[0]} isn't on offer for this slot."
+    missing = [c for c in options if c not in ranking]
+    if missing:
+        return f"Rank every course on offer: {len(missing)} still missing."
+    return None
+
+
+@router.put("/planning/preferences/{slot_id}")
+def save_ranking(slot_id: str, body: RankingIn, user: CurrentStudent, db: Db) -> dict[str, Any]:
+    """Save the student's ranking for one elective slot of the term being planned. Only while its planning window is
+    open, and not for a slot the record already registers. Saving again replaces the ranking."""
+    uid = user["id"]
+    win = planning_window.window(engine.today_for(db, uid))
+    term = next((t for t in kb().terms if t.term_id == win["term_id"]), None)
+    if not win["open"] or term is None:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Semester Planning is closed, so preferences can't be changed now.")
+    try:
+        view = _view(db, uid, term)
+    except LookupError as e:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Set your goal on the roadmap first: your semester is worked out from it.") from e
+    slot = next((x for x in view["electives"]["this_term"] if x["slot_id"] == slot_id), None)
+    if slot is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "That elective slot isn't in the semester you're planning.")
+    if slot["source"] == "registered":
+        raise HTTPException(status.HTTP_409_CONFLICT, "Your record already registers a course for this slot.")
+    problem = ranking_problem([o["course_id"] for o in slot["options"]], body.ranking)
+    if problem:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, problem)
+    row = db.execute(
+        """
+        INSERT INTO elective_preferences (user_id, term_id, slot_id, ranking)
+        VALUES (%s, %s, %s, %s)
+        ON CONFLICT (user_id, term_id, slot_id) DO UPDATE SET ranking = EXCLUDED.ranking, updated_at = now()
+        RETURNING updated_at
+        """,
+        (uid, term.term_id, slot_id, body.ranking),
+    ).fetchone()
+    return engine.to_json({"slot_id": slot_id, "term_id": term.term_id, "ranking": body.ranking, "updated_at": row["updated_at"]})
 
 
 class ElectiveIn(BaseModel):

@@ -38,7 +38,7 @@ export function Mascot({ pose = "idle", className = "", animal, live = false, on
 }
 
 /** A change the buddy prepared (a proposal), as the template's decision card: apply it or keep the current plan.
- * `applyOnly` shows just a full-width "Apply change" (Acads' elective popup, where closing it keeps the plan). */
+ * `applyOnly` shows just a full-width "Apply change" (for a popup where closing it keeps the plan). */
 export function Decision({ proposal, applyOnly = false, onDecided }: { proposal: Proposal; applyOnly?: boolean; onDecided?: (accepted: boolean) => void }) {
 	const [p, setP] = useState(proposal);
 	const [busy, setBusy] = useState(false);

@@ -952,11 +952,11 @@ function ClassDialog({ cls, date, onClose }: { cls: ClassBlock; date: string; on
 					<span>Session</span> {cls.kind.charAt(0).toUpperCase() + cls.kind.slice(1)} · {cls.course_id}
 				</p>
 			</div>
-			<p className="calendar-dialog-note">Classes come from the timetable. See the course and its topics in Acads.</p>
+			<p className="calendar-dialog-note">Classes come from the timetable. See your semester in Semester Planning.</p>
 			<div className="calendar-dialog-actions">
 				<div className="calendar-dialog-save">
-					<Link to="/acads" className="btn">
-						Open Acads ↗
+					<Link to="/semester" className="btn">
+						Open Semester Planning ↗
 					</Link>
 				</div>
 			</div>

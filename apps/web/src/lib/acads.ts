@@ -1,6 +1,8 @@
-/** Acads (routes/acads.py, docs/fork-redesign Phase 5): this term's courses, electives, minors and double majors. */
+/**
+ * The academic view (routes/acads.py): a term's courses, electives, minors and double majors. Semester Planning
+ * reads it through /planning, with the registration window from the academic calendar.
+ */
 import { request } from "@/lib/api";
-import type { Proposal } from "@/lib/learn";
 
 export interface ClassSession {
 	day: string; // Mon … Sun
@@ -63,6 +65,8 @@ export interface ElectiveSlot {
 	source: "registered" | "plan" | null;
 	options: ElectiveOption[];
 	sessions: ClassSession[];
+	/** The student's ranking of every course on offer (Semester Planning), first choice first; null until saved */
+	preference: string[] | null;
 }
 
 export interface Pathway {
@@ -78,8 +82,28 @@ export interface Pathway {
 	eligible: boolean;
 }
 
+/** An active backlog, which the student may take again this semester as an overload */
+export interface Backlog {
+	course_id: string;
+	name: string;
+	credits: number;
+	ltp: string;
+	/** The semester the course belongs to */
+	semester: number | null;
+	department: string;
+	/** It runs in this term (a course runs in odd or even terms only, like its semester) */
+	offered: boolean;
+	/** Already among this term's courses */
+	in_term: boolean;
+	topics: CourseTopic[];
+	sessions: ClassSession[];
+}
+
 export interface AcadsView {
 	programme: { name: string; department: string };
+	/** Credits a semester from the institute's rules; null where the rule gives none */
+	credit_limit: { min: number | null; max: number | null; source: string | null };
+	backlogs: Backlog[];
 	semester: number | null;
 	term: { term_id: string; season: "odd" | "even"; current: boolean; teaching_start: string; teaching_end: string };
 	credits: number;
@@ -89,10 +113,31 @@ export interface AcadsView {
 	placeholder: { open_electives: boolean; minors: boolean; timetable: boolean };
 }
 
+/** A term's registration window (api/planning_window.py); dates are YYYY-MM-DD, both days included */
+export interface PlanningWindow {
+	open: boolean;
+	/** null when no window lies ahead */
+	term_id: string | null;
+	opens: string | null;
+	closes: string | null;
+	/** While open: days until it closes (0 on the last day) */
+	days_left?: number;
+	/** Before it opens: days until it does */
+	days_until?: number;
+}
+
+export interface PlanningView {
+	window: PlanningWindow;
+	/** The term the window plans, or the current term when no window lies ahead */
+	view: AcadsView;
+}
+
 export const acadsApi = {
 	view: () => request<AcadsView>("/api/me/acads"),
-	/** The roadmap change card for picking a course for an elective slot (applied only when accepted) */
-	choose: (slot_id: string, course_id: string) => request<Proposal>("/api/me/acads/electives", { method: "POST", body: { slot_id, course_id } }),
+	planning: () => request<PlanningView>("/api/me/acads/planning"),
+	/** Save a slot's ranking: every course on offer, first choice first. Only while planning is open. */
+	saveRanking: (slot_id: string, ranking: string[]) =>
+		request<{ slot_id: string; term_id: string; ranking: string[]; updated_at: string }>(`/api/me/acads/planning/preferences/${encodeURIComponent(slot_id)}`, { method: "PUT", body: { ranking } }),
 };
 
 /** "Mon 10:00 · Tue 10:00 · Fri 09:00 · Mon 14:00 lab" */

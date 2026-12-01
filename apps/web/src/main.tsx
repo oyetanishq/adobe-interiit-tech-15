@@ -9,7 +9,6 @@ import "./styles/buddy.css";
 import "./styles/fork-page.css";
 import "./styles/profile.css";
 import "./styles/practice.css";
-import "./styles/acads.css";
 import "./styles/calendar.css";
 import "./styles/studio.css";
 import "./styles/opportunities.css";
@@ -25,7 +24,7 @@ import { BrowserRouter, Navigate, Route, Routes } from "react-router";
 import RequireAuth from "@/components/require-auth";
 import AppLayout from "@/layouts/app-layout";
 import AuthLayout from "@/layouts/auth-layout";
-import Acads from "@/pages/acads";
+import SemesterPlanning from "@/pages/semester";
 import CalendarPage from "@/pages/calendar";
 import { InterviewStudio } from "@/pages/soon";
 import StudyCircles from "@/pages/circles";
@@ -97,7 +96,8 @@ createRoot(document.getElementById("root")!).render(
 							<Route path="/practice/:topicId" element={<TopicQuiz />} />
 							<Route path="/playground" element={<PlaygroundPage />} />
 							{/* Academics (docs/fork-redesign, Phase 5) */}
-							<Route path="/acads" element={<Acads />} />
+							<Route path="/semester" element={<SemesterPlanning />} />
+							<Route path="/acads" element={<Navigate to="/semester" replace />} />
 							<Route path="/calendar" element={<CalendarPage />} />
 							<Route path="/interview-studio" element={<InterviewStudio />} />
 							<Route path="/opportunities" element={<Opportunities />} />
