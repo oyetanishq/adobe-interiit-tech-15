@@ -1,0 +1,56 @@
+\clearpage
+\section{Handoff coverage, row by row}\label{app:coverage}
+
+All 42 P0 inferences of the Engineering Handoff, their status in the code on 1 December 2026, and the Part~B item that closes each open one. ``Built'' includes rows built with a recorded deviation (\secref{sec:deviations}).
+
+{\small
+\begin{longtable}{@{}L{1.0cm}L{3.6cm}L{1.25cm}L{6.2cm}L{1.0cm}@{}}
+\toprule
+\hd{Row} & \hd{Inference} & \hd{Status} & \hd{Where, or what is missing} & \hd{Item}\\
+\midrule
+\endhead
+F-001 & Goal clarity & \TODO & No clarity score; the compare screen and ``first experiment'' exist & B3\\
+F-002 & Quick start vs full roadmap & \PART & Screens can be done later; no learned packaging & B19\\
+F-003 & Explanation depth & \TODO & Practice-style settings stored, unused & B14\\
+F-005 & Knowledge baseline (BKT) & \DONE & \code{roadmap/evidence.py}; adaptive skill check & --\\
+F-006 & Onboarding question value & \TODO & Fixed screen order & B19\\
+F-007 & First-success task size & \TODO & A fixed first-action screen & B19\\
+F-008 & Goal horizon and urgency & \PART & One hard date; at-risk and window nudges & B15\\
+F-009 & Accessibility preferences & \TODO & Only reduced motion is respected & B14\\
+F-010 & Next-action fit & \DONE & \code{next\_action.py}, merged with F-033 & --\\
+F-011 & Concept mastery & \DONE & Stricter bar, simulation-tested & --\\
+F-012 & Misconception recurrence & \TODO & Bank has no distractor tags & B11\\
+F-013 & Missing prerequisite & \PART & Binary rule + review bridge, no $G_c$ bands & B11\\
+F-022 & Repeated-error persistence & \TODO & Stuck after 10 answers is the proxy & B11, B12\\
+F-024 & Response to tutoring & \DONE & \code{stuck.py}: pre/post $\Delta$, escalation & --\\
+F-026 & Weekly capacity & \DONE & \code{capacity.py}: EWMA, ask first & --\\
+F-027 & Node duration & \DONE & Per-level shrinkage ($\kappa = 4$) & --\\
+F-030 & Deadline priority & \TODO & Earliest-due path exists, no syllabus data & B13\\
+F-031 & Backlog feasibility & \PART & Variance buffer; fits or not, plus shortfall & --\\
+F-033 & Next-best learning action & \DONE & Merged with F-010 & --\\
+F-036 & Plan-change tolerance & \PART & Acceptance learned per suggestion type, not edit size & B2\\
+F-037 & CGPA and credits & \DONE & \code{record.py}; grade scale assumed & B6\\
+F-038 & Course prerequisite eligibility & \DONE & \code{eligibility.py}: TRUE / FALSE / UNKNOWN & --\\
+F-039 & Overload eligibility & \PART & Three-valued precheck built; no rule data yet & data\\
+F-040 & Credit headroom & \DONE & \code{enrol.credit\_checks}; 75 a semester & --\\
+F-041 & Elective--goal fit & \DONE & \code{fit.py}, remaining-gap weighted & --\\
+F-042 & Elective workload & \DONE & $\rho$ with $h_j = 2L + T$ & --\\
+F-044 & Timetable clashes & \DONE & Server check, every pair + minutes; timetable placeholder & --\\
+F-049 & Policy freshness & \DONE & \code{freshness.py}; rules on file undated & --\\
+F-057 & Comeback barrier & \DONE & \code{comeback.py}, optional reason & --\\
+F-058 & Comeback task size & \DONE & \code{comeback.py}, utility over sizes & --\\
+F-064 & Career interest profile & \DONE & \code{interest.py}; PRIMARY only confirmed & --\\
+F-065 & Goal-to-skill gap & \DONE & \code{mastery.py}; normalised over known skills & --\\
+F-074 & Request intent & \DONE & \code{intent.py}: DISPATCH or CLARIFY & --\\
+F-077 & Suggestion acceptance & \DONE & Reasons; Beta-smoothed bands; AVOID stops offers & --\\
+F-078 & Consent for plan changes & \DONE & Every path hash- and version-bound & --\\
+F-079 & Trust calibration & \TODO & -- & B18\\
+F-081 & Profile memory correctness & \DONE & ``What Kibo knows'': states, sources, edits & --\\
+F-082 & Privacy permissions & \DONE & \code{consent.py}: three scopes, export & --\\
+F-083 & Need for verification & \DONE & \code{can\_assert} on academic tools & --\\
+F-084 & Readiness for next concept & \TODO & Not needed while nothing is locked & B19\\
+F-087 & Minimal plan repair & \PART & Compress keeps accepted forms; $J$ shown; shift rebuilds & B2\\
+F-088 & Value of a clarifying question & \DONE & One question, tap options, never twice & --\\
+\bottomrule
+\end{longtable}
+}

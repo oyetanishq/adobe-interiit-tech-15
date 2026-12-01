@@ -1,0 +1,217 @@
+\section{Part B: What we build next}\label{sec:todo}
+
+This part ranks the remaining work. The ranking uses three questions, in this order:
+\begin{enumerate}[itemsep=0.1em]
+\item Does the gap break a promise the strategy makes (\secref{sec:principles}), or a requirement the brief names?
+\item How many rubric points does it put at risk?
+\item How much of the plumbing already exists?
+\end{enumerate}
+\textbf{Now} items close gaps a judge can see in a demo and mostly reuse built parts; all six were built on 1 December (\secref{sec:built-now}), and each is kept below with a note on what was built. \textbf{Next} items deepen the personalisation; seven of the eight were built on 1 December. \textbf{Later} items need real-student data or new content; four of the six were built on 1 December, one of them in part.
+
+\begin{center}\small
+\begin{longtable}{@{}c L{5.4cm} L{2.7cm} L{1.1cm} L{3.6cm}@{}}
+\toprule
+\hd{\#} & \hd{Item} & \hd{Handoff rows} & \hd{Size} & \hd{Rubric dimension}\\
+\midrule
+\endhead
+\multicolumn{5}{@{}l}{\sffamily\bfseries\color{ok} Now: built on 1 December 2026}\\
+B1 & \DONE{} Consent on every path that changes the plan & F-078, CONSENT-06, PATH-04 & S & Adaptation, UX\\
+B2 & \DONE{} Overrides become locked constraints; minimal-change repair & F-077, F-087, F-036 & M & Adaptation\\
+B3 & \DONE{} The goal reassessment loop & F-064, F-065, F-024, F-001 & M & Adaptation, Personalisation\\
+B4 & \DONE{} Show the why on every change & F-010, UX-11 & S & UX, Personalisation\\
+B5 & \DONE{} Enforce the buddy's scope & product decision & S & UX\\
+B6 & \DONE{} Three-valued eligibility for courses, minors and overloads & F-038, F-039, F-044, POLICY-05 & M & Knowledge base, Personalisation\\
+\multicolumn{5}{@{}l}{\sffamily\bfseries\color{ok} Next: built on 1 December, except B14}\\
+B7 & \DONE{} Observed capacity and real durations & F-026, F-027 & M & Personalisation\\
+B8 & \DONE{} An open learner model the student can correct & F-081, UX-11 & M & UX, Personalisation\\
+B9 & \DONE{} One next-action score & F-010, F-033 & S & Personalisation\\
+B10 & \DONE{} Weighted elective fit and workload & F-041, F-042 & S & Personalisation\\
+B11 & \PART{} Evidence hygiene: timing, item families, misconceptions & F-005, F-012, F-022, EVIDENCE-02 & M & Mastery evaluation\\
+B12 & \DONE{} Stuck escalation with measured gain & F-024, F-022 & M & Adaptation\\
+B13 & \DONE{} The missing nudges & F-008, F-030 & S & Adaptation\\
+B14 & Preferences that act, tested by outcome & F-002, F-003, F-009 & M & Personalisation\\
+\multicolumn{5}{@{}l}{\sffamily\bfseries\color{ok} Later: built on 1 December, except B18 and onboarding}\\
+B15 & \DONE{} Several goals at once & F-064, F-035 (P1) & L & Personalisation\\
+B16 & \DONE{} Fact states and policy freshness & F-081, F-049, F-083 & M & Knowledge base\\
+B17 & \DONE{} Consent scopes and retention & F-082 & M & Product\\
+B18 & \TODO{} Calibrate on real students & KT-03, F-079, EXPERIMENT-10 & L & Mastery evaluation\\
+B19 & \PART{} Smarter onboarding and intent guards & F-001, F-006, F-074, F-088, F-057, F-058, F-084 & M & UX\\
+\bottomrule
+\end{longtable}
+\end{center}
+{\footnotesize\color{muted} Size is the team's estimate: S under a day, M one to three days, L more than three days or needs new data.}
+
+\clearpage
+\subsection{Now: built on 1 December}
+
+\subsubsection{B1. Consent on every path that changes the plan}\label{sec:todo-consent}
+\DONE{} Built as specified. Undo of a dashboard adjustment stays a direct restore under the student lock, allowed only while the plan has not moved on: re-verifying an older plan against today's progress would refuse almost every undo.\\
+\textbf{Gap.} The chat path is bound to the exact preview by hash and plan version, and re-verified at accept. Four other paths are not:
+\begin{itemize}[itemsep=0.05em]
+\item \code{POST /plan/replan} and the dashboard reschedule rebuild the options at accept time, so the student can get a plan they did not see;
+\item \code{POST /plan/update} rebuilds instead of applying the shown preview;
+\item \code{/profile/week} applies a shift at once (with undo);
+\item an admin's record edit and the demo-clock reset save a new plan silently.
+\end{itemize}
+None of these calls the verifier.\\
+\textbf{Do.} Route all of them through \code{tools.propose}/\code{decide}. A record edit by an admin should create a pending proposal with the reason ``your academic record changed'', not a silent rebuild.\\
+\textbf{Why.} One consent path is easier to audit than five. The handoff's CONSENT-06 gate demands 100\% of consequential changes \citep{amershi2019guidelines}.\\
+\textbf{Done when.} Every saved plan has a proposal id, and a test proves that a stale preview, a race or a wrong user is refused on each route.
+
+\subsubsection{B2. Overrides become locked constraints, with minimal-change repair}\label{sec:todo-override}
+\DONE{} Built: reasons, elective locks with Undo, the stability stage in compress, $J$ over the next 14 days on every preview, and F-077 acceptance bands that stop unwanted suggestion types. Not yet built: editing one item inside a preview (partial override), and minimising $J$ for shift, which is still a full rebuild from today.\\
+\textbf{Gap.} A rejected proposal only gets the status \emph{rejected}. There is no reason, no lock and no memory, and every replan is a full rebuild from today. The brief names ``student overrides (e.g.\ rejecting a recommended course)'' as an adaptation test.\\
+\textbf{Do.}
+\begin{enumerate}[itemsep=0.05em]
+\item On reject, ask one optional reason: too much work, not interested, already know it, wrong time, or other.
+\item Store a \emph{lock}: keep this course out, keep this date, keep these hours. The builder and verifier treat locks as hard rules.
+\item Let the student edit one item of a proposal (swap or lock it), not only accept or reject the whole thing.
+\item Add the handoff's repair objective, $J = \sum_j w_j |s'_j - s_j| + 3\sum_j w_j\,\text{drop}_j$, as a final CP-SAT stage, so a replan moves as little as possible. Bands: minor $J \leq 2$, moderate $\leq 5$, major $> 5$.
+\item Suppress a suggestion type only after 5 or more responses give an acceptance rate below 0.40 (F-077, Beta-smoothed).
+\end{enumerate}
+\textbf{Why.} People keep using an imperfect algorithm when they can modify its output even slightly \citep{dietvorst2018overcoming}. Plan stability matters to users as much as plan quality \citep{fox2006plan,bartak2004new}.\\
+\textbf{Done when.} A rejected elective stays out across replans, the trade-off is stated, and a missed day changes at most the days it must.
+
+\subsubsection{B3. The goal reassessment loop}\label{sec:todo-goal}
+\DONE{} Built: the 21-day reassessment, the goal check-in (gap LARGE and two methods without mastery) and \code{compare\_goals}. The onboarding goal-clarity question (F-001) is not built, because it changes the onboarding design.\\
+\textbf{Gap.} Kibo shows the gap and bridges it (\secref{sec:example}). It has no checkpoint, no rule for when to reopen the goal, and no comparison of alternative goals.\\
+\textbf{Do.}
+\begin{enumerate}[itemsep=0.05em]
+\item After a bridge for a MUST skill, schedule a reassessment set about three weeks later.
+\item If $G$ is still LARGE \emph{and} two different methods produced no measured gain (B12), the buddy opens a goal conversation.
+\item In that conversation, compute $G$ for two alternative goals from the same evidence and show them beside ``keep this goal, later date'' (from \code{fit\_options}).
+\item The choice is a \code{change\_goal} proposal.
+\end{enumerate}
+Add a goal-clarity check at onboarding (F-001): $\text{score} = c\,(0.50D + 0.25H + 0.25K)$. LOW offers discovery experiments, which already exist as the ``first experiment''.\\
+\textbf{Why.} This is the brief's own edge case and a named adaptation test. Disengaging from an unattainable goal and re-engaging with another helps only when the person chooses it \citep{wrosch2003adaptive}.\\
+\textbf{Done when.} A scripted profile with a persisting gap gets the checkpoint, the conversation and the alternatives, and never a pivot without a yes.
+
+\subsubsection{B4. Show the why on every change}
+\DONE{} Built as specified, on the buddy's preview card and in the Dashboard's ``Why this?'' drawer.\\
+\textbf{Gap.} The engine computes a reason for each change (up to 25 lines in each proposal), but the preview card shows only the finish date, hours and fit. The dashboard computes several reasons but shows only the first.\\
+\textbf{Do.}
+\begin{itemize}[itemsep=0.05em]
+\item Render the change list on the card, grouped by \emph{added}, \emph{removed} and \emph{moved}.
+\item On each recommendation, show the top two evidence factors with their sources, such as ``Trees: weak in the skill check'' or ``MUST for Backend SDE''.
+\item Link each factor to where it can be corrected.
+\end{itemize}
+\textbf{Why.} The brief asks the system to explain ``why specific content or courses were recommended'' and ``how the plan has changed''. Transparency helps trust only when the explanation is specific and checkable \citep{kizilcec2016much}. Too much information can hurt it, hence two factors, not ten.\\
+\textbf{Done when.} On a 30-recommendation sample, every ``why'' names real evidence from the profile and offers an undo or a correction.
+
+\subsubsection{B5. Enforce the buddy's scope}\label{sec:todo-scope}
+\DONE{} Built. The 20-question live check is \code{apps/api/scripts/eval\_buddy\_scope.py}; it calls the configured model, so the team runs it.\\
+\textbf{Gap.} The product decision is that Buddy gives general help only and never teaches topics. The prompt still allows brief topic side-answers (\code{chat.py:67}), and the stuck nudge's chip says ``Explain it differently'' and opens the chat.\\
+\textbf{Do.}
+\begin{itemize}[itemsep=0.05em]
+\item Change the prompt rule to: point to the worked example, the topic's module, or a study circle for that topic.
+\item Make the stuck chip open the worked example and a matching circle instead of the chat.
+\item Add a test that topic questions get a pointer, not an answer.
+\end{itemize}
+\textbf{Why.} Unguarded generative help can raise practice scores while lowering learning \citep{bastani2025generative}. Peers and worked examples keep the student doing the thinking.\\
+\textbf{Done when.} A set of 20 topic questions to the buddy all get a pointer, and none get a worked solution.
+
+\subsubsection{B6. Three-valued eligibility for courses, minors and overloads}\label{sec:todo-eligibility}
+\DONE{} Built. No overload rule exists in \code{rules.json} yet, so overload prechecks stay UNKNOWN (never PASS) until the team records one; the code already reads it.\\
+\textbf{Gap.} Course prerequisites for minors and Studio are checked as a plain passed/not passed. A missing CGPA counts as ``not met''. Overload has no rules, and its draft lives only in the browser. Timetable clashes are checked only in the frontend, against placeholder data.\\
+\textbf{Do.}
+\begin{itemize}[itemsep=0.05em]
+\item Implement F-038/F-039 as three-valued logic: FALSE if any verified condition fails, TRUE if all hold, otherwise UNKNOWN, with a ``verify with the office'' next step. The function already exists in \code{opportunity\_fit.eligibility}, so reuse it.
+\item Move the clash check (F-044: report every overlapping pair and its minutes) into the verifier.
+\item Label every rule's source as \emph{verified}, \emph{assumed} or \emph{placeholder}. The grade scale and the 75-credit limit are currently \emph{assumed}.
+\end{itemize}
+\textbf{Why.} The brief's Personalisation dimension asks whether the plan is ``valid against all constraints''. Its edge cases include ``students close to eligibility cut-offs''. Failing closed to UNKNOWN avoids both false approvals and false refusals (POLICY-05, COLD-08).\\
+\textbf{Done when.} Fixture tests cover TRUE, FALSE and UNKNOWN for each minor, an overload just above and just below the CGPA floor, and a clash.
+
+\subsection{Next: built on 1 December, except B14}
+
+\subsubsection{B7. Observed capacity and real durations}\label{sec:todo-capacity}
+\DONE{} Built: active-minute recording on the server and in the Dashboard's activity drawer, the EWMA and bands, the ask-then-propose flow sized to $C$, and per-level durations (F-027). Time spent studying outside Kibo is not seen, so capacity may read low; the student is always asked before anything shrinks.\\
+\textbf{Gap.} Only declared minutes exist. The engine has a pace model, the median of recent spent-to-planned ratios clamped to [0.7, 1.5], but the app never records time spent, so pace stays at 1.0.\\
+\textbf{Do.}
+\begin{enumerate}[itemsep=0.05em]
+\item Record active minutes on every finished module and quiz, with idle and hidden time excluded.
+\item Compute F-026: $E_t = 0.5x_t + 0.5E_{t-1}$, and capacity $C = \min(H, E_t)$ after two complete weeks.
+\item When $C/H < 0.60$, ask about constraints first, then propose a smaller plan. Never cut the cap silently.
+\item Feed per-type durations through F-027's shrinkage, $\hat D = (\kappa\mu + \sum w_i t_i)/(\kappa + \sum w_i)$ with $\kappa = 4$.
+\end{enumerate}
+\textbf{Why.} 38.5\% of surveyed students cannot keep a schedule. A plan sized to declared hours alone fails exactly those students. Shrinkage keeps one long session from swinging the estimate.\\
+\textbf{Done when.} A simulated student who works 2.75 of 5 declared hours gets a question, then a proposal sized to 2.75, and the cap is unchanged.
+
+\subsubsection{B8. An open learner model the student can correct}
+\DONE{} Built as \code{/profile/knows}, linked from Profile, with the four groups plus the academic record. State rules: STALE for preferences or memory older than 180 days, a passed target date, or a re-check due; CONFLICT for a self-rating that disagrees with the evidence, both shown, neither settled.\\
+\textbf{Gap.} Memory facts carry a date and a source, but the student cannot see or edit them. The only control is ``clear all memory''. Onboarding preferences cannot be edited after onboarding.\\
+\textbf{Do.} Add a ``What Kibo knows'' page with four groups: goal; evidence by skill, with each answer's source; preferences; and buddy memory notes. Each fact gets its source, date and state, and an edit or delete control. Edits are dated revisions, which the memory store already supports.\\
+\textbf{Why.} Open learner models support reflection and self-regulation, and make recommendations more trusted \citep{bull2016smili,abdi2020complementing}. The brief asks students to understand ``what they already know''.\\
+\textbf{Done when.} Every fact used in a recommendation can be traced on this page in one tap and corrected.
+
+\subsubsection{B9. One next-action score}
+\DONE{} Built as specified, with a resume gate (started work keeps priority unless another option scores 0.15 higher) and the top two factors shown in ``Why this?''.\\
+\textbf{Gap.} The dashboard's next step follows a fixed order. The handoff has two utilities for the same decision with different weights (F-010 and F-033), and they can disagree.\\
+\textbf{Do.} Merge them into one score among the candidates that pass every gate:
+\[
+U = \text{clip}(0.475\,m + 0.275\,g + 0.25\,d - 0.125\,c,\ 0,\ 1),
+\]
+where $m$ is the expected mastery gain, $g$ goal relevance, $d$ deadline relevance and $c$ the cost percentile. The starting weights are the mean of the two rows' weights (F-010: 0.45, 0.35, 0.20, 0.15; F-033: 0.50, 0.20, 0.30, 0.10), so neither row's intent is lost before data can fit them. Log the candidate set with each recommendation so the weights can later be fitted.\\
+\textbf{Why.} One decision should have one score. Logged candidates are what EXPERIMENT-10 needs to test the weights fairly.\\
+\textbf{Done when.} HIGH ($U \geq 0.70$) shows one action, MEDIUM shows two to compare, and LOW offers a diagnostic. The two top factors feed B4.
+
+\subsubsection{B10. Weighted elective fit and workload}
+\DONE{} Built. Two findings: for the SDE goals more than 20\% of the goal weight is in skills no catalogue course maps, so electives show INSUFFICIENT\_DATA for them; and with default hours (25 a week) a semester-6 load gives $\rho = 1.44$, so most students see OVER CAPACITY until they set their real hours.\\
+\textbf{Do.}
+\begin{itemize}[itemsep=0.05em]
+\item Replace the count of goal topics with F-041: $A_e = \sum_k w_k s_{ek}$, where $w_k$ is the skill's necessity and $s_{ek}$ the course's coverage of skill $k$. Discount skills the student has already mastered.
+\item Add F-042's load ratio, $\rho = 1.2\sum h_j / C$, and warn when $\rho > 1$.
+\item Use the same fit in Studio, which today counts goal skills while Opportunities already weighs gaps.
+\end{itemize}
+\textbf{Why.} Fit should reward a course for closing the student's \emph{remaining} gap, not for touching many goal topics. Workload is shown as a planning fact, never grade distributions: a field experiment found that a course-planning tool which exposed grade data led students to lower grades \citep{chaturapruek2018data}.
+
+\subsubsection{B11. Evidence hygiene}\label{sec:todo-evidence}
+\PART{} The timing half is built: response times from every answer path, and the median-based rushed rule after 30 timings. Item families and misconception tags need tagged questions in the bank, which is a data task for the team.\\
+\textbf{Gap.} The weekly check and timed sets do not send response times, so their rushed answers count. Independence is per question id, so two near-identical items both count. Misconceptions are not modelled.\\
+\textbf{Do.}
+\begin{enumerate}[itemsep=0.05em]
+\item Send \code{response\_ms} everywhere.
+\item Use the handoff threshold, $\max(2\,\text{s},\ 0.2\times\text{item median})$, once 30 timings exist per item.
+\item Tag item families so only one item per family counts.
+\item Tag MCQ distractors with misconception codes, enabling F-012 (Beta-smoothed recurrence, 30-day decay, HIGH at $\mu \geq 0.65$) and F-022.
+\end{enumerate}
+\textbf{Why.} Rapid guessing and repeated items inflate mastery \citep{wise2005response}. Feedback that is specific to the error works better than general feedback \citep{shute2008focus}. A misconception tag is what makes that specificity possible.
+
+\subsubsection{B12. Stuck escalation with measured gain}
+\DONE{} Built. Interventions are worked examples and finished practice sets; a step is offered once per failure or after 7 days, and the weekly ``stuck'' practice nudge stops for an escalated topic.\\
+\textbf{Do.} Measure F-024 around each intervention: matched pre and post items, with $\Delta = \mu_{\text{post}} - \mu_{\text{pre}}$, each $\mu$ Beta-smoothed. IMPROVED at $\Delta \geq 0.15$ advances a level. After NO GAIN for two different methods, escalate in this order: a different resource, then a study circle on that topic, then a mentor with the evidence attached. Never the same explanation again.\\
+\textbf{Why.} 74.6\% of surveyed students stayed stuck or partly stuck when struggling. Step-based tutoring systems come close to human tutors in effect, which suggests the gain comes from the kind of interaction, not its source \citep{vanlehn2011relative}. Repeating an explanation that has already failed adds no new interaction. Changing the method, or bringing in a peer or a mentor, does.
+
+\subsubsection{B13. The missing nudges}
+\DONE{} Built: window nudges with ``Put it in my calendar'', the lighter-day preview (verified, applied only on yes), the friction question once per kind per week, and quiet hours in the student's time zone.\\
+\begin{itemize}[itemsep=0.05em]
+\item Add a nudge 14 days and 3 days before an elective registration or a saved opportunity's window opens. Today the pop-up appears only once it is open, and 37.7\% of surveyed students hear about electives too late.
+\item Give the ``lighter day, please'' chip a real action: a proposal moving today's optional work.
+\item Turn ``same friction twice in 14 days'' into a nudge as well as a dashboard prompt.
+\item Use the student's timezone for quiet hours instead of the server's.
+\end{itemize}
+Each nudge ends in a concrete plan or action, since reminders alone rarely move college students \citep{oreopoulos2019remarkable,gollwitzer2006implementation}.
+
+\subsubsection{B14. Preferences that act, tested by outcome}
+\TODO{} Not built: it needs a resource table with a format for each module, which is content the team has to supply.\\
+\textbf{Gap.} Formats, practice types and the feedback, difficulty and mistake settings are stored but only reach the buddy as text.\\
+\textbf{Do.}
+\begin{itemize}[itemsep=0.05em]
+\item Add a resource table with a format for each module, and order resources by the student's preferred format.
+\item Make explanation depth (F-003) a per-concept choice. It switches only when matched comprehension checks show a difference of at least 0.15 over at least 3 effective checks per format, and the student's explicit choice always wins.
+\end{itemize}
+\textbf{Guardrails.}
+\begin{itemize}[itemsep=0.05em]
+\item Never assign a ``learning style''. There is no adequate evidence that matching instruction to a preferred style improves learning \citep{pashler2008learning}.
+\item Preferences shape \emph{how} content is shown, never \emph{whether} active practice happens. Students rate effortful strategies as less effective even when those strategies work better \citep{kirkjohnson2019perceiving}.
+\end{itemize}
+
+\subsection{Later: built on 1 December, except B18 and onboarding}
+
+\begin{description}[itemsep=0.3em]
+\item[B15 Several goals.] \DONE{} Built with the three goals on file, as 60-minute blocks to the goal furthest behind its share (\secref{sec:deviations}). A data-science goal profile is still content to write. Ranked goals split weekly capacity by rank, and deadlines reorder work within each share (handoff P1 row F-035). Interest strength follows F-064: $\pi_k = (1 + a_k)/(K + \sum_j a_j)$, PRIMARY only when explicitly confirmed. This needs new goal profiles, starting with data science and analytics, the brief's own persona.
+\item[B16 Fact states and freshness.] \DONE{} Built; every rule on file is undated today, so all show ASSUMED or PLACEHOLDER until the team records their sources and dates. Give every profile fact a state (CURRENT, STALE, CONFLICT or UNKNOWN), with only CURRENT facts driving decisions. Version the academic rules with \emph{valid from} and \emph{valid to} dates and a freshness check (F-049). Answers about official policy abstain unless a verified source is cited (F-083).
+\item[B17 Consent scopes.] \DONE{} Built; retention runs when the Dashboard loads, at check-in and on export, not on a schedule. Separate opt-ins for long-term memory, proactive messages and the use of mood data, plus retention limits and a data export (F-082). Consent must never be inferred from engagement.
+\item[B18 Calibrate on real students.] \TODO{} Needs real student data. Fit the knowledge-tracing parameters on held-out next-answer log-loss once real data exists (KT-03; \citealp{pelanek2015metrics}). Track the Brier score of the buddy's confidence claims (F-079). Run randomised comparisons only with guardrails (EXPERIMENT-10). Until then every constant stays labelled ``proposed''.
+\item[B19 Onboarding and intent.] \PART{} The intent guard, the one-question rule and comeback sizing are built. The quick-start path and the goal-clarity question are not: they change the onboarding design, which the team decides first. Ask optional questions by information value (F-006) and add a quick-start path (F-002). Add a deterministic guard that dispatches only when the intent is clear, otherwise asks one question (F-074, F-088; \citealp{aliannejadi2019asking}). Add comeback sizing after absence (F-057, F-058). Readiness for the next concept (F-084) is needed only if Kibo ever locks content. Today nothing is locked, because ordering already respects prerequisites.
+\end{description}

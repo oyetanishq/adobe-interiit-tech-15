@@ -1,0 +1,24 @@
+\section{Glossary}\label{app:glossary}
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}L{3.3cm}Y@{}}
+\toprule
+\hd{Term} & \hd{Meaning in this document}\\
+\midrule
+BKT (Bayesian knowledge tracing) & A small model that keeps, for each topic, the probability $p$ that the student has mastered it, and updates $p$ after every counted answer. Example: from 0.20, one correct MCQ gives 0.526.\\
+Counted answer & An answer that is allowed to change mastery: a first attempt, not rushed, not a worked-example question.\\
+Slip, guess, learn & Slip: a student who knows the topic answers wrong (0.10). Guess: one who does not know answers right (0.25 on a 4-option MCQ). Learn: the chance of learning the topic between answers (0.10).\\
+Gateway topic & A topic that three or more other topics depend on. It needs the stricter bar of 0.98.\\
+Provisional & ``Probably known'', from a passed skill check, a strong grade or inference. It skips only a topic's first module and is confirmed later.\\
+Necessity & How much a skill matters for a goal, 0--100. It sets the MUST, SHOULD or COULD class (cuts at 75 and 50).\\
+Goal gap $G$ & The necessity-weighted share of required levels not yet shown, over skills with evidence. SMALL $< 0.20 \leq$ MODERATE $< 0.50 \leq$ LARGE.\\
+Verifier & Code that checks a finished plan against all 18 rules without using the planner's own logic.\\
+Shift / compress & Two ways to recover missed work. Shift keeps all the work and moves the finish date. Compress keeps the date and trims SHOULD and COULD work.\\
+CP-SAT & An exact optimisation solver (Google OR-Tools) used for compress.\\
+Proposal & A change shown to the student as a preview, bound to the plan version it was built on, and applied only when accepted.\\
+UNKNOWN & Missing evidence. It is a state of its own, never treated as zero or as a fail.\\
+Open learner model & A view where students can see, and correct, what the system believes about them.\\
+Handoff row (F-0xx) & One inference contract in the P0 Engineering Handoff: formula, thresholds, events, storage and test.\\
+\bottomrule
+\end{tabularx}
+\end{center}
