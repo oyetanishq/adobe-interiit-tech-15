@@ -1,0 +1,104 @@
+# Build the images on GitHub's machine and deploy the whole app to Cloud Run (deploy/cloudrun). Started only by hand:
+# Actions → Deploy to Cloud Run → Run workflow, on the branch to deploy.
+#
+# One-time setup first: deploy/cloudrun/setup-github.sh (bucket for data/, deployer account, keyless login, and
+# the variables and secrets read below). data/ isn't in git: after changing it, run deploy/cloudrun/upload-data.sh.
+name: Deploy to Cloud Run
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Build new images, or redeploy images that already exist (only service.yaml or settings changed)
+        type: choice
+        options: [build and deploy, redeploy only]
+        default: build and deploy
+      tag:
+        description: "Redeploy only: the image tag to deploy (e.g. 20261201-171309). Empty = the one running now"
+        type: string
+        required: false
+
+permissions:
+  contents: read
+  id-token: write # keyless login to Google Cloud (Workload Identity Federation)
+
+concurrency: # one deploy at a time; a second run waits
+  group: deploy-cloudrun
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      MODE: ${{ inputs.mode }}
+      INPUT_TAG: ${{ inputs.tag }}
+      DEPLOY_SETUP: "0" # setup-github.sh did the project setup; the deployer account may only deploy
+      GCP_PROJECT: ${{ vars.GCP_PROJECT }}
+      GCP_PROJECT_NUMBER: ${{ vars.GCP_PROJECT_NUMBER }}
+      GCP_REGION: ${{ vars.GCP_REGION }}
+      CLOUD_RUN_SERVICE: ${{ vars.CLOUD_RUN_SERVICE }}
+      GCP_DATA_BUCKET: ${{ vars.GCP_DATA_BUCKET }}
+      APP_TODAY: ${{ vars.APP_TODAY }}
+      LLM_MODEL: ${{ vars.LLM_MODEL }}
+      LLM_API_BASE: ${{ vars.LLM_API_BASE }}
+      LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+      LLM_MAX_TOKENS_BUDDY: ${{ vars.LLM_MAX_TOKENS_BUDDY }}
+      LLM_MAX_TOKENS_WRITTEN: ${{ vars.LLM_MAX_TOKENS_WRITTEN }}
+      LLM_MAX_TOKENS_MEMORY: ${{ vars.LLM_MAX_TOKENS_MEMORY }}
+      LLM_MAX_TOKENS_PROFILE: ${{ vars.LLM_MAX_TOKENS_PROFILE }}
+      LLM_MAX_TOKENS_BELL: ${{ vars.LLM_MAX_TOKENS_BELL }}
+      SEED_ADMIN_NAME: ${{ vars.SEED_ADMIN_NAME }}
+      SEED_ADMIN_EMAIL: ${{ vars.SEED_ADMIN_EMAIL }}
+      SEED_ADMIN_PASSWORD: ${{ secrets.SEED_ADMIN_PASSWORD }}
+      SEED_STUDENT_PASSWORD: ${{ secrets.SEED_STUDENT_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v7
+
+      # The runner starts with ~14 GB free; the executor builds need more. Drop toolchains this job never uses.
+      - name: Free disk space
+        if: env.MODE == 'build and deploy'
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+          docker system prune -af >/dev/null
+          df -h /
+
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOYER_SA }}
+
+      - uses: google-github-actions/setup-gcloud@v3
+
+      - name: Fetch data/ from the bucket
+        if: env.MODE == 'build and deploy'
+        run: gcloud storage rsync "gs://$GCP_DATA_BUCKET/data" data --recursive
+
+      - name: Build and deploy
+        run: |
+          set -euo pipefail
+          if [ "$MODE" = "build and deploy" ]; then
+            BUILD=local
+            TAG="$(date -u +%Y%m%d-%H%M%S)"
+          else
+            BUILD=none
+            TAG="$INPUT_TAG"
+            if [ -z "$TAG" ]; then # the tag of the web image running now
+              image="$(gcloud run services describe "${CLOUD_RUN_SERVICE:-learning-buddy}" \
+                --region "${GCP_REGION:-asia-south1}" --project "$GCP_PROJECT" \
+                --format 'value(spec.template.spec.containers[0].image)')"
+              TAG="${image##*:}"
+            fi
+          fi
+          export BUILD TAG
+          echo "TAG=$TAG" >>"$GITHUB_ENV"
+          deploy/cloudrun/deploy.sh 2>&1 | tee deploy.log
+
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "### $MODE"
+            echo "Image tag: \`${TAG:-none}\` (use it for a later \"redeploy only\")"
+            grep '^== Done:' deploy.log 2>/dev/null | sed 's/^== Done: /App: /' || echo "Not deployed: see the log above."
+          } >>"$GITHUB_STEP_SUMMARY"

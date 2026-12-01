@@ -7,6 +7,10 @@
 #   BUILD=none TAG=20261201-171309 deploy/cloudrun/deploy.sh
 #                                             no build: deploy the images of an earlier build (service.yaml changes)
 #
+# The usual way is the GitHub workflow (.github/workflows/deploy-cloudrun.yml, run by hand from the Actions tab),
+# which runs this with BUILD=local on GitHub's machine. It sets DEPLOY_SETUP=0 and GCP_PROJECT_NUMBER, because its
+# deployer account may deploy but not change the project (setup-github.sh did that once).
+#
 # Settings come from the repo-root .env (see the Cloud Run section of .env.example); the command line wins over it.
 # Needs: gcloud, logged in (`gcloud auth login`). BUILD=local also needs Docker.
 set -euo pipefail
@@ -31,18 +35,19 @@ SEED_ADMIN_NAME="${SEED_ADMIN_NAME:-Admin}"
 SEED_ADMIN_EMAIL="${SEED_ADMIN_EMAIL:-admin@example.com}"
 SEED_ADMIN_PASSWORD="${SEED_ADMIN_PASSWORD:-}" SEED_STUDENT_PASSWORD="${SEED_STUDENT_PASSWORD:-}"
 # The app will be public: the passwords in .env.example are in this repo for anyone to read
-case "$SEED_ADMIN_PASSWORD" in "" | admin12345) echo "Set your own SEED_ADMIN_PASSWORD in .env" >&2; exit 1 ;; esac
-case "$SEED_STUDENT_PASSWORD" in "" | student123) echo "Set your own SEED_STUDENT_PASSWORD in .env" >&2; exit 1 ;; esac
+case "$SEED_ADMIN_PASSWORD" in "" | admin12345) echo "Set your own SEED_ADMIN_PASSWORD (.env, or the GitHub secret)" >&2; exit 1 ;; esac
+case "$SEED_STUDENT_PASSWORD" in "" | student123) echo "Set your own SEED_STUDENT_PASSWORD (.env, or the GitHub secret)" >&2; exit 1 ;; esac
 
 AR_REPO=learning-buddy
 REGISTRY="$REGION-docker.pkg.dev/$PROJECT/$AR_REPO"
 TAG="${TAG:-$(date +%Y%m%d-%H%M%S)}"
 SA_NAME="$SERVICE-run"
 SERVICE_ACCOUNT="$SA_NAME@$PROJECT.iam.gserviceaccount.com"
-PROJECT_NUMBER="$(gcloud projects describe "$PROJECT" --format 'value(projectNumber)')"
+PROJECT_NUMBER="${GCP_PROJECT_NUMBER:-$(gcloud projects describe "$PROJECT" --format 'value(projectNumber)')}"
 # Known before the service exists: the api must list it (the websocket checks the page's Origin against it)
 PUBLIC_URL="https://$SERVICE-$PROJECT_NUMBER.$REGION.run.app"
 
+if [ "${DEPLOY_SETUP:-1}" != 0 ]; then
 echo "== Setup (each step is skipped or harmless when already done)"
 gcloud services enable run.googleapis.com artifactregistry.googleapis.com cloudbuild.googleapis.com --project "$PROJECT"
 gcloud artifacts repositories describe "$AR_REPO" --location "$REGION" --project "$PROJECT" >/dev/null 2>&1 ||
@@ -50,6 +55,7 @@ gcloud artifacts repositories describe "$AR_REPO" --location "$REGION" --project
 # The service runs as an account with no roles, so student code that reaches the metadata server gets a useless token
 gcloud iam service-accounts describe "$SERVICE_ACCOUNT" --project "$PROJECT" >/dev/null 2>&1 ||
 	gcloud iam service-accounts create "$SA_NAME" --display-name "$SERVICE (no roles)" --project "$PROJECT"
+fi
 
 echo "== Build ($BUILD), tag $TAG"
 if [ "$BUILD" = none ]; then
