@@ -5,24 +5,24 @@ import type { AcademicRecord as RecordData, Catalogue, Course, CourseLine, Cours
 /** The record's classes, in the FORK look (shared by the student's Profile and the admin's student page). */
 const S = {
 	stat: "rounded-[17px] border border-fork-line bg-fork-paper p-5",
-	statAlert: "rounded-[17px] border border-[#f0d3cc] bg-[#fbeee9] p-5 text-[#a4442f]",
+	statAlert: "rounded-[17px] border border-[color:light-dark(#f0d3cc,#3e2b27)] bg-[color:light-dark(#fbeee9,#251e1b)] p-5 text-[color:light-dark(#a4442f,#e07a63)]",
 	statLabel: "text-[10px] font-bold uppercase tracking-[0.09em]",
 	statValue: "fork-display mt-2 text-[40px] leading-none",
 	muted: "text-fork-muted",
 	ink: "text-fork-ink",
-	failed: "text-[#a4442f]",
+	failed: "text-[color:light-dark(#a4442f,#e07a63)]",
 	notes: "flex flex-col gap-1.5 rounded-[14px] bg-fork-soft px-4 py-3 text-[12px] leading-relaxed",
-	mark: { behind: "rounded-full bg-[#d7a64a]", ahead: "rounded-full bg-fork-deep", active: "rounded-full bg-[#c0533b]", cleared: "rounded-full bg-[#4f8f6a]", ungraded: "rounded-full border-2 border-[#c0533b]" },
+	mark: { behind: "rounded-full bg-[color:light-dark(#d7a64a,#6e4e05)]", ahead: "rounded-full bg-fork-deep", active: "rounded-full bg-[color:light-dark(#c0533b,#cf6148)]", cleared: "rounded-full bg-[color:light-dark(#4f8f6a,#51916c)]", ungraded: "rounded-full border-2 border-[color:light-dark(#c0533b,#cf6148)]" },
 	section: "overflow-hidden rounded-[17px] border border-fork-line bg-fork-paper",
 	sectionHead: "flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-fork-line px-5 py-3",
 	title: "text-[17px] font-semibold tracking-[-0.02em]",
 	stop: (when: "done" | "here" | "upcoming") =>
-		`flex size-6 shrink-0 items-center justify-center rounded-full text-[10px] font-bold ${{ done: "bg-[#eaf4ee] text-[#2f6b4b]", here: "bg-fork-ink text-white", upcoming: "border border-fork-line bg-white text-fork-muted" }[when]}`,
+		`flex size-6 shrink-0 items-center justify-center rounded-full text-[10px] font-bold ${{ done: "bg-[color:light-dark(#eaf4ee,#1b211e)] text-[color:light-dark(#2f6b4b,#76b390)]", here: "bg-fork-ink text-white", upcoming: "border border-fork-line bg-white text-fork-muted" }[when]}`,
 	headRow: "border-b border-fork-line",
 	th: "px-5 py-2.5 text-[10px] font-bold uppercase tracking-[0.09em] text-fork-muted",
 	row: "border-t border-fork-line first:border-t-0 hover:bg-fork-soft",
 	select: "max-w-full cursor-pointer rounded-[9px] border border-fork-line bg-white px-2 py-1.5 text-[12px] text-fork-ink outline-none focus:border-fork-deep disabled:cursor-default disabled:opacity-60",
-	remove: "cursor-pointer rounded-full border border-[#f0d3cc] px-3 py-1 text-[11px] font-semibold text-[#a4442f] hover:bg-[#fbeee9] focus-visible:outline-2 focus-visible:outline-fork-deep disabled:pointer-events-none disabled:opacity-50",
+	remove: "cursor-pointer rounded-full border border-[color:light-dark(#f0d3cc,#3e2b27)] px-3 py-1 text-[11px] font-semibold text-[color:light-dark(#a4442f,#e07a63)] hover:bg-[color:light-dark(#fbeee9,#251e1b)] focus-visible:outline-2 focus-visible:outline-fork-deep disabled:pointer-events-none disabled:opacity-50",
 	addRow: "flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-fork-line px-5 py-3 text-[12px] font-semibold text-fork-muted",
 	addSelect: "w-full max-w-sm cursor-pointer rounded-[9px] border border-fork-line bg-white px-2 py-1.5 text-[12px] font-normal text-fork-ink outline-none focus:border-fork-deep disabled:opacity-60",
 };
@@ -73,7 +73,7 @@ function Note({ mark, children }: { mark: string; children: ReactNode }) {
 }
 
 /**
- * A student's academic record: CPI, credits and backlogs, then every semester with its courses, newest first.
+ * A student's academic record: CGPA, credits and backlogs, then every semester with its courses, newest first.
  * Read-only for the student; with `edit`, the admin records courses and grades in place.
  */
 export default function AcademicRecord({ profile, record, edit }: { profile: Profile; record: RecordData; edit?: RecordEditor }) {
@@ -91,7 +91,7 @@ export default function AcademicRecord({ profile, record, edit }: { profile: Pro
 	return (
 		<>
 			<dl className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-				<Stat label="CPI" value={record.cpi?.toFixed(2) ?? "—"} note={`Year ${record.year}, semester ${profile.current_semester}`} />
+				<Stat label="CGPA" value={record.cgpa?.toFixed(2) ?? "—"} note={`Year ${record.year}, semester ${profile.current_semester}`} />
 				<Stat label="Credits earned" value={record.credits_earned} note="Activity courses not counted" />
 				<Stat label="Active backlogs" value={active.length} alert={active.length > 0} note={active.length > 0 ? "Still to clear" : "Nothing to clear"} />
 				<Stat label="Total backlogs" value={record.total_backlogs.length} note={record.total_backlogs.length > 0 ? `${cleared.length} cleared` : "Never failed a course"} />
@@ -117,7 +117,7 @@ export default function AcademicRecord({ profile, record, edit }: { profile: Pro
 					)}
 					{record.ungraded > 0 && (
 						<Note mark={S.mark.ungraded}>
-							<b>{plural(record.ungraded, "course")} from earlier semesters</b> {record.ungraded === 1 ? "has" : "have"} no grade, so CPI and credits leave{" "}
+							<b>{plural(record.ungraded, "course")} from earlier semesters</b> {record.ungraded === 1 ? "has" : "have"} no grade, so CGPA and credits leave{" "}
 							{record.ungraded === 1 ? "it" : "them"} out.
 						</Note>
 					)}
@@ -147,10 +147,10 @@ function Semester({ semester, profile, latestAttempt, edit }: { semester: Semest
 				)}
 				<p className={`ml-auto text-xs ${S.muted}`}>
 					{semester.credits} credits
-					{semester.spi !== null && (
+					{semester.sgpa !== null && (
 						<>
-							{" · SPI "}
-							<b className={`text-sm ${S.ink}`}>{semester.spi.toFixed(2)}</b>
+							{" · SGPA "}
+							<b className={`text-sm ${S.ink}`}>{semester.sgpa.toFixed(2)}</b>
 						</>
 					)}
 				</p>
@@ -239,7 +239,7 @@ function Line({ line, semester, options, removable, edit }: { line: CourseLine; 
 					</span>
 				)}
 			</td>
-			<td className={`px-4 py-2 text-right ${line.counts ? "" : S.muted} ${edit ? "" : NARROW_HIDDEN}`} title={line.counts ? undefined : "Not counted towards credits, SPI or CPI"}>
+			<td className={`px-4 py-2 text-right ${line.counts ? "" : S.muted} ${edit ? "" : NARROW_HIDDEN}`} title={line.counts ? undefined : "Not counted towards credits, SGPA or CGPA"}>
 				{line.credits}
 			</td>
 			<td className="px-4 py-2">

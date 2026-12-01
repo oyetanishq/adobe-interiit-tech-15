@@ -1,6 +1,6 @@
 # api
 
-Learning Buddy backend (FastAPI, managed with uv) — :8080
+Kibo backend (FastAPI, managed with uv) — :8080
 
 Needs Postgres and Redis: run `make up` at the repo root first (or just `make dev`, which does it for you).
 On startup the API runs `alembic upgrade head` (`src/api/migrate.py`), which creates the tables and loads the
@@ -55,7 +55,7 @@ Logging in sets an HttpOnly `lb_session` cookie; send it back on later requests.
 | `DELETE /api/auth/sessions` | logged in | — | 204; logs out all your other sessions | 401 |
 | `GET /api/me/profile` | student | — | 200 your own student profile | 401, 404 for an admin |
 | `GET /api/admin/catalogue` | admin | — | 200 `{programmes, grades, courses}` for the admin forms | 401, 403 |
-| `GET /api/admin/students` | admin | — | 200 list of students, newest first, each with CPI and backlog counts | 401, 403 |
+| `GET /api/admin/students` | admin | — | 200 list of students, newest first, each with CGPA and backlog counts | 401, 403 |
 | `POST /api/admin/students` | admin | `{name, email, password}` plus the profile fields | 201 student profile | 409 email or roll number taken, 422 |
 | `GET /api/admin/students/{id}` | admin | — | 200 student profile | 404 |
 | `PUT /api/admin/students/{id}` | admin | `{name}` plus the profile fields | 200 student profile; creates the profile of an account that has none | 404, 409, 422 |
@@ -74,18 +74,18 @@ The profile fields are what an admin enters: `{roll_no, programme_id, admission_
 back shows as the gap between the two. The department comes from the programme.
 
 A student profile is `{id, name, email, profile, record}`. `record` holds everything worked out from the
-student's course rows (`src/api/record.py`), none of it stored: `cpi`, `credits_earned`, `active_backlogs`,
+student's course rows (`src/api/record.py`), none of it stored: `cgpa`, `credits_earned`, `active_backlogs`,
 `total_backlogs`, `year`, `expected_semester`, `semesters_behind`, `ungraded`, and `semesters`, each with its
-`spi`, registered `credits` and course lines. Both `profile` and `record` are `null` for an account that has no
+`sgpa`, registered `credits` and course lines. Both `profile` and `record` are `null` for an account that has no
 profile yet. Every call that changes a student returns the whole profile again.
 
 The rules, which match the roadmap engine's (`tests/test_engine_parity.py` checks this on the seed students):
 
 - A course row is one attempt, and a course's outcome is its latest graded attempt. So a retake's grade replaces
-  the fail in CPI, while the semester it was failed in keeps the fail in its SPI. This is an assumption; check it
+  the fail in CGPA, while the semester it was failed in keeps the fail in its SGPA. This is an assumption; check it
   against the institute's rules, along with the grade scale in `rules.json`, which is also marked as assumed.
 - A backlog is a course with a failed attempt. It is active until a later attempt passes.
-- Activity courses stay out of credits, SPI and CPI. Pass/fail grades (S, X) stay out of SPI and CPI.
+- Activity courses stay out of credits, SGPA and CGPA. Pass/fail grades (S, X) stay out of SGPA and CGPA.
 - An elective is recorded as the option taken, with the slot it fills. An open elective, whose options are not in
   the catalogue, is recorded as the slot itself.
 - `expected_semester` counts odd semesters from July to December and even ones from January to June.

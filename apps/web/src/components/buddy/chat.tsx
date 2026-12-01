@@ -3,12 +3,14 @@
  * buddy-room markup (template/fork-react/my-buddy.js body()), on our live chat. Styled by styles/buddy.css.
  */
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { ThinkingOrb } from "thinking-orbs";
 import { Markdown } from "@/components/markdown";
-import { ANIMALS, buddySrc, type Pose } from "@/lib/buddy";
+import { ANIMALS, buddySrc, COMPANIONS, type Pose } from "@/lib/buddy";
 import { CHAT_TITLE_MAX, learnApi, type ChatPage, type ChatSession, type Proposal } from "@/lib/learn";
-import type { BuddyChat, Item } from "./use-chat";
+import type { BuddyChat, Item, ReplyStatus } from "./use-chat";
 import { DECIDED } from "./mood";
 import { useMyBuddy } from "@/lib/use-my-buddy";
+import { resolveTheme, useTheme } from "@/lib/theme";
 
 /**
  * The buddy's picture. `live` gives it a slow breath and a soft fade each time its pose changes (./mood, styles/buddy.css);
@@ -98,6 +100,7 @@ export function Decision({ proposal, applyOnly = false, onDecided }: { proposal:
 }
 
 function Message({ item }: { item: Item }) {
+	const buddy = COMPANIONS[useMyBuddy()].name;
 	if (item.role === "user")
 		return (
 			<article className="buddy-msg buddy-msg-you">
@@ -106,19 +109,46 @@ function Message({ item }: { item: Item }) {
 			</article>
 		);
 	const rich = item.proposals.length > 0;
+	if (!item.content.trim() && !rich) return null;
 	return (
 		<article className={`buddy-msg buddy-msg-guide${rich ? " buddy-msg-rich" : ""}`}>
 			<div className="buddy-msg-byline">
 				<Mascot />
-				<span>Buddy</span>
+				<span>{buddy}</span>
 			</div>
 			<div className="buddy-msg-content">
-				{(item.content || item.streaming) && <div className="buddy-reply">{item.content ? <Markdown className="md">{item.content}</Markdown> : <p aria-busy>…</p>}</div>}
+				{item.content.trim() && <div className="buddy-reply"><Markdown className="md">{item.content}</Markdown></div>}
 				{item.proposals.map((p) => (
 					<Decision key={p.id} proposal={p} />
 				))}
 			</div>
 		</article>
+	);
+}
+
+const REPLY_LABEL: Record<ReplyStatus["phase"], string> = {
+	working: "is thinking…",
+	searching: "is working…",
+	weaving: "is working…",
+	composing: "is writing…",
+};
+
+/** The thinking orb and a line saying what the buddy is doing, shown from Send until the reply arrives */
+function ReplyIndicator({ status }: { status: ReplyStatus | null }) {
+	const buddy = COMPANIONS[useMyBuddy()].name;
+	const dark = resolveTheme(useTheme()) === "dark";
+	return (
+		<div role="status" aria-atomic="true">
+			{status && (
+				<div className="buddy-working">
+					<ThinkingOrb className="buddy-working-orb" state={status.phase} size={20} color={dark ? "#90aeeb" : "#365ca3"} theme="auto" aria-hidden="true" />
+					<div className="buddy-working-copy">
+						<strong>{buddy} {REPLY_LABEL[status.phase]}</strong>
+						{"detail" in status && <span>{` ${status.detail}`}</span>}
+					</div>
+				</div>
+			)}
+		</div>
 	);
 }
 
@@ -163,12 +193,7 @@ export function Room({ chat, page, prompts, pose, inDrawer = false, name, onPoke
 				{chat.items.map((item) => (
 					<Message key={item.key} item={item} />
 				))}
-				{chat.status && (
-					<p className="buddy-sr-only" role="status">
-						{chat.status}
-					</p>
-				)}
-				{chat.status && <p className="buddy-room-subject">{chat.status}</p>}
+				<ReplyIndicator status={chat.error ? null : chat.status} />
 				{chat.error && (
 					<p className="buddy-room-subject" role="alert">
 						{chat.error}

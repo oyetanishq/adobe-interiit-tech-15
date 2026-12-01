@@ -25,7 +25,7 @@ function Portrait({ animal }: { animal: Animal }) {
  * The learner pass: tilts as you drag it (template pointer handler on `[data-cw-card]`), settles back when
  * you let go.
  */
-function LearnerCard({ name, institution, programme, semester, cpi, onEdit }: { name: string; institution: string; programme: string; semester: number | null; cpi: number | null; onEdit: () => void }) {
+function LearnerCard({ name, institution, programme, semester, cgpa, onEdit }: { name: string; institution: string; programme: string; semester: number | null; cgpa: number | null; onEdit: () => void }) {
 	const card = useRef<HTMLElement>(null);
 	const down = (e: ReactPointerEvent<HTMLElement>) => {
 		const el = card.current;
@@ -44,14 +44,14 @@ function LearnerCard({ name, institution, programme, semester, cpi, onEdit }: { 
 	};
 	return (
 		<div className="cw-id-wrap">
-			<article ref={card} className="cw-id" data-cw-card aria-label="Your FORK learner card" onPointerDown={down}>
+			<article ref={card} className="cw-id" data-cw-card aria-label="Your Kibo learner card" onPointerDown={down}>
 				<span className="cw-id-ribbon" aria-hidden="true">
 					<span>
 						<CalmObject name="sprout" />
 					</span>
 				</span>
 				<div className="cw-id-header">
-					<span>FORK LEARNER PASS</span>
+					<span>KIBO LEARNER PASS</span>
 					<b>
 						fork<span>.</span>
 					</b>
@@ -70,11 +70,11 @@ function LearnerCard({ name, institution, programme, semester, cpi, onEdit }: { 
 				<div className="cw-id-bottom">
 					<dl>
 						<div>
-							<dt>CPI</dt>
+							<dt>CGPA</dt>
 							<dd>
-								{cpi != null ? (
+								{cgpa != null ? (
 									<>
-										{cpi.toFixed(2)} <small>/ 10</small>
+										{cgpa.toFixed(2)} <small>/ 10</small>
 									</>
 								) : (
 									<small>After your first grades</small>
@@ -139,7 +139,7 @@ export function Identity({ state, go, setError }: ScreenProps) {
 						institution={p ? `Roll no. ${p.roll_no}` : "Your college"}
 						programme={p?.programme.name ?? ""}
 						semester={p?.current_semester ?? null}
-						cpi={r?.cpi ?? null}
+						cgpa={r?.cgpa ?? null}
 						onEdit={() => setEditing(true)}
 					/>
 					<p className="cw-id-source">{state.has_profile ? "Provided by your institute. Something wrong? Your admin can correct it." : "Your institute hasn’t added your record yet. Ask your admin, then log in again."}</p>
@@ -179,8 +179,8 @@ export function Identity({ state, go, setError }: ScreenProps) {
 						<dd>{p ? `${p.current_semester} · batch of ${p.admission_year}` : "Not added yet"}</dd>
 					</div>
 					<div>
-						<dt>CPI</dt>
-						<dd>{r?.cpi != null ? r.cpi.toFixed(2) : "After your first grades"}</dd>
+						<dt>CGPA</dt>
+						<dd>{r?.cgpa != null ? r.cgpa.toFixed(2) : "After your first grades"}</dd>
 					</div>
 					<div>
 						<dt>Credits earned</dt>

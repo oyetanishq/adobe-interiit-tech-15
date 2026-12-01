@@ -2,9 +2,11 @@ import { useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router";
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import Avatar from "@/components/avatar";
+import { KiboSymbol, KiboWordmark } from "@/components/brand";
 import BuddyDrawer from "@/components/buddy/drawer";
 import { Toaster } from "@/components/fork/buddy";
 import { NotificationBell } from "@/components/fork/notification-bell";
+import ThemeButton from "@/components/fork/theme-button";
 import type { Role } from "@/lib/api";
 import { homeFor, useAuthStore } from "@/store/auth";
 
@@ -39,7 +41,7 @@ const NAV: Record<Role, NavSection[]> = {
 			title: "Beyond classes",
 			items: [
 				{ to: "/interview-studio", label: "Interview Studio", icon: "◳", soon: true },
-				{ to: "/project-studio", label: "Project Studio", icon: "◫" },
+				{ to: "/opportunities", label: "Opportunities", icon: "◫" },
 				{ to: "/study-circles", label: "Study Circles", icon: "◎" },
 			],
 		},
@@ -90,13 +92,9 @@ export default function AppLayout() {
 			<div className="sidebar-space" aria-hidden />
 			<aside className="sidebar">
 				<div className="mark-row">
-					<Link to={user ? homeFor(user.role) : "/"} className="mark" aria-label="FORK, home">
-						<div className="mark-star" aria-hidden>
-							✳
-						</div>
-						<div className="logo" aria-hidden>
-							fork<i>.</i>
-						</div>
+					<Link to={user ? homeFor(user.role) : "/"} className="mark" aria-label="Kibo, home">
+						<KiboSymbol className="mark-star" />
+						<KiboWordmark className="logo" />
 					</Link>
 					<button type="button" className="sidebar-fold" onClick={toggleFolded} aria-expanded={!folded} aria-label={folded ? "Unfold the sidebar" : "Fold the sidebar"} title={folded ? "Unfold the sidebar" : "Fold the sidebar"}>
 						{folded ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}
@@ -111,26 +109,30 @@ export default function AppLayout() {
 									<span className="navico" aria-hidden>
 										{item.icon}
 									</span>
-									<span>{item.label}</span>
+									<span className="fork-nav-label">{item.label}</span>
 									{item.soon && <span className="nav-soon">Soon</span>}
 								</NavLink>
 							))}
 						</div>
 					))}
 				</nav>
-				{user && (
-					<Link to={profileTo} className="user-row cw-sidebar-profile" style={{ marginTop: "auto" }}>
-						<Avatar user={user} />
-						<span>
-							<b>{user.name}</b>
-							<small>{user.role === "student" ? "View profile →" : "Sessions →"}</small>
-						</span>
-					</Link>
-				)}
+				<div className="sidebar-foot">
+					{user && (
+						<Link to={profileTo} className="user-row cw-sidebar-profile">
+							<Avatar user={user} />
+							<span>
+								<b>{user.name}</b>
+								<small>{user.role === "student" ? "View profile →" : "Sessions →"}</small>
+							</span>
+						</Link>
+					)}
+					<ThemeButton />
+				</div>
 			</aside>
 
 			<div className="workspace flex min-w-0 flex-1 flex-col">
 				<div className="notification-corner">
+					<ThemeButton className="theme-phone" />
 					<NotificationBell />
 				</div>
 				<nav className="mobile-primary" aria-label="Primary navigation">
@@ -149,7 +151,7 @@ export default function AppLayout() {
 								? "dash-layout min-w-0 flex-1"
 								: path === "/buddy"
 									? "buddy-main min-w-0 flex-1"
-									: user?.role === "student" && (path === "/profile" || path === "/playground" || path === "/acads" || path === "/calendar" || path === "/interview-studio" || path === "/study-circles" || path.startsWith("/project-studio") || path.startsWith("/practice/"))
+									: user?.role === "student" && (path === "/profile" || path === "/playground" || path === "/acads" || path === "/calendar" || path === "/interview-studio" || path === "/study-circles" || (path === "/opportunities" || path.startsWith("/opportunities/") || path.startsWith("/project-studio")) || path.startsWith("/practice/"))
 										? "fork-main flex-1"
 								: "mx-auto flex w-full max-w-[1170px] min-w-0 flex-1 flex-col gap-7 px-4 pt-3 pb-20 font-map-mono text-sm sm:px-8 md:px-[51px] md:pt-[45px]"
 					}

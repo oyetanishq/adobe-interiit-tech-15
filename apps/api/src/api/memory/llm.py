@@ -7,6 +7,7 @@ and graceful degradation when the endpoint has no tool-calling support.
 
 from __future__ import annotations
 
+import logging
 import os
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -22,6 +23,12 @@ from .jsonx import ReasoningStreamFilter
 litellm.drop_params = True
 litellm.suppress_debug_info = True
 
+log = logging.getLogger(__name__)
+
+# A reasoning model's thinking counts toward max_tokens. When a reply still comes back cut off
+# (finish_reason "length"), it is asked for once more with this many times the room.
+LENGTH_RETRY_FACTOR = 2
+
 OnText = Callable[[str], None]
 
 
@@ -29,6 +36,8 @@ OnText = Callable[[str], None]
 class AssistantTurn:
     content: str = ""
     tool_calls: list[dict] = field(default_factory=list)
+    # True when the reply hit max_tokens and stopped part-way (finish_reason "length")
+    truncated: bool = False
 
     def as_message(self) -> dict:
         message: dict = {"role": "assistant", "content": self.content or None}
@@ -108,6 +117,7 @@ def _consume_stream(kwargs: dict, on_text: OnText | None, state: dict) -> Assist
     content: list[str] = []
     calls: dict[int, dict] = {}
     stream_filter = ReasoningStreamFilter()
+    finish_reason = None
 
     for chunk in response:
         usage = getattr(chunk, "usage", None)
@@ -116,6 +126,7 @@ def _consume_stream(kwargs: dict, on_text: OnText | None, state: dict) -> Assist
         choices = getattr(chunk, "choices", None) or []
         if not choices:
             continue
+        finish_reason = getattr(choices[0], "finish_reason", None) or finish_reason
         delta = getattr(choices[0], "delta", None)
         if delta is None:
             continue
@@ -147,7 +158,7 @@ def _consume_stream(kwargs: dict, on_text: OnText | None, state: dict) -> Assist
             call["id"] = f"call_{index}"
         tool_calls.append(call)
 
-    return AssistantTurn(content="".join(content), tool_calls=tool_calls)
+    return AssistantTurn(content="".join(content), tool_calls=tool_calls, truncated=finish_reason == "length")
 
 
 def stream_turn(
@@ -157,7 +168,11 @@ def stream_turn(
     on_text: OnText | None = None,
     tool_choice: str | None = None,
 ) -> AssistantTurn:
-    """Stream one assistant turn, retrying around unsupported parameters."""
+    """Stream one assistant turn, retrying around unsupported parameters.
+
+    A turn cut off by max_tokens before any text reached the student (the thinking used up the room, or a tool
+    call's arguments were cut) is asked for once more with twice the room. Once text has been shown a retry would
+    repeat it, so the turn comes back with `truncated` set instead."""
     base = _base_kwargs(settings, messages)
     want_tools = bool(tools) and settings.tools_supported
     want_usage = True
@@ -173,7 +188,16 @@ def stream_turn(
             kwargs["stream_options"] = {"include_usage": True}
 
         try:
-            return _consume_stream(kwargs, on_text, state)
+            turn = _consume_stream(kwargs, on_text, state)
+            if turn.truncated and not state["emitted"] and not state.get("length_retried"):
+                state["length_retried"] = True
+                base["max_tokens"] = kwargs["max_tokens"] * LENGTH_RETRY_FACTOR
+                log.warning("reply cut off at max_tokens=%s before any text; retrying with %s", kwargs["max_tokens"], base["max_tokens"])
+                kwargs = {**kwargs, "max_tokens": base["max_tokens"]}
+                turn = _consume_stream(kwargs, on_text, state)
+            if turn.truncated:
+                log.warning("reply cut off at max_tokens=%s", kwargs["max_tokens"])
+            return turn
         except Exception as exc:
             message = str(exc)
             if state["emitted"]:
@@ -216,16 +240,27 @@ def chat_once(
         kwargs.pop("response_format", None)
         response = litellm.completion(**kwargs)
 
-    message = response.choices[0].message
-    content = _text_of(getattr(message, "content", None))
+    content, finish = _reply_of(response)
 
     # Some endpoints accept response_format but return nothing usable.
-    if json_mode and not content.strip() and "response_format" in kwargs:
+    if json_mode and not content.strip() and finish != "length" and "response_format" in kwargs:
         kwargs.pop("response_format")
-        response = litellm.completion(**kwargs)
-        message = response.choices[0].message
-        content = _text_of(getattr(message, "content", None))
+        content, finish = _reply_of(litellm.completion(**kwargs))
+
+    # Cut off by max_tokens (often the model's thinking used the room): ask once more with twice the room
+    if finish == "length":
+        kwargs["max_tokens"] = kwargs["max_tokens"] * LENGTH_RETRY_FACTOR
+        log.warning("reply cut off; retrying with max_tokens=%s", kwargs["max_tokens"])
+        content, finish = _reply_of(litellm.completion(**kwargs))
+        if finish == "length":
+            log.warning("reply still cut off at max_tokens=%s", kwargs["max_tokens"])
 
     return content
+
+
+def _reply_of(response) -> tuple[str, str | None]:
+    """The reply's text and why it stopped ("stop", "length", ...)."""
+    choice = response.choices[0]
+    return _text_of(getattr(choice.message, "content", None)), getattr(choice, "finish_reason", None)
 
 

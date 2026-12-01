@@ -19,7 +19,7 @@ def upgrade() -> None:
     # The academic profile of a student account; name and email stay in users.
     # admission_year is the batch and never changes. current_semester is where the student actually is:
     # a year back, a semester drop or lateral entry makes it differ from what the batch implies.
-    # The department comes from the programme. CPI, SPI and backlogs are worked out from student_courses.
+    # The department comes from the programme. CGPA, SGPA and backlogs are worked out from student_courses.
     op.execute(
         """
         CREATE TABLE students (

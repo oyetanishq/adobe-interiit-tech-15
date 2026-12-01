@@ -11,7 +11,7 @@ import { ago, circlesApi, firstName, message, type CircleDetail, type LiveEvent,
 import { Empty, Face, ReportDialog, type Bus } from "./parts";
 
 type Show = "all" | "open" | "solved";
-const AMBER = { wash: "#fdf6e7", line: "#ecd3a0", ink: "#8a5a14" };
+const AMBER = { wash: "light-dark(#fdf6e7, #201b12)", line: "light-dark(#ecd3a0, #423107)", ink: "light-dark(#8a5a14, #c49051)" };
 
 const fits = (p: Post, show: Show) => show === "all" || (p.doubt && (show === "open" ? !p.solved_at : !!p.solved_at));
 
@@ -208,7 +208,7 @@ export default function Feed({ circle, bus, resync, onChange }: { circle: Circle
 									.reverse()
 									.map((p) => (
 										<li key={p.id}>
-											<button type="button" onClick={() => setOpenId(p.id)} className="w-full cursor-pointer rounded-[14px] bg-white px-3.5 py-3 text-left transition-shadow hover:shadow-[0_4px_14px_#0000000d]">
+											<button type="button" onClick={() => setOpenId(p.id)} className="w-full cursor-pointer rounded-[14px] bg-white px-3.5 py-3 text-left transition-shadow hover:shadow-[0_4px_14px_light-dark(#0000000d,#f8f8f80d)]">
 												<p className="line-clamp-2 text-[12.5px] font-medium">{p.body}</p>
 												<p className="mt-1.5 text-[11px] text-fork-muted">
 													{firstName(p.author?.name)} 路 {p.replies === 0 ? "no replies yet" : `${p.replies} ${p.replies === 1 ? "reply" : "replies"}`}
@@ -292,8 +292,8 @@ function DoubtCard({ p, selected, onOpen, ...a }: Actions & { p: Post; selected:
 	const solved = !!p.solved_at;
 	return (
 		<article
-			className={`group relative mt-3 mb-1 rounded-[16px] border px-4 py-3.5 transition-shadow ${selected ? "shadow-[0_0_0_2px_#8a5a14]" : ""}`}
-			style={{ background: solved ? "#f6faf7" : AMBER.wash, borderColor: solved ? "#cfe3d6" : AMBER.line }}
+			className={`group relative mt-3 mb-1 rounded-[16px] border px-4 py-3.5 transition-shadow ${selected ? "shadow-[0_0_0_2px_light-dark(#8a5a14,#000000)]" : ""}`}
+			style={{ background: solved ? "light-dark(#f6faf7, #191b19)" : AMBER.wash, borderColor: solved ? "light-dark(#cfe3d6, #25322a)" : AMBER.line }}
 		>
 			<div className="flex items-start gap-3">
 				{p.author && <Face person={p.author} size={32} />}
@@ -302,17 +302,17 @@ function DoubtCard({ p, selected, onOpen, ...a }: Actions & { p: Post; selected:
 						<b className="font-semibold">{p.author?.id === a.me ? "You" : (p.author?.name ?? "Former member")}</b>
 						<span className="text-fork-muted">asked 路 {ago(p.created_at)}</span>
 						{solved ? (
-							<span className="inline-flex items-center gap-1 rounded-full bg-[#eaf4ee] px-2 py-0.5 text-[10.5px] font-semibold text-[#2f6b4b]">
+							<span className="inline-flex items-center gap-1 rounded-full bg-[color:light-dark(#eaf4ee,#1b211e)] px-2 py-0.5 text-[10.5px] font-semibold text-[color:light-dark(#2f6b4b,#76b390)]">
 								<Check size={11} /> Solved
 							</span>
 						) : (
-							<span className="rounded-full px-2 py-0.5 text-[10.5px] font-semibold" style={{ background: "#f6e7c8", color: AMBER.ink }}>
+							<span className="rounded-full px-2 py-0.5 text-[10.5px] font-semibold" style={{ background: "light-dark(#f6e7c8, #2e250f)", color: AMBER.ink }}>
 								Doubt
 							</span>
 						)}
 					</p>
 					<p className="mt-1.5 text-[14px] leading-[1.6] font-medium break-words whitespace-pre-wrap">{p.body}</p>
-					<button type="button" onClick={onOpen} className="mt-2.5 inline-flex cursor-pointer items-center gap-1.5 text-[12px] font-semibold hover:underline" style={{ color: solved ? "#2f6b4b" : AMBER.ink }}>
+					<button type="button" onClick={onOpen} className="mt-2.5 inline-flex cursor-pointer items-center gap-1.5 text-[12px] font-semibold hover:underline" style={{ color: solved ? "light-dark(#2f6b4b, #76b390)" : AMBER.ink }}>
 						<MessageSquare size={13} />
 						{p.replies === 0 ? "Answer this" : `${p.replies} ${p.replies === 1 ? "reply" : "replies"}`}
 						{p.last_reply_at && <span className="font-normal text-fork-muted">路 last {ago(p.last_reply_at)}</span>}
@@ -388,7 +388,7 @@ function Thread({ circle, postId, bus, onClose, ...a }: Actions & { circle: Circ
 								</p>
 								<p className="mt-1 text-[14px] leading-[1.6] font-medium break-words whitespace-pre-wrap">{p.body}</p>
 								{p.solved_at && (
-									<p className="mt-2 inline-flex items-center gap-1 text-[11.5px] font-semibold text-[#2f6b4b]">
+									<p className="mt-2 inline-flex items-center gap-1 text-[11.5px] font-semibold text-[color:light-dark(#2f6b4b,#76b390)]">
 										<Check size={12} /> Solved{p.solved_by ? ` 路 marked by ${firstName(p.solved_by)}` : ""}
 									</p>
 								)}
@@ -474,7 +474,7 @@ function Composer({ onSend, canAsk = false, placeholder = "Write to the circle鈥
 			{canAsk && (
 				<div className="mb-2 flex flex-wrap items-center gap-2">
 					<label className="inline-flex cursor-pointer items-center gap-2 text-[12px] font-semibold select-none" style={{ color: doubt ? AMBER.ink : undefined }}>
-						<span className={`relative inline-block h-[18px] w-8 rounded-full transition-colors ${doubt ? "bg-[#c98a1e]" : "bg-[#d5d6db]"}`}>
+						<span className={`relative inline-block h-[18px] w-8 rounded-full transition-colors ${doubt ? "bg-[color:light-dark(#c98a1e,#8c5e0e)]" : "bg-[color:light-dark(#d5d6db,#333337)]"}`}>
 							<input type="checkbox" className="peer sr-only" checked={doubt} onChange={(e) => setDoubt(e.target.checked)} />
 							<span className={`absolute top-[2px] size-[14px] rounded-full bg-white shadow transition-[left] ${doubt ? "left-[16px]" : "left-[2px]"}`} />
 						</span>

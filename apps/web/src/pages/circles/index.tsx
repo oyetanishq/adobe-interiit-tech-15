@@ -40,7 +40,7 @@ export default function StudyCircles() {
 	return (
 		<div className="fork-container w-full min-w-0">
 			<div className="flex flex-col gap-10 font-fork text-fork-ink">
-				<header className="relative overflow-hidden rounded-[26px] border border-fork-line bg-[linear-gradient(100deg,#fff_40%,#f2f6fc)] px-7 py-8 sm:px-10 sm:py-10">
+				<header className="relative overflow-hidden rounded-[26px] border border-fork-line bg-[linear-gradient(100deg,light-dark(#fff,#161616)_40%,light-dark(#f2f6fc,#1a1d20))] px-7 py-8 sm:px-10 sm:py-10">
 					<RingsArt />
 					<div className="relative max-w-[520px]">
 						<Eyebrow>Beyond classes</Eyebrow>
@@ -120,7 +120,7 @@ export default function StudyCircles() {
 										type="button"
 										aria-pressed={goal === k}
 										onClick={() => setGoal(k)}
-										className={`cursor-pointer rounded-full px-3 py-1.5 text-[11.5px] font-semibold transition-colors ${goal === k ? "bg-white text-fork-ink shadow-[0_1px_3px_#0000001a]" : "text-fork-muted hover:text-fork-ink"}`}
+										className={`cursor-pointer rounded-full px-3 py-1.5 text-[11.5px] font-semibold transition-colors ${goal === k ? "bg-white text-fork-ink shadow-[0_1px_3px_light-dark(#0000001a,#00000043)]" : "text-fork-muted hover:text-fork-ink"}`}
 									>
 										{v}
 									</button>
@@ -186,7 +186,7 @@ function CircleCard({ c }: { c: CircleSummary }) {
 	return (
 		<Link
 			to={`/study-circles/${c.id}`}
-			className="group flex gap-5 rounded-[20px] border border-fork-line bg-white p-5 transition-[border-color,box-shadow] hover:border-[color:var(--l)] hover:shadow-[0_10px_30px_#1a1f2c0f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fork-deep"
+			className="group flex gap-5 rounded-[20px] border border-fork-line bg-white p-5 transition-[border-color,box-shadow] hover:border-[color:var(--l)] hover:shadow-[0_10px_30px_light-dark(#1a1f2c0f,#d2daec0f)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fork-deep"
 			style={{ ["--l" as string]: t.line }}
 		>
 			<SeatRing members={c.members} size={c.size} color={c.color} diameter={104} />
@@ -199,7 +199,7 @@ function CircleCard({ c }: { c: CircleSummary }) {
 				<h3 className="mt-2 text-[18px] leading-tight font-semibold tracking-[-0.02em]">{c.name}</h3>
 				{c.last_post ? (
 					<p className="mt-2 line-clamp-2 text-[12.5px] leading-relaxed text-fork-muted">
-						<b className="font-semibold text-fork-ink">{firstName(c.last_post.author)}:</b> {c.last_post.doubt && <span className="font-semibold" style={{ color: "#8a5a14" }}>Doubt · </span>}
+						<b className="font-semibold text-fork-ink">{firstName(c.last_post.author)}:</b> {c.last_post.doubt && <span className="font-semibold" style={{ color: "light-dark(#8a5a14, #c49051)" }}>Doubt · </span>}
 						{c.last_post.body}
 					</p>
 				) : (
@@ -207,7 +207,7 @@ function CircleCard({ c }: { c: CircleSummary }) {
 				)}
 				<div className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-1 pt-3 text-[11.5px] text-fork-muted">
 					{c.open_doubts > 0 && (
-						<span className="inline-flex items-center gap-1 font-semibold" style={{ color: "#8a5a14" }}>
+						<span className="inline-flex items-center gap-1 font-semibold" style={{ color: "light-dark(#8a5a14, #c49051)" }}>
 							<CircleHelp size={12} /> {c.open_doubts} open {c.open_doubts === 1 ? "doubt" : "doubts"}
 						</span>
 					)}
@@ -238,7 +238,7 @@ function DiscoverRow({ c, onAsk, onWithdraw }: { c: Discovered; onAsk: () => voi
 						{c.match.reasons.map((r) => {
 							const Icon = REASON_ICON[r.kind];
 							return (
-								<li key={r.text} className={`inline-flex items-center gap-1.5 text-[12px] ${r.kind === "helps_you" ? "font-semibold text-[#2f6b4b]" : r.kind === "you_help" ? "font-medium text-[#28567f]" : "text-fork-muted"}`}>
+								<li key={r.text} className={`inline-flex items-center gap-1.5 text-[12px] ${r.kind === "helps_you" ? "font-semibold text-[color:light-dark(#2f6b4b,#76b390)]" : r.kind === "you_help" ? "font-medium text-[color:light-dark(#28567f,#80b1df)]" : "text-fork-muted"}`}>
 									<Icon size={13} aria-hidden /> {r.text}
 								</li>
 							);
@@ -280,19 +280,19 @@ function RingsArt() {
 				const seat = g.r * 0.27;
 				return (
 					<g key={i}>
-						<circle cx={g.cx} cy={g.cy} r={g.r} fill={t.wash} stroke={t.line} strokeWidth="1.5" />
+						<circle cx={g.cx} cy={g.cy} r={g.r} style={{ fill: t.wash, stroke: t.line }} strokeWidth="1.5" />
 						{Array.from({ length: g.n }, (_, k) => {
 							const a = -Math.PI / 2 + (k * 2 * Math.PI) / g.n;
 							const x = g.cx + g.r * Math.cos(a);
 							const y = g.cy + g.r * Math.sin(a);
 							const empty = k >= g.n - g.free;
 							return empty ? (
-								<circle key={k} cx={x} cy={y} r={seat} fill="#fff" stroke={t.line} strokeWidth="1.5" strokeDasharray="3 3" />
+								<circle key={k} cx={x} cy={y} r={seat} style={{ fill: "light-dark(#fff, #161616)", stroke: t.line }} strokeWidth="1.5" strokeDasharray="3 3" />
 							) : (
 								<g key={k}>
-									<circle cx={x} cy={y} r={seat} fill="#fff" stroke={t.line} strokeWidth="1.5" />
-									<circle cx={x} cy={y - seat * 0.18} r={seat * 0.34} fill={t.line} />
-									<path d={`M ${x - seat * 0.55} ${y + seat * 0.62} a ${seat * 0.55} ${seat * 0.45} 0 0 1 ${seat * 1.1} 0`} fill={t.line} />
+									<circle cx={x} cy={y} r={seat} style={{ fill: "light-dark(#fff, #161616)", stroke: t.line }} strokeWidth="1.5" />
+									<circle cx={x} cy={y - seat * 0.18} r={seat * 0.34} style={{ fill: t.line }} />
+									<path d={`M ${x - seat * 0.55} ${y + seat * 0.62} a ${seat * 0.55} ${seat * 0.45} 0 0 1 ${seat * 1.1} 0`} style={{ fill: t.line }} />
 								</g>
 							);
 						})}

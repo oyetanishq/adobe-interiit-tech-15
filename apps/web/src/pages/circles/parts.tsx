@@ -15,7 +15,7 @@ export type Bus = { on: (fn: (e: LiveEvent) => void) => () => void };
 /** A person's round photo or initials, at any size. */
 export function Face({ person, size = 32, ring }: { person: Pick<Person, "id" | "name" | "avatar">; size?: number; ring?: string }) {
 	return (
-		<span style={{ width: size, height: size, fontSize: Math.max(9, size * 0.34), boxShadow: ring ? `0 0 0 2px #fff, 0 0 0 3.5px ${ring}` : undefined }} className="inline-grid flex-none place-items-center overflow-hidden rounded-full bg-fork-sand font-bold text-fork-clay">
+		<span style={{ width: size, height: size, fontSize: Math.max(9, size * 0.34), boxShadow: ring ? `0 0 0 2px light-dark(#fff, #161616), 0 0 0 3.5px ${ring}` : undefined }} className="inline-grid flex-none place-items-center overflow-hidden rounded-full bg-fork-sand font-bold text-fork-clay">
 			<Avatar user={person} className="grid size-full place-items-center [&>img]:size-full [&>img]:object-cover" />
 		</span>
 	);
@@ -54,7 +54,7 @@ export function SeatRing({ members, size, color, diameter = 108, held = 0, label
 				return (
 					<span key={i} className="absolute" style={{ left: p.x, top: p.y }}>
 						{who ? (
-							<Face person={who} size={seat} ring="#fff" />
+							<Face person={who} size={seat} ring="light-dark(#fff, #161616)" />
 						) : (
 							<span className="block rounded-full bg-white" style={{ width: seat, height: seat, border: `1.5px ${isHeld ? "dotted" : "dashed"} ${t.line}` }} />
 						)}

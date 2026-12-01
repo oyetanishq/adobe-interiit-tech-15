@@ -91,7 +91,7 @@ export default function SkillExchange({ circle, onChange }: { circle: CircleDeta
 
 function PairLine({ icon, label, items }: { icon: "in" | "out"; label: string; items: { key: string; label: string }[] }) {
 	const Icon = icon === "in" ? ArrowDownLeft : ArrowUpRight;
-	const color = icon === "in" ? { bg: "#eaf4ee", ink: "#2f6b4b" } : { bg: "#e9f1fb", ink: "#28567f" };
+	const color = icon === "in" ? { bg: "light-dark(#eaf4ee, #1b211e)", ink: "light-dark(#2f6b4b, #76b390)" } : { bg: "light-dark(#e9f1fb, #1c2127)", ink: "light-dark(#28567f, #80b1df)" };
 	return (
 		<div>
 			<p className="flex items-center gap-1.5 text-[11.5px] font-semibold" style={{ color: color.ink }}>
@@ -185,7 +185,7 @@ function SideList({ side, items, catalogue, change }: { side: Side; items: Skill
 	const have = useMemo(() => new Set(items.map((i) => i.key)), [items]);
 	const options = catalogue.filter((c) => !have.has(c.key));
 	const groups = [...new Set(options.map((c) => c.group))];
-	const accent = side === "offer" ? { bg: "#e9f1fb", ink: "#28567f" } : { bg: "#fdf3e1", ink: "#8a5a14" };
+	const accent = side === "offer" ? { bg: "light-dark(#e9f1fb, #1c2127)", ink: "light-dark(#28567f, #80b1df)" } : { bg: "light-dark(#fdf3e1, #231d11)", ink: "light-dark(#8a5a14, #c49051)" };
 
 	return (
 		<div className="flex flex-col gap-3 rounded-[18px] bg-fork-soft p-4">

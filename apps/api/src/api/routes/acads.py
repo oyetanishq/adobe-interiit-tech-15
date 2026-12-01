@@ -156,11 +156,11 @@ def acads(user: CurrentStudent, db: Db) -> dict[str, Any]:
 def _minor(m: dict[str, Any], record: dict[str, Any], profile: dict[str, Any]) -> dict[str, Any]:
     """A minor or double major with each of its rules checked against the record today."""
     passed = {line["course_id"] for sem in record["semesters"] for line in sem["courses"] if line["status"] == "passed"}
-    cpi = record.get("cpi")
+    cgpa = record.get("cgpa")
     active = len(record.get("active_backlogs") or [])
     rules: list[dict[str, Any]] = []
-    if m.get("cpi_min") is not None:
-        rules.append({"label": f"CPI {m['cpi_min']:.1f} or higher", "met": cpi is not None and cpi >= m["cpi_min"], "detail": f"yours is {cpi:.2f}" if cpi is not None else "no CPI yet"})
+    if m.get("cgpa_min") is not None:
+        rules.append({"label": f"CGPA {m['cgpa_min']:.1f} or higher", "met": cgpa is not None and cgpa >= m["cgpa_min"], "detail": f"yours is {cgpa:.2f}" if cgpa is not None else "no CGPA yet"})
     if m.get("max_active_backlogs") is not None:
         n = m["max_active_backlogs"]
         rules.append({"label": "No active backlogs" if n == 0 else f"At most {n} active backlog{'s' if n > 1 else ''}", "met": active <= n, "detail": f"you have {active}"})

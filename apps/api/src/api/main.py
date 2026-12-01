@@ -15,7 +15,7 @@ from api.migrate import run_migrations
 from api.bank import bank
 from api.engine import kb
 from api import proactive
-from api.routes import acads, admin, auth, calendar, chat, circles, dashboard, health, mastery, notifications, onboarding, plan, playground, practice, profile, sessions, sets, studio
+from api.routes import acads, admin, auth, calendar, chat, circles, dashboard, health, mastery, notifications, onboarding, opportunities, plan, playground, practice, profile, sessions, sets, studio
 
 
 @asynccontextmanager
@@ -39,7 +39,7 @@ def create_app() -> FastAPI:
         # With credentials on, Starlette would echo back any origin, letting every website use the session cookie
         raise RuntimeError("CORS_ORIGINS must list exact origins, not '*'")
 
-    app = FastAPI(title="Learning Buddy API", lifespan=lifespan)
+    app = FastAPI(title="Kibo API", lifespan=lifespan)
 
     # Registered before CORS, so it sits inside it: an unexpected error still gets CORS headers and the
     # browser shows "something went wrong" instead of "can't reach the server".
@@ -77,6 +77,7 @@ def create_app() -> FastAPI:
     app.include_router(calendar.router)
     app.include_router(notifications.router)
     app.include_router(studio.router)
+    app.include_router(opportunities.router)
     app.include_router(circles.router)
 
     return app

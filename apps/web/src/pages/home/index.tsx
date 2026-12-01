@@ -140,7 +140,7 @@ export default function Home() {
 					</span>
 					<div>
 						<h2 id="dash-reflection-title">{view.record ? "Today’s reflection is saved" : "Evening check-in"}</h2>
-						<p>{view.record ? "Review your answers or make room in tomorrow’s plan." : "Review what you finished and tell FORK how learning felt."}</p>
+						<p>{view.record ? "Review your answers or make room in tomorrow’s plan." : "Review what you finished and tell Kibo how learning felt."}</p>
 					</div>
 					<DashButton kind="secondary" arrow="arrow" onClick={() => open({ mode: "checkin" })}>
 						{view.record ? "Review reflection" : "Check in"}
@@ -469,7 +469,7 @@ function PlanBand({ view, open }: { view: DashboardView; open: (m: Mode) => void
 			</span>
 			<div>
 				<h2 id="dash-adjust-title">{needsReview ? "What got in the way?" : adjustment ? "Your latest plan change" : "Adjust your plan"}</h2>
-				<p>{needsReview ? view.pattern!.text : adjustment?.summary || "Ask FORK to adjust the timing, format, or first step of an activity."}</p>
+				<p>{needsReview ? view.pattern!.text : adjustment?.summary || "Ask Kibo to adjust the timing, format, or first step of an activity."}</p>
 			</div>
 			<div className="dash-actions">
 				{adjustment && <DashButton onClick={() => open({ mode: "adjustment", id: adjustment.id })}>Review change</DashButton>}

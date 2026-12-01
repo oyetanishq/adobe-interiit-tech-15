@@ -63,7 +63,7 @@ export interface OnboardingState {
 	/** Where the student left off; null on a first visit */
 	screen: OnboardingScreen | null;
 	has_profile: boolean;
-	record: { cpi: number | null; credits_earned: number; year: number; active_backlogs: { course_id: string; name: string }[] } | null;
+	record: { cgpa: number | null; credits_earned: number; year: number; active_backlogs: { course_id: string; name: string }[] } | null;
 	programme: { roll_no: string; programme: { name: string }; current_semester: number; admission_year: number } | null;
 	settings: {
 		goal_variant_id: string | null;

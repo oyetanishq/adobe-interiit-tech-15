@@ -74,7 +74,7 @@ export default function Profile() {
 						</div>
 						<h1 className="h1">A little about you.</h1>
 						<p className="sub" style={{ margin: "4px 0 8px" }}>
-							Review the details and choices FORK uses when it suggests a plan.
+							Review the details and choices Kibo uses when it suggests a plan.
 						</p>
 					</div>
 				</div>
@@ -160,7 +160,7 @@ function Body({ student, state, onSettings }: { student: StudentProfile; state: 
 
 type Editing = "learning" | "practice" | "week" | null;
 
-/** The template's "Make FORK work for you" (onboarding.js profileTools), its buttons opening dialogs here */
+/** The template's "Make Kibo work for you" (onboarding.js profileTools), its buttons opening dialogs here */
 function Tools({ state, onSettings }: { state: OnboardingState; onSettings: (s: Partial<OnboardingState["settings"]>) => void }) {
 	const [editing, setEditing] = useState<Editing>(null);
 	const [note, setNote] = useState<ReactNode>(null);
@@ -187,8 +187,8 @@ function Tools({ state, onSettings }: { state: OnboardingState; onSettings: (s: 
 
 	return (
 		<div className="card cw-profile-tools">
-			<h3>Make FORK work for you</h3>
-			<p className="sub">Review setup or adjust the information FORK uses to suggest a plan.</p>
+			<h3>Make Kibo work for you</h3>
+			<p className="sub">Review setup or adjust the information Kibo uses to suggest a plan.</p>
 			<div className="cw-actions">
 				<CalmButton kind="secondary" onClick={() => setEditing("learning")}>
 					Learning formats
@@ -583,7 +583,7 @@ function BuddyVoice({ name }: { name: string }) {
 						aria-pressed={voice === v.id}
 						disabled={voice === null}
 						onClick={() => choose(v.id)}
-						className={`rounded-[12px] border px-3 py-2.5 text-left ${voice === v.id ? "border-[#9296a2] bg-[#f1f1f3]" : "border-fork-line bg-white hover:bg-[#f7f7f8]"}`}
+						className={`rounded-[12px] border px-3 py-2.5 text-left ${voice === v.id ? "border-[color:light-dark(#9296a2,#676a76)] bg-[color:light-dark(#f1f1f3,#1f1f21)]" : "border-fork-line bg-white hover:bg-[color:light-dark(#f7f7f8,#1b1b1c)]"}`}
 					>
 						<span className="block text-[12.5px] font-semibold text-fork-ink">{v.label}</span>
 						<span className="block text-[11px] text-fork-muted">{v.hint}</span>

@@ -3,7 +3,24 @@
 	<head>
 		<meta charset="UTF-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-		<title>FORK</title>
+		<title>Kibo</title>
+		<meta name="description" content="Kibo — hope, unfolded. Personalised learning for engineering students." />
+		<link rel="icon" href="/favicon.ico" sizes="32x32" />
+		<link rel="icon" href="/brand/app-icon-light.svg" type="image/svg+xml" />
+		<link rel="apple-touch-icon" href="/brand/icon-light-180.png" />
+		<link rel="manifest" href="/site.webmanifest" />
+		<meta name="color-scheme" content="light dark" />
+		<script>
+			// The theme before the first paint (lib/theme.ts keeps it up to date afterwards)
+			(function () {
+				var choice = null;
+				try {
+					choice = localStorage.getItem("lb_theme");
+				} catch (e) {}
+				var dark = choice === "dark" || (choice !== "light" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+				document.documentElement.dataset.theme = dark ? "dark" : "light";
+			})();
+		</script>
 	</head>
 	<body>
 		<div id="root"></div>

@@ -1,7 +1,7 @@
 [project]
 name = "api"
 version = "0.1.0"
-description = "Learning Buddy backend API"
+description = "Kibo backend API"
 readme = "README.md"
 authors = [
     { name = "Tanishq Singh", email = "hello@tanishqsingh.com" }

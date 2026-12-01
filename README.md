@@ -1,4 +1,6 @@
-<h1 align="center">Learning Buddy</h1>
+<p align="center"><img src="apps/web/public/brand/horizontal-light.svg" alt="Kibo" width="280" /></p>
+
+<h1 align="center">Kibo</h1>
 
 ## Repository structure
 
@@ -78,7 +80,7 @@ cases a record has to handle:
 | Roll no. | Student | Case |
 |---|---|---|
 | S1001 | Aarav Mehta | On track, semester 5. The same record as the roadmap engine's sample student `S001`. |
-| S1002 | Diya Raghavan | Honours, high CPI |
+| S1002 | Diya Raghavan | Honours, high CGPA |
 | S1003 | Kabir Singh | Semester 3 with one active backlog |
 | S1004 | Meera Iyer | A backlog failed in semester 1 and cleared in semester 3 |
 | S1005 | Rohan Das | 2023 batch, repeated a year: four backlogs in all, one still active, two semesters behind the batch |
@@ -120,7 +122,7 @@ A student's **first login** goes to onboarding (`/onboarding`), then into the ap
 | Accounts (admins and students) | Postgres, table `users`. Schema and seed accounts are Alembic migrations in `apps/api/src/api/migrations/versions/`; seed files live in `data/seed/`. |
 | Course catalogue | Postgres: `departments`, `programmes`, `courses`, `grade_scale`. Seeded from `data/seed/departments.csv` and `programmes.csv`, and from the roadmap engine's `courses.csv` and `rules.json` in `apps/recommendation-model-v1/seed/`, so there is one copy of the catalogue. |
 | Student profiles | Postgres: `students` (roll number, programme, admission year, current semester, honours) and `student_courses` (one row per attempt at a course: semester taken, elective slot filled, grade). Seeded from `data/seed/students.csv` and `student_courses.csv`. |
-| CPI, SPI, credits, backlogs | Not stored. The API works them out from `student_courses` on every read, so an edit shows straight away. |
+| CGPA, SGPA, credits, backlogs | Not stored. The API works them out from `student_courses` on every read, so an edit shows straight away. |
 | Login sessions | Redis: `session:<sid>` (user id, login time, browser, IP) and `user_sessions:<user id>` (that user's sids), expiring after 7 days. `sid` is the SHA-256 of the cookie token. Kept in memory only, so restarting Redis logs everyone out. |
 | Knowledge base (skills, topics, modules, prerequisites, goals, calendar) | Files in `data/seed/roadmap/`, loaded by the api at startup |
 | Question bank | Plain files in `data/bank/questions/`, mounted read-only into the api and grader. MCQ answers never leave the api. |

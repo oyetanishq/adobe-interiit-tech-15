@@ -125,7 +125,7 @@ export default function CircleRoom() {
 							className={`-mb-px flex cursor-pointer items-center gap-1.5 border-b-2 px-3.5 py-2.5 text-[13px] font-semibold whitespace-nowrap transition-colors ${tab === k ? "border-fork-ink text-fork-ink" : "border-transparent text-fork-muted hover:text-fork-ink"}`}
 						>
 							{label}
-							{k === "feed" && circle.open_doubts > 0 && <span className="rounded-full bg-[#f6e7c8] px-1.5 text-[10px] text-[#8a5a14]">{circle.open_doubts}</span>}
+							{k === "feed" && circle.open_doubts > 0 && <span className="rounded-full bg-[color:light-dark(#f6e7c8,#2e250f)] px-1.5 text-[10px] text-[color:light-dark(#8a5a14,#c49051)]">{circle.open_doubts}</span>}
 							{k === "library" && circle.links > 0 && <span className="text-[11px] font-medium text-fork-muted">{circle.links}</span>}
 							{k === "together" && <span className="rounded-full border border-fork-line px-1.5 text-[9.5px] text-fork-muted">Soon</span>}
 						</button>
@@ -158,7 +158,7 @@ export default function CircleRoom() {
 						<Button
 							variant="secondary"
 							size="sm"
-							className="!border-[#f0d3cc] !text-[#a4442f]"
+							className="!border-[color:light-dark(#f0d3cc,#3e2b27)] !text-[color:light-dark(#a4442f,#e07a63)]"
 							onClick={async () => {
 								if (!window.confirm(`Delete “${circle.name}” for everyone? This can't be undone.`)) return;
 								await circlesApi.remove(circle.id).catch((e) => toast(message(e)));
@@ -186,7 +186,7 @@ function LiveDot({ state }: { state: LiveState }) {
 	const on = state === "live";
 	return (
 		<span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-fork-muted" title={on ? "New messages appear as they're sent" : "Trying to reconnect"}>
-			<span className={`size-1.5 rounded-full ${on ? "bg-[#3a9a62]" : "bg-[#d1a14b]"}`} />
+			<span className={`size-1.5 rounded-full ${on ? "bg-[color:light-dark(#3a9a62,#2f9159)]" : "bg-[color:light-dark(#d1a14b,#755100)]"}`} />
 			{on ? "Live" : state === "closed" ? "Disconnected" : "Reconnecting…"}
 		</span>
 	);

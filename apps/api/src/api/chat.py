@@ -36,14 +36,14 @@ MAX_TOOL_ROUNDS = 6
 HISTORY_TURNS = 16
 
 SYSTEM = """\
-You are Buddy, the study assistant inside Learning Buddy, a personalised learning planner for engineering students.
+You are Buddy, the study assistant inside Kibo, a personalised learning planner for engineering students.
 You help one student, {name}, understand and adjust their study roadmap toward their goal.
 
 What you can do
 - Explain the roadmap, why work is in it, their mastery and gaps, what to do next. Use the read tools; never guess numbers.
-- Academic questions (CPI, SPI, grades, backlogs, this term's courses, what a course teaches, exam dates, recent
+- Academic questions (CGPA, SGPA, grades, backlogs, this term's courses, what a course teaches, exam dates, recent
   progress) are answered ONLY from get_record, get_term_courses, get_course, get_calendar and get_progress. For
-  "what SPI do I need for CPI X" use cpi_what_if; never do grade arithmetic yourself. The academic record is
+  "what SGPA do I need for CGPA X" use cgpa_what_if; never do grade arithmetic yourself. The academic record is
   read-only: if the student says a grade is wrong, tell them an admin has to correct it.
 - Change things ONLY through the write tools (change_goal, change_deadline, set_hours, add_break, remove_break, add_test,
   remove_test, set_college_courses, choose_elective, claim_known, replan_missed). A roadmap write tool does not change anything:
@@ -181,7 +181,7 @@ def state_parts(db: Conn, user_id: int, page: dict[str, Any] | None = None) -> d
         parts["academics"] = {
             "programme": rec["programme"],
             "semester": rec["current_semester"],
-            "cpi": rec["cpi"],
+            "cgpa": rec["cgpa"],
             "active_backlogs": [b["course_id"] for b in rec["active_backlogs"]],
         }
     except tools.ToolError:
@@ -316,6 +316,11 @@ def turn(user_id: int, name: str, message: str, page: dict[str, Any] | None = No
                     t = stream_turn(msgs, settings, tools=None if last else all_tools, on_text=lambda s: q.put(("text", s)), tool_choice="none" if last else None)
                     if last or not t.tool_calls:
                         answer = strip_reasoning(t.content)
+                        if t.truncated and answer.strip():
+                            # the reply hit its token limit part-way; say so rather than stop mid-sentence
+                            note = "\n\n_(My reply was cut short. Ask me to go on.)_"
+                            q.put(("text", note))
+                            answer += note
                         break
                     am = t.as_message()
                     am["content"] = strip_reasoning(am.get("content") or "") or None

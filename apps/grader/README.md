@@ -1,6 +1,6 @@
 # grader
 
-The practical grader. It grades coding tasks (C++ or Python), SQL queries, Python notebooks, and DWSIM, FreeCAD and OpenFOAM submissions deterministically against each challenge's rubric. It runs as internal compose services (`grader-api`, `grader-coordinator`, `grader-redis`), and the Learning Buddy api (`apps/api/src/api/grader.py`) is its only client. MCQs never come here: the api grades those itself.
+The practical grader. It grades coding tasks (C++ or Python), SQL queries, Python notebooks, and DWSIM, FreeCAD and OpenFOAM submissions deterministically against each challenge's rubric. It runs as internal compose services (`grader-api`, `grader-coordinator`, `grader-redis`), and the Kibo api (`apps/api/src/api/grader.py`) is its only client. MCQs never come here: the api grades those itself.
 
 ```text
 apps/api ──► grader api (Flask) ──► Redis (submission state + results, with a TTL)

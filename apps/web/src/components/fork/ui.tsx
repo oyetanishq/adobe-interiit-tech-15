@@ -33,11 +33,11 @@ export function Card({ tone = "plain", className = "", children, as: Tag = "sect
 }
 
 const CHIP = {
-	plain: "border-[#e0e1e5] bg-[#f7f7f9] text-[#676a72]",
+	plain: "border-[color:light-dark(#e0e1e5,#2a2b2e)] bg-[color:light-dark(#f7f7f9,#1b1b1c)] text-[color:light-dark(#676a72,#94979f)]",
 	dark: "border-fork-ink bg-fork-ink text-white",
 	calm: "border-calm-line bg-calm-water text-calm-forest",
-	done: "border-[#cfe3d6] bg-[#eaf4ee] text-[#2f6b4b]",
-	alert: "border-[#f0d3cc] bg-[#fbeee9] text-[#a4442f]",
+	done: "border-[color:light-dark(#cfe3d6,#25322a)] bg-[color:light-dark(#eaf4ee,#1b211e)] text-[color:light-dark(#2f6b4b,#76b390)]",
+	alert: "border-[color:light-dark(#f0d3cc,#3e2b27)] bg-[color:light-dark(#fbeee9,#251e1b)] text-[color:light-dark(#a4442f,#e07a63)]",
 };
 
 export function Chip({ tone = "plain", className = "", children }: { tone?: keyof typeof CHIP; className?: string; children: ReactNode }) {
@@ -146,7 +146,7 @@ export function Loading({ children = "Loading…" }: { children?: ReactNode }) {
 /** Something went wrong: a soft red note. */
 export function ErrorNote({ children }: { children: ReactNode }) {
 	return (
-		<p role="alert" className="rounded-[14px] border border-[#f0d3cc] bg-[#fbeee9] px-4 py-3 text-[13px] font-medium text-[#a4442f]">
+		<p role="alert" className="rounded-[14px] border border-[color:light-dark(#f0d3cc,#3e2b27)] bg-[color:light-dark(#fbeee9,#251e1b)] px-4 py-3 text-[13px] font-medium text-[color:light-dark(#a4442f,#e07a63)]">
 			{children}
 		</p>
 	);

@@ -1,4 +1,4 @@
-"""LLM and memory settings. The Learning Buddy api builds ``Settings`` itself from its own env."""
+"""LLM and memory settings. The Kibo api builds ``Settings`` itself from its own env."""
 
 from __future__ import annotations
 
@@ -21,6 +21,7 @@ class Settings:
     max_tokens: int = 2000
     context_budget: int = 12_000
     consolidate_max_tokens: int = 4096
+    profile_max_tokens: int = 1200
     auto_consolidate: bool = True
     # Flipped to False the first time an endpoint rejects tool calling, so we
     # degrade to injected search results instead of crashing every turn.
@@ -67,5 +68,6 @@ def load_settings() -> Settings:
         max_tokens=_int("LLM_MAX_TOKENS", 2000),
         context_budget=_int("CONTEXT_BUDGET", 12_000),
         consolidate_max_tokens=_int("CONSOLIDATE_MAX_TOKENS", 4096),
+        profile_max_tokens=_int("PROFILE_MAX_TOKENS", 1200),
         auto_consolidate=_bool("AUTO_CONSOLIDATE", True),
     )

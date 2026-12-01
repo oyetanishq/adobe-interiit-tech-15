@@ -1,7 +1,7 @@
 [project]
 name = "grader-api"
 version = "0.1.0"
-description = "Practical grader: REST API and coordinator, called only by the Learning Buddy api"
+description = "Practical grader: REST API and coordinator, called only by the Kibo api"
 requires-python = ">=3.12"
 dependencies = [
     "flask>=3.1.3",

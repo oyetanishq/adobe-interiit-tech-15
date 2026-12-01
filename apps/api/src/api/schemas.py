@@ -99,7 +99,7 @@ class StudentOut(BaseModel):
     name: str
     email: str
     profile: ProfileSummary | None  # None for an account with no academic profile yet
-    cpi: float | None
+    cgpa: float | None
     active_backlogs: int
     total_backlogs: int
 
@@ -128,7 +128,7 @@ class CourseLine(BaseModel):
     course_id: str | None  # None for an elective slot with no course chosen
     name: str
     credits: int
-    counts: bool  # towards credits, SPI and CPI (activity courses don't)
+    counts: bool  # towards credits, SGPA and CGPA (activity courses don't)
     slot_id: str | None  # the elective slot this line fills, or stands for
     slot_name: str | None
     attempt: int
@@ -140,7 +140,7 @@ class CourseLine(BaseModel):
 class SemesterOut(BaseModel):
     semester: int
     credits: int  # registered
-    spi: float | None
+    sgpa: float | None
     courses: list[CourseLine]
 
 
@@ -155,7 +155,7 @@ class RecordOut(BaseModel):
     year: int  # year of study
     expected_semester: int  # where the admission year says the batch is today
     semesters_behind: int
-    cpi: float | None
+    cgpa: float | None
     credits_earned: int
     active_backlogs: list[CourseRef]
     total_backlogs: list[CourseRef]  # includes the active ones

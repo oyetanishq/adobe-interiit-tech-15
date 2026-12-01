@@ -1,5 +1,6 @@
 import { Link, useNavigate } from "react-router";
 import { useAuthStore } from "@/store/auth";
+import { KiboSymbol, KiboWordmark } from "@/components/brand";
 import "@/styles/not-found.css";
 
 /**
@@ -15,16 +16,12 @@ export default function NotFound() {
 	return (
 		<div className="fork-app nf">
 			<header className="nf-bar">
-				<Link to={home} className="mark" aria-label="FORK, home">
-					<span className="mark-star" aria-hidden>
-						✳
-					</span>
-					<span className="logo" aria-hidden>
-						fork<i>.</i>
-					</span>
+				<Link to={home} className="mark" aria-label="Kibo, home">
+					<KiboSymbol className="mark-star" />
+					<KiboWordmark className="logo" />
 				</Link>
 				<Link to={home} className="nf-home">
-					{user ? "Back to FORK" : "Sign in"} <span aria-hidden>→</span>
+					{user ? "Back to Kibo" : "Sign in"} <span aria-hidden>→</span>
 				</Link>
 			</header>
 
@@ -76,8 +73,8 @@ export default function NotFound() {
 			</main>
 
 			<footer className="nf-foot">
-				<span>FORK · Student guidance</span>
-				<span aria-hidden>✳</span>
+				<span>Kibo · Student guidance</span>
+				<KiboSymbol className="nf-foot-mark" />
 			</footer>
 		</div>
 	);
