@@ -1,0 +1,23 @@
+# Builds the images on Google's amd64 machines and pushes them. Started by deploy.sh (gcloud builds submit), which
+# passes _REGISTRY and _TAG. The upload is the repo minus what /.gcloudignore leaves out (never .env).
+steps:
+  - name: docker:27-cli # has the compose and buildx plugins; uses the build machine's Docker
+    entrypoint: sh
+    args: ["deploy/cloudrun/build.sh", "${_REGISTRY}", "${_TAG}"]
+    env: ["DOCKER_BUILDKIT=1"]
+
+# Pushed by Cloud Build once the step succeeds
+images:
+  - ${_REGISTRY}/web:${_TAG}
+  - ${_REGISTRY}/api:${_TAG}
+  - ${_REGISTRY}/grader:${_TAG}
+  - ${_REGISTRY}/executor-cpp:${_TAG}
+  - ${_REGISTRY}/executor-python:${_TAG}
+  - ${_REGISTRY}/executor-dwsim:${_TAG}
+  - ${_REGISTRY}/executor-freecad:${_TAG}
+  - ${_REGISTRY}/executor-openfoam:${_TAG}
+
+options:
+  machineType: E2_HIGHCPU_8
+  logging: CLOUD_LOGGING_ONLY
+timeout: 3600s
