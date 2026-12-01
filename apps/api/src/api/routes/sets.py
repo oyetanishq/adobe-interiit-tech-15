@@ -1,5 +1,5 @@
 """Timed sets: coding mocks, mock-interview sets and timed quizzes (api/sets.py). They are the goal's own
-evidence on My Growth. A set's tasks are answered on their usual pages; a timed quiz is answered here."""
+evidence on Mastery. A set's tasks are answered on their usual pages; a timed quiz is answered here."""
 
 from __future__ import annotations
 

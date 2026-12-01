@@ -1,6 +1,6 @@
 /**
  * A topic's hands-on tasks (code, SQL, a notebook, a simulation, a written answer) as a list. The quiz of a topic
- * has its own page; this one is where My Growth and a quiz's result send a student who wants to do a task.
+ * has its own page; this one is where Mastery and a quiz's result send a student who wants to do a task.
  * A task passed at its first full submit is what takes a mastered topic to level 3. In the quiz page's look.
  */
 import { useEffect, useState } from "react";
@@ -32,7 +32,7 @@ export default function TopicTasks() {
 						</p>
 					</div>
 					<Link to="/mastery" className="btn ghost sm">
-						Back to My Growth <span className="arrow">↗</span>
+						Back to Mastery <span className="arrow">↗</span>
 					</Link>
 				</div>
 				{error && (

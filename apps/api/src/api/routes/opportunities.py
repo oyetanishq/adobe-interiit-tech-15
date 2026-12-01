@@ -6,6 +6,9 @@ bookmarks live in saved_opportunities (migration 0025). Each item gets its domai
 
 For the Window timeline the response also carries the student's goal domain (matched from their roadmap goal, e.g.
 sde_backend is "sde") and the exam periods from the academic calendar (seed/roadmap/calendar.json).
+
+Each item also carries `match`: how well it fits this student (api/opportunity_fit.py), or null when the student has
+no goal or academic record yet. The seed's `required`, `exercises` and `effort` feed it.
 """
 
 from __future__ import annotations
@@ -17,6 +20,7 @@ from typing import Any
 
 from fastapi import APIRouter, HTTPException, status
 
+from api import opportunity_fit
 from api.config import get_settings
 from api.db import Db
 from api.engine import kb
@@ -62,15 +66,19 @@ def catalogue(user: CurrentStudent, db: Db) -> dict[str, Any]:
         for row in db.execute("SELECT opportunity_id FROM saved_opportunities WHERE user_id = %s", (user["id"],))
     }
     domains: dict[str, str] = data.get("domains", {})
+    goal_domain = _goal_domain(db, user["id"], domains)
+    exams = _exams()
+    student = opportunity_fit.student(db, user["id"], goal_domain, exams)
     items = [
         {
             **item,
             "domain_label": domains.get(item.get("domain", ""), item.get("domain", "")),
             "saved": item["id"] in saved,
+            "match": opportunity_fit.score(item, student) if student else None,
         }
         for item in data.get("opportunities", [])
     ]
-    return {"domains": domains, "items": items, "goal_domain": _goal_domain(db, user["id"], domains), "exams": _exams()}
+    return {"domains": domains, "items": items, "goal_domain": goal_domain, "exams": exams}
 
 
 def _known(opportunity_id: str) -> None:

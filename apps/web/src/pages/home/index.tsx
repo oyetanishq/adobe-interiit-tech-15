@@ -152,7 +152,7 @@ export default function Home() {
 
 			{view.skill_check.status !== "done" && !view.skill_check.hidden && (
 				<section className="dash-band dash-plan-band dash-band-closable" aria-labelledby="dash-skill-check-title">
-					<button type="button" className="dash-band-close" aria-label="Hide the skill check card" title="Hide" disabled={busy} onClick={() => void act(() => dashboardApi.hideSkillCheck(), "Hidden. You can open the skill check from My Growth.")}>
+					<button type="button" className="dash-band-close" aria-label="Hide the skill check card" title="Hide" disabled={busy} onClick={() => void act(() => dashboardApi.hideSkillCheck(), "Hidden. You can open the skill check from Mastery.")}>
 						<Icon name="close" size={13} />
 					</button>
 					<span className="dash-band-icon">

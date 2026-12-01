@@ -218,7 +218,7 @@ export const dashboardApi = {
 	weeklyQuestions: (topic: string) => request<WeeklyQuestions>(`${base}/weekly/${encodeURIComponent(topic)}`),
 	weeklyAnswer: (topic: string, answers: { question_id: string; option_id: string }[]) =>
 		post<{ correct: number; total: number; answers: CheckedAnswer[] }>(`/weekly/${encodeURIComponent(topic)}`, { answers }),
-	/** "Not now" on the skill check card: hides it on Home; My Growth still links to the check */
+	/** "Not now" on the skill check card: hides it on Home; Mastery still links to the check */
 	hideSkillCheck: () => post<{ status: string }>("/skill-check/hide", {}),
 	example: (topic: string) => request<WorkedExample>(`${base}/example/${encodeURIComponent(topic)}`),
 	topicHistory: (topic: string) => request<TopicScore[]>(`${base}/topic/${encodeURIComponent(topic)}/history`),

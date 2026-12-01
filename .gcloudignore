@@ -1,0 +1,26 @@
+# What `gcloud builds submit` (deploy/cloudrun/deploy.sh) leaves out of the upload. Written out on purpose instead of
+# reusing .gitignore: the images need data/ (seed and question bank), which git ignores.
+
+# Secrets: never uploaded
+.env
+.env.*
+!.env.example
+
+# Not needed to build the images
+.git
+.gitignore
+.gcloudignore
+.claude
+docs/
+template/
+graphify-out/
+.DS_Store
+
+# Built or installed locally; the image builds make their own
+node_modules/
+.venv/
+dist/
+__pycache__/
+*.py[oc]
+.pytest_cache/
+.ruff_cache/

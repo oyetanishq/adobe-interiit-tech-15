@@ -5,7 +5,15 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ForkIllustration } from "@/lib/fork-illustrations";
-import { opportunitiesApi, type OpportunitiesCatalogue, type OpportunityEligibility, type OpportunityItem, type OpportunityWindow } from "@/lib/opportunities";
+import {
+	opportunitiesApi,
+	type FitMode,
+	type OpportunitiesCatalogue,
+	type OpportunityEffort,
+	type OpportunityEligibility,
+	type OpportunityItem,
+	type OpportunityWindow,
+} from "@/lib/opportunities";
 import { toast } from "@/lib/toast";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -42,6 +50,42 @@ export function eligibilityLines(eligibility: OpportunityEligibility | undefined
 	if (eligibility.organizerCheck) lines.push("The organiser confirms final eligibility.");
 	if (eligibility.note) lines.push(eligibility.note);
 	return lines.length ? lines : ["Open to all students."];
+}
+
+export const MODE_LABEL: Record<FitMode, string> = { act: "Act now", prepare: "Prepare first", later: "Not now" };
+
+/** 0.218 as "22%" */
+export const percent = (share: number) => `${Math.round(share * 100)}%`;
+
+/** Minutes as hours: "30 min", "2.5 h", "190 h" */
+export function hoursLabel(minutes: number): string {
+	if (minutes < 60) return `${minutes} min`;
+	const hours = minutes / 60;
+	return `${hours >= 10 || Number.isInteger(hours) ? Math.round(hours) : hours.toFixed(1)} h`;
+}
+
+/** "2 h/week × 3 weeks · 1 h prep" */
+export function effortLabel({ prep, weekly, weeks }: OpportunityEffort): string {
+	return `${hoursLabel(weekly)}/week × ${weeks} ${weeks === 1 ? "week" : "weeks"}${prep ? ` · ${hoursLabel(prep)} prep` : ""}`;
+}
+
+/**
+ * The For you picks, as the template's recommend() has them: an "act now" item first, then the best-fitting items of
+ * other kinds, three at most. Only items in the goal's domain that the student is eligible for and that build
+ * something still left.
+ */
+export function recommend(items: OpportunityItem[]): OpportunityItem[] {
+	const ranked = items
+		.filter((item) => item.match && item.match.fit > 0 && item.match.eligible)
+		.sort((a, b) => b.match!.fit - a.match!.fit || a.id.localeCompare(b.id));
+	const picks: OpportunityItem[] = [];
+	const act = ranked.find((item) => item.match!.mode === "act");
+	if (act) picks.push(act);
+	for (const item of ranked) {
+		if (picks.length === 3) break;
+		if (!picks.some((pick) => pick.type === item.type)) picks.push(item);
+	}
+	return picks;
 }
 
 /** Team size in a few words */

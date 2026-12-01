@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router";
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import Avatar from "@/components/avatar";
@@ -9,6 +9,8 @@ import { NotificationBell } from "@/components/fork/notification-bell";
 import ThemeButton from "@/components/fork/theme-button";
 import type { Role } from "@/lib/api";
 import { homeFor, useAuthStore } from "@/store/auth";
+
+const SemesterNotice = lazy(() => import("@/pages/semester/notice"));
 
 /** A page in the sidebar: where it goes, its name, and the template's glyph for it */
 type NavItem = { to: string; label: string; icon: string; end?: boolean; soon?: boolean };
@@ -26,14 +28,14 @@ const NAV: Record<Role, NavSection[]> = {
 				{ to: "/", label: "Dashboard", icon: "⌂", end: true },
 				{ to: "/journey", label: "My Journey", icon: "⌁" },
 				{ to: "/buddy", label: "My Buddy", icon: "✳" },
-				{ to: "/mastery", label: "My Growth", icon: "◈" },
+				{ to: "/mastery", label: "Mastery", icon: "◈" },
 				{ to: "/playground", label: "Playground", icon: "▱" },
 			],
 		},
 		{
 			title: "Academics",
 			items: [
-				{ to: "/acads", label: "Acads", icon: "▤" },
+				{ to: "/semester", label: "Semester Planning", icon: "◷" },
 				{ to: "/calendar", label: "Calendar", icon: "▣" },
 			],
 		},
@@ -65,10 +67,14 @@ function wasCollapsed(): boolean {
  * (sections, a note for today, who is logged in), the bell, the page, and the buddy launcher. The sidebar is
  * the same on every page; the fold button turns it into the template's icon rail (always so below 1050px); on a phone it gives way to a strip of pages along the top. Styled by
  * styles/fork-shell.css.
+ *
+ * Semester Planning (/semester) keeps the sidebar and adds its own planner panel beside it. While a planning window is
+ * open, the "next semester" pop-up shows on the other student pages.
  */
 export default function AppLayout() {
 	const user = useAuthStore((s) => s.user);
 	const path = useLocation().pathname;
+	const planning = path === "/semester" || path.startsWith("/semester/");
 	// The map fills everything beside the sidebar, with no page margins (and runs under the folded, floating rail)
 	const fullBleed = path === "/journey";
 	// The dashboard is a FORK page with the template's own page width and padding (styles/dashboard.css)
@@ -96,7 +102,14 @@ export default function AppLayout() {
 						<KiboSymbol className="mark-star" />
 						<KiboWordmark className="logo" />
 					</Link>
-					<button type="button" className="sidebar-fold" onClick={toggleFolded} aria-expanded={!folded} aria-label={folded ? "Unfold the sidebar" : "Fold the sidebar"} title={folded ? "Unfold the sidebar" : "Fold the sidebar"}>
+					<button
+						type="button"
+						className="sidebar-fold"
+						onClick={toggleFolded}
+						aria-expanded={!folded}
+						aria-label={folded ? "Unfold the sidebar" : "Fold the sidebar"}
+						title={folded ? "Unfold the sidebar" : "Fold the sidebar"}
+					>
 						{folded ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}
 					</button>
 				</div>
@@ -147,19 +160,36 @@ export default function AppLayout() {
 					className={
 						fullBleed
 							? "relative h-dvh min-w-0 flex-1 overflow-hidden"
-							: dashboard
-								? "dash-layout min-w-0 flex-1"
-								: path === "/buddy"
-									? "buddy-main min-w-0 flex-1"
-									: user?.role === "student" && (path === "/profile" || path === "/playground" || path === "/acads" || path === "/calendar" || path === "/interview-studio" || path === "/study-circles" || (path === "/opportunities" || path.startsWith("/opportunities/") || path.startsWith("/project-studio")) || path.startsWith("/practice/"))
-										? "fork-main flex-1"
-								: "mx-auto flex w-full max-w-[1170px] min-w-0 flex-1 flex-col gap-7 px-4 pt-3 pb-20 font-map-mono text-sm sm:px-8 md:px-[51px] md:pt-[45px]"
+							: planning
+								? "fork-main min-w-0 flex-1"
+								: dashboard
+									? "dash-layout min-w-0 flex-1"
+									: path === "/buddy"
+										? "buddy-main min-w-0 flex-1"
+										: user?.role === "student" &&
+											  (path === "/profile" ||
+													path === "/playground" ||
+													path === "/mastery" ||
+													path === "/calendar" ||
+													path === "/interview-studio" ||
+													path === "/study-circles" ||
+													path === "/opportunities" ||
+													path.startsWith("/opportunities/") ||
+													path.startsWith("/project-studio") ||
+													path.startsWith("/practice/"))
+											? "fork-main flex-1"
+											: "mx-auto flex w-full max-w-[1170px] min-w-0 flex-1 flex-col gap-7 px-4 pt-3 pb-20 font-map-mono text-sm sm:px-8 md:px-[51px] md:pt-[45px]"
 					}
 				>
 					<Outlet />
 				</main>
 			</div>
 			{user?.role === "student" && <BuddyDrawer />}
+			{user?.role === "student" && !planning && (
+				<Suspense fallback={null}>
+					<SemesterNotice key={user.id} userId={user.id} />
+				</Suspense>
+			)}
 			<Toaster />
 		</div>
 	);

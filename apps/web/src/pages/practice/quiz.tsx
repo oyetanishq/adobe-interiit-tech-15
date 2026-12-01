@@ -243,7 +243,7 @@ function Result({ done, results, task, topic, topicId }: { done: QuizGraded; res
 				<div className="card lav">
 					<div className="caption">This topic</div>
 					<div className="stat">{done.topic?.state_label ?? "Saved"}</div>
-					<div className="annot">{task ? "The roadmap step is complete" : "First attempts count toward My Growth"}</div>
+					<div className="annot">{task ? "The roadmap step is complete" : "First attempts count toward Mastery"}</div>
 				</div>
 			</div>
 			<div className="row">
@@ -259,7 +259,7 @@ function Result({ done, results, task, topic, topicId }: { done: QuizGraded; res
 					</Link>
 				)}
 				<Link to="/mastery" className="link">
-					My Growth ↗
+					Mastery ↗
 				</Link>
 			</div>
 		</div>

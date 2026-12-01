@@ -3,12 +3,129 @@
  * and the wording helpers live in lib/opportunity-view.ts. An item always opens in
  * the drawer over the tab, so there is no individual page or route for it.
  */
-import { useEffect, useRef } from "react";
-import { ArrowUpRight, Bookmark, CalendarDays, CalendarRange, Check, Compass, Info, Layers, MapPin, Users, X } from "lucide-react";
+import { useEffect, useRef, type CSSProperties } from "react";
+import { ArrowUpRight, Bookmark, CalendarDays, CalendarRange, Check, Clock3, Info, Layers, MapPin, Minus, Users, X } from "lucide-react";
 import Illustration from "@/components/fork/illustration";
 import { Button } from "@/components/fork/ui";
-import type { OpportunityItem } from "@/lib/opportunities";
-import { CARD_ART, dateLabel, daysBetween, eligibilityLines, teamLabel, windowLabel } from "@/lib/opportunity-view";
+import type { FitMode, OpportunityItem, OpportunityMatch } from "@/lib/opportunities";
+import {
+	CARD_ART,
+	MODE_LABEL,
+	dateLabel,
+	daysBetween,
+	effortLabel,
+	eligibilityLines,
+	hoursLabel,
+	percent,
+	teamLabel,
+	windowLabel,
+} from "@/lib/opportunity-view";
+
+/** Act now, Prepare first or Not now */
+export function ModeBadge({ mode }: { mode: FitMode }) {
+	return (
+		<span className={`opp-mode ${mode}`}>
+			<i aria-hidden />
+			{MODE_LABEL[mode]}
+		</span>
+	);
+}
+
+const HOW = [
+	["Goal fit", "Each skill your goal needs has a gap: how much is still to show, weighted by how much the goal needs it. Goal fit is the share of that total this opportunity works on. A skill with no evidence yet counts as fully left to do."],
+	["Readiness", "For each skill it asks for, how much of that level you have shown in the skill's topics on your roadmap. Skills outside your goal, or never tested, are left out and named."],
+	["Time", "Free minutes in your plan from today to the end of the next window, against its prep and weekly load. If your roadmap is full, it can use the spare time your roadmap keeps before your goal date."],
+] as const;
+
+/** "Why this fits you": the three numbers, each required skill, and the sentences behind them */
+function FitSection({ match }: { match: OpportunityMatch }) {
+	const time = match.time;
+	const timeValue = time.fits === null ? "Unknown" : time.fits ? "Fits" : "Too tight";
+	const timeDetail =
+		time.free_minutes === null
+			? "Dates not announced"
+			: time.borrowed_minutes
+				? `${hoursLabel(time.needed_minutes)} needed, ${hoursLabel(time.borrowed_minutes)} from spare time`
+				: `${hoursLabel(time.needed_minutes)} needed, ${hoursLabel(time.free_minutes)} free`;
+	const measured = match.skills.length > 0 && match.fit > 0;
+	return (
+		<section className="opp-drawer-section opp-fit" aria-labelledby="opp-drawer-fit">
+			<div className="opp-fit-head">
+				<div className="opp-fit-dial" style={{ "--fit": match.fit } as CSSProperties} aria-hidden>
+					<strong>{percent(match.fit)}</strong>
+				</div>
+				<div>
+					<div className="opp-fit-title">
+						<h3 id="opp-drawer-fit">Why this fits you</h3>
+						{match.fit > 0 && <ModeBadge mode={match.mode} />}
+					</div>
+					<p>{match.why}</p>
+				</div>
+			</div>
+			{match.fit > 0 && (
+				<dl className="opp-score-grid">
+					<div>
+						<dt>Goal fit</dt>
+						<dd>{percent(match.fit)}</dd>
+						<small>of what's left for your goal</small>
+					</div>
+					<div>
+						<dt>Readiness</dt>
+						<dd>{match.readiness === null ? "Unknown" : percent(match.readiness)}</dd>
+						<small>of the levels it asks for</small>
+					</div>
+					<div>
+						<dt>Time</dt>
+						<dd>{timeValue}</dd>
+						<small>{timeDetail}</small>
+					</div>
+				</dl>
+			)}
+			{measured && (
+				<ul className="opp-fit-skills" aria-label="Skills it asks for">
+					{match.skills.map((skill) => (
+						<li key={skill.skill_id}>
+							<span>
+								{skill.name} <small>· level {skill.required}</small>
+							</span>
+							<span className="opp-fit-bar" aria-hidden>
+								<i style={{ width: percent(skill.ratio ?? 0) }} />
+							</span>
+							<strong>{skill.ratio === null ? (skill.tracked ? "Not tested" : "Not in goal") : percent(skill.ratio)}</strong>
+						</li>
+					))}
+				</ul>
+			)}
+			{match.fit > 0 && match.reasons.length > 0 && (
+				<ul className="opp-bullets">
+					{match.reasons.map((reason) => (
+						<li key={reason}>{reason}</li>
+					))}
+				</ul>
+			)}
+			{match.fit > 0 && match.next.length > 0 && (
+				<div className="opp-fit-next">
+					<strong>What to do next</strong>
+					<ul className="opp-bullets">
+						{match.next.map((step) => (
+							<li key={step}>{step}</li>
+						))}
+					</ul>
+				</div>
+			)}
+			{match.fit > 0 && (
+				<details className="opp-fit-how">
+					<summary>How this is worked out</summary>
+					{HOW.map(([label, text]) => (
+						<p key={label}>
+							<strong>{label}.</strong> {text}
+						</p>
+					))}
+				</details>
+			)}
+		</section>
+	);
+}
 
 /** When the source was checked and a link to it; a source without a link is the illustrative institute calendar */
 export function SourceLine({ item }: { item: OpportunityItem }) {
@@ -134,11 +251,13 @@ export function OpportunityDrawer({
 						)}
 						<div>
 							<dt>
-								<Compass size={14} aria-hidden /> Goal
+								<Clock3 size={14} aria-hidden /> Effort
 							</dt>
-							<dd>{item.domain_label}</dd>
+							<dd>{effortLabel(item.effort)}</dd>
 						</div>
 					</dl>
+
+					{item.match && <FitSection match={item.match} />}
 
 					<section className="opp-drawer-section" aria-labelledby="opp-drawer-about">
 						<h3 id="opp-drawer-about">What you’ll do</h3>
@@ -168,16 +287,38 @@ export function OpportunityDrawer({
 
 					<section className="opp-drawer-section" aria-labelledby="opp-drawer-eligibility">
 						<h3 id="opp-drawer-eligibility">Eligibility</h3>
-						<ul className="opp-drawer-checks">
-							{eligibilityLines(item.eligibility && { ...item.eligibility, note: undefined }).map((line) => (
-								<li key={line}>
-									<span aria-hidden>
-										<Check size={13} strokeWidth={2.6} />
-									</span>
-									{line}
-								</li>
-							))}
-						</ul>
+						{item.match?.eligibility.length ? (
+							<ul className="opp-drawer-checks">
+								{item.match.eligibility.map((row) => (
+									<li key={row.label} className={row.pass === false ? "fail" : row.pass === null ? "confirm" : undefined}>
+										<span>
+											{row.pass === false ? (
+												<X size={13} strokeWidth={2.6} aria-label="Not met" />
+											) : row.pass ? (
+												<Check size={13} strokeWidth={2.6} aria-label="Met" />
+											) : (
+												<Minus size={13} strokeWidth={2.6} aria-label="Confirm yourself" />
+											)}
+										</span>
+										<div className="opp-check-text">
+											{row.label}
+											<small>{row.detail}</small>
+										</div>
+									</li>
+								))}
+							</ul>
+						) : (
+							<ul className="opp-drawer-checks">
+								{eligibilityLines(item.eligibility && { ...item.eligibility, note: undefined }).map((line) => (
+									<li key={line}>
+										<span aria-hidden>
+											<Check size={13} strokeWidth={2.6} />
+										</span>
+										{line}
+									</li>
+								))}
+							</ul>
+						)}
 						{item.eligibility?.note && (
 							<p className="opp-drawer-note">
 								<Info size={14} aria-hidden />

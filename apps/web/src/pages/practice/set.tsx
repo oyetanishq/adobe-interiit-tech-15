@@ -81,7 +81,7 @@ export default function SetPage() {
 						)}
 					</div>
 					<Link to="/mastery" className="btn ghost sm">
-						Back to My Growth <span className="arrow">↗</span>
+						Back to Mastery <span className="arrow">↗</span>
 					</Link>
 				</div>
 				{error && (

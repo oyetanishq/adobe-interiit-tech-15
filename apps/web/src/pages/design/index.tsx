@@ -40,7 +40,7 @@ export default function DesignPage() {
 				<div className="max-w-xl">
 					<Eyebrow>Your next best step</Eyebrow>
 					<h2 className="fork-display mt-3 text-[40px] sm:text-[48px]">Talk to real people</h2>
-					<p className="mt-2 text-[13.5px] leading-relaxed text-fork-deep">A hero card with the soft blue wash, as on the Dashboard, Acads and Project Studio.</p>
+					<p className="mt-2 text-[13.5px] leading-relaxed text-fork-deep">A hero card with the soft blue wash, as on the Dashboard and Project Studio.</p>
 					<div className="mt-5 flex flex-wrap gap-2">
 						<Button arrow onClick={() => toast("This is a toast.")}>
 							Show a toast

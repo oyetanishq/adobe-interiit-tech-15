@@ -349,6 +349,17 @@ export interface MasteryView {
 	counts: { counted: number; practice: number; rechecks_due: number; stuck: number };
 }
 
+/** Each goal skill's share shown (0-1) on two real dates (GET /api/me/mastery/compare); null = no evidence yet */
+export interface MasteryCompare {
+	goal: { variant_id: string; name: string };
+	/** The first day that can be picked (onboarding) and the last (today) */
+	earliest: string;
+	today: string;
+	from: string;
+	to: string;
+	skills: { skill_id: string; name: string; importance: Importance; from: number | null; to: number | null }[];
+}
+
 // ── Timed sets ───────────────────────────────────────────────────────────────
 
 export interface SetItem {
@@ -654,6 +665,11 @@ export const learnApi = {
 	resetClock: () => request<{ today: string }>("/api/me/clock/reset", { method: "POST" }),
 
 	mastery: () => request<MasteryView>("/api/me/mastery"),
+	/** Skill levels on two days (YYYY-MM-DD); left out, they are onboarding and today */
+	masteryCompare: (start?: string, end?: string) => {
+		const query = new URLSearchParams({ ...(start ? { start } : {}), ...(end ? { end } : {}) });
+		return request<MasteryCompare>(`/api/me/mastery/compare${query.size ? `?${query}` : ""}`);
+	},
 
 	sets: () => request<SetList>("/api/me/sets"),
 	startSet: (kind: string, skill_id?: string) => request<SetView>("/api/me/sets", { method: "POST", body: { kind, skill_id } }),

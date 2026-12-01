@@ -179,7 +179,9 @@ export function useCircleLive(circleId: number, onEvent: (e: LiveEvent) => void,
 		let tries = 0;
 		let retry: ReturnType<typeof setTimeout> | undefined;
 		let ping: ReturnType<typeof setInterval> | undefined;
-		const url = `${BASE_URL.replace(/^http/, "ws")}/api/circles/${circleId}/live`;
+		// An empty BASE_URL means the api is behind this page's own address (Cloud Run: nginx sends /api to it)
+		const base = BASE_URL ? BASE_URL.replace(/^http/, "ws") : `${location.protocol === "https:" ? "wss" : "ws"}://${location.host}`;
+		const url = `${base}/api/circles/${circleId}/live`;
 		const open = () => {
 			setState("connecting");
 			ws = new WebSocket(url);

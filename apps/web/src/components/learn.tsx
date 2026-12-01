@@ -3,7 +3,7 @@ import { Chip, type ChipTone } from "@/components/ui";
 import type { Band, GapBand } from "@/lib/learn";
 
 /*
- * My Growth's pieces in the old poster look (pages/mastery). They go when Phase 4 replaces that page
+ * Mastery's pieces in the old poster look (pages/mastery). They go when Phase 4 replaces that page
  * (docs/fork-redesign); Markdown, which other pages use, is in components/markdown.tsx.
  */
 

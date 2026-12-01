@@ -3,12 +3,14 @@
  * the tabs below it are the places the page will grow into. "Projects & faculty" embeds the whole Project Studio
  * catalogue; "Catalogue" lists the curated opportunities from the seed file, with saved bookmarks; "Window timeline"
  * lays their application windows over twelve months. Both share one load and one item drawer (shared.tsx), so an
- * item never has its own page. "For you" shows its heading with a coming-soon note. The old /project-studio routes redirect here. Styled by
+ * item never has its own page. "For you" picks the best fits from the same load (each item carries its fit score).
+ * The old /project-studio routes redirect here. Styled by
  * styles/opportunities.css.
  */
 import { useCallback, useState } from "react";
-import { Navigate, useNavigate, useParams, useSearchParams } from "react-router";
+import { Navigate, useParams, useSearchParams } from "react-router";
 import Catalogue from "@/pages/opportunities/catalogue";
+import ForYou from "@/pages/opportunities/for-you";
 import { useOpportunities } from "@/lib/opportunity-view";
 import { OpportunityDrawer } from "@/pages/opportunities/shared";
 import Timeline from "@/pages/opportunities/timeline";
@@ -30,10 +32,8 @@ export function LegacyStudioRedirect() {
 
 export default function Opportunities() {
 	const [params, setParams] = useSearchParams();
-	const navigate = useNavigate();
 	const tab = (TABS.find(([key]) => key === params.get("tab"))?.[0] ?? "for-you") as Tab;
-	const [, label, description] = TABS.find(([key]) => key === tab)!;
-	const opportunities = useOpportunities(tab === "catalogue" || tab === "timeline");
+	const opportunities = useOpportunities(tab !== "projects");
 	const [openId, setOpenId] = useState<string | null>(null);
 	const openItem = opportunities.data?.items.find((item) => item.id === openId) ?? null;
 	const closeDrawer = useCallback(() => setOpenId(null), []);
@@ -79,16 +79,7 @@ export default function Opportunities() {
 				) : tab === "timeline" ? (
 					<Timeline key={focus ?? "timeline"} state={opportunities} focus={focus} onOpen={setOpenId} />
 				) : (
-					<section className="opp-soon" aria-labelledby="opp-soon-title">
-						<h2 id="opp-soon-title">{label}</h2>
-						<p>{description}</p>
-						<p className="opp-soon-note">
-							Coming soon.{" "}
-							<button type="button" className="opp-text-link" onClick={() => navigate("/opportunities?tab=projects")}>
-								Browse projects and faculty
-							</button>
-						</p>
-					</section>
+					<ForYou state={opportunities} onOpen={setOpenId} onCatalogue={() => open("catalogue")} />
 				)}
 
 				{openItem && (

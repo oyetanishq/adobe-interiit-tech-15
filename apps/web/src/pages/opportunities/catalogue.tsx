@@ -4,11 +4,11 @@
  * (shared.tsx) over the tab, so there is no individual page or route for an item.
  */
 import { useMemo, useState } from "react";
-import { ArrowUpRight, Bookmark, Search } from "lucide-react";
+import { ArrowUpRight, Bookmark, Gauge, Search } from "lucide-react";
 import Illustration from "@/components/fork/illustration";
 import { Button, Input, Select } from "@/components/fork/ui";
 import type { Domain } from "@/lib/opportunities";
-import { CARD_ART, windowLabel, type OpportunitiesState } from "@/lib/opportunity-view";
+import { CARD_ART, percent, windowLabel, type OpportunitiesState } from "@/lib/opportunity-view";
 import { SourceLine } from "./shared";
 
 export default function Catalogue({ state, onOpen }: { state: OpportunitiesState; onOpen: (id: string) => void }) {
@@ -96,6 +96,11 @@ export default function Catalogue({ state, onOpen }: { state: OpportunitiesState
 											{item.domain_label} · {item.type} · {item.location}
 										</p>
 										<p>{windowLabel(item.window)}</p>
+										{item.match && item.match.fit > 0 && (
+											<p className="opp-fit-chip">
+												<Gauge size={13} aria-hidden /> {percent(item.match.fit)} goal fit
+											</p>
+										)}
 										<SourceLine item={item} />
 									</div>
 									<Button

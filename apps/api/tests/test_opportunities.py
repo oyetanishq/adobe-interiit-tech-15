@@ -1,5 +1,6 @@
 """Opportunities catalogue (routes/opportunities.py): the seed file's shape and the saved bookmarks. No database:
-a small fake stands in for the saved_opportunities table."""
+a small fake stands in for the saved_opportunities table. The fit score has its own tests (test_opportunity_fit.py),
+so here the student has no goal data and every match is null."""
 
 import pytest
 from fastapi import HTTPException
@@ -7,7 +8,12 @@ from fastapi import HTTPException
 from api.routes import opportunities
 
 USER = {"id": 7}
-KEPT = {"id", "name", "domain", "type", "location", "about", "eligibility", "window", "source"}
+KEPT = {"id", "name", "domain", "type", "location", "about", "required", "exercises", "effort", "eligibility", "window", "source"}
+
+
+@pytest.fixture(autouse=True)
+def no_student_data(monkeypatch):
+    monkeypatch.setattr(opportunities.opportunity_fit, "student", lambda *args: None)
 
 
 class FakeRows(list):
@@ -46,6 +52,14 @@ def test_seed_items_keep_only_the_catalogue_fields():
         assert 1 <= len(item["id"]) <= 40  # the saved_opportunities CHECK
 
 
+def test_seed_items_carry_what_the_fit_score_reads():
+    for item in opportunities._seed_items():
+        assert item["exercises"] and all(isinstance(s, str) for s in item["exercises"]), item["id"]
+        assert all(level in (1, 2, 3) for level in item["required"].values()), item["id"]
+        effort = item["effort"]
+        assert set(effort) == {"prep", "weekly", "weeks"} and effort["weeks"] >= 1, item["id"]
+
+
 def test_catalogue_labels_domains_and_starts_unsaved():
     out = opportunities.catalogue(USER, FakeDb())
     assert len(out["items"]) == len(opportunities._seed_items())
@@ -53,6 +67,7 @@ def test_catalogue_labels_domains_and_starts_unsaved():
         assert item["saved"] is False
         assert item["domain_label"] == out["domains"][item["domain"]]
         assert "skills" not in item
+        assert item["match"] is None
 
 
 def test_save_then_unsave():

@@ -1,0 +1,5 @@
+# The frontend image (built with VITE_API_URL="" so it calls /api on its own address) with the Cloud Run nginx
+# config, which also passes /api/ to the api container. Build context: deploy/cloudrun.
+ARG BASE
+FROM ${BASE}
+COPY nginx.conf /etc/nginx/conf.d/default.conf
