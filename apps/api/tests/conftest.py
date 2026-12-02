@@ -18,8 +18,18 @@ API = Path(__file__).resolve().parents[1]
 
 # Absolute paths, so the tests pass from any working directory (set before api.config is first read)
 os.environ.setdefault("SEED_DIR", str(API.parents[1] / "data" / "seed"))
-os.environ.setdefault("CATALOGUE_DIR", str(API.parents[1] / "data" / "seed" / "roadmap"))
+# The engine tests run on the old goal catalogue plus the four domains (tests/fixtures/old-catalogue/README.md)
+FIXTURE_CATALOGUE = API / "tests" / "fixtures" / "old-catalogue"
+os.environ.setdefault("CATALOGUE_DIR", str(FIXTURE_CATALOGUE))
+os.environ.setdefault("ENGINE_SEED_DIR", str(FIXTURE_CATALOGUE))
+# ... and on questions for those old topics: a trimmed copy of the old bank as question seed JSON
+# (tests/fixtures/old-questions/README.md), which the app syncs into its table like the real seed
+# The app runs on the real date; the tests pin one inside the test calendar (fixtures/old-catalogue/calendar.json)
+os.environ.setdefault("APP_TODAY", "2025-08-04")
+os.environ.setdefault("QUESTIONS_DIR", str(API / "tests" / "fixtures" / "old-questions"))
 TEST_DB = os.environ.get("TEST_DATABASE_URL")
+if not TEST_DB:  # no database: the bank reads the seed files directly
+    os.environ.setdefault("QUESTIONS_SOURCE", "seed")
 if TEST_DB:  # before api.config is first read: point the app at the throwaway servers only
     os.environ["DATABASE_URL"] = TEST_DB
     os.environ["REDIS_URL"] = os.environ.get("TEST_REDIS_URL", "redis://127.0.0.1:56379/0")

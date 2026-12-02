@@ -10,18 +10,21 @@ from fastapi.middleware.cors import CORSMiddleware
 from api.config import get_settings
 
 log = logging.getLogger("api")
-from api.db import redis_client
+from api.db import connect, redis_client
 from api.migrate import run_migrations
-from api.bank import bank
+from api.bank import bank, reload as reload_bank
 from api.engine import kb
-from api import proactive
-from api.routes import acads, admin, auth, calendar, chat, circles, dashboard, health, learner_model, mastery, notifications, onboarding, opportunities, plan, playground, practice, profile, sessions, sets, studio
+from api import proactive, questions
+from api.routes import acads, admin, auth, calendar, chat, circles, dashboard, health, learner_model, mastery, notifications, onboarding, opportunities, plan, playground, practice, profile, sessions, sets, studio, tracks
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     # Fail fast if Postgres or Redis is down (run `make up`): apply migrations (schema + seed), then check Redis
     run_migrations()
+    with connect() as db:
+        questions.sync(db)  # the question seed into its table (only what changed)
+    reload_bank()
     redis_client.ping()
     kb()  # load and validate the engine's seed once
     bank()  # and the question bank
@@ -80,6 +83,7 @@ def create_app() -> FastAPI:
     app.include_router(opportunities.router)
     app.include_router(circles.router)
     app.include_router(learner_model.router)
+    app.include_router(tracks.router)
 
     return app
 

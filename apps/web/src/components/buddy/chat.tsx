@@ -5,6 +5,8 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ThinkingOrb } from "thinking-orbs";
 import { Markdown } from "@/components/markdown";
+import { ResourceList } from "@/components/resource-list";
+import type { ResourceCard } from "@/lib/resources";
 import { ANIMALS, buddySrc, COMPANIONS, type Pose } from "@/lib/buddy";
 import { CHAT_TITLE_MAX, learnApi, type Change, type ChatPage, type ChatSession, type Proposal, type RejectReason } from "@/lib/learn";
 import type { BuddyChat, Item, ReplyStatus } from "./use-chat";
@@ -237,7 +239,8 @@ function Message({ item, chat, last = false }: { item: Item; chat?: BuddyChat; l
 				<p>{item.content}</p>
 			</article>
 		);
-	const rich = item.proposals.length > 0;
+	const cards = item.cards ?? [];
+	const rich = item.proposals.length > 0 || cards.length > 0;
 	if (!item.content.trim() && !rich) return null;
 	return (
 		<article className={`buddy-msg buddy-msg-guide${rich ? " buddy-msg-rich" : ""}`}>
@@ -247,12 +250,85 @@ function Message({ item, chat, last = false }: { item: Item; chat?: BuddyChat; l
 			</div>
 			<div className="buddy-msg-content">
 				{item.content.trim() && <div className="buddy-reply"><Markdown className="md">{item.content}</Markdown></div>}
+				{cards.map((c, i) => (
+					<ResourcesCard key={`${c.title}-${i}`} card={c} />
+				))}
 				{item.proposals.map((p) => (
 					<Decision key={p.id} proposal={p} />
 				))}
 				{last && chat && <ClarifyChips item={item} chat={chat} />}
 			</div>
 		</article>
+	);
+}
+
+/** "Where to learn it" the buddy found (tools.find_resources): every resource, format tabs, the student's own first */
+function ResourcesCard({ card }: { card: ResourceCard }) {
+	return (
+		<section className="buddy-resources" aria-label={`Where to learn ${card.title}`}>
+			<header>
+				<span>Where to learn it · {card.subtitle}</span>
+				<h3>{card.title}</h3>
+			</header>
+			<ResourceList resources={card.resources} limit={4} />
+		</section>
+	);
+}
+
+/**
+ * The tools menu beside the message box: one-tap ways into what the buddy can do. Some send a message at once;
+ * the ones that need a name ("where can I learn…") put the start of it in the box for the student to finish.
+ */
+const TOOLS: { label: string; hint: string; send?: string; fill?: string }[] = [
+	{ label: "Where to learn my next task", hint: "Books, courses and videos, your formats first", send: "Where can I learn the module I'm on now?" },
+	{ label: "Find resources for…", hint: "Any topic or module", fill: "Where can I learn " },
+	{ label: "Add a track", hint: "Backend, security, DSA…", send: "Which tracks can I add to my roadmap, and how many hours does each add?" },
+	{ label: "Remove a track", hint: "Take a part out of your roadmap", send: "I want to take a track out of my roadmap. Which tracks do I have now?" },
+	{ label: "Change my weekly hours", hint: "More or less time each day", fill: "Change my weekly hours to " },
+	{ label: "Reschedule missed work", hint: "Move unfinished tasks forward", send: "Help me reschedule the work I missed." },
+];
+
+function ToolsMenu({ disabled, onSend, onFill }: { disabled: boolean; onSend(text: string): void; onFill(text: string): void }) {
+	const [open, setOpen] = useState(false);
+	const box = useRef<HTMLDivElement>(null);
+	useEffect(() => {
+		if (!open) return;
+		const away = (e: PointerEvent) => !box.current?.contains(e.target as Node) && setOpen(false);
+		const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+		document.addEventListener("pointerdown", away);
+		document.addEventListener("keydown", esc);
+		return () => {
+			document.removeEventListener("pointerdown", away);
+			document.removeEventListener("keydown", esc);
+		};
+	}, [open]);
+	return (
+		<div className="buddy-tools" ref={box}>
+			<button type="button" className="buddy-tools-toggle" aria-label="Tools" title="Tools" aria-haspopup="menu" aria-expanded={open} disabled={disabled} onClick={() => setOpen(!open)}>
+				<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
+					<path d="M12 5v14M5 12h14" />
+				</svg>
+			</button>
+			{open && (
+				<div className="buddy-tools-menu" role="menu" aria-label="Tools">
+					{TOOLS.map((t) => (
+						<button
+							key={t.label}
+							type="button"
+							role="menuitem"
+							onClick={() => {
+								setOpen(false);
+								if (t.send) onSend(t.send);
+								else if (t.fill) onFill(t.fill);
+							}}
+						>
+							<strong>{t.label}</strong>
+							<span>{t.hint}</span>
+						</button>
+					))}
+				</div>
+			)}
+		</div>
 	);
 }
 
@@ -332,6 +408,18 @@ export function Room({ chat, page, prompts, pose, inDrawer = false, name, onPoke
 			</div>
 			{!chat.enabled && <p className="buddy-room-subject">Your buddy is off: the assistant isn’t configured on this server.</p>}
 			<form className="buddy-compose" id="chat-form" onSubmit={submit}>
+				<ToolsMenu
+					disabled={chat.busy || !chat.enabled}
+					onSend={(text) => void chat.send(text)}
+					onFill={(text) => {
+						setDraft(text);
+						requestAnimationFrame(() => {
+							const input = document.getElementById(inDrawer ? "chat-input-drawer" : "chat-input") as HTMLInputElement | null;
+							input?.focus();
+							input?.setSelectionRange(text.length, text.length);
+						});
+					}}
+				/>
 				<label className="buddy-sr-only" htmlFor={inDrawer ? "chat-input-drawer" : "chat-input"}>
 					Message your buddy
 				</label>

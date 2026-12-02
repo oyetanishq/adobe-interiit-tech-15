@@ -107,11 +107,22 @@ def _week(s: dict[str, Any]) -> int:
     return r.json()["proposal_id"]
 
 
+PAUSE_OFF = {"on": False, "before": 7, "rest": 2, "ramp": 5}
+
+
+def _exam_pause(s: dict[str, Any]) -> int:
+    r = s["client"].post("/api/me/profile/exam-pause/preview", json=PAUSE_OFF)
+    assert r.status_code == 200, r.text
+    assert r.json()["status"] == "pending", r.json()
+    return r.json()["proposal_id"]
+
+
 ROUTES: dict[str, tuple[Callable[[dict[str, Any]], int], str]] = {
     "replan": (_replan, "/api/me/plan/replan"),
     "update": (_update, "/api/me/plan/update"),
     "reschedule": (_reschedule, "/api/me/dashboard/reschedule"),
     "week": (_week, "/api/me/profile/week"),
+    "exam_pause": (_exam_pause, "/api/me/profile/exam-pause"),
 }
 
 
@@ -305,3 +316,18 @@ def test_record_edit_that_breaks_the_roadmap_does_not_fail(student: dict[str, An
     assert row["status"] == "impossible"
     item = next(n for n in student["client"].get("/api/me/notifications").json()["items"] if n["id"] == row["notification"])
     assert "no longer fits" in item["body"] and item["proposal"]["status"] == "impossible"
+
+
+def test_exam_pause_settings_apply_and_undo(student: dict[str, Any]) -> None:
+    c = student["client"]
+    with _db() as db:
+        assert engine.settings_row(db, student["id"])["exam_pause"] == {"on": True, "before": 7, "rest": 2, "ramp": 5}  # on by default
+    assert c.post("/api/me/profile/exam-pause/preview", json={"on": True, "before": 7, "rest": 2, "ramp": 5}).status_code == 409  # no change
+    assert c.post("/api/me/profile/exam-pause/preview", json={"on": True, "before": 60, "rest": 2, "ramp": 5}).status_code == 422
+    rec = c.post("/api/me/profile/exam-pause", json={"proposal_id": _exam_pause(student)}).json()
+    with _db() as db:
+        assert engine.settings_row(db, student["id"])["exam_pause"] == PAUSE_OFF
+    assert c.post(f"/api/me/dashboard/adjustments/{rec['id']}/undo").status_code == 200
+    with _db() as db:
+        assert engine.settings_row(db, student["id"])["exam_pause"]["on"] is True
+    assert "pause" in c.get("/api/me/dashboard").json()

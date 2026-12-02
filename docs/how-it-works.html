@@ -1,0 +1,569 @@
+<title>How Learning Buddy works</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600;7..72,700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a technical reference for evaluators and the team
+   IDEA a scientific plate: the mechanism drawn large, callouts and formulas beside it
+   PICTURE the data-flow route: student actions -> facts written once -> rules on read -> plan, mastery, buddy
+   COLOUR white, ink #10131a, carmine for rules and thresholds, prussian for stored facts; night #0f1217
+   TYPE Literata display + Literata text
+   LAYOUT title and one-line summary across the top, flow diagram full width beneath; one reading column after */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1217);--ink:light-dark(#10131a,#e6e8ee);--mut:light-dark(#4a5160,#a3aab8);--line:light-dark(#d9dce3,#2a303b);--red:light-dark(#c1121f,#ff6b74);--blue:light-dark(#0b4f8a,#7fb6ec);--tint:light-dark(#f4f6f9,#161b23);--rtint:light-dark(#fbeff0,#2a1618);--btint:light-dark(#edf3f9,#13202d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 Literata,Georgia,serif;overflow-x:clip;margin:0}
+.band{padding-block:clamp(24px,3.5vw,48px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font-size:clamp(34px,5vw,50px);line-height:1.05;letter-spacing:-.02em;margin:0 0 12px;font-weight:700}
+h2{font-size:clamp(24px,3vw,30px);line-height:1.15;letter-spacing:-.01em;margin:40px 0 10px;font-weight:700;padding-top:18px;border-top:1px solid var(--line)}
+h3{font-size:18px;margin:22px 0 6px;font-weight:600}
+p{margin:0 0 12px;max-width:72ch}
+.lead{font-size:18px;color:var(--mut);max-width:80ch}
+.mut{color:var(--mut)}
+code,.f{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:14px}
+.f{display:block;background:var(--tint);border:1px solid var(--line);padding:10px 14px;margin:8px 0 12px;overflow-x:auto;white-space:pre;line-height:1.5}
+.eng{background:var(--tint);border:1px solid var(--line);border-radius:6px;padding:12px 16px;margin:10px 0 16px;font-size:15px}
+.eng>b:first-child{display:block;font-size:13px;color:var(--blue);margin-bottom:4px}
+.eng p{max-width:none}
+.scroll{overflow-x:auto;margin:8px 0 16px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:7px 10px;border-bottom:1px solid var(--line)}
+th{font-weight:600;font-size:14px;color:var(--mut)}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.red{color:var(--red)}.blue{color:var(--blue)}
+/* flow diagram */
+.flow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin:18px 0 8px;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.col{padding:14px 14px 16px;position:relative}
+.col+.col{border-left:1px solid var(--line)}
+.col h4{margin:0 0 10px;font-size:14px;font-weight:600}
+.col:nth-child(2){background:var(--btint)}.col:nth-child(3){background:var(--rtint)}
+.st{background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:7px 9px;margin:0 0 7px;font-size:14px;line-height:1.35}
+.st small{display:block;color:var(--mut);font-size:13px}
+.col:nth-child(2) .st{border-color:color-mix(in srgb,var(--blue) 45%,var(--line))}
+.col:nth-child(3) .st{border-color:color-mix(in srgb,var(--red) 45%,var(--line))}
+.col:not(:last-child)::after{content:"";position:absolute;right:-9px;top:50%;width:16px;height:16px;background:var(--bg);border-top:1px solid var(--line);border-right:1px solid var(--line);transform:translateY(-50%) rotate(45deg);z-index:2}
+.loop{font-size:14px;color:var(--mut);margin:6px 0 0}
+/* principles */
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:12px 0}
+.grid3>div{border-top:2px solid var(--ink);padding-top:8px;font-size:15px}
+.grid3 b{display:block;margin-bottom:2px}
+/* bkt rows */
+.bk{margin:10px 0 16px}
+.bkr{display:grid;grid-template-columns:13em minmax(0,1fr);gap:10px;align-items:center;margin:6px 0;font-size:14px}
+.bars{display:flex;gap:4px;align-items:flex-end;height:46px;position:relative;border-bottom:1px solid var(--line)}
+.bars i{flex:1;max-width:56px;background:var(--blue);position:relative;display:block}
+.bars i.w{background:var(--red)}
+.bars i span{position:absolute;top:-17px;left:0;right:0;text-align:center;font-style:normal;font-size:12px;font-variant-numeric:tabular-nums;color:var(--ink)}
+.bars .bar95{position:absolute;left:0;right:0;border-top:1px dashed var(--red);bottom:calc(46px*.95)}
+/* steps */
+.steps{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin:12px 0;counter-reset:s}
+.steps div{border:1px solid var(--line);border-radius:5px;padding:8px;font-size:14px;line-height:1.35;background:var(--tint)}
+.steps div b{display:block;font-size:13px;color:var(--red)}
+.mm{margin:10px 0 16px;border:1px solid var(--line);border-radius:8px;padding:12px;background:var(--bg)}
+.mm pre.mermaid{margin:0;display:flex;justify-content:center;font-size:14px}
+.mm svg{max-width:100%;height:auto}
+/* journey flowchart */
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;margin:8px 0 12px;align-items:center}
+.legend .nd{padding:2px 8px;max-width:none}
+.stage{border:1px solid var(--line);border-radius:8px;margin:0 0 12px;overflow:hidden;break-inside:avoid}
+.stage>header{display:flex;flex-wrap:wrap;gap:2px 12px;align-items:baseline;padding:8px 14px;background:var(--tint);border-bottom:1px solid var(--line)}
+.stage>header b{font-size:17px}
+.stage>header span{color:var(--mut);font-size:14px}
+.rows{padding:10px 14px 12px}
+.row{display:flex;flex-wrap:wrap;align-items:center;row-gap:6px;margin:4px 0}
+.nd{font-size:13.5px;line-height:1.3;padding:6px 9px;border-radius:6px;border:1px solid var(--line);max-width:15.5em;background:var(--bg)}
+.nd small{display:block;font-size:12px;color:var(--mut)}
+.nd.s{border-color:color-mix(in srgb,var(--ink) 45%,var(--line))}
+.nd.ai{background:var(--btint);border-color:var(--blue)}
+.nd.r{background:var(--rtint);border-color:var(--red)}
+.nd.in{background:var(--tint);border-color:var(--mut);font-style:italic}
+.nd.d{border:1.5px solid var(--ink);border-radius:16px;font-weight:600}
+.nd.d::before{content:"◇ "}
+.nd.x{border-style:dashed;opacity:.72}
+.nd.x::after{content:"not built yet";display:block;font-size:11px;color:var(--red);font-style:normal}
+.nd.p::after{content:"partly built";display:block;font-size:11px;color:var(--red);font-style:normal}
+.ar{padding:0 5px;color:var(--mut)}
+.br{margin:2px 0 6px 14px;padding-left:12px;border-left:1px dashed var(--mut)}
+.lb{font-size:12px;color:var(--mut);margin-right:6px;white-space:nowrap}
+.back{font-size:13px;color:var(--mut);margin:6px 0 0}
+@media(max-width:900px){.flow{grid-template-columns:repeat(2,minmax(0,1fr))}.col:nth-child(3){border-left:0}.col:nth-child(n+3){border-top:1px solid var(--line)}.col::after{display:none}.steps{grid-template-columns:repeat(3,minmax(0,1fr))}.grid3{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.flow{grid-template-columns:minmax(0,1fr)}.col+.col{border-left:0;border-top:1px solid var(--line)}.steps{grid-template-columns:repeat(2,minmax(0,1fr))}.bkr{grid-template-columns:minmax(0,1fr)}table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flex;flex-direction:column;border:0;padding:3px 0}.stack td::before{content:attr(data-l);font-size:12px;color:var(--mut)}}
+@media print{body{font-size:12px}.band{padding:12px 0}h2{break-before:auto}.eng,.flow,tr{break-inside:avoid}}
+</style>
+
+<div class="band"><div class="wrap">
+<h1>How Learning Buddy works</h1>
+<p class="lead">Every fact about a student is written once. Mastery, the roadmap, the recommendation and the buddy's messages are all worked out from those facts each time they are read. Fixed rules make every decision. The language model only writes words, and every change to a plan is shown as a preview first and applied only when the student accepts it.</p>
+
+<h3>System</h3>
+<!--M:system--><div class="scroll mm"><pre class="mermaid">flowchart TB
+  WEB["Web app · React 19 + Vite"]
+  subgraph API["API · FastAPI"]
+    direction LR
+    ROUTES["Routes&lt;br/&gt;plan · practice · dashboard&lt;br/&gt;acads · chat · circles"]
+    COUNT["Counting rules"]
+    ENGINE["Roadmap engine&lt;br/&gt;pure function"]
+    MAST["Mastery&lt;br/&gt;topic · skill · goal"]
+    CHAT["Buddy chat&lt;br/&gt;tools · previews"]
+    PRO["Proactive loop&lt;br/&gt;every 15 min"]
+  end
+  subgraph STORE["Storage and services"]
+    direction LR
+    PG[("Postgres&lt;br/&gt;facts · plans · proposals · memory")]
+    RD[("Redis&lt;br/&gt;sessions")]
+    KB[["Knowledge base&lt;br/&gt;seed files"]]
+    GR["Grader + sandboxed executor&lt;br/&gt;code · SQL · CAD"]
+    LLM(["Language model via LiteLLM&lt;br/&gt;words only"])
+  end
+  WEB &lt;--&gt; ROUTES
+  ROUTES --&gt; COUNT --&gt; ENGINE
+  ROUTES --&gt; MAST --&gt; ENGINE
+  ROUTES --&gt; CHAT -- "change request" --&gt; ENGINE
+  ROUTES &lt;--&gt; RD
+  COUNT &lt;--&gt; PG
+  ROUTES -- "plans · proposals" --&gt; PG
+  ENGINE -. reads .-&gt; KB
+  ROUTES --&gt; GR
+  CHAT &lt;--&gt; LLM
+  PRO &lt;--&gt; LLM
+  PRO --&gt; PG</pre></div><!--/M:system-->
+<h3>How a fact travels</h3>
+<!--M:dataflow--><div class="scroll mm"><pre class="mermaid">flowchart TB
+  subgraph DO["1 · The student does"]
+    direction LR
+    A1["Answers a question"]
+    A2["Finishes a module&lt;br/&gt;with time taken"]
+    A3["Says I know this"]
+    A4["Opens a worked example"]
+    A5["Sets goal, hours, breaks"]
+  end
+  subgraph FACTS["2 · Facts, written once"]
+    direction LR
+    T1[("attempts")]
+    T2[("learner_events")]
+    T3[("dashboard_state")]
+    T4[("learner_settings&lt;br/&gt;student_courses")]
+  end
+  subgraph RULES["3 · Worked out on every read, never stored"]
+    direction LR
+    R1["Which answers count"] --&gt; R2["One event log"] --&gt; R3["build_state&lt;br/&gt;BKT · pace · spread"]
+  end
+  subgraph OUT["4 · What the student sees"]
+    direction LR
+    O1["Roadmap"]
+    O2["Mastery"]
+    O3["Recommendation"]
+    O4["Buddy chat and bell"]
+  end
+  P[("plans&lt;br/&gt;accepted versions only")]
+  A1 --&gt; T1
+  A2 &amp; A3 --&gt; T2
+  A4 --&gt; T3
+  A5 --&gt; T4
+  T1 --&gt; R1
+  T2 &amp; T3 --&gt; R2
+  T4 --&gt; R3
+  R3 --&gt; O1 &amp; O2 &amp; O3 &amp; O4
+  O1 -- "on accept" --&gt; P</pre></div><!--/M:dataflow-->
+<p class="loop">Facts are written once. The middle column is recomputed on every read and never stored, so a rule change or an admin correction is just a recompute. Diagram sources: <code>docs/architecture-diagrams.md</code>.</p>
+
+<h2>The ground rules</h2>
+<div class="grid3">
+ <div><b>Pure engine</b>Knowledge base + profile + event log + today's date gives the roadmap. It never calls a model and never reads the clock, so the same inputs always give the same plan.</div>
+ <div><b>Missing is not zero</b>A skill with no evidence is "unknown". It's listed, never counted as 0%. A grade is never proof that the student is ready for the goal.</div>
+ <div><b>Preview before change</b>Every change to the plan becomes a proposal. It's built, checked by the verifier, and shown as a card. The plan changes only on accept.</div>
+</div>
+
+<h2>The journey, step by step</h2>
+<p>This is the same flow as the Personalised Learning Journey, from the first day to the next plan, drawn from what the app actually does. Colours say who acts: white the student, blue the buddy AI (words only), red the buddy rules (decide, grade, schedule), grey the institute. Diamonds are decisions. Dashed boxes are in the journey design but not built yet.</p>
+<h3>Onboarding · once</h3>
+<!--M:journey_on--><div class="scroll mm"><pre class="mermaid">flowchart TB
+  classDef st fill:#ffffff,stroke:#5b6170,color:#10131a
+  classDef ai fill:#edf3f9,stroke:#0b4f8a,color:#10131a
+  classDef ru fill:#fbeff0,stroke:#c1121f,color:#10131a
+  classDef inst fill:#f1f2f4,stroke:#8a8f99,color:#10131a,font-style:italic
+  classDef gap fill:#ffffff,stroke:#c1121f,stroke-dasharray:5 4,color:#6b7280
+  classDef dec fill:#fffbe8,stroke:#10131a,color:#10131a
+  subgraph r1[" "]
+    direction LR
+    o1["Institute record&lt;br/&gt;programme · grades"]:::inst --&gt; o2["Goal · date · hours&lt;br/&gt;skill ratings"]:::st --&gt; o3["Skill check&lt;br/&gt;≤ 24 questions"]:::ru --&gt; o4["Builds the roadmap"]:::ru
+  end
+  subgraph r2[" "]
+    direction LR
+    o5{"Fits by&lt;br/&gt;the date?"}:::dec -- yes --&gt; o6["Reviews: accept&lt;br/&gt;or customise"]:::st --&gt; o8["Plan v1 saved&lt;br/&gt;first task + reasons"]:::ru
+    o5 -- no --&gt; o7["More minutes · later date&lt;br/&gt;· compress"]:::ru --&gt; o6
+  end
+  r1 --&gt; r2
+  style r1 fill:none,stroke:none
+  style r2 fill:none,stroke:none</pre></div><!--/M:journey_on-->
+<h3>One day</h3>
+<!--M:journey_day--><div class="scroll mm"><pre class="mermaid">flowchart TB
+  classDef st fill:#ffffff,stroke:#5b6170,color:#10131a
+  classDef ai fill:#edf3f9,stroke:#0b4f8a,color:#10131a
+  classDef ru fill:#fbeff0,stroke:#c1121f,color:#10131a
+  classDef inst fill:#f1f2f4,stroke:#8a8f99,color:#10131a,font-style:italic
+  classDef gap fill:#ffffff,stroke:#c1121f,stroke-dasharray:5 4,color:#6b7280
+  classDef dec fill:#fffbe8,stroke:#10131a,color:#10131a
+  d1["Plans today in free time"]:::ru --&gt; d2["Bell reminder"]:::ai --&gt; d3["Studies · ticks done · logs time"]:::st --&gt; d4["Module check · 3 questions"]:::ru --&gt; d5{"Result"}:::dec
+  d5 -- mastered --&gt; d6["Modules leave the plan&lt;br/&gt;re-check at 7/14/28 days"]:::ru
+  d5 -- "weak, under 0.40" --&gt; d7["Prerequisite review&lt;br/&gt;goes first"]:::ru
+  d5 -- "stuck, 10 answers" --&gt; d8["Offers a set or&lt;br/&gt;a worked example"]:::ai
+  d5 -- "check skipped" --&gt; d9["Ask again ·&lt;br/&gt;morning warm-up"]:::gap
+  d5 -- "fast and strong" --&gt; d10["Skip a similar intro"]:::gap
+  d6 &amp; d7 &amp; d8 --&gt; d12["Evening check-in&lt;br/&gt;mood + reasons"]:::st --&gt; d13["Day record"]:::ru
+  d11["Doubt any time:&lt;br/&gt;Study Circle"]:::st</pre></div><!--/M:journey_day-->
+<h3>One week</h3>
+<!--M:journey_week--><div class="scroll mm"><pre class="mermaid">flowchart TB
+  classDef st fill:#ffffff,stroke:#5b6170,color:#10131a
+  classDef ai fill:#edf3f9,stroke:#0b4f8a,color:#10131a
+  classDef ru fill:#fbeff0,stroke:#c1121f,color:#10131a
+  classDef inst fill:#f1f2f4,stroke:#8a8f99,color:#10131a,font-style:italic
+  classDef gap fill:#ffffff,stroke:#c1121f,stroke-dasharray:5 4,color:#6b7280
+  classDef dec fill:#fffbe8,stroke:#10131a,color:#10131a
+  w1["Weekly check&lt;br/&gt;4 topics × 2 questions"]:::ru --&gt; w2{"2+ signals of one&lt;br/&gt;kind in 14 days?"}:::dec
+  w2 -- yes --&gt; w3["Asks: does that match?"]:::ai --&gt; w4["Fix for that cause&lt;br/&gt;re-checked after 7 days"]:::gap
+  w2 -- no --&gt; w5{"Missed more than&lt;br/&gt;the spare time?"}:::dec
+  w5 -- yes --&gt; w6["Goal date at risk&lt;br/&gt;shift · keep date · talk"]:::ai
+  w5 -- no --&gt; w7["Fit it back in?&lt;br/&gt;shift · compress · myself"]:::ai
+  w6 &amp; w7 --&gt; w8["Builds · verifies · explains"]:::ru --&gt; w9["Accepts"]:::st --&gt; w10[("New plan version")]
+  w11["Catch-up slots&lt;br/&gt;80–85% fill"]:::gap</pre></div><!--/M:journey_week-->
+<h3>One semester</h3>
+<!--M:journey_sem--><div class="scroll mm"><pre class="mermaid">flowchart LR
+  classDef st fill:#ffffff,stroke:#5b6170,color:#10131a
+  classDef ai fill:#edf3f9,stroke:#0b4f8a,color:#10131a
+  classDef ru fill:#fbeff0,stroke:#c1121f,color:#10131a
+  classDef inst fill:#f1f2f4,stroke:#8a8f99,color:#10131a,font-style:italic
+  classDef gap fill:#ffffff,stroke:#c1121f,stroke-dasharray:5 4,color:#6b7280
+  classDef dec fill:#fffbe8,stroke:#10131a,color:#10131a
+  s1["Academic calendar"]:::inst --&gt; s2["Exam weeks and 5 days before:&lt;br/&gt;100% college work"]:::ru
+  s3["Timed goal proofs&lt;br/&gt;mocks · interview sets"]:::st --&gt; s4["Ready-for-goal checks"]:::ru
+  s5["Grades and CGPA"]:::inst --&gt; s6["Grade sets the start&lt;br/&gt;flags eligibility, credits"]:::ru --&gt; s7["Chooses an elective&lt;br/&gt;as a preview"]:::st --&gt; s8["Official registration"]:::inst
+  s9["60% restart after&lt;br/&gt;a silent week"]:::gap
+  s10["Next-semester&lt;br/&gt;recommendations"]:::gap
+  s11["Course clash check"]:::gap</pre></div><!--/M:journey_sem-->
+<h3>Next cycle · continuous</h3>
+<!--M:journey_next--><div class="scroll mm"><pre class="mermaid">flowchart TB
+  classDef st fill:#ffffff,stroke:#5b6170,color:#10131a
+  classDef ai fill:#edf3f9,stroke:#0b4f8a,color:#10131a
+  classDef ru fill:#fbeff0,stroke:#c1121f,color:#10131a
+  classDef inst fill:#f1f2f4,stroke:#8a8f99,color:#10131a,font-style:italic
+  classDef gap fill:#ffffff,stroke:#c1121f,stroke-dasharray:5 4,color:#6b7280
+  classDef dec fill:#fffbe8,stroke:#10131a,color:#10131a
+  subgraph r1[" "]
+    direction LR
+    n1["Pace and spread updated"]:::ru --&gt; n2["Mastery map recomputed"]:::ru --&gt; n3["Update roadmap preview&lt;br/&gt;a line per change"]:::ru
+  end
+  subgraph r2[" "]
+    direction LR
+    n4["Accepts"]:::st --&gt; n5[("Next plan version")] -.-&gt; n6["Back to One day"]:::st
+  end
+  subgraph r3[" "]
+    direction LR
+    n7["Postponed topics first"]:::gap
+    n8["Advice from semester patterns"]:::gap
+  end
+  r1 --&gt; r2
+  r2 ~~~ r3
+  style r1 fill:none,stroke:none
+  style r2 fill:none,stroke:none
+  style r3 fill:none,stroke:none</pre></div><!--/M:journey_next-->
+
+
+<h2>1. How evidence is stored and counted</h2>
+<p>Every answer the student gives is saved, including wrong ones and practice. Whether an answer <em>counts</em> towards mastery is decided each time it's read, not when it's saved. That means the counting rule can change later without touching old data.</p>
+<div class="scroll"><table class="stack">
+<thead><tr><th>An answer does not count when…</th><th>Why</th><th>The student sees</th></tr></thead>
+<tbody>
+<tr><td data-l="Rule">The question was answered before</td><td data-l="Why">Only the first attempt measures what they knew</td><td data-l="Shown">"This time is practice"</td></tr>
+<tr><td data-l="Rule">A multiple-choice answer came in under 2 seconds</td><td data-l="Why">That's a guess. "I'm not sure yet" always counts, as wrong</td><td data-l="Shown">"Answered in under two seconds"</td></tr>
+<tr><td data-l="Rule">It was shown as a worked example first</td><td data-l="Why">They have seen the answer</td><td data-l="Shown">"You saw this as a worked example"</td></tr>
+<tr><td data-l="Rule">A "run" in the code editor, or a submission the grader couldn't grade</td><td data-l="Why">That's not an answer</td><td data-l="Shown">Not listed as an answer</td></tr>
+</tbody></table></div>
+<p>A coding or written answer counts as correct from 70% of its marks. Code is run against hidden tests in a separate sandbox service. A written answer is marked against a guide: the model must quote the student's own words for each point (8 characters or more, found in the answer), and the code counts the points. So the model can't award a point for something the student didn't write.</p>
+<div class="eng"><b>For engineers</b><code>answers.all_answers()</code> applies the rules on read; <code>answers.events()</code> turns counted answers into <code>answer</code> events. <code>engine.events()</code> = <code>learner_events</code> (started, finished, claim) + those answer events + <code>method</code> events. <code>score</code> rows still exist for history pages and the streak, but mastery doesn't read them. Plans are the one stored output: <code>save_plan</code> appends a version under a row lock.</div>
+
+<h2>2. How learning is measured: one topic</h2>
+<p>Each topic has one number: the estimated chance that the student knows it. It starts low and moves with every counted answer. A right answer pushes it up, a wrong one pulls it down, and a lucky guess moves it less on a four-option question than on a coding task. This method is Bayesian knowledge tracing (BKT).</p>
+<code class="f">right:  q = p(1−s) / [ p(1−s) + (1−p)·g ]
+wrong:  q = p·s / [ p·s + (1−p)(1−g) ]
+then:   p′ = q + (1−q)·L
+
+s (slip) = 0.10   L (learn) = 0.10   g (guess) = 0.25 multiple choice · 0.05 code or written
+start p₀ = 0.20, or 0.45 after a strong course grade (A to B−)</code>
+<div class="bk" id="bk"></div>
+<p class="mut" style="font-size:14px">Each bar is the estimate after one counted answer (blue right, red wrong). The dashed line is the 0.95 mastery bar.</p>
+
+<h3>The six states</h3>
+<!--M:states--><div class="scroll mm"><pre class="mermaid">stateDiagram-v2
+  direction TB
+  state "Needs refresh" as Refresh
+  [*] --&gt; Unknown
+  Unknown --&gt; Provisional: check 3/3 or strong grade
+  Unknown --&gt; Learning: first answer
+  Provisional --&gt; Learning: a wrong answer
+  Provisional --&gt; Mastered: confirmed
+  Learning --&gt; Mastered: last 3 right, p ≥ 0.95
+  Learning --&gt; Stuck: 10 answers
+  Stuck --&gt; Learning: worked example
+  Mastered --&gt; Refresh: 7 / 14 / 28 days
+  Refresh --&gt; Mastered: right
+  Refresh --&gt; Learning: wrong
+  Mastered --&gt; Learning: p under 0.40</pre></div><!--/M:states-->
+<div class="scroll"><table class="stack">
+<thead><tr><th>State</th><th>When</th><th>What the roadmap does</th></tr></thead>
+<tbody>
+<tr><td data-l="State"><b>Unknown</b></td><td data-l="When">No evidence yet</td><td data-l="Roadmap">Plans every module the goal needs</td></tr>
+<tr><td data-l="State"><b>Provisional</b></td><td data-l="When">Skill check passed (3 of 3), a strong grade, or inferred from a harder topic passed. No wrong answer since</td><td data-l="Roadmap">Skips the topic's first module and keeps the rest, so the next module's check confirms it</td></tr>
+<tr><td data-l="State"><b>Learning</b></td><td data-l="When">Has answers, not mastered</td><td data-l="Roadmap">Keeps its modules. If the estimate is <span class="red">under 0.40 after 3 answers</span>, it adds a review of the prerequisite topic before it</td></tr>
+<tr><td data-l="State"><b>Mastered</b></td><td data-l="When">3+ answers, <span class="red">last three correct</span>, estimate ≥ <span class="red">0.95</span> (0.98 for gateway topics: 3+ topics depend on them)</td><td data-l="Roadmap">Drops its modules up to the level shown: level 2, or level 3 with a hands-on task passed on the first full submit</td></tr>
+<tr><td data-l="State"><b>Stuck</b></td><td data-l="When"><span class="red">10</span> counted answers without mastery</td><td data-l="Roadmap">The buddy offers another way in. A worked example puts the topic back to "learning"</td></tr>
+<tr><td data-l="State"><b>Needs refresh</b></td><td data-l="When">Mastered, and a re-check is due after <span class="red">7, then 14, then 28</span> days</td><td data-l="Roadmap">One new question. If it's wrong, mastery is lost, the interval halves, and one review of the last module is added</td></tr>
+</tbody></table></div>
+
+<h2>3. Skill mastery and "ready for the goal"</h2>
+<p>A skill is mastered when four rules pass: every topic the goal needs is mastered, the topics it builds on have evidence, re-checks a week or more later went well, and hands-on work passed. Rates use a smoothed share, so one lucky answer can't read as 100%.</p>
+<code class="f">smoothed(right, asked) = (1 + right) / (2 + asked)
+retention ≥ 0.70  (3 of 3 re-checks, or 4 of 5)     needs ≥ 3 asked, else "evidence missing"
+transfer  ≥ 0.65  (3 of 4 hands-on tasks on the first full submit), or a timed skill quiz ≥ 70%
+
+skill shown  m_k = mean over its topics of  min(level shown, level needed) / level needed
+skill gap    g_k = 1 − m_k            weight  w_k = necessity_k / Σ necessity
+goal gap     G = Σ w_k·g_k / Σ w_k   (only over skills with evidence; unknown skills are listed apart)
+bands        small < 0.20 ≤ moderate < 0.50 ≤ large</code>
+<p><b>Ready for the goal</b> needs all of these: G under 0.20, no unknown skill, every must-have skill mastered, the plan within the institute's credit limits, and the goal's own proof passed. For example, an entry-level software role needs 2 timed coding mocks (2 of 3 tasks passing every hidden test, 60 min) and 2 mock-interview sets (3 of 4 on the rubric). A set the question bank can't build yet shows as "evidence missing", never as "skill absent".</p>
+
+<h2>4. Personalisation at the start: the skill check</h2>
+<!--M:skillcheck--><div class="scroll mm"><pre class="mermaid">flowchart TD
+  S["Next skill's turn&lt;br/&gt;most necessary first"] --&gt; ST["Start topic from the rating&lt;br/&gt;On my own: middle · Can teach: last · lower: first"]
+  ST --&gt; Q["Ask a question this student has never met"]
+  Q --&gt; RU{"Under 2 seconds?"}
+  RU -- "yes, up to 3 times" --&gt; Q
+  RU -- no --&gt; R{"Result on this topic"}
+  R -- "3 correct" --&gt; PASS["Pass: topic provisional&lt;br/&gt;earlier, easier topics inferred"]
+  R -- "a wrong answer takes it under 0.40" --&gt; MISS["Miss: the topic is a gap"]
+  R -- "not decided yet" --&gt; Q
+  PASS --&gt; UP["Move halfway towards the hardest topic"]
+  MISS --&gt; DOWN["Move halfway back towards the first"]
+  UP --&gt; END{"24 questions asked&lt;br/&gt;or every skill done?"}
+  DOWN --&gt; END
+  END -- no --&gt; S
+  END -- yes --&gt; PLAN["Build the first roadmap"]</pre></div><!--/M:skillcheck-->
+<p>Onboarding collects the programme, semester, grades, goal, target date, daily minutes, breaks and a confidence rating for each skill. The skill check then asks at most <b>24</b> multiple-choice questions and adapts by topic:</p>
+<div class="scroll"><table>
+<thead><tr><th>Rule</th><th>Value</th></tr></thead>
+<tbody>
+<tr><td>Topics probed per skill</td><td>MUST 3 · SHOULD 2 · COULD 1. Skills take turns, the most necessary first</td></tr>
+<tr><td>Where it starts</td><td>"On my own": middle topic · "Can teach others": last · lower: first. Uses the overall level if the student is unsure</td></tr>
+<tr><td>Per topic</td><td>Up to 3 questions. 3 correct is a pass. A wrong answer that takes the estimate under 0.40 ends the topic</td></tr>
+<tr><td>Next topic</td><td>A pass moves halfway towards the hardest topic, a miss halfway back</td></tr>
+<tr><td>Fairness</td><td>Each student gets a shuffle seeded per student and only questions they've never met. Up to 3 rushed answers per topic are replaced</td></tr>
+<tr><td>Effect</td><td>A pass makes the topic provisional. Earlier and easier topics of that skill are inferred, so only their first module is skipped, and the first wrong answer cancels that</td></tr>
+</tbody></table></div>
+
+<h2>5. Building the roadmap</h2>
+<!--M:roadmap--><div class="scroll mm"><pre class="mermaid">flowchart TD
+  IN["Profile + event log + today"] --&gt; ST["Student state&lt;br/&gt;levels, weak topics, pace, spread"]
+  ST --&gt; NEED["Needed modules&lt;br/&gt;up to the goal's level, not done, shown or covered&lt;br/&gt;+ prerequisites + reviews for weak topics"]
+  NEED --&gt; W["Weights&lt;br/&gt;own = skill necessity&lt;br/&gt;weight = max of own and its dependents&lt;br/&gt;MUST at least 75 · SHOULD at least 50 · COULD"]
+  W --&gt; ORD["Study order&lt;br/&gt;in progress, weight, skill, topic, level&lt;br/&gt;always prerequisites first"]
+  ORD --&gt; MIN["Minutes = module minutes x pace"]
+  CAP["Daily capacity&lt;br/&gt;college share: 50% teaching · 100% exams and 5 days before · 0% recess&lt;br/&gt;break days: 0"] --&gt; SCH
+  MIN --&gt; SCH["Schedule in order&lt;br/&gt;pieces of 30 min or more"]
+  SCH --&gt; FIT{"Fits?&lt;br/&gt;spare time ≥ buffer"}
+  FIT -- yes --&gt; VER["Verifier"]
+  BUF["buffer = max of&lt;br/&gt;1.28 × √Σ(spread × m)²&lt;br/&gt;and 10% of the total"] -.- FIT
+  FIT -- no --&gt; OPT["Three ways out&lt;br/&gt;more minutes a day · later date · compress"]
+  OPT --&gt; CMP["Compress: exact optimiser&lt;br/&gt;MUST never cut · SHOULD kept before COULD&lt;br/&gt;shorten before drop · prerequisites kept"]
+  CMP --&gt; VER
+  VER -- passes --&gt; PREV["Preview with a line per change"]
+  VER -- fails --&gt; REJ["Rejected, never saved"]
+  PREV -- "student accepts" --&gt; SAVE[("New plan version")]</pre></div><!--/M:roadmap-->
+<h3>Which modules, and how important</h3>
+<p>The goal says which skills it needs, at what level, and how necessary each is (0–100). Every module up to the needed level that isn't already covered goes in, plus any prerequisite not yet satisfied. A module is covered when it's finished or claimed, its level is shown, or this term's courses teach it. A prerequisite is only as important as the most important thing that still needs it.</p>
+<code class="f">own weight      = necessity of the module's skill (or the weak topic it reviews)
+weight          = max(own, weight of every dependent still in the roadmap)
+class           MUST ≥ 75 · SHOULD ≥ 50 · COULD below
+planned minutes = module minutes × pace, rounded to 5 (at least 5)
+study order     in progress first → higher weight → more necessary skill → topic order → level
+                (always a valid prerequisite order)</code>
+<h3>How much time each day has</h3>
+<div class="scroll"><table>
+<thead><tr><th>Day type</th><th class="n">Share to college work</th><th>Rest</th></tr></thead>
+<tbody>
+<tr><td>Teaching day, weekend, holiday</td><td class="n">50%</td><td>goal work</td></tr>
+<tr><td>Exam days and the 5 days before an exam</td><td class="n">100%</td><td>none</td></tr>
+<tr><td>Recess</td><td class="n">0%</td><td>all goal work</td></tr>
+<tr><td>Student's own break</td><td class="n">—</td><td>no work at all</td></tr>
+</tbody></table></div>
+<p>College units are placed against their own exam dates (units before mid-sem, then the rest). Goal modules are then laid out in order across each day's free goal minutes. A module may be split, but never into a piece under 30 minutes, and nothing is placed after a module that didn't fit.</p>
+<h3>Does it fit? The buffer</h3>
+<p>Real study time varies, so the plan must leave spare time before the target date. That spare time grows with how unpredictable this student's pace has been.</p>
+<code class="f">buffer B = max( 1.28 · √Σ (σ · mᵢ)² ,  0.10 · Σ mᵢ )     mᵢ = planned minutes, σ = spread (default 0.30)
+fits  ⇔  every module placed  AND  free minutes after the finish ≥ B
+
+pace   = median of the last 10 (time taken ÷ time planned), clamped to 0.7…1.5, used after 5 modules
+         (a ratio over 3 counts as idle time and is ignored)
+spread = max(0.05, standard deviation of those ratios ÷ pace)</code>
+<h3>When it doesn't fit</h3>
+<p>The student is offered three ways out, each with its cost shown:</p>
+<ul>
+<li><b>More minutes a day.</b> The smallest extra amount (in steps of 15 minutes, up to 6 h) that makes it fit.</li>
+<li><b>A later date.</b> The earliest date that fits, within a year.</li>
+<li><b>Trim to fit (compress).</b> An exact optimiser (CP-SAT) decides for each module: keep in full, keep as a "one-shot" summary, or drop. It works in strict priority order: drop as little SHOULD work as possible, keep the most weighted SHOULD minutes, drop as little COULD work, keep the most weighted COULD minutes, then cut the latest work first. MUST modules are never cut, and no kept module loses its prerequisite.</li>
+</ul>
+<code class="f">one-shot length = max( r5(minutes × weight / 100),  ⌈0.40 × minutes⌉₅ )</code>
+<div class="eng"><b>For engineers · the verifier</b><p>Every plan, including each chat preview, passes <code>verify()</code> before it can be saved. It checks that days are in order and inside today…target date, that there's no work on break days, that minutes stay within each day's goal and total, that every module appears in the right form and at the right length, that prerequisites come first and none is dropped under a kept module, that nothing already finished, claimed, shown or covered is placed, that every needed MUST module is there in full, that "fits" really leaves the buffer free, and that credits per term stay inside the institute's limits.</p></div>
+
+<h2>6. How the plan adapts</h2>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Signal</th><th>Rule</th><th>Change</th></tr></thead>
+<tbody>
+<tr><td data-l="Signal">Weak estimate on a topic</td><td data-l="Rule">Under 0.40 after 3 answers</td><td data-l="Change">A review of its prerequisite (or a repeat of the topic's own module) goes in front of the topic, weighted at the topic's necessity</td></tr>
+<tr><td data-l="Signal">Missed re-check</td><td data-l="Rule">Wrong answer when due</td><td data-l="Change">One review of the last finished module. Re-check interval halves</td></tr>
+<tr><td data-l="Signal">Mastered or provisional</td><td data-l="Rule">States above</td><td data-l="Change">Modules drop out ("skipped" with the reason in the change list)</td></tr>
+<tr><td data-l="Signal">Slower or faster than planned</td><td data-l="Rule">Pace and spread</td><td data-l="Change">Future modules are re-timed and the buffer resized</td></tr>
+<tr><td data-l="Signal">Planned work missed</td><td data-l="Rule">Before today, not finished</td><td data-l="Change"><b>Shift</b> (keep everything, later finish) or <b>compress</b> (keep the date, trim), each previewed with its cost</td></tr>
+<tr><td data-l="Signal">New evidence since the last version</td><td data-l="Rule">"Update roadmap"</td><td data-l="Change">Rebuild shown as a preview with a line per change: added, skipped, dropped, shortened, restored, re-timed, moved</td></tr>
+<tr><td data-l="Signal">Repeated reasons in check-ins</td><td data-l="Rule">2+ signals of one kind in 14 days</td><td data-l="Change">A card asks "does that match?" Kinds: time, difficulty, format, planning, getting started, goal fit</td></tr>
+</tbody></table></div>
+<h3>Today's recommendation</h3>
+<p>One task, with its reasons: work already started first, then a topic the weekly check showed as shaky, then must-have goal work, then the rest of today's plan. If the student said a task felt difficult, it suggests starting with the worked example. The weekly check is 4 topics × 2 questions, about 6 minutes. Optional practice on college topics is ranked by:</p>
+<code class="f">score = 0.5 × (1 − estimate) + 0.3 × exam urgency (1 − days to exam / 30) + 0.2 × days since practised / 14 (capped at 14)</code>
+
+<h2>7. The buddy: what it can do</h2>
+<p>The buddy has two jobs. In <b>chat</b> it answers and explains, and makes changes through tools. Through the <b>bell</b> it speaks first when something needs attention. In both, the model writes the words, while plain code decides what is true, what changes and when to speak.</p>
+<h3>Chat</h3>
+<p>Each turn is built fresh from: the rules, the student's live state from the database (goal, date, hours, plan status, next items, gaps, recent evidence, check-ins), their long-term memory, and the last turns of the chat.</p>
+<div class="scroll"><table>
+<thead><tr><th>Tool kind</th><th>Tools</th><th>Effect</th></tr></thead>
+<tbody>
+<tr><td>Read</td><td><code>get_plan · explain_module · find_topic · list_goals · list_electives · get_term_courses · get_course · get_calendar · get_progress · get_mastery · get_record · cgpa_what_if · get_my_calendar · get_notifications · memory_search · memory_read · memory_list</code></td><td>Answers only</td></tr>
+<tr><td>Plan changes</td><td><code>change_goal · change_deadline · set_hours · add_break · remove_break · add_test · remove_test · claim_known · set_college_courses · choose_elective · replan_missed · change_several</code></td><td>Preview card only</td></tr>
+<tr><td>Direct actions</td><td><code>add_calendar_item · remember_this · forget_this</code></td><td>Act at once. They touch nothing the plan uses, and are easy to see and undo</td></tr>
+</tbody></table></div>
+<!--M:proposal--><div class="scroll mm"><pre class="mermaid">sequenceDiagram
+  autonumber
+  actor S as Student
+  participant B as Buddy chat (LLM)
+  participant T as Plan tools
+  participant E as Roadmap engine
+  participant D as Postgres
+  S-&gt;&gt;B: I can only do 1 hour on weekdays
+  B-&gt;&gt;T: set_hours for Monday to Friday
+  T-&gt;&gt;E: build with the new hours
+  E--&gt;&gt;T: new plan and change list
+  T-&gt;&gt;E: verify the plan
+  alt fits and passes the checks
+    T-&gt;&gt;D: proposal, pending, with a hash
+  else does not fit or fails a check
+    T-&gt;&gt;E: fit options and a compressed plan
+    T-&gt;&gt;D: proposal, impossible, with alternatives
+  end
+  B--&gt;&gt;S: preview card, before and after
+  S-&gt;&gt;T: Accept
+  T-&gt;&gt;D: lock the student and re-check version, hash, rules
+  alt nothing changed
+    T-&gt;&gt;D: save settings and the new plan version
+  else the plan moved meanwhile
+    T-&gt;&gt;D: mark the proposal stale
+    T--&gt;&gt;S: ask again for a fresh preview
+  end</pre></div><!--/M:proposal-->
+<div class="steps">
+ <div><b>1 · ask</b>"I can only do 1 hour on weekdays"</div>
+ <div><b>2 · build</b>Engine rebuilds with the new settings</div>
+ <div><b>3 · check</b>Verifier, plus "does it still fit?"</div>
+ <div><b>4 · card</b>Before vs after, every change, alternatives if it doesn't fit</div>
+ <div><b>5 · accept</b>Plan version still the same? Hash matches? Checks still pass?</div>
+ <div><b>6 · save</b>New plan version and settings</div>
+</div>
+<p>A change that doesn't fit is stored as <i>impossible</i>, with the fit options and a trimmed alternative, and it can never be applied. If the plan changed between the preview and the click, the card becomes <i>stale</i> and the student is asked to request a fresh one.</p>
+<p><b>Memory.</b> When a conversation ends, a separate model call turns the transcript into checked edits to the student's own note store. The chat model can only search and read memory. It never writes to it directly.</p>
+
+<h3>The bell (proactive buddy)</h3>
+<p>Every 15 minutes, a background round checks students active in the last 14 days. When several reasons fire at once, the first in this order speaks:</p>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Trigger</th><th>Fires when</th><th>Offers</th></tr></thead>
+<tbody>
+<tr><td data-l="Trigger"><b>calendar</b></td><td data-l="When">An event or task starts in 30 min</td><td data-l="Offers">Reminder (doesn't count towards the daily cap)</td></tr>
+<tr><td data-l="Trigger"><b>goal</b></td><td data-l="When">Missed work is more than the plan's spare time</td><td data-l="Offers">Shift · Keep my finish date · Talk it through</td></tr>
+<tr><td data-l="Trigger"><b>missed</b></td><td data-l="When">Yesterday's work unfinished, date safe</td><td data-l="Offers">Shift · Compress · I'll catch up myself</td></tr>
+<tr><td data-l="Trigger"><b>mood</b></td><td data-l="When">Today's or yesterday's check-in felt draining or difficult</td><td data-l="Offers">A lighter day · I'm okay · Talk it through</td></tr>
+<tr><td data-l="Trigger"><b>stuck</b></td><td data-l="When">A topic is stuck (once a week)</td><td data-l="Offers">A short 3-question set · Explain differently</td></tr>
+<tr><td data-l="Trigger"><b>recheck</b></td><td data-l="When">A mastered topic's re-check is due</td><td data-l="Offers">Link to the one-question check</td></tr>
+<tr><td data-l="Trigger"><b>win</b></td><td data-l="When">A skill mastered in the last 7 days, or the goal is ready</td><td data-l="Offers">A short celebration</td></tr>
+</tbody></table></div>
+<!--M:proactive--><div class="scroll mm"><pre class="mermaid">flowchart TD
+  L["Every 15 minutes&lt;br/&gt;students active in the last 14 days"] --&gt; TR["Collect triggers"]
+  TR --&gt; P["Keep the first in priority order&lt;br/&gt;calendar, goal at risk, missed, mood, stuck, re-check, win"]
+  P --&gt; LIM{"Allowed now?"}
+  LIM -- "asleep · daily cap reached (1 / 3 / 5)&lt;br/&gt;under 2 h since the last · same reason before&lt;br/&gt;this kind dismissed in the last 3 days" --&gt; SKIP["Stay quiet"]
+  LIM -- yes --&gt; W["Language model writes one short line&lt;br/&gt;from facts and memory"]
+  W -- "model off or fails" --&gt; FB["Fixed fallback line"]
+  W --&gt; BELL["Bell message with chips"]
+  FB --&gt; BELL
+  BELL --&gt; CH{"Student taps"}
+  CH -- "Shift / Compress / Short set" --&gt; PR["Preview card&lt;br/&gt;same as chat"]
+  CH -- "Talk it through" --&gt; CHAT["Opens chat"]
+  CH -- "I'm fine / dismiss" --&gt; REST["That kind rests 3 days"]</pre></div><!--/M:proactive-->
+<p><b>So it never nags:</b> no messages during sleep hours. Daily cap: quiet 1, normal 3, chatty 5. At least 2 hours between messages. The same reason never speaks twice. A dismissed kind of message rests for 3 days. If the model is off or fails, a fixed line is used. A chip that changes the plan opens the same preview card as chat.</p>
+
+<h2>8. Every case, end to end</h2>
+<p class="mut">Rows 1–8 are the evaluation cases Adobe shared. ✅ built · 🟡 partly built · ❌ not yet.</p>
+<div class="scroll"><table class="stack">
+<thead><tr><th>#</th><th>Case</th><th>What the system does</th><th>The student sees</th></tr></thead>
+<tbody id="cases"></tbody></table></div>
+
+<h2>9. Not built yet</h2>
+<ul>
+<li>A fix for each weekly cause (fewer tasks, easier practice, swap the resource type, a smaller step), each re-checked after 7 days. Today the cause is detected and asked about, but nothing acts on it.</li>
+<li>Catch-up slots: filling only 80–85% of free time each week. Today there's a statistical buffer before the target date.</li>
+<li>A lighter restart (60% for 3 days) after a silent week, and postponed topics first. Planned in <code>docs/restart-and-postponed.md</code>.</li>
+<li>CGPA in the roadmap, editable course offering semesters, next-semester course recommendations with reasons, and advice drawn from semester patterns.</li>
+<li>A follow-up for a skipped check (ask again, then a morning warm-up), skipping an intro for a fast, strong student, an adaptive weekly test, and the student's own busy time shaping the roadmap.</li>
+</ul>
+<p class="mut" style="font-size:14px">All thresholds are starting values to tune. The engine's numbers are in <code>apps/api/src/api/roadmap/policy.py</code> and <code>roadmap/evidence.py</code>. The mastery bars are in <code>api/mastery.py</code> and <code>api/sets.py</code>.</p>
+</div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js"></script>
+<script>
+{
+const seqs=[
+ ["New topic, 4 right",[[1,.526],[1,.82],[1,.948],[1,.987]],"mastered on the 4th: 0.948 is just under the bar"],
+ ["Strong grade, 3 right",[[1,.772],[1,.932],[1,.982]],"mastered on the 3rd"],
+ ["One slip on the way",[[1,.526],[0,.216],[1,.548],[1,.832],[1,.952],[1,.988]],"mastered on the 5th: the last three are right"],
+ ["Three wrong",[[0,.129],[0,.117],[0,.116]],"under 0.40 after 3: prerequisite review goes first"]
+];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+document.getElementById("bk").innerHTML=seqs.map(([name,s,note])=>`<div class="bkr"><div><b>${esc(name)}</b><br><span class="mut">${esc(note)}</span></div><div class="bars"><div class="bar95"></div>${s.map(([c,p])=>`<i class="${c?"":"w"}" style="height:${p*100}%"><span>${p.toFixed(2)}</span></i>`).join("")}</div></div>`).join("");
+
+const cases=[
+ ["1 ✅","Weekly study time reduced","set_hours rebuilds with the new daily minutes. If the goal no longer fits, the proposal is marked impossible, with the fit options and a trimmed plan","A card: before vs after, what moved, and ways to make it fit"],
+ ["2 🟡","Fewer credits or elective slots","Credits per term are checked against institute limits. Electives are chosen through a preview. There's no change for \"drop a slot\" yet","Credit status on Acads. An elective choice as a preview"],
+ ["3 ❌","CGPA crosses an eligibility threshold","Minor eligibility (CGPA minimum, backlogs, prerequisites) is recomputed. cgpa_what_if works out the SGPA needed. The roadmap doesn't read CGPA","The eligibility tick changes on Acads; the plan doesn't"],
+ ["4 ❌","Offering semester of a course changes","A change to the catalogue seed file is followed on the next rebuild. There's no admin edit and no \"moved\" explanation","Nothing, until the seed file is edited"],
+ ["5 ✅","Weak assessment score","The estimate falls. Under 0.40 after 3 answers → a prerequisite review goes before the topic","\"Update roadmap\" preview: review added, with its reason"],
+ ["6 🟡","Stronger evidence from the same start","Correct answers on new questions raise the estimate. Mastery drops the topic's modules. Repeated questions are practice and don't count","Modules \"skipped\" with the reason; finish date earlier"],
+ ["7 ✅","Goal changed","change_goal rebuilds for the new goal's skills and levels. The skill check restarts for the new goal","A card with the new plan; a new skill check"],
+ ["8 ✅","No plan can satisfy the request","Status does_not_fit, shortfall in hours, the smallest extra minutes per day, the earliest date that fits, and a compress option. Never applied","\"Doesn't fit\" with three ways out"],
+ ["9 ✅","Missed yesterday, date safe","Bell question; replan_missed shift or compress","\"Want me to fit it back in?\""],
+ ["10 ✅","Missed more than the spare time","Bell suggestion with the hours behind","\"Your goal date is at risk\""],
+ ["11 ✅","Stuck on a topic","10 answers without mastery → stuck. A worked example resets it to learning","Offer of a short set or another explanation"],
+ ["12 ✅","Re-check due or failed","Due at 7/14/28 days. A wrong answer loses mastery, halves the interval, and adds one review","Nudge; review added to the plan"],
+ ["13 ✅","Course grade recorded","A to B−: start at 0.45 and provisional, first module skipped. C to D: noted, nothing skipped","Reason on each topic"],
+ ["14 ✅","Says \"I already know this\"","claim_known adds a 3-question check. A claim skips the module","A preview with the check task"],
+ ["15 ✅","Slower or faster than planned","Pace (median of the last 10 ratios) re-times future modules; the buffer follows the spread","Modules \"re-timed\""],
+ ["16 ✅","Break or exam period","Break days get 0 minutes. Exams and the 5 days before them go 100% to college work","Calendar and plan around them"],
+ ["17 ✅","Rushed, repeated or after an example","Saved, but practice","The reason, next to the answer"],
+ ["18 ✅","Same reason keeps coming up","2+ check-in signals of one kind in 14 days","\"Does that match your experience?\""],
+ ["19 ✅","Two tabs or a double click","Row lock on save. A proposal whose base version changed becomes stale","\"Ask again for a fresh preview\""],
+ ["20 ✅","Proof for the goal","Timed sets: coding mock, interview set, SQL, mixed. An unbuildable set shows as \"evidence missing\"","Ready-for-goal checklist"]
+];
+try{
+ const root=document.documentElement.dataset.theme;
+ const dark=root?root==="dark":matchMedia("(prefers-color-scheme: dark)").matches;
+ if(window.mermaid){mermaid.initialize({startOnLoad:false,theme:dark?"dark":"neutral",securityLevel:"strict",fontFamily:"Helvetica Neue, Helvetica, Arial, sans-serif",flowchart:{curve:"basis",htmlLabels:true,padding:12}});const go=()=>mermaid.run({querySelector:"pre.mermaid:not([data-processed])"}).catch(()=>{});go();}
+}catch(e){}
+document.getElementById("cases").innerHTML=cases.map(r=>`<tr>${r.map((c,i)=>`<td data-l="${["#","Case","System","Student sees"][i]}"${i===0?' style="white-space:nowrap"':""}>${esc(c)}</td>`).join("")}</tr>`).join("");
+}
+</script>

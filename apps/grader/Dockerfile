@@ -1,5 +1,6 @@
 # Grader API (Flask + gunicorn) and coordinator (python -m coordinator.main). Build context: apps/grader.
-# Challenges are not baked in: compose mounts the exported question bank at /bank (CHALLENGES_DIR).
+# Challenges are not baked in: compose mounts the question seed at /questions (CHALLENGES_DIR); on Cloud Run
+# deploy/cloudrun/Dockerfile.bank copies it in.
 FROM python:3.12-slim-bookworm
 
 ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never

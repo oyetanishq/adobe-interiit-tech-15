@@ -60,6 +60,18 @@ def test_seed_items_carry_what_the_fit_score_reads():
         assert set(effort) == {"prep", "weekly", "weeks"} and effort["weeks"] >= 1, item["id"]
 
 
+def test_eligibility_rules_have_the_shapes_the_fit_reads():
+    """opportunity_fit.eligibility unpacks team as [min, max] and compares year and cgpa as numbers."""
+    for item in opportunities._seed_items():
+        rules = item.get("eligibility") or {}
+        if "team" in rules:
+            team = rules["team"]
+            assert isinstance(team, list) and len(team) == 2 and all(isinstance(n, int) for n in team) and team[0] <= team[1], item["id"]
+        for key in ("year", "age", "cgpa"):
+            if key in rules:
+                assert isinstance(rules[key], (int, float)) and not isinstance(rules[key], bool), (item["id"], key)
+
+
 def test_catalogue_labels_domains_and_starts_unsaved():
     out = opportunities.catalogue(USER, FakeDb())
     assert len(out["items"]) == len(opportunities._seed_items())
@@ -92,7 +104,7 @@ def test_saving_an_unknown_item_is_404():
 
 @pytest.mark.parametrize(
     ("goal", "domain"),
-    [("sde_backend", "sde"), ("sde_entry_level", "sde"), ("chemical_core_graduate_trainee", "chemical"), ("aiml_engineer", None), (None, None)],
+    [("sde_backend", "sde"), ("sde_entry_level", "sde"), ("chemical_core_graduate_trainee", "chemical"), ("aiml_engineer", "aiml"), ("cbf:foundations", "cbf"), (None, None)],
 )
 def test_goal_domain_comes_from_the_goal_id(goal, domain):
     assert opportunities.catalogue(USER, FakeDb(goal))["goal_domain"] == domain

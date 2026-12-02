@@ -62,9 +62,9 @@ def required_levels(variant_id: str) -> dict[str, int]:
     v = kb().variants[variant_id]
     out = {}
     for t in kb().topics.values():
-        gs = v.skills.get(t.skill_id)
-        if gs is not None:
-            out[t.topic_id] = v.topic_levels.get(t.topic_id, gs.required_level)
+        level = v.required(t)
+        if level is not None:
+            out[t.topic_id] = level
     return out
 
 
@@ -212,6 +212,8 @@ def mastery(db: Conn, user_id: int) -> dict[str, Any]:
                     "hands_on": {"tasks": hands_on, "passed": bool(ts and ts.hands_on)},
                     # every task of the topic that is not a quiz question: code, SQL, simulations, written answers
                     "task_count": hands_on + len(bank.topic_questions(t.topic_id, "written")),
+                    # quiz questions: none means no Practise button on Mastery
+                    "quiz_count": len(bank.topic_questions(t.topic_id, "mcq")),
                     "modules_total": len(mods),
                     "modules_finished": sum(1 for m in mods if m.module_id in finished),
                     "modules_left_minutes": sum(

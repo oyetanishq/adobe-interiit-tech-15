@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Copy data/ (seed, question bank, templates) to the private bucket the GitHub workflow builds from. git doesn't
+# Copy data/ (the seed, with the question bank) to the private bucket the GitHub workflow builds from. git doesn't
 # carry data/, so run this again whenever the seed or the bank changes, before running the workflow.
 # Files deleted locally are deleted from the bucket too, so the bucket always matches your data/.
 #
@@ -10,7 +10,7 @@ cd "$(dirname "$0")/../.."
 if [ -f .env ]; then eval "$(python3 deploy/cloudrun/read_env.py .env)"; fi
 PROJECT="${GCP_PROJECT:?Set GCP_PROJECT (your project id) in .env}"
 BUCKET="${GCP_DATA_BUCKET:-$PROJECT-learning-buddy-data}"
-[ -d data/bank ] && [ -d data/seed ] || { echo "data/bank and data/seed must exist here first" >&2; exit 1; }
+[ -d data/seed ] || { echo "data/seed must exist here first" >&2; exit 1; }
 
 gcloud storage rsync data "gs://$BUCKET/data" --recursive --delete-unmatched-destination-objects \
 	--exclude '(^|.*/)\.DS_Store$' --project "$PROJECT"

@@ -4,6 +4,7 @@
  * them: each opens on its usual page, and what is submitted before the clock stops is the set's result.
  * In the quiz page's look (styles/fork-page.css, styles/practice.css).
  */
+import { OptionText } from "@/components/option-text";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router";
 import { Breadcrumb } from "@/components/breadcrumb";
@@ -190,7 +191,7 @@ function QuizQuestion({ view, q, number, last, reload }: { view: SetView; q: Que
 				{q.options.map((o) => (
 					<button key={o.id} type="button" role="radio" aria-checked={picked === o.id} className={`question-option ${picked === o.id ? "selected" : ""}`} onClick={() => setPicked(o.id)}>
 						<span className="option-letter">{o.id}</span>
-						<span>{o.text}</span>
+						<OptionText text={o.text} />
 					</button>
 				))}
 			</div>

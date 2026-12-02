@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import { Actions, CalmButton, CalmDialog, Choice, Heading, Note } from "@/components/calm";
 import { fmtDate, learnApi, type DatePreview } from "@/lib/learn";
 import { Frame } from "./parts";
@@ -61,7 +61,12 @@ export function WeekSetup({ state, go, back, setError }: ScreenProps) {
 		if (Number.isFinite(h) && h >= 1 && h <= CUSTOM_MAX) setMins(spread(Math.round(h * 2) / 2, weekends));
 	};
 	const days = nextDays(state.today);
-	const max = Math.max(60, ...mins);
+	// one day's time from its bar: keeps the weekly total and the custom box in step
+	const setDay = (index: number, value: number) => {
+		const next = mins.map((m, i) => (i === index ? value : m));
+		setMins(next);
+		if (custom) setCustomText(String(Math.round((next.reduce((a, b) => a + b, 0) / 60) * 4) / 4));
+	};
 	const setDate = (d: string) => {
 		setDateRaw(d);
 		setChoice(null);
@@ -178,17 +183,8 @@ export function WeekSetup({ state, go, back, setError }: ScreenProps) {
 						{fmtDate(days[0].iso)} – {fmtDate(days[6].iso)}
 					</small>
 				</div>
-				<div className="cw-week-chart" aria-label="Preview of scheduled time by day">
-					{days.map((d) => (
-						<div key={d.iso}>
-							<span>{d.label}</span>
-							<div className="cw-week-track">
-								<i style={{ "--cw-calendar-size": `${Math.min(100, (mins[d.index] / max) * 100)}%` } as CSSProperties} />
-							</div>
-							<strong>{mins[d.index] ? minutes(mins[d.index]) : "Free"}</strong>
-						</div>
-					))}
-				</div>
+				<DayBars days={days} mins={mins} onChange={setDay} />
+				<p className="cw-day-bars-hint">Drag a bar up or down to set each day.</p>
 			</div>
 			{include && term && (
 				<p className="cw-muted">
@@ -253,6 +249,66 @@ export function WeekSetup({ state, go, back, setError }: ScreenProps) {
 				/>
 			</CalmDialog>
 		</Frame>
+	);
+}
+
+const STEP = 15; // minutes per notch
+const TOP = 6 * 60; // the bars' full height, unless a day already has more
+
+/** The week as seven bars, each a vertical slider: drag it (or use the arrow keys) to set that day's time. */
+export function DayBars({ days, mins, onChange }: { days: { iso: string; label: string; index: number }[]; mins: number[]; onChange: (index: number, minutes: number) => void }) {
+	const top = Math.max(TOP, Math.ceil(Math.max(...mins) / 60) * 60);
+	const dragging = useRef<number | null>(null);
+	const valueAt = (track: HTMLElement, y: number) => {
+		const box = track.getBoundingClientRect();
+		const share = Math.min(1, Math.max(0, (box.bottom - y) / box.height));
+		return Math.round((share * top) / STEP) * STEP;
+	};
+	const down = (index: number) => (e: PointerEvent<HTMLDivElement>) => {
+		e.preventDefault();
+		e.currentTarget.setPointerCapture(e.pointerId);
+		e.currentTarget.focus();
+		dragging.current = index;
+		onChange(index, valueAt(e.currentTarget, e.clientY));
+	};
+	const move = (index: number) => (e: PointerEvent<HTMLDivElement>) => {
+		if (dragging.current === index) onChange(index, valueAt(e.currentTarget, e.clientY));
+	};
+	const key = (index: number) => (e: KeyboardEvent<HTMLDivElement>) => {
+		const by: Record<string, number> = { ArrowUp: STEP, ArrowRight: STEP, ArrowDown: -STEP, ArrowLeft: -STEP, PageUp: 60, PageDown: -60 };
+		const now = mins[index];
+		const next = e.key === "Home" ? 0 : e.key === "End" ? top : e.key in by ? now + by[e.key] : null;
+		if (next === null) return;
+		e.preventDefault();
+		onChange(index, Math.min(top, Math.max(0, next)));
+	};
+	return (
+		<div className="cw-week-chart cw-day-bars" role="group" aria-label="Time for each day">
+			{days.map((d) => (
+				<div key={d.iso}>
+					<span>{d.label}</span>
+					<div
+						className="cw-week-track"
+						role="slider"
+						tabIndex={0}
+						aria-label={`${d.label} study time`}
+						aria-orientation="vertical"
+						aria-valuemin={0}
+						aria-valuemax={top}
+						aria-valuenow={mins[d.index]}
+						aria-valuetext={mins[d.index] ? minutes(mins[d.index]) : "Free"}
+						onPointerDown={down(d.index)}
+						onPointerMove={move(d.index)}
+						onPointerUp={() => (dragging.current = null)}
+						onPointerCancel={() => (dragging.current = null)}
+						onKeyDown={key(d.index)}
+					>
+						<i style={{ "--cw-calendar-size": `${Math.min(100, (mins[d.index] / top) * 100)}%` } as CSSProperties} />
+					</div>
+					<strong>{mins[d.index] ? minutes(mins[d.index]) : "Free"}</strong>
+				</div>
+			))}
+		</div>
 	);
 }
 

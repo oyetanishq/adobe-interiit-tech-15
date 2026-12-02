@@ -3,7 +3,9 @@ from psycopg.errors import UniqueViolation
 
 from api.db import Db
 from api.schemas import Login, NewAccount, UserOut
-from api.security import AVATAR_SQL, CurrentUser, end_session, password_hash, start_session
+from pydantic import BaseModel, Field
+
+from api.security import AVATAR_SQL, CurrentUser, current_session_id, end_session, password_hash, revoke_user_sessions, start_session
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
@@ -44,3 +46,21 @@ def logout(request: Request, response: Response) -> None:
 @router.get("/me")
 def me(user: CurrentUser) -> UserOut:
     return UserOut.model_validate(user)
+
+
+class PasswordChange(BaseModel):
+    current_password: str
+    new_password: str = Field(min_length=8, max_length=128)
+
+
+@router.post("/password", status_code=status.HTTP_204_NO_CONTENT)
+def change_password(body: PasswordChange, user: CurrentUser, db: Db, request: Request) -> None:
+    """Change the password (Profile & settings). The current one must be right; every other session is logged out,
+    this one stays."""
+    row = db.execute("SELECT password_hash FROM users WHERE id = %s", (user["id"],)).fetchone()
+    if row is None or not password_hash.verify(body.current_password, row["password_hash"]):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Your current password is wrong.")
+    if body.new_password == body.current_password:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="The new password is the same as the current one.")
+    db.execute("UPDATE users SET password_hash = %s WHERE id = %s", (password_hash.hash(body.new_password), user["id"]))
+    revoke_user_sessions(user["id"], keep=current_session_id(request))

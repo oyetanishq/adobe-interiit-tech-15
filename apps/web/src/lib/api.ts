@@ -226,6 +226,9 @@ export const authApi = {
 	register: (account: NewAccount) => request<User>("/api/auth/register", { method: "POST", body: account }),
 
 	logout: () => request<void>("/api/auth/logout", { method: "POST" }),
+
+	/** Change the password; the current one must be right. Every other session is logged out. */
+	changePassword: (current_password: string, new_password: string) => request<void>("/api/auth/password", { method: "POST", body: { current_password, new_password } }),
 };
 
 // ── Sessions (your own) ──────────────────────────────────────────────────────
@@ -286,11 +289,33 @@ export interface WeekPreview {
 	changes_total: number;
 }
 
+/** No roadmap tasks `before` days ahead of an exam and during it, none for `rest` days after, then back over `ramp` days */
+export interface ExamPause {
+	on: boolean;
+	before: number;
+	rest: number;
+	ramp: number;
+}
+
+/** New exam-pause settings, previewed like a change of times; applied only with changeExamPause */
+export interface ExamPausePreview extends Omit<WeekPreview, "weekday_minutes"> {
+	exam_pause: ExamPause;
+}
+
+/** Applied exam-pause settings; `id` undoes them (the dashboard's adjustments) */
+export interface ExamPauseChange extends Omit<WeekChange, "weekday_minutes"> {
+	exam_pause: ExamPause;
+}
+
 export const profileApi = {
+	/** Delete profile: back to before onboarding, keeping the login and the academic record. */
+	reset: (phrase: string, password: string) => request<void>("/api/me/reset", { method: "POST", body: { phrase, password } }),
 	setBuddy: (buddy: string) => request<{ buddy: string }>("/api/me/buddy", { method: "PUT", body: { buddy } }),
 	mine: () => request<StudentProfile>("/api/me/profile"),
 	previewWeek: (weekday_minutes: number[]) => request<WeekPreview>("/api/me/profile/week/preview", { method: "POST", body: { weekday_minutes } }),
 	changeWeek: (proposal_id: number) => request<WeekChange>("/api/me/profile/week", { method: "POST", body: { proposal_id } }),
+	previewExamPause: (p: ExamPause) => request<ExamPausePreview>("/api/me/profile/exam-pause/preview", { method: "POST", body: p }),
+	changeExamPause: (proposal_id: number) => request<ExamPauseChange>("/api/me/profile/exam-pause", { method: "POST", body: { proposal_id } }),
 	/** Set the profile photo (the server re-encodes it); returns its new version */
 	uploadAvatar: async (photo: Blob): Promise<{ avatar: number }> => {
 		const form = new FormData();

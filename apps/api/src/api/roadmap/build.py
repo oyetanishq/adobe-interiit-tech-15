@@ -79,10 +79,10 @@ def goal_items(kb: KB, variant: Variant, state: State, covered: dict[str, int]) 
     required: dict[str, int] = {}
     necessity: dict[str, int] = {}
     for t in kb.topics.values():
-        gs = variant.skills.get(t.skill_id)
-        if gs is not None:
-            required[t.topic_id] = variant.topic_levels.get(t.topic_id, gs.required_level)
-            necessity[t.topic_id] = gs.necessity
+        level = variant.required(t)
+        if level is not None:
+            required[t.topic_id] = level
+            necessity[t.topic_id] = variant.skills[t.skill_id].necessity
 
     def satisfied(m) -> bool:
         return (
@@ -188,6 +188,8 @@ def goal_items(kb: KB, variant: Variant, state: State, covered: dict[str, int]) 
     def key(mid: str):
         m = kb.modules[mid]
         t = kb.topics[m.topic_id]
+        if variant.stages is not None:  # a domain goal: the basics first, then each track in the order it was added
+            return (0 if in_progress(mid) else 1, variant.stages.get(t.topic_id, 99), -weight[mid], t.order, m.level, m.order, mid)
         return (0 if in_progress(mid) else 1, -weight[mid], skill_rank.get(t.skill_id, 999), t.order, m.level, m.order, mid)
 
     order = _topological(sorted(needed), deps, dict(indeg), key=key)
@@ -320,6 +322,12 @@ def check_profile(kb: KB, profile: dict) -> None:
             raise KBError("BAD_BREAK", f"a break needs ISO dates 'from' and 'to': {b}") from exc
         if start > end:
             raise KBError("BAD_BREAK", f"break from {b['from']} ends before it starts ({b['to']})")
+        if b.get("kind", "break") not in ("break", "exam"):
+            raise KBError("BAD_BREAK", f"a break's kind is 'break' or 'exam': {b}")
+    pause = profile.get("exam_pause")
+    if pause is not None:
+        if not isinstance(pause, dict) or any(not 0 <= int(pause.get(k, 0)) <= 30 for k in ("before", "rest", "ramp")):
+            raise KBError("BAD_PAUSE", "exam_pause needs before, rest and ramp between 0 and 30 days")
     seen: set[str] = set()
     for t in profile.get("extra_tasks") or []:
         tid = t.get("id")

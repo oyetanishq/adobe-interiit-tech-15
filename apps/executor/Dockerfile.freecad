@@ -1,4 +1,4 @@
-# FreeCAD executor: pinned FreeCAD (conda-forge) + the stdlib executor loop. Build context: apps/executor (extra context `templates`: data/bank/templates).
+# FreeCAD executor: pinned FreeCAD (conda-forge) + the stdlib executor loop. Build context: apps/executor (extra context `templates`: apps/executor/templates).
 #
 # conda-forge's FreeCAD pulls in the whole desktop stack (Qt GUI, PySide, VTK, LLVM,
 # FEM meshers…, ~3.2 GB). Grading only needs FreeCAD's non-GUI core, so the image is

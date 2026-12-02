@@ -20,7 +20,7 @@ Each runner runs the student's work as the sandbox user, in a private folder, an
 
 Playground runs (`params.playground`) use the same runners and sandbox, with two differences. Programs (C++ and Python) also report their stderr. SQL runs every statement in order (CREATE, INSERT, UPDATE, SELECT, …) in a throwaway in-memory database, and the same lockdown still blocks files, URLs and extensions.
 
-The FreeCAD and OpenFOAM builds trace which files the engine really touches while running the reference models in `data/bank/templates` (an extra build context named `templates`, also used by the DWSIM smoke test), and keep only those files. Each build ends with a smoke test that runs a reference solution through the real executor loop.
+The FreeCAD and OpenFOAM builds trace which files the engine really touches while running the reference models in `apps/executor/templates` (an extra build context named `templates`, also used by the DWSIM smoke test), and keep only those files. Each build ends with a smoke test that runs a reference solution through the real executor loop.
 
 ## Sandbox
 

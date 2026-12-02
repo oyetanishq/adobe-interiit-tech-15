@@ -1,0 +1,14 @@
+id: notebook-programming-io-files-errors-01
+type: notebook
+version: 1
+title: Clean a Sales File
+skill: programming
+topic: io_files_errors
+software: notebook
+references:
+- name: pandas getting started
+  url: https://pandas.pydata.org/docs/getting_started/index.html
+files:
+  statement: statement.md
+  challenge: challenge.yaml
+  solution: reference/solution.ipynb

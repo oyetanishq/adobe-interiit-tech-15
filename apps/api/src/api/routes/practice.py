@@ -183,8 +183,10 @@ def question(qid: str, user: CurrentStudent, db: Db) -> dict[str, Any]:
     if q.kind == "practical":
         try:
             ch = grader.challenge(qid)
+            same = ch.get("version") == q.version
             out["grader"] = {
-                "available": True,
+                "available": same,
+                **({} if same else {"reason": grader.OUT_OF_STEP}),
                 "formats": ch.get("submission", {}).get("formats", []),
                 "max_size_mb": ch.get("submission", {}).get("max_size_mb"),
                 "rubric": ch.get("rubric", []),
@@ -231,6 +233,7 @@ async def submit(qid: str, file: UploadFile, user: CurrentStudent, db: Db) -> di
     content = await file.read()
     language = _upload_language(q, file.filename or "")
     try:
+        grader.check_version(qid, q.version)
         token = grader.submit(qid, file.filename or "submission", content, language)
     except grader.GraderError as exc:
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, str(exc)) from None
@@ -326,6 +329,7 @@ def submit_code(qid: str, body: CodeIn, user: CurrentStudent, db: Db) -> dict[st
     else:
         filename = bank.EDITOR_FILES[q.software]
     try:
+        grader.check_version(qid, q.version)
         token = grader.submit(qid, filename, body.code.encode(), language)
     except grader.GraderError as exc:
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, str(exc)) from None

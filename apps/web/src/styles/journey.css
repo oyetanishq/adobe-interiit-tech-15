@@ -1183,3 +1183,58 @@
 .fork-map .journey-practicals > .journey-text-action {
 	margin-top: 8px;
 }
+
+/* ---------------------------------------------------------------------------------------------
+ * Tracks panel (pages/journey/tracks.tsx): the details card's look, over the map's top-right corner
+ */
+.fork-map.journey-tracks-dock { position: absolute; top: 1rem; right: 1rem; z-index: 30; display: flex; width: min(380px, calc(100% - 2rem)); max-height: calc(100% - 2rem); }
+.fork-map .journey-tracks { width: 100%; }
+.fork-map .journey-tracks-over { margin: 0; color: var(--j-muted); font-size: 11px; }
+.fork-map .journey-tracks-list { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 8px; }
+.fork-map .journey-tracks-list li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border: 1px solid var(--j-edge); border-radius: 12px; }
+.fork-map .journey-tracks-list li.is-on { background: var(--j-light); }
+.fork-map .journey-tracks-list li > div { min-width: 0; display: grid; gap: 3px; }
+.fork-map .journey-tracks-list strong { font-size: 13px; font-weight: 650; }
+.fork-map .journey-tracks-list small { color: var(--j-muted); font-size: 11px; }
+.fork-map .journey-tracks-list span { color: var(--j-muted); font-size: 11.5px; line-height: 1.4; }
+.fork-map .journey-tracks-list .journey-cta { flex: none; }
+.fork-map .journey-tracks-card { margin-top: 12px; }
+/* The buddy's preview card outside the buddy page: its "Apply change" in the map's button look */
+.fork-map .journey-tracks-card .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 35px; padding: 7px 13px; border: 1px solid var(--j-blue); border-radius: 999px; background: var(--j-blue); color: light-dark(#fff, #161616); font-size: 11.06px; font-weight: 700; cursor: pointer; }
+.fork-map .journey-tracks-card .btn:hover { filter: brightness(0.88); }
+.fork-map .journey-tracks-card .btn:disabled { opacity: 0.6; cursor: default; }
+
+/* Tracks: a change that doesn't fit, and the ways to make room (pages/journey/tracks.tsx FitChoices) */
+.journey-fit { display: grid; gap: 10px; margin: 4px 0 14px; padding: 14px; border: 1px solid light-dark(#f0d9c4, #4a3727); border-radius: 14px; background: light-dark(#fffaf5, #221c16); }
+.journey-fit-head { margin: 0; font-size: 13px; line-height: 1.5; }
+.journey-fit-head strong { display: block; margin-bottom: 2px; }
+.journey-fit-list { display: grid; gap: 8px; }
+.journey-fit-choice { display: grid; gap: 2px; padding: 10px 12px; border: 1px solid light-dark(#e4e5e9, #34363a); border-radius: 11px; background: light-dark(white, #1b1c1e); color: inherit; text-align: left; cursor: pointer; transition: border-color 140ms, background 140ms; }
+.journey-fit-choice:hover:not(:disabled) { border-color: light-dark(#9db4a6, #5a7866); background: light-dark(#f5f9f6, #1f2420); }
+.journey-fit-choice:disabled { opacity: .6; cursor: default; }
+.journey-fit-choice strong { font-size: 13px; }
+.journey-fit-choice small { color: light-dark(#6b6f76, #a2a6ad); font-size: 12px; }
+.journey-fit-cancel { justify-self: start; padding: 4px 0; border: 0; background: none; color: light-dark(#6b6f76, #a2a6ad); font-size: 12.5px; text-decoration: underline; cursor: pointer; }
+
+/* A soft grey shadow on the sea under each island, a little below it, so the island floats. One gradient oval,
+ * not a drop-shadow filter (that would trace the outline and redraw on every camera move). It shrinks and fades
+ * as the island lifts on hover. */
+.fork-map .journey-isle::before {
+	content: "";
+	position: absolute;
+	left: 9%;
+	right: 9%;
+	bottom: -13%;
+	height: 22%;
+	border-radius: 50%;
+	background: radial-gradient(closest-side, light-dark(rgb(48 56 76 / 0.22), rgb(0 0 0 / 0.42)), light-dark(rgb(48 56 76 / 0.09), rgb(0 0 0 / 0.16)) 58%, transparent);
+	pointer-events: none;
+	transition: scale 0.25s ease, opacity 0.25s ease;
+}
+.fork-map .journey-isle-button {
+	position: relative;
+}
+.fork-map .journey-isle:not(.is-open):has(.journey-isle-button:is(:hover, :focus-visible))::before {
+	scale: 0.88;
+	opacity: 0.7;
+}

@@ -24,7 +24,7 @@ x-executor: &executor
 x-grader-env: &grader-env
   APP_ENV: production
   REDIS_URL: redis://grader-redis:6379/0
-  CHALLENGES_DIR: /bank # the question bank: every practical is a grader challenge folder
+  CHALLENGES_DIR: /questions # the question seed (data/seed/questions): every practical is a grader challenge
   RATELIMIT_ENABLED: "false" # only our api calls it, from inside the compose network
   RETENTION_HOURS: "24"
   JOB_TIMEOUT_S: "180"
@@ -71,16 +71,14 @@ services:
       REDIS_URL: redis://redis:6379/0
       CORS_ORIGINS: '["http://localhost:5173"]'
       GRADER_URL: http://grader-api:8080
-      APP_TODAY: ${APP_TODAY:-2025-08-04}
       LLM_MODEL: ${LLM_MODEL:-}
       LLM_API_KEY: ${LLM_API_KEY:-}
       LLM_API_BASE: ${LLM_API_BASE:-}
       SEED_ADMIN_NAME: ${SEED_ADMIN_NAME:-Admin}
-      SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL:-admin@example.com}
+      SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL:-admin@mycollege.edu}
       SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:-admin12345}
       SEED_STUDENT_PASSWORD: ${SEED_STUDENT_PASSWORD:-student123}
-    volumes:
-      - ./data/bank/questions:/bank:ro # the question bank: MCQs with answers, practicals, written tasks
+    # the question bank comes from data/seed/questions (built into the image) into the questions table
     ports:
       - "127.0.0.1:8080:8080"
     depends_on:
@@ -138,7 +136,7 @@ services:
     volumes:
       - grader-jobs:/jobs
       - grader-data:/data
-      - ./data/bank/questions:/bank:ro # the question bank: MCQs with answers, practicals, written tasks
+      - ./data/seed/questions:/questions:ro # the question seed; the grader unpacks its practicals at startup
     ports:
       - "127.0.0.1:8090:8080" # only for `make dev`, where the api runs on the host
     depends_on:
@@ -155,7 +153,7 @@ services:
     volumes:
       - grader-jobs:/jobs
       - grader-data:/data
-      - ./data/bank/questions:/bank:ro # the question bank: MCQs with answers, practicals, written tasks
+      - ./data/seed/questions:/questions:ro # the question seed; the grader unpacks its practicals at startup
     depends_on:
       grader-redis:
         condition: service_healthy
@@ -184,7 +182,7 @@ services:
       context: ./apps/executor
       dockerfile: Dockerfile.dwsim
       additional_contexts:
-        templates: ./data/bank/templates # reference flowsheet for the build's smoke test
+        templates: ./apps/executor/templates # reference flowsheet for the build's smoke test
     tmpfs:
       - /tmp:size=1g,mode=0711
 
@@ -194,7 +192,7 @@ services:
       context: ./apps/executor
       dockerfile: Dockerfile.freecad
       additional_contexts:
-        templates: ./data/bank/templates # reference model: slim the image, then smoke-test it
+        templates: ./apps/executor/templates # reference model: slim the image, then smoke-test it
     tmpfs:
       - /tmp:size=1g,mode=0711
 
@@ -204,7 +202,7 @@ services:
       context: ./apps/executor
       dockerfile: Dockerfile.openfoam
       additional_contexts:
-        templates: ./data/bank/templates # reference model: slim the image, then smoke-test it
+        templates: ./apps/executor/templates # reference model: slim the image, then smoke-test it
     tmpfs:
       - /tmp:size=2g,mode=0711
 

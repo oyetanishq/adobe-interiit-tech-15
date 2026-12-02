@@ -80,8 +80,9 @@
 .mst-meter.is-done i { background: light-dark(#3f8a5c, #509b6c); }
 .mst-skill-body { padding: 4px 18px 18px; border-top: 1px solid var(--ms-line); background: linear-gradient(180deg, light-dark(#f7f9fd, #191a1c), light-dark(#fff, #161616) 120px); }
 .mst-skill-body h3 { margin: 14px 0 4px !important; color: var(--ms-muted); font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
-.mst-topics { display: grid; gap: 8px; margin: 8px 0 0; padding: 0; list-style: none; }
-.mst-topics li { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1.4fr) 130px minmax(0, 1.1fr) auto; align-items: start; gap: 14px; padding: 12px 14px; border: 1px solid var(--ms-line); border-radius: 13px; background: light-dark(#fff, #161616); font-size: 12.5px; }
+/* the rows share the list's columns (subgrid), so the level meters and the buttons line up from row to row */
+.mst-topics { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1.4fr) 130px minmax(0, 1.1fr) auto; column-gap: 14px; row-gap: 8px; margin: 8px 0 0; padding: 0; list-style: none; }
+.mst-topics li { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: start; gap: 14px; padding: 12px 14px; border: 1px solid var(--ms-line); border-radius: 13px; background: light-dark(#fff, #161616); font-size: 12.5px; }
 .mst-topics li > div { display: grid; gap: 4px; min-width: 0; }
 .mst-topics strong { font-weight: 630; }
 .mst-topics small { color: var(--ms-muted); font-size: 11.5px; line-height: 1.45; }
@@ -163,7 +164,7 @@
 @keyframes ms-radar-appear { from { scale: .2; } to { scale: 1; } }
 
 @media (max-width: 1100px) {
-	.mst-topics li { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) 120px; }
+	.mst-topics { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) 120px; }
 	.mst-topic-evidence { grid-column: 1 / 3; }
 	.mst-topic-actions { grid-column: 3; justify-items: start !important; }
 }
@@ -175,7 +176,7 @@
 }
 @media (max-width: 620px) {
 	.mst-hero { grid-template-columns: minmax(0, 1fr) 96px; padding: 14px 16px; }
-	.mst-topics li { grid-template-columns: minmax(0, 1fr); }
+	.mst-topics { grid-template-columns: minmax(0, 1fr); }
 	.mst-topic-evidence, .mst-topic-actions { grid-column: auto; }
 	.mst-topic-actions { justify-items: start !important; display: flex !important; gap: 12px; }
 	:is(.mst-checks, .mst-rules) li { grid-template-columns: minmax(0, 1fr); gap: 4px; }

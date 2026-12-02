@@ -58,12 +58,13 @@
 
 /*
  * Theme (lib/theme.ts): data-theme on <html> picks the colour scheme, and every light-dark(light, dark) colour
- * follows it. The journey map and the onboarding look (sign-in, onboarding, skill check) are illustrations
- * drawn for daylight, so they stay light in either theme.
+ * follows it. The onboarding look (sign-in, onboarding, skill check) is an illustration drawn for daylight, so it
+ * stays light in either theme. The journey map follows the theme: its sea and cards go dark, its island pictures
+ * stay as drawn.
  */
 :root { color-scheme: light; }
 :root[data-theme="dark"] { color-scheme: dark; }
-:where(.fork-map, .cw-shell) { color-scheme: light; }
+:where(.cw-shell) { color-scheme: light; }
 /* The Kibo logo (components/brand.tsx): the wordmark copy that reads on this theme's background */
 .kibo-pair { display: inline-flex; }
 .kibo-pair img { display: block; height: 100%; width: auto; }
@@ -110,8 +111,15 @@
 .md pre { background: light-dark(#26332f, #becec9); color: light-dark(#f8f3e2, #221e14); padding: 0.75em; overflow-x: auto; font-size: 12px; }
 .md pre code { background: none; padding: 0; }
 .md table { border-collapse: collapse; font-size: 12px; display: block; overflow-x: auto; }
-.md th, .md td { border: 1.5px solid light-dark(rgb(38 51 47 / 0.4), #becec966); padding: 0.3em 0.6em; text-align: left; vertical-align: top; }
+.md th, .md td { border: 1.5px solid light-dark(rgb(38 51 47 / 0.4), #becec966); padding: 0.3em 0.6em; text-align: left; vertical-align: top; overflow-wrap: normal; word-break: normal; }
 .md th { background: light-dark(rgb(38 51 47 / 0.06), #becec90f); }
 .md strong { font-weight: 700; }
 .md a { text-decoration: underline; }
 .md hr { border-color: light-dark(rgb(38 51 47 / 0.25), #becec940); }
+
+/* Answer options with code (components/option-text.tsx), in the skill check, quizzes and timed sets */
+.option-text { min-width: 0; }
+.option-text.has-code { display: grid; gap: 6px; }
+.option-text code { padding: 1px 5px; border-radius: 5px; background: light-dark(rgb(0 0 0 / .055), rgb(255 255 255 / .08)); font: 500 .9em/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; overflow-wrap: anywhere; }
+.option-text .option-code { display: block; padding: 7px 10px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12.5px; line-height: 1.55; }
+.option-text .option-why { font-size: .94em; opacity: .85; }

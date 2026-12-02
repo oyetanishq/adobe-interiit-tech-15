@@ -33,7 +33,7 @@ cp .env.example .env         # the only env file; set LLM_MODEL, LLM_API_KEY, LL
 docker compose up --build    # web on :5173, api on :8080, Adminer on :8088
 ```
 
-The stack: Postgres, Redis, the api and web, the grader (its api, coordinator, Redis and one executor each for C++, Python (which also runs SQL and notebooks), DWSIM, FreeCAD and OpenFOAM; it and the api read the question bank from `data/bank/questions`),
+The stack: Postgres, Redis, the api and web, the grader (its api, coordinator, Redis and one executor each for C++, Python (which also runs SQL and notebooks), DWSIM, FreeCAD and OpenFOAM; the questions come from `data/seed/questions`: the api loads them into Postgres, the grader reads the same files and unpacks its practicals at startup),
 and Adminer on http://localhost:8088 (server `db`, user, password and database `buddy`). The first build is slow: the FreeCAD and
 OpenFOAM executors download large toolchains while building (the finished images are about 1.6 GB for the grader
 and 1.4 GB for the api). Add `-d` to run it in the background; `docker compose down` stops it.
@@ -66,8 +66,8 @@ The database starts with these seeded accounts (synthetic people; change them in
 
 | Role | Email | Password |
 |---|---|---|
-| Admin | `admin@example.com` | `admin12345` |
-| Students | the 6 in `data/seed/students.csv`, e.g. `aarav.mehta@example.com` | `student123` |
+| Admin | `admin@mycollege.edu` | `admin12345` |
+| Students | the 6 in `data/seed/students.csv`, e.g. `aarav.mehta@mycollege.edu` | `student123` |
 
 Admins can also create more admins at `/register` (open to anyone for now) and add or delete students on the
 Students page (`/admin`). A student's name there opens their profile and academic record, where the admin edits
@@ -125,7 +125,7 @@ A student's **first login** goes to onboarding (`/onboarding`), then into the ap
 | CGPA, SGPA, credits, backlogs | Not stored. The API works them out from `student_courses` on every read, so an edit shows straight away. |
 | Login sessions | Redis: `session:<sid>` (user id, login time, browser, IP) and `user_sessions:<user id>` (that user's sids), expiring after 7 days. `sid` is the SHA-256 of the cookie token. Kept in memory only, so restarting Redis logs everyone out. |
 | Knowledge base (skills, topics, modules, prerequisites, goals, calendar) | Files in `data/seed/roadmap/`, loaded by the api at startup |
-| Question bank | Plain files in `data/bank/questions/`, mounted read-only into the api and grader. MCQ answers never leave the api. |
+| Question bank | JSON in `data/seed/questions/`, loaded into the `questions` table; the grader gets folders made from it (docs/question-bank.md). MCQ answers never leave the api. |
 | Onboarding answers and study settings | Postgres `learner_settings`: goal, target date, mode, weekday minutes, breaks, added tests, college courses on or off, elective picks |
 | Evidence | Postgres `learner_events` (append-only scores, finished work, claims) and `attempts` (every answer and submission, with grader results copied in). Mastery and the engine's state are recomputed from them on every read. |
 | Roadmaps | Postgres `plans`: every accepted version with its reason and change list. An admin edit to a student's record rebuilds it straight away. |

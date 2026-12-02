@@ -1,4 +1,5 @@
 /** My Buddy's conversation state and the page-aware helpers, shared by the page and the drawer (./chat.tsx). */
+import type { ResourceCard } from "@/lib/resources";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Pose } from "@/lib/buddy";
 import { CHAT_TITLE_MAX, learnApi, streamChat, type ChatMessage, type ChatPage, type ChatSession, type Proposal } from "@/lib/learn";
@@ -6,7 +7,7 @@ import { CHAT_TITLE_MAX, learnApi, streamChat, type ChatMessage, type ChatPage, 
 /** The intent guard's one short question (api/intent.py): its options are sent back as the student's answer */
 export type Clarify = { question: string; options: { intent: string; label: string }[] };
 type ClarifyEvent = { type: "clarify"; data: Clarify };
-export type Item = { key: string; role: "user" | "assistant"; content: string; proposals: Proposal[]; streaming?: boolean; clarify?: Clarify };
+export type Item = { key: string; role: "user" | "assistant"; content: string; proposals: Proposal[]; cards?: ResourceCard[]; streaming?: boolean; clarify?: Clarify };
 /** What the buddy is doing between the question and its reply (./chat.tsx draws it as the orb + a line) */
 export type ReplyStatus = { phase: "working" | "composing" } | { phase: "searching" | "weaving"; detail: string };
 
@@ -28,6 +29,7 @@ const TOOL_LABEL: Record<string, string> = {
 	get_notifications: "Looking at my notes to you…",
 	remember_this: "Saving that to memory…",
 	forget_this: "Forgetting that…",
+	find_resources: "Finding where to learn it…",
 };
 
 /** Sent on window when the buddy added something to the calendar, so an open Calendar page reloads */
@@ -42,7 +44,7 @@ function fromMessages(messages: ChatMessage[]): Item[] {
 			if (m.proposal) prev.proposals.push(m.proposal);
 			continue;
 		}
-		out.push({ key: String(m.id), role: m.role, content: m.content, proposals: m.proposal ? [m.proposal] : [] });
+		out.push({ key: String(m.id), role: m.role, content: m.content, proposals: m.proposal ? [m.proposal] : [], cards: m.cards ?? [] });
 	}
 	return out;
 }
@@ -135,6 +137,7 @@ export function useBuddyChat(page?: ChatPage) {
 						const detail = TOOL_LABEL[ev.data];
 						setStatus(detail ? { phase: "searching", detail } : { phase: "weaving", detail: "Preparing a preview…" });
 					}
+					else if (ev.type === "resources") patch((r) => ({ ...r, cards: [...(r.cards ?? []), ev.data] }));
 					else if (ev.type === "proposal") {
 						patch((r) => ({ ...r, proposals: [...r.proposals, ev.data] }));
 						setStatus(WRITING);

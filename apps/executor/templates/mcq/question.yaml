@@ -1,0 +1,31 @@
+# A multiple-choice question. Three files: this one, answer.yaml and statement.md.
+#
+# - id: the folder name under questions/mcq/, and the id in index.json. Use mcq-<skill>-<topic>-<number>.
+# - skill and topic: ids from data/seed/roadmap/skills.csv and topics.csv (the topic without its "skill." prefix).
+# - options: exactly four, with ids A to D. The app shows them in this order, so do not always put the right
+#   one first. Keep the four texts the same as the lines in statement.md.
+# - Every topic should keep at least 3 questions: the skill check and a quiz need 3, and a student only gets
+#   credit for a question the first time they see it.
+id: mcq-template
+type: mcq
+version: 1
+title: Asymptotic complexity · Question 05
+skill: dsa
+topic: complexity
+software: mcq
+references:
+- name: CSES Problem Set
+  url: https://cses.fi/problemset/
+- name: Competitive Programmer's Handbook (Antti Laaksonen)
+  url: https://cses.fi/book/book.pdf
+files:
+  statement: statement.md
+options:
+- id: A
+  text: O(1)
+- id: B
+  text: O(n log n)
+- id: C
+  text: O(n)
+- id: D
+  text: O(log n)

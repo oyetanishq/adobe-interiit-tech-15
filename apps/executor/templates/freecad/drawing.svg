@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 340" width="640" height="340"><defs><marker id="a" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#111"/></marker></defs><style>text{font-family:Helvetica,Arial,sans-serif;font-size:13px;fill:#111}.t{font-weight:700;font-size:12px;letter-spacing:.06em}.o{fill:none;stroke:#111;stroke-width:2}.d{stroke:#111;stroke-width:1;marker-start:url(#a);marker-end:url(#a)}.e{stroke:#111;stroke-width:.8}.c{stroke:#666;stroke-width:1;stroke-dasharray:12 3 2 3}.h{fill:none;stroke:#444;stroke-width:1.2;stroke-dasharray:5 3}.s{fill:#e8f6fb;stroke:#111;stroke-width:2}</style>
+<rect width="640" height="340" fill="#fff"/>
+<text x="20" y="24" class="t">CAD-03 · CIRCULAR FLANGE · ALL DIMENSIONS IN mm</text>
+<text x="40" y="52" class="t">TOP VIEW</text>
+<circle cx="170" cy="180" r="90" class="s"/>
+<circle cx="170" cy="180" r="30" fill="#fff" stroke="#111" stroke-width="2"/>
+<circle cx="170" cy="180" r="60" fill="none" class="c"/>
+<line x1="65" y1="180" x2="275" y2="180" class="c"/><line x1="170" y1="75" x2="170" y2="285" class="c"/>
+<circle cx="230" cy="180" r="7.5" fill="#fff" stroke="#111" stroke-width="2"/><circle cx="110" cy="180" r="7.5" fill="#fff" stroke="#111" stroke-width="2"/>
+<circle cx="170" cy="120" r="7.5" fill="#fff" stroke="#111" stroke-width="2"/><circle cx="170" cy="240" r="7.5" fill="#fff" stroke="#111" stroke-width="2"/>
+<line x1="80" y1="300" x2="260" y2="300" class="d"/><line x1="80" y1="185" x2="80" y2="306" class="e"/><line x1="260" y1="185" x2="260" y2="306" class="e"/><text x="152" y="320">Ø120</text>
+<line x1="149" y1="159" x2="191" y2="201" class="d"/><text x="183" y="168">Ø40</text>
+<line x1="227" y1="160" x2="290" y2="105" class="e"/><text x="262" y="98">PCD Ø80</text>
+<line x1="176" y1="114" x2="230" y2="66" class="e"/><text x="206" y="60">4× Ø10 THRU, EQ. SP. 90°</text>
+<text x="350" y="52" class="t">SIDE VIEW</text>
+<rect x="350" y="170" width="180" height="18" class="s"/>
+<line x1="395" y1="170" x2="395" y2="188" class="h"/><line x1="485" y1="170" x2="485" y2="188" class="h"/>
+<line x1="430" y1="170" x2="430" y2="188" class="h"/><line x1="450" y1="170" x2="450" y2="188" class="h"/>
+<line x1="440" y1="150" x2="440" y2="210" class="c"/>
+<line x1="535" y1="170" x2="575" y2="170" class="e"/><line x1="535" y1="188" x2="575" y2="188" class="e"/>
+<line x1="568" y1="150" x2="568" y2="170" class="d"/><line x1="568" y1="208" x2="568" y2="188" class="d"/><text x="576" y="184">12</text>
+</svg>

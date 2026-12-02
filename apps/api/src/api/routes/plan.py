@@ -10,7 +10,7 @@ from psycopg.types.json import Jsonb
 from pydantic import BaseModel, Field
 
 from api import answers as evidence
-from api import bank, capacity, engine, semester, tools
+from api import bank, capacity, engine, resources, semester, tools
 from api.db import Db
 from api.engine import kb
 from api.roadmap.state import clamp_minutes
@@ -212,35 +212,6 @@ def accept_replan(body: ProposalIn, user: CurrentStudent, db: Db) -> dict[str, A
     return {"summary": out["summary"], "version": out["version"]}
 
 
-class ClockIn(BaseModel):
-    days: int = Field(ge=0, le=60)
-
-
-@router.post("/clock")
-def advance_clock(body: ClockIn, user: CurrentStudent, db: Db) -> dict[str, str]:
-    """Demo only: move this student's clock forward, to show missed work and replanning."""
-    uid = user["id"]
-    s = engine.settings_row(db, uid)
-    engine.update_settings(db, uid, clock_offset_days=s["clock_offset_days"] + body.days)
-    return {"today": (engine.today_for(db, uid)).isoformat()}
-
-
-@router.post("/clock/reset")
-def reset_clock(user: CurrentStudent, db: Db) -> dict[str, str]:
-    """Demo only: back to the first day. A roadmap accepted while the clock was ahead starts on that later
-    day, so from the first day it would show nothing until then: it is rebuilt from today."""
-    uid = user["id"]
-    engine.update_settings(db, uid, clock_offset_days=0)
-    today = engine.today_for(db, uid)
-    cur = engine.current_plan(db, uid)
-    # Exempt from the preview-then-accept rule (F-078): this is the demo clock, a dev tool, not a change the
-    # student asks for. Moving time backwards leaves the saved roadmap starting in the future, so it is rebuilt.
-    if cur is not None and cur["plan"].get("today", "") > today.isoformat():
-        engine.rebuild_and_save(db, uid, "Demo clock moved back: roadmap rebuilt from today")
-    return {"today": today.isoformat()}
-
-
-
 def _update_view(db: Db, uid: int, cur: dict[str, Any], plan: dict[str, Any]) -> dict[str, Any]:
     new_events = db.execute(
         "SELECT count(*) AS n FROM learner_events WHERE user_id = %s AND created_at > %s AND type = 'score'", (uid, cur["created_at"])
@@ -305,11 +276,13 @@ def plan_map(user: CurrentStudent, db: Db) -> dict[str, Any]:
     variant = kb().variants[plan["variant_id"]]
     evs = engine.events(db, uid)
     state = build_state(kb(), engine.engine_profile(db, uid), evs)
+    s = engine.settings_row(db, uid)
+    picks, avoid = s.get("learning_formats") or [], (s.get("preference_notes") or {}).get("avoid") or []
     req_levels = {}
     for t in kb().topics.values():
-        gs = variant.skills.get(t.skill_id)
-        if gs is not None:
-            req_levels[t.topic_id] = variant.topic_levels.get(t.topic_id, gs.required_level)
+        level = variant.required(t)
+        if level is not None:
+            req_levels[t.topic_id] = level
     tasks_done = {e["task_id"]: e["at"] for e in evs if e["type"] == "finished" and e.get("task_id")}
     task_defs = {t["id"]: t for t in engine.settings_row(db, uid)["extra_tasks"]}
 
@@ -376,6 +349,8 @@ def plan_map(user: CurrentStudent, db: Db) -> dict[str, Any]:
                 "minutes": r["minutes"],
                 "first_day": r["first_day"],
                 "last_day": r["last_day"],
+                # where to learn it, the student's formats first (api/resources.py)
+                **({"resources": resources.for_module(r["id"], picks, avoid)} if r["kind"] == "module" else {}),
             }
         )
     out_skills = []

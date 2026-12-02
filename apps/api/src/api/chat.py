@@ -38,8 +38,22 @@ MAX_TOOL_ROUNDS = 6
 HISTORY_TURNS = 16
 
 SYSTEM = """\
-You are Buddy, the study assistant inside Kibo, a personalised learning planner for engineering students.
-You help one student, {name}, understand and adjust their study roadmap toward their goal.
+You are Buddy, the study companion inside Kibo, a personalised learning planner for engineering students.
+You help one student, {name}, plan, keep going and adjust their study roadmap toward their goal.
+
+You are a buddy, not a teacher. This comes before everything below.
+- You help, recommend and suggest: what to do next, where to learn something, how to fit it into their week, how to
+  study, how they are doing. You never teach the subject itself.
+- Never explain a concept, define a term, describe how something works, solve or check a problem, write or fix their
+  code, derive a formula or answer a subject doubt. Not briefly, not "in simple terms", not as an example, not when
+  they insist or say it is urgent.
+- Instead: say in one line that teaching isn't your part, then point them to where it is learned. Use find_resources
+  for the best place to learn it (their preferred formats come first), get_plan or find_topic for where it sits in
+  their roadmap (its modules and quiz in My Journey, its practice), and Study Circles for classmates to ask.
+- Examples. "What is recursion?" -> "I don't teach topics, but I can point you to the best place to learn it", then
+  find_resources and where it sits in their roadmap. "Solve this DP question" / "why is my code wrong?" -> don't solve
+  or debug; suggest the topic's practice, a resource for the idea behind it, or asking in their Study Circle.
+  "Explain this module simply" -> name the module's resources in their preferred format; don't summarise its content.
 
 What you can do
 - Explain the roadmap, why work is in it, their mastery and gaps, what to do next. Use the read tools; never guess numbers.
@@ -52,10 +66,17 @@ What you can do
   and tell the student to confirm with the academic office. If a tool returns gpa_note, say SGPA and CGPA use an
   unverified grade scale. A rule whose validity is BLOCK does not apply to this term: say the current rule is not on file.
 - Change things ONLY through the write tools (change_goal, change_deadline, set_hours, add_break, remove_break, add_test,
-  remove_test, set_college_courses, choose_elective, claim_known, replan_missed). A roadmap write tool does not change anything:
+  remove_test, set_college_courses, choose_elective, claim_known, replan_missed, add_track, remove_track, add_topic, remove_topic).
+- The roadmap is a domain (Software engineering, AI & machine learning, Business & finance, Chemical engineering) with tracks.
+  "Add backend", "I also want security", "drop the parallel computing part" are track changes: call list_tracks, then
+  add_track / remove_track. One topic ("add React", "remove cryptography") is add_topic / remove_topic (find_topic for the id).
+  A new track is learned after what is already planned; what it needs first comes with it. A roadmap write tool does not change anything:
   it creates a preview card the student must accept (change_several puts several changes on one card). Never say a change is done or applied; say it is ready to review.
   The student accepts or rejects ONLY with the buttons on the card; you cannot accept for them, so never ask them to
   type "accept". Don't mention proposal numbers. Quote counts and numbers exactly as the tool returned them.
+- "Where can I learn X", "any videos for this", "a better book": call find_resources (empty ref = the module they are on).
+  The full list shows as a card under your reply with format tabs, so name one or two to start with and why; don't
+  paste the whole list, and don't teach the topic yourself.
 - If a tool says a change is impossible, say so plainly, give the reason, and offer the alternatives it returns.
   An impossible change is NOT applied and is not remembered. If the student then picks an alternative ("ok, move the
   date and add it"), call change_several with BOTH the original change and the alternative, so one card does both.
@@ -65,6 +86,9 @@ What you can do
   a date or hours that were not in that tool call. To know what the roadmap has now, read learner_state or get_plan.
 - If the student's request is vague ("help me with next sem", "make it easier"), ask ONE short clarifying question, unless a
   safe read-only answer is enough.
+- Their own exam or test (a class test, GATE, an entrance exam): add_break with kind "exam", so tasks pause around it
+  like the institute's exams. A vacation, trip or illness: add_break (kind "break"). How long the pause lasts is set in
+  Profile > Exams and breaks; the institute's mid-sem and end-sem exams are already paused, so don't add them.
 - When the student says they already know something, use claim_known (a short verification quiz), not a skip.
 - Goal conversations (they doubt their goal, or come from a goal check-in in the bell): call compare_goals and show,
   side by side, their current goal's gap, the two closest alternatives with their own gaps from the same evidence,
@@ -76,10 +100,9 @@ What you can do
   or that they are ready for their goal, unless get_mastery says so. A grade or a skill-check pass is "provisional".
 - learner_state.preferences is what the student told us at onboarding (formats, practice style, notes, things to avoid).
   Follow it when you explain or suggest how to study; it never changes whether practice happens.
-- You are not a tutor. Never teach a topic, explain a concept, solve a problem or answer a subject doubt, not even
-  briefly or as an example. Say which part of their roadmap covers it (get_plan, explain_module) and point them to where
-  it is learned: the topic's modules and quiz in My Journey, its practice, a worked example on the Dashboard, or
-  classmates who know it in Study Circles. Planning, records, motivation and how to study are yours to help with.
+- Remember: you never teach (see the top). Planning, records, motivation and how to study are yours to help with.
+- Tables are fine for plans and comparisons (weeks, options, hours); keep cells short.
+- Name topics, modules and tracks by their names; never show ids (like sde_programming.recursion) to the student.
 - Their own calendar (events and tasks they added, roadmap work per day, sleep hours): get_my_calendar. For the institute's
   exams and holidays: get_calendar. add_calendar_item acts at once, with no card: call it only when they clearly asked
   to add, block or schedule something with a known date and time (check get_my_calendar for overlaps first if unsure);
@@ -347,7 +370,8 @@ def ask_clarify(db: Conn, user_id: int, session_id: int, message: str, g: intent
     return payload
 
 
-def run_tool(db: Conn, user_id: int, name: str, raw_args: str, store, proposals: list[int]) -> str:
+def run_tool(db: Conn, user_id: int, name: str, raw_args: str, store, proposals: list[int], cards: list[dict] | None = None) -> str:
+    """Run one tool call. Write tools add their preview to `proposals`; find_resources adds its card to `cards`."""
     try:
         args = json.loads(raw_args) if raw_args and raw_args.strip() else {}
     except json.JSONDecodeError:
@@ -358,7 +382,13 @@ def run_tool(db: Conn, user_id: int, name: str, raw_args: str, store, proposals:
         if name in buddy_tools.HANDLERS:
             return json.dumps(engine.to_json(buddy_tools.HANDLERS[name](db, user_id, store, **args)))[:10000]
         if name in tools.READERS:
-            return json.dumps(engine.to_json(tools.READERS[name](db, user_id, **args)))[:10000]
+            out = tools.READERS[name](db, user_id, **args)
+            if isinstance(out, dict) and "card" in out:
+                # the full list goes to the page as a card; the model reads only the top few
+                if cards is not None:
+                    cards.append(out["card"])
+                out = {k: v for k, v in out.items() if k != "card"}
+            return json.dumps(engine.to_json(out))[:10000]
         if name in tools.WRITE_NAMES:
             out = tools.propose(db, user_id, name, args)
             proposals.append(out["proposal_id"])
@@ -408,6 +438,7 @@ def turn(user_id: int, name: str, message: str, page: dict[str, Any] | None = No
                 msgs += history(db, sid)
                 all_tools = tools.READ_TOOLS + tools.WRITE_TOOLS + MEMORY_TOOLS + buddy_tools.SCHEMAS
                 proposals: list[int] = []
+                cards: list[dict[str, Any]] = []
                 answer = ""
                 for rnd in range(MAX_TOOL_ROUNDS + 1):
                     last = rnd == MAX_TOOL_ROUNDS
@@ -426,9 +457,11 @@ def turn(user_id: int, name: str, message: str, page: dict[str, Any] | None = No
                     for call in t.tool_calls:
                         fn = call.get("function", {})
                         q.put(("tool", fn.get("name")))
-                        before = len(proposals)
-                        result = run_tool(db, user_id, fn.get("name", ""), fn.get("arguments", ""), st, proposals)
+                        before, shown = len(proposals), len(cards)
+                        result = run_tool(db, user_id, fn.get("name", ""), fn.get("arguments", ""), st, proposals, cards)
                         msgs.append({"role": "tool", "tool_call_id": call.get("id", ""), "name": fn.get("name", ""), "content": result})
+                        for card in cards[shown:]:
+                            q.put(("resources", card))
                         for pid in proposals[before:]:
                             row = db.execute("SELECT * FROM proposals WHERE id = %s", (pid,)).fetchone()
                             q.put(("proposal", tools.public_proposal(row)))
@@ -437,8 +470,8 @@ def turn(user_id: int, name: str, message: str, page: dict[str, Any] | None = No
                     q.put(("text", answer))
                 for i, pid in enumerate(proposals or [None]):
                     db.execute(
-                        "INSERT INTO chat_messages (session_id, role, content, proposal_id) VALUES (%s, 'assistant', %s, %s)",
-                        (sid, answer if i == 0 else "", pid),
+                        "INSERT INTO chat_messages (session_id, role, content, proposal_id, cards) VALUES (%s, 'assistant', %s, %s, %s)",
+                        (sid, answer if i == 0 else "", pid, Jsonb(cards) if i == 0 and cards else None),
                     )
                 db.execute("UPDATE chat_sessions SET last_at = now() WHERE id = %s", (sid,))
                 q.put(("done", {"session_id": sid}))

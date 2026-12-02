@@ -3,6 +3,7 @@
  * here: a skill lists its topics and their modules, a topic lists its modules, and a module shows
  * what the roadmap says about it.
  */
+import { ResourceList } from "@/components/resource-list";
 import type { ReactNode } from "react";
 import { formatDays, formatHours, formatMinutes, statusLabel, type ModuleStatus, type PlanModule } from "./plan";
 import { Icon } from "./icons";
@@ -252,6 +253,13 @@ export function ModulePanel({ world, entry, onClose, onIsland, onTopic, onModule
 			</dl>
 
 			{actions && <div className="journey-panel-section journey-dialog-actions">{actions}</div>}
+
+			{module.resources && module.resources.length > 0 && (
+				<div className="journey-panel-section">
+					<p>Where to learn it</p>
+					<ResourceList resources={module.resources} limit={3} />
+				</div>
+			)}
 
 			{module.also_topics && module.also_topics.length > 0 && (
 				<div className="journey-panel-section">

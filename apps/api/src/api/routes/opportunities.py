@@ -43,10 +43,11 @@ def _seed_items() -> list[dict[str, Any]]:
 
 
 def _goal_domain(db: Db, user_id: int, domains: dict[str, str]) -> str | None:
-    """The catalogue domain the student's goal belongs to: the goal id starts with it (sde_backend is sde)."""
+    """The catalogue domain the student's goal belongs to: the goal id starts with it (sde_backend and
+    sde:foundations+backend are sde)."""
     row = db.execute("SELECT goal_variant_id FROM learner_settings WHERE user_id = %s", (user_id,)).fetchone()
     goal = (row or {}).get("goal_variant_id") or ""
-    return next((key for key in domains if goal == key or goal.startswith(f"{key}_")), None)
+    return next((key for key in domains if goal == key or goal.startswith((f"{key}_", f"{key}:"))), None)
 
 
 def _exams() -> list[dict[str, str]]:

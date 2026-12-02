@@ -41,6 +41,29 @@ def challenge(challenge_id: str) -> dict[str, Any]:
         raise GraderError("The grader is not reachable") from exc
 
 
+OUT_OF_STEP = "This task was updated and the grader doesn't have the new version yet. Try again once it restarts."
+_versions: dict[str, tuple[float, int | None]] = {}
+
+
+def version(challenge_id: str, ttl: float = 60.0) -> int | None:
+    """The version of the grader's copy of a challenge (its folders are made from the question seed), cached a minute."""
+    import time
+
+    hit = _versions.get(challenge_id)
+    if hit and time.monotonic() - hit[0] < ttl:
+        return hit[1]
+    v = challenge(challenge_id).get("version")
+    _versions[challenge_id] = (time.monotonic(), int(v) if v is not None else None)
+    return _versions[challenge_id][1]
+
+
+def check_version(challenge_id: str, expected: int) -> None:
+    """Refuse to grade against an older or newer copy of the task than the student sees (GraderError otherwise)."""
+    if version(challenge_id) != expected:
+        _versions.pop(challenge_id, None)  # ask again next time: it may have restarted by then
+        raise GraderError(OUT_OF_STEP)
+
+
 def file(challenge_id: str, name: str) -> httpx.Response:
     try:
         return httpx.get(_url(f"/api/v1/challenges/{challenge_id}/files/{name}"), timeout=30)

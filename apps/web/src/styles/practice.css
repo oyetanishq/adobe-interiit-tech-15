@@ -176,3 +176,18 @@
 .fork-app .practice-crumbs a { color: inherit; text-decoration: none; border-bottom: 1px solid transparent; }
 .fork-app .practice-crumbs a:hover, .fork-app .practice-crumbs a:focus-visible { border-bottom-color: currentColor; }
 .fork-app .practice-crumbs [aria-current="page"] { color: var(--ink); }
+
+/* Quiz timer and the answers shown at the end (pages/practice/quiz.tsx) */
+.fork-app .practice-timer { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border: 1px solid var(--line); border-radius: 999px; color: light-dark(#4b5160, #b3b8c6); font: 600 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums; }
+.fork-app .practice-timer.is-total { padding: 2px 8px; font-size: 11px; }
+.fork-app .practice-done .grid3.grid4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.fork-app .practice-review { display: grid; gap: 14px; margin: 0 0 32px; text-align: left; }
+.fork-app .practice-review h2 { margin: 0 0 2px; font-size: 18px; font-weight: 650; letter-spacing: -.02em; }
+.fork-app .practice-review-item.is-right { border-left: 3px solid light-dark(#8fb79d, #3c614a); }
+.fork-app .practice-review-item.is-wrong { border-left: 3px solid light-dark(#e0ada0, #683d33); }
+.fork-app .practice-review .question-option { cursor: default; }
+.fork-app .practice-review-tag { margin-left: auto; padding-left: 10px; font-size: 10.5px; font-weight: 650; white-space: nowrap; }
+@media (max-width: 900px) { .fork-app .practice-done .grid3.grid4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .fork-app .practice-done .grid3.grid4 { grid-template-columns: 1fr; } }
+.fork-app .practice-step-jump { width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.fork-app .practice-step-jump:hover b { text-decoration: underline; }

@@ -142,10 +142,11 @@ def test_a_check_the_model_left_out_is_not_found():
 
 
 def test_the_drafted_marking_guides_are_well_formed():
-    from api import bank
+    from api import bank, questions
 
-    guided = [q for q in bank.bank().questions.values() if q.marking]
-    assert len(guided) == len([q for q in bank.bank().questions.values() if q.kind == "written"]) == 60  # every written task
+    qs = bank.build(questions.records()).questions  # the test seed (the old bank's questions), read without a database
+    guided = [q for q in qs.values() if q.marking]
+    assert len(guided) == len([q for q in qs.values() if q.kind == "written"]) == 60  # every written task
     for q in guided:
         ids = [ch["id"] for c in q.marking["criteria"] for ch in c["checks"]]
         assert len(ids) == len(set(ids)) == 6, q.id

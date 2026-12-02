@@ -1,0 +1,64 @@
+/* Where to learn a module (components/resource-list.tsx). Uses the page's own --line/--muted when it has them. */
+.res {
+	--res-line: var(--line, light-dark(#e3e6ea, #2c2f33));
+	--res-muted: var(--muted, light-dark(#6b7280, #9ca3af));
+	--res-soft: light-dark(#f5f6f8, #1b1d20);
+	--res-accent: light-dark(#244a85, #b8ccef);
+	display: grid;
+	gap: 10px;
+}
+
+/* the format tabs: a quiet segmented row that scrolls sideways when it is long */
+.res-tabs { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+.res-tabs::-webkit-scrollbar { display: none; }
+.res-tabs button {
+	position: relative;
+	flex: none;
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	min-height: 32px;
+	padding: 5px 12px;
+	border: 1px solid var(--res-line);
+	border-radius: 999px;
+	background: transparent;
+	color: inherit;
+	font: inherit;
+	font-size: 12px;
+	font-weight: 600;
+	cursor: pointer;
+	transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+}
+.res-tabs button:hover { background: var(--res-soft); }
+.res-tabs button[aria-selected="true"] { background: light-dark(#1f2329, #eef0f3); border-color: transparent; color: light-dark(#fff, #16181b); }
+.res-tabs button span { color: inherit; opacity: 0.55; font-weight: 500; }
+.res-tabs button i { width: 6px; height: 6px; border-radius: 50%; background: #3b82f6; }
+
+/* one resource: the whole card is the link */
+.res-cards { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.res-card {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto auto;
+	align-items: center;
+	gap: 10px;
+	padding: 11px 13px;
+	border: 1px solid var(--res-line);
+	border-radius: 12px;
+	color: inherit;
+	text-decoration: none;
+	transition: border-color 0.15s, background-color 0.15s;
+}
+a.res-card:hover { border-color: light-dark(#c4cad2, #454a52); background: var(--res-soft); }
+a.res-card:focus-visible { outline: 2px solid #3b82f6; outline-offset: 2px; }
+.res-card-text { min-width: 0; display: grid; gap: 2px; }
+.res-card-text strong { font-size: 13px; font-weight: 620; line-height: 1.3; overflow-wrap: anywhere; }
+.res-card-text span { font-size: 12px; line-height: 1.35; overflow-wrap: anywhere; }
+.res-card-text small { margin-top: 2px; color: var(--res-muted); font-size: 11px; }
+.res-tag { padding: 3px 8px; border-radius: 999px; background: light-dark(#e3ecfa, #26324a); color: var(--res-accent); font-size: 10.5px; font-weight: 640; white-space: nowrap; }
+.res-go { width: 16px; height: 16px; color: var(--res-muted); }
+a.res-card:hover .res-go { color: inherit; }
+
+.res-show { justify-self: start; padding: 4px 2px; border: 0; background: none; color: var(--res-muted); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.res-show:hover { color: inherit; }
+
+@media (max-width: 520px) { .res-tag { display: none; } }

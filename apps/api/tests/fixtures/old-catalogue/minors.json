@@ -1,0 +1,62 @@
+{
+  "status": "PLACEHOLDER, added 2026-11-29 to fill the Acads tab 'Minors & double majors'. Not the institute's rules: replace each programme's CGPA, backlog rule, prerequisites, credits and application semester with the academic office's.",
+  "programmes": [
+    {
+      "id": "minor-cse",
+      "kind": "minor",
+      "name": "Computer Science and Engineering",
+      "department": "Computer Science and Engineering",
+      "description": "Foundations in programming, algorithms and computing systems.",
+      "cgpa_min": 7.0,
+      "max_active_backlogs": 0,
+      "prerequisites": [
+        "CH2-03"
+      ],
+      "credits": 40,
+      "apply_in_semester": 5
+    },
+    {
+      "id": "minor-data",
+      "kind": "minor",
+      "name": "Data Science",
+      "department": "Mathematical Sciences",
+      "description": "Statistics, optimisation and the computing behind data analysis.",
+      "cgpa_min": 6.5,
+      "max_active_backlogs": 0,
+      "prerequisites": [
+        "CH2-03",
+        "CH3-01"
+      ],
+      "credits": 40,
+      "apply_in_semester": 5
+    },
+    {
+      "id": "minor-env",
+      "kind": "minor",
+      "name": "Environmental Engineering",
+      "department": "Civil Engineering",
+      "description": "Water, air and waste treatment for process industries.",
+      "cgpa_min": 6.0,
+      "max_active_backlogs": 1,
+      "prerequisites": [],
+      "credits": 40,
+      "apply_in_semester": 6
+    },
+    {
+      "id": "dm-mnc",
+      "kind": "double_major",
+      "name": "Mathematics and Computing",
+      "department": "Mathematical Sciences",
+      "description": "A second major: a full sequence in mathematics and computing alongside chemical engineering.",
+      "cgpa_min": 8.5,
+      "max_active_backlogs": 0,
+      "no_backlogs_ever": true,
+      "prerequisites": [
+        "CH2-03",
+        "CH2-01"
+      ],
+      "credits": 80,
+      "apply_in_semester": 3
+    }
+  ]
+}

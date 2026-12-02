@@ -16,11 +16,11 @@ BUILDX_BUILDER=lb-builder docker compose build \
 
 # The rest start FROM the images just built, which only Docker's own builder can see: plain `docker build` uses it
 # (lb-builder was never made the current builder)
-# The api and the grader get the question bank built in (compose mounts it; Cloud Run has nothing to mount)
-docker build -f deploy/cloudrun/Dockerfile.bank --build-arg BASE=learning-buddy-api \
-	-t "$REGISTRY/api:$TAG" data/bank
+# The api carries the question seed already (data/seed/questions). The grader gets the same seed built in
+# (compose mounts it; Cloud Run has nothing to mount) and unpacks its practicals at startup
+docker tag learning-buddy-api "$REGISTRY/api:$TAG"
 docker build -f deploy/cloudrun/Dockerfile.bank --build-arg BASE=learning-buddy-grader-api \
-	-t "$REGISTRY/grader:$TAG" data/bank
+	-t "$REGISTRY/grader:$TAG" data/seed/questions
 
 # The frontend calls /api on its own address (VITE_API_URL empty), and its nginx passes /api/ on to the api
 docker build --build-arg VITE_API_URL= -t learning-buddy-web-cloudrun apps/web

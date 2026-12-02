@@ -6,6 +6,7 @@ import { sceneSrc } from "@/lib/calm";
 import { useMyBuddy } from "@/lib/use-my-buddy";
 import { KiboWordmark } from "@/components/brand";
 import { useAuthStore } from "@/store/auth";
+import { goalOf, tracksOf } from "@/lib/learn";
 import { Frame } from "./parts";
 import type { ScreenProps } from "./types";
 
@@ -197,14 +198,16 @@ export function Identity({ state, go, setError }: ScreenProps) {
 // ── goals: pick a direction ──────────────────────────────────────────────────
 
 export function Goals({ state, go, back, show }: ScreenProps) {
-	const [goal, setGoal] = useState(state.settings.goal_variant_id ?? "");
+	const [goal, setGoal] = useState(goalOf(state.goals, state.settings.goal_variant_id)?.variant_id ?? "");
+	const saved = state.settings.goal_variant_id;
 	return (
 		<Frame
 			screen="goals"
 			back={back}
 			actions={
 				<Actions>
-					<CalmButton disabled={!goal} onClick={() => void go("domain-detail", { goal_variant_id: goal })}>
+					{/* the same domain keeps the tracks already picked */}
+					<CalmButton disabled={!goal} onClick={() => void go("domain-detail", { goal_variant_id: goalOf(state.goals, saved)?.variant_id === goal && saved ? saved : goal })}>
 						Next
 					</CalmButton>
 				</Actions>
@@ -213,7 +216,7 @@ export function Goals({ state, go, back, show }: ScreenProps) {
 			<Heading id="goals" title="What would you like to explore?" intro="Choose a direction. Your plan gets you ready for it, and you can change it later with your buddy." />
 			<div className="cw-toolkit cw-toolkit-two" role="group" aria-label="Learning directions">
 				{state.goals.map((g) => (
-					<Choice key={g.variant_id} compact icon={goalIcon(g.variant_id)} label={g.name} pressed={goal === g.variant_id} onClick={() => setGoal(g.variant_id)} />
+					<Choice key={g.variant_id} compact icon={goalIcon(g.variant_id)} label={g.domain_name ?? g.name} pressed={goal === g.variant_id} onClick={() => setGoal(g.variant_id)} />
 				))}
 			</div>
 			<div className="cw-quick-links">
@@ -230,21 +233,63 @@ export function Goals({ state, go, back, show }: ScreenProps) {
 // ── domain-detail: what a direction involves ────────────────────────────────
 
 export function DomainDetail({ state, go, back, show }: ScreenProps) {
-	const g = state.goals.find((x) => x.variant_id === state.settings.goal_variant_id);
+	const g = goalOf(state.goals, state.settings.goal_variant_id);
+	// the tracks picked so far, in the order they were picked (that is the order they are learned in)
+	const [picked, setPicked] = useState<string[]>(() => tracksOf(state.settings.goal_variant_id));
 	if (!g) return null;
 	const domain = domainFor(g.variant_id);
 	const must = g.skills.filter((s) => s.importance === "MUST").map((s) => s.name);
+	const tracks = g.tracks ?? [];
+	const base = tracks.find((t) => t.always_on);
+	const extra = tracks.filter((t) => !t.always_on);
+	const chosen = extra.filter((t) => picked.includes(t.track_id)).sort((a, b) => picked.indexOf(a.track_id) - picked.indexOf(b.track_id));
+	const goalId = g.domain && base ? `${g.domain}:${[base.track_id, ...chosen.map((t) => t.track_id)].join("+")}` : g.variant_id;
+	const hours = Math.round((base?.hours ?? 0) + chosen.reduce((sum, t) => sum + t.hours, 0));
+	const toggle = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
+	// with no questions in the bank for this goal there is no skill check: straight on to preferences
+	const next = g.has_check === false ? "preferences" : "diagnostic-intro";
 	return (
 		<Frame
 			screen="domain-detail"
 			back={back}
 			actions={
 				<Actions>
-					<CalmButton onClick={() => void go("diagnostic-intro")}>Next</CalmButton>
+					<CalmButton onClick={() => void go(next, { goal_variant_id: goalId })}>Next</CalmButton>
 				</Actions>
 			}
 		>
-			<Heading id={`domain-detail:${g.variant_id}`} title={g.name} intro={`${domains[domain].work} You’ll build ${g.skills.length} skills, starting with ${must.slice(0, 3).join(", ")}.`} />
+			<Heading
+				id={`domain-detail:${g.variant_id}`}
+				title={g.domain_name ?? g.name}
+				intro={
+					base
+						? `${domains[domain].work} You start with the foundations: ${base.topics.slice(0, 3).map((t) => t.name.split(":")[0]).join(", ")} and more. Add any tracks you want after them; you can change this later.`
+						: `${domains[domain].work} You’ll build ${g.skills.length} skills, starting with ${must.slice(0, 3).join(", ")}.`
+				}
+			/>
+			{base && (
+				<>
+					<h2>Your roadmap</h2>
+					<div className="cw-toolkit cw-toolkit-two" role="group" aria-label="Tracks">
+						<Choice compact icon={goalIcon(g.variant_id)} label={base.name} description={`${Math.round(base.hours)} h · always included`} pressed onClick={() => {}} />
+						{extra.map((t) => (
+							<Choice
+								key={t.track_id}
+								compact
+								icon="signpost"
+								label={t.name}
+								description={`+${Math.round(t.hours)} h · ${t.description}`}
+								pressed={picked.includes(t.track_id)}
+								onClick={() => toggle(t.track_id)}
+							/>
+						))}
+					</div>
+					<p className="cw-intro">
+						<strong>About {hours} h</strong> of study
+						{chosen.length > 0 ? `: ${[base.name, ...chosen.map((t) => t.name)].join(", then ")}.` : ", foundations only."}
+					</p>
+				</>
+			)}
 			<h2>Where could this take me?</h2>
 			<div className="cw-futures">
 				{futures[domain].map((line) => (

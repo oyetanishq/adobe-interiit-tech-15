@@ -1,0 +1,14 @@
+id: sql-databases-sql-sql-queries-01
+type: sql
+version: 1
+title: Revenue by City
+skill: databases_sql
+topic: sql_queries
+software: sql
+references:
+- name: DuckDB SQL introduction
+  url: https://duckdb.org/docs/stable/sql/introduction
+files:
+  statement: statement.md
+  challenge: challenge.yaml
+  solution: reference/solution.sql

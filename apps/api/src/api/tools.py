@@ -41,6 +41,21 @@ READ_TOOLS = [
     _fn("explain_module", "Why a module is in the roadmap: its class (MUST/SHOULD/COULD), weight, topic, prerequisites, and dates.", {"module_id": {"type": "string"}}, ["module_id"]),
     _fn("find_topic", "Find topic ids by name or keyword (e.g. 'sql joins', 'graphs'). Use before add_test.", {"query": {"type": "string"}}, ["query"]),
     _fn("list_goals", "The goals a roadmap can be built for, with their main skills.", {}, []),
+    _fn(
+        "list_tracks",
+        "The student's domain (for example Software engineering) and its tracks: which are in the roadmap, the hours each adds or "
+        "would take out, and single topics added or taken out. Use before add_track, remove_track, add_topic or remove_topic.",
+        {},
+        [],
+    ),
+    _fn(
+        "find_resources",
+        "Where the student can learn a module or topic: books, courses, videos, problems, with links, their own formats first. "
+        "ref = a module id, a topic id, or words from its name; leave it empty for the module they are on now. "
+        "The full list appears as a card under your reply. Use it for 'where can I learn X', 'any videos for this', 'a better resource'.",
+        {"ref": {"type": "string"}},
+        [],
+    ),
     _fn("list_electives", "Elective slots in the student's programme that are not taken yet, and their options.", {}, []),
     _fn(
         "compare_goals",
@@ -86,8 +101,17 @@ WRITE_TOOLS = [
     ),
     _fn(
         "add_break",
-        "Propose a break: no study on these dates (exams elsewhere, travel, illness, festival).",
-        {"from": {"type": "string", "description": "YYYY-MM-DD"}, "to": {"type": "string", "description": "YYYY-MM-DD"}, "reason": {"type": "string"}},
+        "Propose a break: no roadmap tasks on these dates. kind 'exam' for the student's own exam or test outside the "
+        "institute calendar (a class test, GATE, an entrance exam): with the exam pause on, tasks also stop the days "
+        "before and come back gradually after. kind 'break' (default) for a vacation, travel, illness or a festival: "
+        "tasks come back gradually after a break of 3 days or more. The institute's mid-sem and end-sem exams are "
+        "paused already; don't add them.",
+        {
+            "from": {"type": "string", "description": "YYYY-MM-DD"},
+            "to": {"type": "string", "description": "YYYY-MM-DD"},
+            "kind": {"type": "string", "enum": ["break", "exam"]},
+            "reason": {"type": "string"},
+        },
         ["from", "to"],
     ),
     _fn("remove_break", "Propose removing a break, by its start date.", {"from": {"type": "string"}}, ["from"]),
@@ -122,6 +146,26 @@ WRITE_TOOLS = [
             }
         },
         ["changes"],
+    ),
+    _fn(
+        "add_track",
+        "Propose adding a track of the student's domain to the roadmap (for example Backend). What it needs first comes with it; "
+        "topics already planned are not repeated. It is learned after the tracks already in the roadmap. See list_tracks.",
+        {"track_id": {"type": "string"}},
+        ["track_id"],
+    ),
+    _fn("remove_track", "Propose taking a track out of the roadmap. Finished work stays finished. The base track can't be removed.", {"track_id": {"type": "string"}}, ["track_id"]),
+    _fn(
+        "add_topic",
+        "Propose adding one topic of the student's domain (use find_topic for the id), with what it needs first. For a whole area use add_track.",
+        {"topic_id": {"type": "string"}},
+        ["topic_id"],
+    ),
+    _fn(
+        "remove_topic",
+        "Propose taking one topic out of the roadmap. Refused when another planned topic needs it first; the reason names it.",
+        {"topic_id": {"type": "string"}},
+        ["topic_id"],
     ),
     _fn("replan_missed", "Propose a replan after missed work: 'shift' keeps all work and moves the finish date, 'compress' keeps the date and trims optional work.", {"option": {"type": "string", "enum": ["shift", "compress"]}}, ["option"]),
     _fn(
@@ -180,6 +224,7 @@ def get_plan(db: Conn, uid: int, days: int = 5) -> dict[str, Any]:
         "hours_per_weekday": {d: round(m / 60, 2) for d, m in zip(DAYS, s["weekday_minutes"])},
         "college_courses_included": s["include_semester"],
         "breaks": s["breaks"],
+        "exam_pause": {**(s.get("exam_pause") or {}), "note": "Set in Profile: no roadmap tasks `before` days ahead of an exam and during it, none for `rest` days after, then back gradually over `ramp` days."},
         "added_tests": s["extra_tasks"],
         "next_days": _upcoming(cur["plan"], engine.today_for(db, uid).isoformat(), days),
     }
@@ -260,6 +305,93 @@ def find_topic(db: Conn, uid: int, query: str) -> list[dict[str, Any]]:
         {"topic_id": tid, "name": kb().topics[tid].name, "in_goal": tid in req, "quiz_questions": len(bank.topic_questions(tid, "mcq"))}
         for _, _, tid in sorted(scored)[:8]
     ]
+
+
+def list_tracks(db: Conn, uid: int) -> dict[str, Any]:
+    from api import domain_goal
+
+    out = domain_goal.summary(engine.settings_row(db, uid)["goal_variant_id"])
+    return out or {"note": "The student's goal is not a domain goal, so it has no tracks."}
+
+
+def _next_module(db: Conn, uid: int) -> str | None:
+    """The first roadmap module planned for today or later: the one the student is on."""
+    cur = engine.current_plan(db, uid)
+    if cur is None:
+        return None
+    today = engine.today_for(db, uid).isoformat()
+    for d in cur["plan"]["days"]:
+        if d["date"] >= today:
+            for e in d["entries"]:
+                if e.get("module_id") in kb().modules:
+                    return e["module_id"]
+    return None
+
+
+def find_resources(db: Conn, uid: int, ref: str = "") -> dict[str, Any]:
+    """Where to learn a module or topic: every resource, the student's formats first (api/resources.py).
+    `ref` is a module id, a topic id, or words from a module or topic name; empty means the module the student is on.
+    The chat shows the full list as a card; this returns the top few for the reply."""
+    from api import resources
+
+    s = engine.settings_row(db, uid)
+    picks = s.get("learning_formats") or []
+    avoid = (s.get("preference_notes") or {}).get("avoid") or []
+    ref = (ref or "").strip()
+    k = kb()
+    module_id = topic_id = None
+    if not ref:
+        module_id = _next_module(db, uid)
+        if module_id is None:
+            raise ToolError("the student has no module planned; ask which topic they mean")
+    elif ref in k.modules:
+        module_id = ref
+    elif ref in k.topics:
+        topic_id = ref
+    else:
+        words = [w for w in re.split(r"\W+", ref.lower()) if len(w) > 1]
+        variant = s["goal_variant_id"]
+        req = required_levels(variant) if variant else {}
+        domain = k.topic_domain.get(next(iter(req), ""), None)
+        best: tuple | None = None
+        for m in k.modules.values():
+            if not k.resources.get(m.module_id):
+                continue
+            t = k.topics[m.topic_id]
+            hay = f"{m.title} {t.name}".lower()
+            score = sum(w in hay for w in words)
+            if not score:
+                continue
+            key = (-score, m.topic_id not in req, k.topic_domain.get(m.topic_id) != domain, m.order, m.module_id)
+            if best is None or key < best:
+                best = key
+        if best is None:
+            raise ToolError(f"no module or topic matches {ref!r}; try find_topic first")
+        module_id = best[-1]
+    if topic_id is not None:
+        # a topic: every module's resources, each resource once, ranked as one list
+        seen: set[tuple[str, str]] = set()
+        items: list[dict[str, Any]] = []
+        for mid in sorted((m.module_id for m in k.modules.values() if m.topic_id == topic_id), key=lambda x: (k.modules[x].level, k.modules[x].order, x)):
+            for r in resources.for_module(mid, picks, avoid):
+                if (r["name"], r["section"]) not in seen:
+                    seen.add((r["name"], r["section"]))
+                    items.append(r)
+        items.sort(key=lambda r: not r["preferred"])  # stable: the student's formats first, ranking kept within
+        title, subtitle = k.topics[topic_id].name, "Topic"
+    else:
+        items = resources.for_module(module_id, picks, avoid)
+        mod = k.modules[module_id]
+        title, subtitle = mod.title, k.topics[mod.topic_id].name
+    if not items:
+        return {"title": title, "resources": [], "note": "no resources are listed for this yet"}
+    return {
+        "card": {"title": title, "subtitle": subtitle, "resources": items},
+        "title": title,
+        "count": len(items),
+        "top": [{"name": r["name"], "section": r["section"], "format": r["format_label"], "url": r["url"], "minutes": r["minutes"], "student_format": r["preferred"]} for r in items[:4]],
+        "note": "The student sees every resource as a card under your reply, with format tabs. Name one or two to start with; don't list them all or teach the topic.",
+    }
 
 
 def list_goals(db: Conn, uid: int) -> list[dict[str, Any]]:
@@ -634,6 +766,8 @@ READERS = {
     "explain_module": explain_module,
     "find_topic": find_topic,
     "list_goals": list_goals,
+    "list_tracks": list_tracks,
+    "find_resources": find_resources,
     "list_electives": list_electives,
     "compare_goals": compare_goals,
     "get_record": get_record,
@@ -687,6 +821,14 @@ def overrides_for(db: Conn, uid: int, name: str, args: dict[str, Any], earlier: 
         return {"goal_variant_id": v}, f"Switch goal to {kb().variants[v].name}", None
     if name == "set_goals":
         return _goals_overrides(s, args, today)
+    if name in ("add_track", "remove_track", "add_topic", "remove_topic"):
+        from api import domain_goal
+
+        try:
+            new, label = domain_goal.edit(s["goal_variant_id"], name, str(args.get("track_id") or args.get("topic_id") or ""))
+        except domain_goal.Refused as exc:
+            raise ToolError(str(exc)) from None
+        return {"goal_variant_id": new}, label, None
     if name == "change_deadline":
         d = _date(args.get("date"), "date")
         if d <= today:
@@ -713,9 +855,12 @@ def overrides_for(db: Conn, uid: int, name: str, args: dict[str, Any], earlier: 
         if b < today:
             raise ToolError("that break is already over")
         brk = {"from": a.isoformat(), "to": b.isoformat()}
+        if args.get("kind") == "exam":
+            brk["kind"] = "exam"
         if args.get("reason"):
             brk["reason"] = str(args["reason"])[:80]
-        return {"breaks": [*s["breaks"], brk]}, f"Break {a.isoformat()} to {b.isoformat()}" + (f" ({brk.get('reason')})" if brk.get("reason") else ""), None
+        what = "Exam" if brk.get("kind") == "exam" else "Break"
+        return {"breaks": [*s["breaks"], brk]}, f"{what} {a.isoformat()} to {b.isoformat()}" + (f" ({brk.get('reason')})" if brk.get("reason") else ""), None
     if name == "remove_break":
         keep = [x for x in s["breaks"] if x["from"] != args.get("from")]
         if len(keep) == len(s["breaks"]):

@@ -18,7 +18,7 @@ HISTORY_LIMIT = 120
 
 def _messages(db: Db, session_id: int) -> list[dict[str, Any]]:
     rows = db.execute(
-        "SELECT * FROM (SELECT m.id, m.session_id, m.role, m.content, m.created_at, p.id AS pid FROM chat_messages m "
+        "SELECT * FROM (SELECT m.id, m.session_id, m.role, m.content, m.created_at, m.cards, p.id AS pid FROM chat_messages m "
         "LEFT JOIN proposals p ON p.id = m.proposal_id WHERE m.session_id = %s ORDER BY m.id DESC LIMIT %s) t ORDER BY id",
         (session_id, HISTORY_LIMIT),
     ).fetchall()
@@ -28,7 +28,7 @@ def _messages(db: Db, session_id: int) -> list[dict[str, Any]]:
         for p in db.execute("SELECT * FROM proposals WHERE id = ANY(%s)", (pids,)).fetchall():
             props[p["id"]] = tools.public_proposal(p)
     return [
-        {"id": r["id"], "session_id": r["session_id"], "role": r["role"], "content": r["content"], "created_at": r["created_at"].isoformat(), "proposal": props.get(r["pid"])}
+        {"id": r["id"], "session_id": r["session_id"], "role": r["role"], "content": r["content"], "created_at": r["created_at"].isoformat(), "proposal": props.get(r["pid"]), "cards": r["cards"] or []}
         for r in rows
     ]
 

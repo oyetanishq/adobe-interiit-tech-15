@@ -1,0 +1,8 @@
+# The answer. This file stays on the server: it is never sent to the browser before the student answers.
+#
+# - correct_option_id: one of the option ids in question.yaml. Check it by solving the question yourself.
+# - explanation: one or two sentences on why that option is right. The student sees it after answering, and it
+#   is what a worked example shows, so it must make sense on its own.
+correct_option_id: A
+explanation: The copies at each doubling sum to less than 2n over n pushes, so each
+  push costs O(1) on average.

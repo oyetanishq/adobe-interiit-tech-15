@@ -1,5 +1,6 @@
-# Adds the question bank at /bank to an image (the api and the grader read it there). Locally compose mounts it
-# instead; Cloud Run has no host folder to mount, so it is built in. Build context: data/bank.
+# The grader with the question seed at /questions (data/seed/questions, docs/question-bank.md). The grader makes
+# no outside calls; it unpacks the seed's practicals into challenge folders at startup. Locally compose mounts the
+# seed instead. Build context: data/seed/questions.
 ARG BASE
 FROM ${BASE}
-COPY questions /bank
+COPY *.jsonl /questions/

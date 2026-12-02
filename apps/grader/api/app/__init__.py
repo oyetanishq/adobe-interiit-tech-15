@@ -21,7 +21,7 @@ def create_app(config: type[Config] = Config, redis: Redis | None = None) -> Fla
 	app.config.from_object(config)
 
 	challenges = load_challenges(config.CHALLENGES_DIR)  # invalid challenge config fails fast
-	max_mb = max(c.definition.submission.max_size_mb for c in challenges.values())
+	max_mb = max((c.definition.submission.max_size_mb for c in challenges.values()), default=20)  # an empty bank: the per-challenge default
 	app.config["MAX_CONTENT_LENGTH"] = (max_mb + 1) * 1024 * 1024
 
 	if config.TRUSTED_PROXIES:

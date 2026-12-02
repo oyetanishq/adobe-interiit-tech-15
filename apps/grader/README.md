@@ -32,7 +32,7 @@ apps/api ──► grader api (Flask) ──► Redis (submission state + result
 
 ## Challenges
 
-`CHALLENGES_DIR` points at the question bank (`data/bank/questions`, mounted at `/bank` in compose). The grader refuses to start if any `challenge.yaml` is invalid: marks must sum to 100, and every check and fact must exist. `data/bank/templates/` holds one complete example per kind of task.
+`CHALLENGES_DIR` points at the question bank (the question seed `data/seed/questions`, mounted at `/questions` in compose; docs/question-bank.md). At startup the grader unpacks each practical's grading rules and files into a private temporary folder (`grader_core/seed.py`); a folder of challenge folders also works. The grader refuses to start if any `challenge.yaml` is invalid: marks must sum to 100, and every check and fact must exist. `apps/executor/templates/` holds one complete example per kind of task.
 
 A challenge's `software` picks how it runs:
 

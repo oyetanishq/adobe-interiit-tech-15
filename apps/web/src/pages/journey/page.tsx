@@ -12,11 +12,13 @@ import JourneyMap from "@/components/journey-map";
 import { parsePlan, type Plan, type PlanModule } from "@/components/journey-map/plan";
 import { learnApi, type TopicPractice } from "@/lib/learn";
 import { useMyBuddy } from "@/lib/use-my-buddy";
+import { TracksPanel } from "./tracks";
 
 export default function Journey() {
 	const [plan, setPlan] = useState<Plan | null>(null);
 	const [error, setError] = useState<string | null>(null);
 	const focus = useSearchParams()[0].get("module");
+	const [tracks, setTracks] = useState(false);
 	const buddy = useMyBuddy();
 
 	useEffect(() => {
@@ -58,8 +60,31 @@ export default function Journey() {
 		);
 	}
 	return (
-		<div className="h-full">
-			<JourneyMap plan={plan} title="My Journey" buddy={buddy} focus={focus} actions={(module) => <StopActions module={module} topic={topicOf.get(module.module_id) ?? ""} />} />
+		<div
+			className="relative h-full"
+			// the Tracks panel shares the details panel's corner: touching the map closes it
+			onPointerDownCapture={(e) => tracks && !(e.target as Element).closest(".journey-tracks-dock") && setTracks(false)}
+		>
+			<JourneyMap
+				plan={plan}
+				title="My Journey"
+				buddy={buddy}
+				focus={focus}
+				actions={(module) => <StopActions module={module} topic={topicOf.get(module.module_id) ?? ""} />}
+				tools={
+					// a domain roadmap (docs/domain-roadmaps) has tracks to add or take out
+					plan.goal.goal_id.includes(":") && (
+						<button type="button" className="journey-text-action" aria-haspopup="dialog" onClick={() => setTracks(true)}>
+							Tracks
+						</button>
+					)
+				}
+			/>
+			{tracks && (
+				<div className="fork-map journey-tracks-dock">
+					<TracksPanel onClose={() => setTracks(false)} />
+				</div>
+			)}
 		</div>
 	);
 }

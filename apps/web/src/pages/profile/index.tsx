@@ -8,7 +8,8 @@
  * formats, practice preferences and the time for each day are edited in dialogs here; a new time for each day
  * re-plans the roadmap from tomorrow, with Undo. Added: choosing your buddy, where you're logged in, the academic
  * record, a profile photo (the avatar opens its dialog), and at the bottom a danger zone to clear what My Buddy
- * remembers (typed confirmation).
+ * remembers or delete the profile (typed confirmation; Delete profile also asks for the password). An Account card
+ * shows the login email and changes the password.
  */
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Camera } from "lucide-react";
@@ -22,7 +23,7 @@ import { domainFor, practiceOptions, preferenceOptions } from "@/lib/calm-catalo
 import { dashboardApi } from "@/lib/dashboard";
 import { isStale, learnApi, type OnboardingState, type SettingsUpdate } from "@/lib/learn";
 import { notificationsApi, VOICE_CHANGED, VOICES, type Voice } from "@/lib/notifications";
-import { profileApi, type StudentProfile, type WeekChange, type WeekPreview } from "@/lib/api";
+import { authApi, profileApi, type ExamPause, type ExamPausePreview, type StudentProfile, type WeekChange, type WeekPreview } from "@/lib/api";
 import { useMyBuddy } from "@/lib/use-my-buddy";
 import { DayTargets } from "@/pages/onboarding/week";
 import { useAuthStore } from "@/store/auth";
@@ -141,6 +142,7 @@ function Body({ student, state, onSettings }: { student: StudentProfile; state: 
 							</div>
 						</dl>
 					</div>
+					<AccountCard />
 					{/* where the template has Discovery interests (no Project Studio yet) */}
 					<SessionsCard />
 				</div>
@@ -159,13 +161,13 @@ function Body({ student, state, onSettings }: { student: StudentProfile; state: 
 	);
 }
 
-type Editing = "learning" | "practice" | "week" | null;
+type Editing = "learning" | "practice" | "week" | "exams" | null;
 
 /** The template's "Make Kibo work for you" (onboarding.js profileTools), its buttons opening dialogs here */
 function Tools({ state, onSettings }: { state: OnboardingState; onSettings: (s: Partial<OnboardingState["settings"]>) => void }) {
 	const [editing, setEditing] = useState<Editing>(null);
 	const [note, setNote] = useState<ReactNode>(null);
-	const [change, setChange] = useState<WeekChange | null>(null);
+	const [change, setChange] = useState<{ id: string; summary: string } | null>(null);
 
 	const save = async (update: SettingsUpdate, local: Partial<OnboardingState["settings"]>, done: string) => {
 		await learnApi.saveSettings(update);
@@ -174,11 +176,11 @@ function Tools({ state, onSettings }: { state: OnboardingState; onSettings: (s: 
 		setChange(null);
 		setNote(done);
 	};
-	const undo = async (c: WeekChange) => {
+	const undo = async (c: { id: string }) => {
 		try {
 			await dashboardApi.undo(c.id);
 			const o = await learnApi.onboarding();
-			onSettings({ weekday_minutes: o.settings.weekday_minutes });
+			onSettings({ weekday_minutes: o.settings.weekday_minutes, exam_pause: o.settings.exam_pause });
 			setChange(null);
 			setNote("Your previous times and roadmap are back.");
 		} catch (err) {
@@ -201,6 +203,9 @@ function Tools({ state, onSettings }: { state: OnboardingState; onSettings: (s: 
 				</CalmButton>
 				<CalmButton kind="secondary" onClick={() => setEditing("week")}>
 					Weekly availability
+				</CalmButton>
+				<CalmButton kind="secondary" onClick={() => setEditing("exams")}>
+					Exams and breaks
 				</CalmButton>
 			</div>
 			{change ? (
@@ -227,6 +232,20 @@ function Tools({ state, onSettings }: { state: OnboardingState; onSettings: (s: 
 							? save({ learning_formats: picked }, { learning_formats: picked }, "Learning formats saved.")
 							: save({ practice_types: picked, practice_style: style }, { practice_types: picked, practice_style: style }, "Practice preferences saved.")
 					}
+				/>
+			)}
+			{editing === "exams" && (
+				<ExamPauseDialog
+					pause={state.settings.exam_pause}
+					breaks={state.settings.breaks}
+					today={state.today}
+					onClose={() => setEditing(null)}
+					onChanged={(c) => {
+						onSettings({ exam_pause: c.exam_pause });
+						setEditing(null);
+						setNote(null);
+						setChange(c);
+					}}
 				/>
 			)}
 			{editing === "week" && (
@@ -303,6 +322,127 @@ export function PreferenceDialog({ kind, state, onClose, onSave }: { kind: "lear
 
 const day = (d: string | null) => (d ? new Date(`${d}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "no finish date");
 
+const PAUSE_FIELDS: { key: "before" | "rest" | "ramp"; label: string; hint: string; max: number }[] = [
+	{ key: "before", label: "Stop before an exam", hint: "No roadmap tasks in these days, so you can revise.", max: 30 },
+	{ key: "rest", label: "Rest after it", hint: "No study at all, to recover.", max: 14 },
+	{ key: "ramp", label: "Come back over", hint: "Starts at about a third of your usual time and grows to full.", max: 21 },
+];
+
+/** The exam pause (docs/exam-pause.md): on/off and its three day counts, previewed and applied like new times. */
+function ExamPauseDialog({ pause, breaks, today, onClose, onChanged }: { pause: ExamPause; breaks: OnboardingState["settings"]["breaks"]; today: string; onClose: () => void; onChanged: (c: { id: string; summary: string; exam_pause: ExamPause }) => void }) {
+	const [draft, setDraft] = useState<ExamPause>(pause);
+	const [preview, setPreview] = useState<ExamPausePreview | null>(null);
+	const [busy, setBusy] = useState(false);
+	const [error, setError] = useState<string | null>(null);
+	const same = (["on", "before", "rest", "ramp"] as const).every((k) => draft[k] === pause[k]);
+	const set = (k: "before" | "rest" | "ramp", v: number, max: number) => setDraft({ ...draft, [k]: Math.max(0, Math.min(max, Math.round(v) || 0)) });
+	const ask = () => {
+		setBusy(true);
+		setError(null);
+		profileApi.previewExamPause(draft).then(
+			(p) => {
+				setBusy(false);
+				if (p.status === "pending") setPreview(p);
+				else setError(p.message ?? "These settings don’t work with your roadmap");
+			},
+			(err: unknown) => {
+				setBusy(false);
+				setError(message(err, "Couldn’t work out the change"));
+			},
+		);
+	};
+	const apply = (p: ExamPausePreview) => {
+		setBusy(true);
+		setError(null);
+		profileApi.changeExamPause(p.proposal_id).then(onChanged, (err: unknown) => {
+			setBusy(false);
+			if (isStale(err)) {
+				setPreview(null);
+				ask();
+			} else setError(message(err, "Couldn’t save these settings"));
+		});
+	};
+	const own = breaks.filter((b) => b.to >= today);
+	return (
+		<CalmDialog open onClose={onClose} title="Exams and breaks">
+			{preview ? (
+				<>
+					<p className="cw-muted">
+						{preview.finish_date === preview.previous_finish ? `You’d still finish on ${day(preview.finish_date)}.` : `You’d finish on ${day(preview.finish_date)} instead of ${day(preview.previous_finish)}.`} Your roadmap is re-planned from tomorrow, keeping all its work. Today stays as it is, and you can undo it.
+					</p>
+					<div className="cw-actions">
+						<CalmButton disabled={busy} onClick={() => apply(preview)}>
+							Apply
+						</CalmButton>
+						<CalmButton kind="text" disabled={busy} onClick={() => setPreview(null)}>
+							Change settings
+						</CalmButton>
+					</div>
+				</>
+			) : (
+				<div className="exam-pause">
+					<label className="exam-pause-switch">
+						<input type="checkbox" role="switch" checked={draft.on} onChange={(e) => setDraft({ ...draft, on: e.target.checked })} />
+						<span>
+							<strong>Pause roadmap tasks around exams</strong>
+							<small>Mid-sem and end-sem exams, and your own exams. Semester study, if you plan it here, goes on.</small>
+						</span>
+					</label>
+					<fieldset className="exam-pause-days" disabled={!draft.on}>
+						{PAUSE_FIELDS.map((f) => (
+							<div key={f.key} className="exam-pause-row">
+								<span>
+									<strong>{f.label}</strong>
+									<small>{f.hint}</small>
+								</span>
+								<span className="exam-pause-stepper">
+									<button type="button" aria-label={`${f.label}: one day less`} onClick={() => set(f.key, draft[f.key] - 1, f.max)}>
+										−
+									</button>
+									<input type="number" min={0} max={f.max} value={draft[f.key]} onChange={(e) => set(f.key, Number(e.target.value), f.max)} aria-label={`${f.label}, in days`} />
+									<button type="button" aria-label={`${f.label}: one day more`} onClick={() => set(f.key, draft[f.key] + 1, f.max)}>
+										+
+									</button>
+									<em>{draft[f.key] === 1 ? "day" : "days"}</em>
+								</span>
+							</div>
+						))}
+					</fieldset>
+					<div className="exam-pause-own">
+						<strong>Your own exams and breaks</strong>
+						{own.length ? (
+							<ul>
+								{own.map((b) => (
+									<li key={b.from}>
+										<span className={`exam-pause-tag${b.kind === "exam" ? " exam" : ""}`}>{b.kind === "exam" ? "Exam" : "Break"}</span>
+										{b.from === b.to ? day(b.from) : `${day(b.from)} – ${day(b.to)}`}
+										{b.reason && <small> · {b.reason}</small>}
+									</li>
+								))}
+							</ul>
+						) : (
+							<small>None yet.</small>
+						)}
+						<small>
+							Tell <Link className="link" to="/buddy">My Buddy</Link>, like “I have a class test on 12 Feb” or “I’m on vacation from 20 to 27 Dec”. A vacation of 3 days or more comes back gradually too.
+						</small>
+					</div>
+					<div className="cw-actions">
+						<CalmButton disabled={busy || same} onClick={ask}>
+							See what changes
+						</CalmButton>
+					</div>
+				</div>
+			)}
+			{error && (
+				<p className="cw-muted" role="alert">
+					{error}
+				</p>
+			)}
+		</CalmDialog>
+	);
+}
+
 /** Time for each day, in two steps: the new times give a preview of the roadmap re-planned from tomorrow (refused if
  * the goal would no longer fit), and only that preview is applied. If the roadmap changed in between, the
  * server refuses and the preview is made again. */
@@ -370,10 +510,99 @@ function WeekDialog({ mins, onClose, onChanged }: { mins: number[]; onClose: () 
 	);
 }
 
+/** Account: the login email (read only) and "Change password" */
+function AccountCard() {
+	const email = useAuthStore((s) => s.user?.email);
+	const [open, setOpen] = useState(false);
+	const [done, setDone] = useState(false);
+	return (
+		<div className="card account-card">
+			<h3>Account</h3>
+			<ul className="account-list">
+				<li className="listline">
+					<div>
+						<small>Email</small>
+						<strong>{email}</strong>
+					</div>
+				</li>
+				<li className="listline">
+					<div>
+						<small>Password</small>
+						<strong aria-label="Hidden">••••••••</strong>
+					</div>
+					<button type="button" className="btn secondary sm" onClick={() => setOpen(true)}>
+						Change password
+					</button>
+				</li>
+			</ul>
+			{done && (
+				<p className="profile-note" role="status">
+					Password changed. Other devices were logged out.
+				</p>
+			)}
+			{open && (
+				<PasswordDialog
+					onClose={() => setOpen(false)}
+					onDone={() => {
+						setOpen(false);
+						setDone(true);
+					}}
+				/>
+			)}
+		</div>
+	);
+}
+
+/** Change password: the current one, then the new one twice */
+function PasswordDialog({ onClose, onDone }: { onClose: () => void; onDone: () => void }) {
+	const [current, setCurrent] = useState("");
+	const [next, setNext] = useState("");
+	const [again, setAgain] = useState("");
+	const [error, setError] = useState<string | null>(null);
+	const [busy, setBusy] = useState(false);
+	const problem = next.length > 0 && next.length < 8 ? "Use at least 8 characters." : again.length > 0 && again !== next ? "The two new passwords don’t match." : null;
+	const ready = current.length > 0 && next.length >= 8 && again === next && !busy;
+	return (
+		<CalmDialog open onClose={onClose} title="Change password">
+			<form
+				className="cw-form"
+				onSubmit={(e) => {
+					e.preventDefault();
+					if (!ready) return;
+					setBusy(true);
+					setError(null);
+					authApi.changePassword(current, next).then(onDone, (err: unknown) => {
+						setError(message(err, "Couldn’t change the password"));
+						setBusy(false);
+					});
+				}}
+			>
+				<label htmlFor="pw-current">Current password</label>
+				<input id="pw-current" type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} />
+				<label htmlFor="pw-new">New password</label>
+				<input id="pw-new" type="password" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} />
+				<label htmlFor="pw-again">New password again</label>
+				<input id="pw-again" type="password" autoComplete="new-password" value={again} onChange={(e) => setAgain(e.target.value)} />
+				<p className="cw-muted">At least 8 characters. You stay logged in here; other devices are logged out.</p>
+				{(error ?? problem) && <p role="alert">{error ?? problem}</p>}
+				<div className="cw-actions">
+					<CalmButton type="submit" arrow={false} disabled={!ready}>
+						Change password
+					</CalmButton>
+					<CalmButton kind="text" onClick={onClose}>
+						Cancel
+					</CalmButton>
+				</div>
+			</form>
+		</CalmDialog>
+	);
+}
+
 /** The bottom of the page: actions that can't be undone, each confirmed by typing a phrase */
 function DangerZone() {
 	const [open, setOpen] = useState(false);
 	const [done, setDone] = useState(false);
+	const [deleting, setDeleting] = useState(false);
 	return (
 		<section className="card danger-zone" aria-labelledby="danger-zone-title">
 			<h3 id="danger-zone-title">Danger zone</h3>
@@ -391,6 +620,16 @@ function DangerZone() {
 					My Buddy’s memory and your conversations are cleared.
 				</p>
 			)}
+			<div className="danger-row">
+				<div>
+					<strong>Delete profile</strong>
+					<p className="sub">Start again from onboarding. Your roadmap, progress, answers, chats, saved items, photo and Study Circles are deleted. Your login and academic record stay.</p>
+				</div>
+				<button type="button" className="btn sm danger" onClick={() => setDeleting(true)}>
+					Delete profile
+				</button>
+			</div>
+			{deleting && <DeleteProfileDialog onClose={() => setDeleting(false)} />}
 			{open && (
 				<ForgetDialog
 					onClose={() => setOpen(false)}
@@ -401,6 +640,57 @@ function DangerZone() {
 				/>
 			)}
 		</section>
+	);
+}
+
+const DELETE_PHRASE = "delete my profile";
+
+/** Delete profile: back to before onboarding. Typing the phrase and the password arms it; then onboarding opens. */
+function DeleteProfileDialog({ onClose }: { onClose: () => void }) {
+	const [typed, setTyped] = useState("");
+	const [password, setPassword] = useState("");
+	const [error, setError] = useState<string | null>(null);
+	const [busy, setBusy] = useState(false);
+	const armed = typed.trim().toLowerCase() === DELETE_PHRASE && password.length > 0;
+	return (
+		<CalmDialog open onClose={onClose} title="Delete your profile?">
+			<form
+				className="cw-form danger-form"
+				onSubmit={(e) => {
+					e.preventDefault();
+					if (!armed || busy) return;
+					setBusy(true);
+					setError(null);
+					profileApi.reset(typed, password).then(
+						// a full reload, so nothing from the old profile stays in memory
+						() => window.location.assign("/onboarding"),
+						(err: unknown) => {
+							setError(message(err, "Couldn’t delete the profile"));
+							setBusy(false);
+						},
+					);
+				}}
+			>
+				<p className="cw-muted">
+					You go back to the start of onboarding. Deleted: your roadmap and goal, progress and answers, every chat and what My Buddy remembers, notifications, saved opportunities, your photo, and your Study Circles (a circle you own passes to its next member). Kept: your email, password, name and academic record. This can’t be undone.
+				</p>
+				<label htmlFor="delete-confirm">
+					Type <b>{DELETE_PHRASE}</b> to confirm
+				</label>
+				<input id="delete-confirm" autoComplete="off" spellCheck={false} value={typed} onChange={(e) => setTyped(e.target.value)} />
+				<label htmlFor="delete-password">Your password</label>
+				<input id="delete-password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+				{error && <p role="alert">{error}</p>}
+				<div className="cw-actions">
+					<CalmButton type="submit" className="danger" arrow={false} disabled={!armed || busy}>
+						Delete profile
+					</CalmButton>
+					<CalmButton kind="text" onClick={onClose}>
+						Cancel
+					</CalmButton>
+				</div>
+			</form>
+		</CalmDialog>
 	);
 }
 

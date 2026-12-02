@@ -1,0 +1,44 @@
+id: cpp-dsa-arrays-linked-lists-01
+version: 1
+title: Maximum Subarray Sum
+discipline: computational
+software: code
+languages:
+- cpp
+- python
+difficulty: beginner-intermediate
+summary: 'Arrays stacks queues and linked lists: Maximum Subarray Sum (CSES 1643).'
+submission:
+  formats:
+  - .cpp
+  - .py
+  max_size_mb: 1
+facts: code.tests
+engine:
+  std: c++20
+  time_limit_s: 1
+  memory_mb: 512
+  output_kb: 1024
+grading:
+  abs_tol: 0.0
+  rel_tol: 0.0
+rubric:
+- id: compiles
+  label: Compiles
+  marks: 10
+  check: is_true
+  fact: code.compiled
+- id: sample
+  label: Sample tests
+  marks: 20
+  check: fraction
+  fact: tests.sample
+  depends_on:
+  - compiles
+- id: basic
+  label: Hidden tests
+  marks: 70
+  check: fraction
+  fact: tests.basic
+  depends_on:
+  - compiles

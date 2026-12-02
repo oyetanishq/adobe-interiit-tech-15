@@ -64,6 +64,59 @@ class Variant:
     name: str
     skills: dict[str, GoalSkill]
     topic_levels: dict[str, int]
+    # a domain goal (tracks.py) names its topics: only these count, not every topic of its skills
+    only_topics: frozenset[str] | None = None
+    # ... and the stage each topic is learned in: 0 for the always-on track, then each track in the order the
+    # student added it, then single added topics. It comes before the skill's rank when the plan is ordered.
+    stages: dict[str, int] | None = None
+
+    def required(self, topic: "Topic") -> int | None:
+        """The level this goal needs in a topic, or None when the goal does not need the topic."""
+        if self.only_topics is not None and topic.topic_id not in self.only_topics:
+            return None
+        gs = self.skills.get(topic.skill_id)
+        if gs is None:
+            return None
+        return self.topic_levels.get(topic.topic_id, gs.required_level)
+
+
+@dataclass(frozen=True)
+class Track:
+    track_id: str
+    name: str
+    description: str
+    always_on: bool
+    targets: tuple[str, ...]  # topic ids
+
+
+@dataclass(frozen=True)
+class Domain:
+    """A big area a student picks (data/seed/roadmap/domains/<id>/): its tracks, in the file's order."""
+
+    domain_id: str
+    name: str
+    tracks: dict[str, Track]
+
+    @property
+    def base(self) -> str:
+        return next(t.track_id for t in self.tracks.values() if t.always_on)
+
+
+@dataclass(frozen=True)
+class Resource:
+    """Where to learn a module: a course section, a chapter, a video. `format` is what the student's picks rank by."""
+
+    unit_id: str
+    module_id: str
+    name: str
+    kind: str
+    format: str
+    section: str
+    url: str
+    minutes: int | None
+    difficulty: str
+    confidence: str
+    primary: bool
 
 
 @dataclass(frozen=True)
@@ -145,6 +198,14 @@ class KB:
     gateway: frozenset[str] = frozenset()
     # topics the question bank has a hands-on task for (set by the caller; the seed does not know the bank)
     hands_on: frozenset[str] = frozenset()
+    # the domains a student can pick, their resources per module, and each topic's one-line description
+    domains: dict[str, Domain] = field(default_factory=dict)
+    resources: dict[str, list[Resource]] = field(default_factory=dict)
+    topic_text: dict[str, str] = field(default_factory=dict)
+    topic_domain: dict[str, str] = field(default_factory=dict)  # topic id -> the domain it came from
+
+    def domain_modules(self, domain: str) -> list[str]:
+        return [mid for mid, m in self.modules.items() if self.topic_domain.get(m.topic_id) == domain]
 
     def last_module_up_to(self, topic_id: str, level: int) -> Module | None:
         best = None
@@ -231,31 +292,12 @@ def load_kb(seed_dir: str | Path) -> KB:
     if not seed.is_dir():
         raise KBError("NO_SEED", f"seed folder not found: {seed}")
 
-    skills = {r["skill_id"]: r["name"] for r in _rows(seed / "skills.csv")}
-    topics = {
-        r["topic_id"]: Topic(r["topic_id"], r["skill_id"], r["name"], int(r["level"]), int(r["order"]))
-        for r in _rows(seed / "topics.csv")
-    }
-    modules = {
-        r["module_id"]: Module(
-            r["module_id"],
-            r["topic_id"],
-            r["title"],
-            int(r["level"]),
-            int(r["minutes"]),
-            int(r["order"]),
-            _split(r.get("also_topics", "")),
-            _split(r.get("tags", "")),
-            r.get("status", "draft") or "draft",
-        )
-        for r in _rows(seed / "modules.csv")
-    }
-    edges = [
-        TopicEdge(r["from_topic"], r["to_topic"], int(r.get("level") or 2), r.get("status", "draft") or "draft")
-        for r in _rows(seed / "prerequisites.csv")
-    ]
+    part = load_kb_files(seed)
+    skills, topics, modules, edges = part["skills"], part["topics"], part["modules"], part["edges"]
 
-    variants: dict[str, Variant] = {}
+    from .tracks import VariantMap
+
+    variants: dict[str, Variant] = VariantMap()
     goals_path = seed / "goals.json"
     for v in json.loads(goals_path.read_text())["variants"] if goals_path.exists() else []:
         gs = {
@@ -350,9 +392,73 @@ def load_kb(seed_dir: str | Path) -> KB:
             meta.update(valid_from=terms[0].teaching_start, valid_to=terms[-1].end, window="terms")
         kb.source_meta["calendar"] = meta
     _load_academics(kb, seed)
+    _load_domains(kb, seed / "domains")
     _validate(kb)
     _derive(kb)
     return kb
+
+
+def _load_domains(kb: KB, root: Path) -> None:
+    """Each domain folder made by scripts/skill_graph_to_seed.py joins the catalogue. Its ids carry the domain's
+    prefix, so two domains (or the top-level seed) can never name the same skill, topic or module."""
+    if not root.is_dir():
+        return
+    from .tracks import install
+
+    for folder in sorted(p for p in root.iterdir() if (p / "domain.json").exists()):
+        meta = json.loads((folder / "domain.json").read_text())
+        part = load_kb_files(folder)
+        for name, mine, theirs in (("skill", part["skills"], kb.skills), ("topic", part["topics"], kb.topics), ("module", part["modules"], kb.modules)):
+            clash = sorted(set(mine) & set(theirs))
+            if clash:
+                raise KBError("DUPLICATE_ID", f"domain {meta['domain']}: {name} {clash[0]} is defined twice")
+            theirs.update(mine)
+        kb.edges.extend(part["edges"])
+        kb.topic_domain.update({tid: meta["domain"] for tid in part["topics"]})
+        for r in _rows(folder / "topics.csv"):
+            if r.get("description"):
+                kb.topic_text[r["topic_id"]] = r["description"]
+        for r in _rows(folder / "resources.csv"):
+            kb.resources.setdefault(r["module_id"], []).append(
+                Resource(r["unit_id"], r["module_id"], r["name"], r["kind"], r["format"], r["section"], r["url"],
+                         int(r["minutes"]) if r.get("minutes") else None, r.get("difficulty", ""), r.get("confidence", ""), r.get("primary") == "1")
+            )
+        raw = json.loads((folder / "tracks.json").read_text())
+        tracks = {t["track_id"]: Track(t["track_id"], t["name"], t.get("description", ""), bool(t.get("always_on")), tuple(t["targets"])) for t in raw["tracks"]}
+        kb.domains[meta["domain"]] = Domain(meta["domain"], meta["name"], tracks)
+    for mid in kb.resources:
+        if mid not in kb.modules:
+            raise KBError("UNKNOWN_MODULE", f"a resource names module {mid}")
+    for d in kb.domains.values():
+        if sum(t.always_on for t in d.tracks.values()) != 1:
+            raise KBError("BAD_TRACKS", f"domain {d.domain_id} needs exactly one always-on track")
+        for t in d.tracks.values():
+            for tid in t.targets:
+                if tid not in kb.topics:
+                    raise KBError("UNKNOWN_TOPIC", f"track {d.domain_id}:{t.track_id} names topic {tid}")
+    install(kb)
+
+
+def load_kb_files(folder: Path) -> dict:
+    """The catalogue files of one folder: skills, topics, modules and blocking edges."""
+    return {
+        "skills": {r["skill_id"]: r["name"] for r in _rows(folder / "skills.csv")},
+        "topics": {
+            r["topic_id"]: Topic(r["topic_id"], r["skill_id"], r["name"], int(r["level"]), int(r["order"]))
+            for r in _rows(folder / "topics.csv")
+        },
+        "modules": {
+            r["module_id"]: Module(
+                r["module_id"], r["topic_id"], r["title"], int(r["level"]), int(r["minutes"]), int(r["order"]),
+                _split(r.get("also_topics", "")), _split(r.get("tags", "")), r.get("status", "draft") or "draft",
+            )
+            for r in _rows(folder / "modules.csv")
+        },
+        "edges": [
+            TopicEdge(r["from_topic"], r["to_topic"], int(r.get("level") or 2), r.get("status", "draft") or "draft")
+            for r in _rows(folder / "prerequisites.csv")
+        ],
+    }
 
 
 def _validate(kb: KB) -> None:

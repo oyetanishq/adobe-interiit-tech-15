@@ -194,22 +194,6 @@ export default function Home() {
 				</section>
 			)}
 
-			<details className="dash-setup">
-				<summary>Demo clock · {formatDate(view.today, { weekday: "short", day: "numeric", month: "short", year: "numeric" })}</summary>
-				<p className="dash-helper">Move your day forward to see missed work, streaks and weekly checks change.</p>
-				<div className="dash-actions" style={{ marginTop: 8 }}>
-					<DashButton kind="secondary" disabled={busy} onClick={() => void act(() => learnApi.advanceClock(1))}>
-						Next day
-					</DashButton>
-					<DashButton kind="secondary" disabled={busy} onClick={() => void act(() => learnApi.advanceClock(7))}>
-						+7 days
-					</DashButton>
-					<DashButton disabled={busy} onClick={() => void act(() => learnApi.resetClock())}>
-						Back to the start
-					</DashButton>
-				</div>
-			</details>
-
 			<DashPanel
 				view={view}
 				mode={mode}
@@ -271,13 +255,20 @@ function StreakBody({ view, onProtect }: { view: DashboardView; onProtect: (kind
 }
 
 function Hero({ view, phase, open }: { view: DashboardView; phase: string; open: (m: Mode) => void }) {
-	const next = view.recommendation;
+	// before, during and just after exams the hero doesn't push the next activity (Profile → Exams and breaks)
+	const paused = view.pause && view.pause.kind !== "ramp" ? view.pause : null;
+	const next = paused ? null : view.recommendation;
 	const closed = phase === "closed";
 	const evening = phase === "evening";
 	const tomorrow = view.tomorrow_tasks;
 	let title = next?.title || "You’re on track.";
 	let tag = "Your next best step";
 	let description = next ? next.why[0] || next.description : "You have room to revisit your learning or look at the week ahead.";
+	if (paused) {
+		title = paused.kind === "exam_rest" ? "Take a breather." : "Focus on your exams.";
+		tag = paused.kind === "exam_rest" ? "Rest days" : "Exam time";
+		description = pauseText(paused);
+	}
 	if (closed || evening) {
 		title = closed ? "Tomorrow is ready." : "How did today go?";
 		tag = closed ? "Check-in complete" : "Evening check-in";
@@ -390,6 +381,7 @@ function TaskRow({ task, nextId, open }: { task: Activity; nextId?: string; open
 				<span className="dash-task-state">{text}</span>
 				<Icon name="chevron" size={14} />
 			</button>
+			{/* where to learn it: the two best for this student, the rest behind "See all" */}
 		</li>
 	);
 }
@@ -421,6 +413,7 @@ function TodayPlan({ view, open }: { view: DashboardView; open: (m: Mode) => voi
 					My Journey
 				</DashLink>
 			</header>
+			{all.length > 0 && view.pause?.kind === "ramp" && <p className="dash-pause-note">{pauseText(view.pause)}</p>}
 			{all.length ? (
 				<>
 					<Bar value={completed} max={all.length} label="Today’s progress" />
@@ -435,7 +428,7 @@ function TodayPlan({ view, open }: { view: DashboardView; open: (m: Mode) => voi
 			) : (
 				<div className="dash-empty">
 					<CalmObject name="notebook" />
-					<p>Use a free moment for your next Journey activity, or look ahead on your roadmap.</p>
+					<p>{view.pause ? pauseText(view.pause) : "Use a free moment for your next Journey activity, or look ahead on your roadmap."}</p>
 				</div>
 			)}
 			{(remaining.length > 0 || view.missed_count > 0) && (
@@ -513,4 +506,12 @@ function PlanBand({ view, open }: { view: DashboardView; open: (m: Mode) => void
 			</div>
 		</section>
 	);
+}
+
+/** Why today is empty or light: the exam pause (Profile → Exams and breaks) */
+function pauseText(p: NonNullable<DashboardView["pause"]>): string {
+	const until = new Date(`${p.until}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+	if (p.kind === "exam_rest") return `Rest after your exams. No study today; tasks come back gently after ${until}.`;
+	if (p.kind === "ramp") return `Easing back after exams: a lighter day, about ${Math.round(p.share * 100)}% of your usual time. Full days again after ${until}.`;
+	return `Exam time. Roadmap tasks are paused so you can focus on your exams, until ${until}. Good luck!`;
 }
