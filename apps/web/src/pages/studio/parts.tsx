@@ -181,7 +181,8 @@ export function ItemCard({ x, student }: { x: StudioItem; student: StudioStudent
 				)}
 			</div>
 			<div className="studio-brief-side">
-				{x.item.fit && <FitRing fit={x.item.fit} />}
+				{/* projects show no % fit; professors and openings keep the ring */}
+				{x.item.fit && x.type !== "project" && <FitRing fit={x.item.fit} />}
 				<div className="studio-card-links">
 					<a className="studio-text-link" href={apply.href} aria-label={`${x.type === "professor" ? "Email" : "Apply to"} ${titleOf(x)} by email`}>
 						{x.type === "professor" ? "Email" : "Apply"} <span aria-hidden>↗</span>
