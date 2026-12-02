@@ -226,6 +226,9 @@ export const authApi = {
 	register: (account: NewAccount) => request<User>("/api/auth/register", { method: "POST", body: account }),
 
 	logout: () => request<void>("/api/auth/logout", { method: "POST" }),
+
+	/** Change the password; the current one must be right. Every other session is logged out. */
+	changePassword: (current_password: string, new_password: string) => request<void>("/api/auth/password", { method: "POST", body: { current_password, new_password } }),
 };
 
 // ── Sessions (your own) ──────────────────────────────────────────────────────
@@ -305,6 +308,8 @@ export interface ExamPauseChange extends Omit<WeekChange, "weekday_minutes"> {
 }
 
 export const profileApi = {
+	/** Delete profile: back to before onboarding, keeping the login and the academic record. */
+	reset: (phrase: string, password: string) => request<void>("/api/me/reset", { method: "POST", body: { phrase, password } }),
 	setBuddy: (buddy: string) => request<{ buddy: string }>("/api/me/buddy", { method: "PUT", body: { buddy } }),
 	mine: () => request<StudentProfile>("/api/me/profile"),
 	previewWeek: (weekday_minutes: number[]) => request<WeekPreview>("/api/me/profile/week/preview", { method: "POST", body: { weekday_minutes } }),

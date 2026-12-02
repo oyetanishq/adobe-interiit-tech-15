@@ -12,7 +12,7 @@ from fastapi import APIRouter, HTTPException, Request, Response, UploadFile, sta
 from PIL import Image, ImageOps, UnidentifiedImageError
 from pydantic import BaseModel, Field
 
-from api import capacity, engine, tools
+from api import capacity, circles, engine, reset, tools
 from api.db import Db
 from api.engine import kb
 from api.profiles import load_profile
@@ -20,7 +20,7 @@ from api.roadmap.replan import replan
 from api.routes.dashboard import _save_state, _state
 from api.routes.plan import ProposalIn, apply_preview, option_view
 from api.schemas import StudentProfile
-from api.security import CurrentStudent, CurrentUser
+from api.security import CurrentStudent, CurrentUser, current_session_id, password_hash, revoke_user_sessions
 
 router = APIRouter(prefix="/api/me", tags=["profile"])
 # Profile photos are read by URL (an <img>), for the user and the admins
@@ -264,3 +264,25 @@ def avatar(user_id: int, request: Request, user: CurrentUser, db: Db) -> Respons
     if request.headers.get("if-none-match") == etag:
         return Response(status_code=status.HTTP_304_NOT_MODIFIED, headers=headers)
     return Response(content=bytes(row["image"]), media_type=row["content_type"], headers=headers)
+
+
+RESET_PHRASE = "delete my profile"
+
+
+class ResetIn(BaseModel):
+    phrase: str
+    password: str
+
+
+@router.post("/reset", status_code=status.HTTP_204_NO_CONTENT)
+def reset_profile(body: ResetIn, user: CurrentStudent, db: Db, request: Request) -> None:
+    """Delete profile (Danger zone): back to before onboarding, keeping the login and the academic record
+    (api/reset.py). Needs the phrase and the password; other sessions are logged out, this one goes to onboarding."""
+    if body.phrase.strip().lower() != RESET_PHRASE:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, f"Type “{RESET_PHRASE}” to confirm.")
+    row = db.execute("SELECT password_hash FROM users WHERE id = %s", (user["id"],)).fetchone()
+    if row is None or not password_hash.verify(body.password, row["password_hash"]):
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Your password is wrong.")
+    for circle_id in reset.reset_profile(db, user["id"]):
+        circles.publish(circle_id, {"type": "members"})  # tell the circle a member left
+    revoke_user_sessions(user["id"], keep=current_session_id(request))

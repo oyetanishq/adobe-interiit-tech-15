@@ -8,7 +8,8 @@
  * formats, practice preferences and the time for each day are edited in dialogs here; a new time for each day
  * re-plans the roadmap from tomorrow, with Undo. Added: choosing your buddy, where you're logged in, the academic
  * record, a profile photo (the avatar opens its dialog), and at the bottom a danger zone to clear what My Buddy
- * remembers (typed confirmation).
+ * remembers or delete the profile (typed confirmation; Delete profile also asks for the password). An Account card
+ * shows the login email and changes the password.
  */
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Camera } from "lucide-react";
@@ -22,7 +23,7 @@ import { domainFor, practiceOptions, preferenceOptions } from "@/lib/calm-catalo
 import { dashboardApi } from "@/lib/dashboard";
 import { isStale, learnApi, type OnboardingState, type SettingsUpdate } from "@/lib/learn";
 import { notificationsApi, VOICE_CHANGED, VOICES, type Voice } from "@/lib/notifications";
-import { profileApi, type ExamPause, type ExamPausePreview, type StudentProfile, type WeekChange, type WeekPreview } from "@/lib/api";
+import { authApi, profileApi, type ExamPause, type ExamPausePreview, type StudentProfile, type WeekChange, type WeekPreview } from "@/lib/api";
 import { useMyBuddy } from "@/lib/use-my-buddy";
 import { DayTargets } from "@/pages/onboarding/week";
 import { useAuthStore } from "@/store/auth";
@@ -141,6 +142,7 @@ function Body({ student, state, onSettings }: { student: StudentProfile; state: 
 							</div>
 						</dl>
 					</div>
+					<AccountCard />
 					{/* where the template has Discovery interests (no Project Studio yet) */}
 					<SessionsCard />
 				</div>
@@ -508,10 +510,99 @@ function WeekDialog({ mins, onClose, onChanged }: { mins: number[]; onClose: () 
 	);
 }
 
+/** Account: the login email (read only) and "Change password" */
+function AccountCard() {
+	const email = useAuthStore((s) => s.user?.email);
+	const [open, setOpen] = useState(false);
+	const [done, setDone] = useState(false);
+	return (
+		<div className="card account-card">
+			<h3>Account</h3>
+			<ul className="account-list">
+				<li className="listline">
+					<div>
+						<small>Email</small>
+						<strong>{email}</strong>
+					</div>
+				</li>
+				<li className="listline">
+					<div>
+						<small>Password</small>
+						<strong aria-label="Hidden">••••••••</strong>
+					</div>
+					<button type="button" className="btn secondary sm" onClick={() => setOpen(true)}>
+						Change password
+					</button>
+				</li>
+			</ul>
+			{done && (
+				<p className="profile-note" role="status">
+					Password changed. Other devices were logged out.
+				</p>
+			)}
+			{open && (
+				<PasswordDialog
+					onClose={() => setOpen(false)}
+					onDone={() => {
+						setOpen(false);
+						setDone(true);
+					}}
+				/>
+			)}
+		</div>
+	);
+}
+
+/** Change password: the current one, then the new one twice */
+function PasswordDialog({ onClose, onDone }: { onClose: () => void; onDone: () => void }) {
+	const [current, setCurrent] = useState("");
+	const [next, setNext] = useState("");
+	const [again, setAgain] = useState("");
+	const [error, setError] = useState<string | null>(null);
+	const [busy, setBusy] = useState(false);
+	const problem = next.length > 0 && next.length < 8 ? "Use at least 8 characters." : again.length > 0 && again !== next ? "The two new passwords don’t match." : null;
+	const ready = current.length > 0 && next.length >= 8 && again === next && !busy;
+	return (
+		<CalmDialog open onClose={onClose} title="Change password">
+			<form
+				className="cw-form"
+				onSubmit={(e) => {
+					e.preventDefault();
+					if (!ready) return;
+					setBusy(true);
+					setError(null);
+					authApi.changePassword(current, next).then(onDone, (err: unknown) => {
+						setError(message(err, "Couldn’t change the password"));
+						setBusy(false);
+					});
+				}}
+			>
+				<label htmlFor="pw-current">Current password</label>
+				<input id="pw-current" type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} />
+				<label htmlFor="pw-new">New password</label>
+				<input id="pw-new" type="password" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} />
+				<label htmlFor="pw-again">New password again</label>
+				<input id="pw-again" type="password" autoComplete="new-password" value={again} onChange={(e) => setAgain(e.target.value)} />
+				<p className="cw-muted">At least 8 characters. You stay logged in here; other devices are logged out.</p>
+				{(error ?? problem) && <p role="alert">{error ?? problem}</p>}
+				<div className="cw-actions">
+					<CalmButton type="submit" arrow={false} disabled={!ready}>
+						Change password
+					</CalmButton>
+					<CalmButton kind="text" onClick={onClose}>
+						Cancel
+					</CalmButton>
+				</div>
+			</form>
+		</CalmDialog>
+	);
+}
+
 /** The bottom of the page: actions that can't be undone, each confirmed by typing a phrase */
 function DangerZone() {
 	const [open, setOpen] = useState(false);
 	const [done, setDone] = useState(false);
+	const [deleting, setDeleting] = useState(false);
 	return (
 		<section className="card danger-zone" aria-labelledby="danger-zone-title">
 			<h3 id="danger-zone-title">Danger zone</h3>
@@ -529,6 +620,16 @@ function DangerZone() {
 					My Buddy’s memory and your conversations are cleared.
 				</p>
 			)}
+			<div className="danger-row">
+				<div>
+					<strong>Delete profile</strong>
+					<p className="sub">Start again from onboarding. Your roadmap, progress, answers, chats, saved items, photo and Study Circles are deleted. Your login and academic record stay.</p>
+				</div>
+				<button type="button" className="btn sm danger" onClick={() => setDeleting(true)}>
+					Delete profile
+				</button>
+			</div>
+			{deleting && <DeleteProfileDialog onClose={() => setDeleting(false)} />}
 			{open && (
 				<ForgetDialog
 					onClose={() => setOpen(false)}
@@ -539,6 +640,57 @@ function DangerZone() {
 				/>
 			)}
 		</section>
+	);
+}
+
+const DELETE_PHRASE = "delete my profile";
+
+/** Delete profile: back to before onboarding. Typing the phrase and the password arms it; then onboarding opens. */
+function DeleteProfileDialog({ onClose }: { onClose: () => void }) {
+	const [typed, setTyped] = useState("");
+	const [password, setPassword] = useState("");
+	const [error, setError] = useState<string | null>(null);
+	const [busy, setBusy] = useState(false);
+	const armed = typed.trim().toLowerCase() === DELETE_PHRASE && password.length > 0;
+	return (
+		<CalmDialog open onClose={onClose} title="Delete your profile?">
+			<form
+				className="cw-form danger-form"
+				onSubmit={(e) => {
+					e.preventDefault();
+					if (!armed || busy) return;
+					setBusy(true);
+					setError(null);
+					profileApi.reset(typed, password).then(
+						// a full reload, so nothing from the old profile stays in memory
+						() => window.location.assign("/onboarding"),
+						(err: unknown) => {
+							setError(message(err, "Couldn’t delete the profile"));
+							setBusy(false);
+						},
+					);
+				}}
+			>
+				<p className="cw-muted">
+					You go back to the start of onboarding. Deleted: your roadmap and goal, progress and answers, every chat and what My Buddy remembers, notifications, saved opportunities, your photo, and your Study Circles (a circle you own passes to its next member). Kept: your email, password, name and academic record. This can’t be undone.
+				</p>
+				<label htmlFor="delete-confirm">
+					Type <b>{DELETE_PHRASE}</b> to confirm
+				</label>
+				<input id="delete-confirm" autoComplete="off" spellCheck={false} value={typed} onChange={(e) => setTyped(e.target.value)} />
+				<label htmlFor="delete-password">Your password</label>
+				<input id="delete-password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+				{error && <p role="alert">{error}</p>}
+				<div className="cw-actions">
+					<CalmButton type="submit" className="danger" arrow={false} disabled={!armed || busy}>
+						Delete profile
+					</CalmButton>
+					<CalmButton kind="text" onClick={onClose}>
+						Cancel
+					</CalmButton>
+				</div>
+			</form>
+		</CalmDialog>
 	);
 }
 

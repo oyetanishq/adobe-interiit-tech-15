@@ -23,6 +23,13 @@
 .fork-app .fork-profile .profile-note[role="alert"] { color: light-dark(#a4442f, #e07a63); }
 /* the mascot picker (template my-buddy.js settings panel), in a card */
 .fork-app .fork-profile .buddy-mascots { margin: 12px 0 0; }
+/* Account: login email and Change password */
+.fork-app .account-card .account-list { margin: 6px 0 0; padding: 0; list-style: none; }
+.fork-app .account-card .account-list .listline { padding: 10px 0; justify-content: space-between; gap: 12px; font-size: 12px; }
+.fork-app .account-card .account-list .listline > div { min-width: 0; }
+.fork-app .account-card .account-list small { display: block; margin-bottom: 2px; color: var(--muted); font-size: 10.5px; }
+.fork-app .account-card .account-list strong { font-weight: 650; overflow-wrap: anywhere; }
+
 /* where you're logged in (components/sessions-card.tsx: Profile and the admin's Sessions page) */
 .fork-app .sessions-card { scroll-margin-top: 18px; }
 .fork-app .sessions-card .session-list { margin: 6px 0 0; padding: 0; list-style: none; }
@@ -38,6 +45,7 @@
 /* the danger zone, last on the page: red outline, its action in red */
 .fork-app .fork-profile .danger-zone { margin-top: 34px; border-color: light-dark(#f0d3cc, #3e2b27); background: light-dark(#fffaf8, #1b1817); }
 .fork-app .fork-profile .danger-zone h3 { margin: 0 0 14px; color: light-dark(#a4442f, #e07a63); }
+.fork-app .fork-profile .danger-row + .danger-row { margin-top: 14px; padding-top: 14px; border-top: 1px solid light-dark(#f0d3cc, #3e2b27); }
 .fork-app .fork-profile .danger-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .fork-app .fork-profile .danger-row strong { font-size: 13px; font-weight: 650; }
 .fork-app .fork-profile .danger-row .sub { margin: 2px 0 0; }
