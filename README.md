@@ -66,8 +66,8 @@ The database starts with these seeded accounts (synthetic people; change them in
 
 | Role | Email | Password |
 |---|---|---|
-| Admin | `admin@example.com` | `admin12345` |
-| Students | the 6 in `data/seed/students.csv`, e.g. `aarav.mehta@example.com` | `student123` |
+| Admin | `admin@mycollege.edu` | `admin12345` |
+| Students | the 6 in `data/seed/students.csv`, e.g. `aarav.mehta@mycollege.edu` | `student123` |
 
 Admins can also create more admins at `/register` (open to anyone for now) and add or delete students on the
 Students page (`/admin`). A student's name there opens their profile and academic record, where the admin edits

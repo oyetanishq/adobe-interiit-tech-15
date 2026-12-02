@@ -33,7 +33,7 @@ Read from the environment, then the repo-root `.env` (see the root `.env.example
 | `REDIS_URL` | `redis://127.0.0.1:6379/0` | Redis (sessions) |
 | `SESSION_TTL_SECONDS` | `604800` | How long a login lasts (7 days, not extended by activity) |
 | `COOKIE_SECURE` | `false` | Set `true` once served over https |
-| `SEED_ADMIN_NAME` / `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` | `Admin` / `admin@example.com` / `admin12345` | The admin created by migration 0002 |
+| `SEED_ADMIN_NAME` / `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` | `Admin` / `admin@mycollege.edu` / `admin12345` | The admin created by migration 0002 |
 | `SEED_STUDENT_PASSWORD` | `student123` | Password of every student in `data/seed/students.csv` |
 | `SEED_DIR` | `data/seed` | Folder with the seed files (defaults are resolved from the repo root, so any working directory works) |
 | `QUESTIONS_DIR` | `data/seed/questions` | The question bank seed (docs/question-bank.md) |
@@ -90,10 +90,10 @@ The rules, which match the roadmap engine's (`tests/test_engine_parity.py` check
   the catalogue, is recorded as the slot itself.
 - `expected_semester` counts odd semesters from July to December and even ones from January to June.
 
-Try it with curl (`--json` sets the JSON content type, which is required; use `example.com` addresses, since
+Try it with curl (`--json` sets the JSON content type, which is required; use `mycollege.edu` addresses like every account, since
 reserved domains like `.test` are rejected):
 
 ```bash
-curl -c jar --json '{"name":"Admin","email":"admin@example.com","password":"adminpass1"}' localhost:8080/api/auth/register
+curl -c jar --json '{"name":"Admin","email":"admin@mycollege.edu","password":"adminpass1"}' localhost:8080/api/auth/register
 curl -b jar localhost:8080/api/auth/me
 ```

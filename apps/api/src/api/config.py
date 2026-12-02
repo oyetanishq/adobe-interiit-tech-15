@@ -29,7 +29,7 @@ class Settings(BaseSettings):
     # Seed accounts and student records, created by migrations 0002 and 0005
     seed_dir: str = str(DATA / "seed")
     seed_admin_name: str = "Admin"
-    seed_admin_email: str = "admin@example.com"
+    seed_admin_email: str = "admin@mycollege.edu"
     seed_admin_password: str = "admin12345"
     seed_student_password: str = "student123"
 

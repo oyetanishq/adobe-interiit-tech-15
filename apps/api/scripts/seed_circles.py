@@ -17,40 +17,40 @@ from typing import Any
 
 from api.db import connect, redis_client
 
-ME = "diya.raghavan@example.com"
+ME = "diya.raghavan@mycollege.edu"
 
 CIRCLES: list[dict[str, Any]] = [
     {
         "name": "DSA before placements",
         "about": "Two problems a day and one mock a week until the placement season. We explain, not just paste code.",
         "goal": "career", "size": 5, "visibility": "open", "color": 0,
-        "owner": "kabir.singh@example.com", "members": [ME, "rohan.das@example.com"],
+        "owner": "kabir.singh@mycollege.edu", "members": [ME, "rohan.das@mycollege.edu"],
         "posts": [
-            ("kabir.singh@example.com", 50, "Welcome in! Plan for this week: arrays and hashing. Post a doubt here whenever you're stuck for more than 20 minutes.", False, None, False, []),
-            ("rohan.das@example.com", 30, "Why is a lookup in a Python dict O(1) on average but O(n) in the worst case? What makes the worst case happen?", True, "topic:dsa.hashing", True, [
-                ("kabir.singh@example.com", "Collisions. If many keys land in the same bucket, a lookup walks through all of them. A good hash and resizing keep buckets short, so on average it's constant."),
+            ("kabir.singh@mycollege.edu", 50, "Welcome in! Plan for this week: arrays and hashing. Post a doubt here whenever you're stuck for more than 20 minutes.", False, None, False, []),
+            ("rohan.das@mycollege.edu", 30, "Why is a lookup in a Python dict O(1) on average but O(n) in the worst case? What makes the worst case happen?", True, "topic:dsa.hashing", True, [
+                ("kabir.singh@mycollege.edu", "Collisions. If many keys land in the same bucket, a lookup walks through all of them. A good hash and resizing keep buckets short, so on average it's constant."),
                 (ME, "Python also resizes the table when it's about two-thirds full, which is why inserts stay O(1) amortised."),
-                ("rohan.das@example.com", "That makes sense now, thanks both!"),
+                ("rohan.das@mycollege.edu", "That makes sense now, thanks both!"),
             ]),
             (ME, 8, "Shared a sheet of 15 two-pointer problems in the library, sorted from easy to hard.", False, None, False, []),
-            ("kabir.singh@example.com", 5, "How do I tell when a problem needs DP instead of greedy? I keep picking greedy and failing a hidden test.", True, "topic:dsa.dynamic_programming", False, [
+            ("kabir.singh@mycollege.edu", 5, "How do I tell when a problem needs DP instead of greedy? I keep picking greedy and failing a hidden test.", True, "topic:dsa.dynamic_programming", False, [
                 (ME, "Try to find a counter-example to the greedy choice on a tiny input first. If you find one, it usually needs DP."),
             ]),
-            ("rohan.das@example.com", 1, "Mock interview on Saturday at 6? I can be the interviewer this time.", False, None, False, []),
+            ("rohan.das@mycollege.edu", 1, "Mock interview on Saturday at 6? I can be the interviewer this time.", False, None, False, []),
         ],
         "links": [
             (ME, "Two-pointer problem sheet", "https://docs.google.com/spreadsheets/d/two-pointer-sheet", "revision", "topic:dsa.arrays_linked_lists", "15 problems, easy to hard, with the pattern for each."),
-            ("kabir.singh@example.com", "Big-O cheat sheet", "https://www.bigocheatsheet.com/", "notes", "topic:dsa.complexity", ""),
-            ("rohan.das@example.com", "Graph algorithms, visualised", "https://visualgo.net/en/dfsbfs", "video", "topic:dsa.graphs", "Step through BFS and DFS one node at a time."),
+            ("kabir.singh@mycollege.edu", "Big-O cheat sheet", "https://www.bigocheatsheet.com/", "notes", "topic:dsa.complexity", ""),
+            ("rohan.das@mycollege.edu", "Graph algorithms, visualised", "https://visualgo.net/en/dfsbfs", "video", "topic:dsa.graphs", "Step through BFS and DFS one node at a time."),
         ],
     },
     {
         "name": "Sem 5 core, together",
         "about": "Heat and mass transfer, reaction engineering and thermo, worked problem by problem before the end-sems.",
         "goal": "academic", "size": 4, "visibility": "open", "color": 2,
-        "owner": "sana.qureshi@example.com", "members": ["aarav.mehta@example.com"],
+        "owner": "sana.qureshi@mycollege.edu", "members": ["aarav.mehta@mycollege.edu"],
         "posts": [
-            ("sana.qureshi@example.com", 20, "Let's each bring one past-paper question to every meet-up.", False, None, False, []),
+            ("sana.qureshi@mycollege.edu", 20, "Let's each bring one past-paper question to every meet-up.", False, None, False, []),
         ],
         "links": [],
     },
@@ -58,9 +58,9 @@ CIRCLES: list[dict[str, Any]] = [
         "name": "Projects after class",
         "about": "Small web and data projects for our portfolios. Weekly demo, honest feedback.",
         "goal": "project", "size": 5, "visibility": "open", "color": 4,
-        "owner": "meera.iyer@example.com", "members": ["rohan.das@example.com"],
+        "owner": "meera.iyer@mycollege.edu", "members": ["rohan.das@mycollege.edu"],
         "posts": [
-            ("meera.iyer@example.com", 70, "Demo day is every Sunday. Show what you built, even if it's half done.", False, None, False, []),
+            ("meera.iyer@mycollege.edu", 70, "Demo day is every Sunday. Show what you built, even if it's half done.", False, None, False, []),
         ],
         "links": [],
     },
@@ -68,7 +68,7 @@ CIRCLES: list[dict[str, Any]] = [
         "name": "Quiet revision room",
         "about": "Low-key revision for the core courses. No pressure, just company.",
         "goal": "both", "size": 4, "visibility": "private", "color": 3,
-        "owner": "meera.iyer@example.com", "members": ["kabir.singh@example.com"],
+        "owner": "meera.iyer@mycollege.edu", "members": ["kabir.singh@mycollege.edu"],
         "invite": ME,
         "posts": [],
         "links": [],
@@ -77,15 +77,15 @@ CIRCLES: list[dict[str, Any]] = [
 
 # Extra "can help with" items, so Skill Exchange has something to pair before anyone has mastered a topic
 SKILLS = [
-    ("kabir.singh@example.com", "topic:dsa.hashing", "offer"),
-    ("kabir.singh@example.com", "topic:dsa.graphs", "offer"),
-    ("kabir.singh@example.com", "topic:dsa.dynamic_programming", "need"),
-    ("rohan.das@example.com", "topic:dsa.arrays_linked_lists", "need"),
-    ("rohan.das@example.com", "topic:programming.functions_recursion", "offer"),
-    ("meera.iyer@example.com", "topic:dsa.trees_bst", "offer"),
-    ("meera.iyer@example.com", "topic:dsa.sorting_searching", "offer"),
-    ("sana.qureshi@example.com", "topic:dsa.dynamic_programming", "offer"),
-    ("aarav.mehta@example.com", "topic:dsa.heaps_priority_queues", "offer"),
+    ("kabir.singh@mycollege.edu", "topic:dsa.hashing", "offer"),
+    ("kabir.singh@mycollege.edu", "topic:dsa.graphs", "offer"),
+    ("kabir.singh@mycollege.edu", "topic:dsa.dynamic_programming", "need"),
+    ("rohan.das@mycollege.edu", "topic:dsa.arrays_linked_lists", "need"),
+    ("rohan.das@mycollege.edu", "topic:programming.functions_recursion", "offer"),
+    ("meera.iyer@mycollege.edu", "topic:dsa.trees_bst", "offer"),
+    ("meera.iyer@mycollege.edu", "topic:dsa.sorting_searching", "offer"),
+    ("sana.qureshi@mycollege.edu", "topic:dsa.dynamic_programming", "offer"),
+    ("aarav.mehta@mycollege.edu", "topic:dsa.heaps_priority_queues", "offer"),
     (ME, "topic:dsa.arrays_linked_lists", "offer"),
     (ME, "topic:dsa.dynamic_programming", "offer"),
     (ME, "topic:dsa.graphs", "need"),

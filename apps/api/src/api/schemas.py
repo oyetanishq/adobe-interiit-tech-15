@@ -9,7 +9,7 @@ from pydantic_core import PydanticCustomError
 
 # Lower-cased so the UNIQUE email column is effectively case-insensitive (the table also checks it).
 # EmailStr also normalises the address (e.g. punycode domains back to Unicode, which Chrome sends).
-# It rejects reserved domains like .test and localhost; use example.com for test accounts.
+# It rejects reserved domains like .test and localhost; every account uses @mycollege.edu (migration 0035).
 Email = Annotated[EmailStr, AfterValidator(str.lower)]
 
 
