@@ -171,7 +171,7 @@ def convert(bank: Path, out: Path, meta_file: Path | None = None) -> dict[str, A
 
     out.mkdir(parents=True, exist_ok=True)
     for f in out.glob("*.jsonl"):
-        if f.stem not in by_domain:
+        if f.stem in DOMAINS and f.stem not in by_domain:  # a domain with no questions left; other files (cses.jsonl) stay
             f.unlink()
     for domain, rows in by_domain.items():
         rows.sort(key=lambda r: r["id"])

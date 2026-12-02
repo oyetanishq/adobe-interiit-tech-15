@@ -1,4 +1,4 @@
-import ReactMarkdown from "react-markdown";
+import ReactMarkdown, { defaultUrlTransform } from "react-markdown";
 import rehypeKatex from "rehype-katex";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
@@ -12,11 +12,17 @@ import "katex/dist/katex.min.css";
 export function Markdown({ children, className = "" }: { children: string; className?: string }) {
 	return (
 		<div className={`md text-[13px] leading-relaxed ${className}`}>
-			<ReactMarkdown remarkPlugins={[remarkGfm, remarkMath]} rehypePlugins={[[rehypeKatex, { throwOnError: false, strict: false }]]}>
+			<ReactMarkdown remarkPlugins={[remarkGfm, remarkMath]} rehypePlugins={[[rehypeKatex, { throwOnError: false, strict: false }]]} urlTransform={imageOrSafeUrl}>
 				{withDollarMath(children)}
 			</ReactMarkdown>
 		</div>
 	);
+}
+
+/** Pictures embedded in a question (data:image/…, e.g. the CSES problems' diagrams) as well as the usual safe links.
+ * They only ever reach an <img>, which runs no script, even for SVG. */
+function imageOrSafeUrl(url: string, key: string): string {
+	return key === "src" && /^data:image\/(png|jpeg|gif|webp|svg\+xml);base64,/i.test(url) ? url : defaultUrlTransform(url);
 }
 
 /** One line of markdown inside other text (an answer option): code, bold, italics and maths, no paragraph or block. */

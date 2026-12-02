@@ -44,6 +44,13 @@ cover 137 topics (AI-ML 76, SDE 21, Chemical 20, CBF 20), about 16 each. Every o
 Questions turn on by themselves where they exist: module checks, quizzes, hands-on tasks and the onboarding skill
 check. Topics without questions keep "mark it done", and Mastery shows no Practise button for them.
 
+**CSES Problem Set** (`cses.jsonl`, from `scripts/cses_to_seed.py`): 307 graded coding practicals in C++ or Python,
+in eight SDE "Data structures and algorithms" topics (competitive programming practice 128, number theory 50,
+sorting and searching 41, graphs 27, dynamic programming 22, strings 16, trees 15, shortest paths 8). Each has the
+CSES examples as sample tests and the 10 smallest official hidden tests. Left out: 76 problems that need their own
+checker program, 6 interactive ones, and 11 whose every hidden test is over 256 KB. Statements are CC BY-SA 4.0
+and link back to cses.fi.
+
 **Gap:** AI-ML is nearly complete (Foundations 9 of 12 topics). The other domains' Foundations tracks are thin:
 SDE 3 of 14, CBF 2 of 9, Chemical 2 of 15. Generating for those next would make the skill check and the module
 checks cover the start of every roadmap.
@@ -53,6 +60,7 @@ checks cover the start of every roadmap.
 | Task | Command |
 |---|---|
 | New or changed questions from the generator | `cd apps/api && uv run python scripts/questions_to_seed.py` (writes `data/seed/questions/` and `report.md`) |
+| New or changed CSES problems | `cd apps/api && uv run python scripts/cses_to_seed.py` (reads `../adobe-final-boss/questions-for-kb/bank`, writes `cses.jsonl`) |
 | Load them into the database | restart the api (it syncs at startup) |
 | Give the local grader the new questions | `make grader` (restarts it; it reads the seed at startup) |
 | Deploy | `deploy/cloudrun/upload-data.sh`, then the deploy workflow (the grader image gets its folders at build) |
@@ -62,6 +70,7 @@ Edit the seed through the converter, not by hand: each record's hash and version
 ## Files
 
 - `apps/api/scripts/questions_to_seed.py`: bank folders (the generator's layout) → seed JSON, versions, report
+- `apps/api/scripts/cses_to_seed.py`: the CSES export → graded coding practicals (`cses.jsonl`)
 - `apps/api/src/api/questions.py`: `records`, `sync` (seed → table)
 - `apps/grader/core/src/grader_core/seed.py`: the grader's reader (seed → its challenge folders)
 - `apps/api/src/api/bank.py`: the bank the API uses, read from the table
