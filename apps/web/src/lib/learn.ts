@@ -1,5 +1,6 @@
 /** The student's learning journey: onboarding, roadmap, practice, mastery and the buddy chat. */
-import { ApiError, request } from "@/lib/api";
+import type { ResourceCard } from "@/lib/resources";
+import { ApiError, type ExamPause, request } from "@/lib/api";
 
 const BASE_URL = import.meta.env.VITE_API_URL ?? "http://localhost:8080";
 
@@ -27,6 +28,35 @@ export interface GoalOption {
 	skills: { skill_id: string; name: string; importance: Importance; required_level: number }[];
 	/** A first small step: the earliest module of the goal's most necessary skill */
 	first_experiment: { title: string; minutes: number; topic: string; skill: string } | null;
+	/** A domain goal (docs/domain-roadmaps): its domain, the hours of its base track, the tracks to pick from */
+	domain?: string;
+	domain_name?: string;
+	hours?: number;
+	tracks?: TrackOption[];
+	/** Whether the question bank has a skill check for it; onboarding skips the check when not */
+	has_check?: boolean;
+}
+
+export interface TrackOption {
+	track_id: string;
+	name: string;
+	description: string;
+	always_on: boolean;
+	/** The hours it adds beyond the base track (for the base track: its own hours) */
+	hours: number;
+	topics: { topic_id: string; name: string }[];
+}
+
+/** The goal a saved goal id belongs to: its own entry, or its domain's for "<domain>:<tracks>". */
+export function goalOf(goals: GoalOption[], goalId: string | null | undefined): GoalOption | undefined {
+	if (!goalId) return undefined;
+	return goals.find((g) => g.variant_id === goalId) ?? goals.find((g) => g.domain && goalId.startsWith(`${g.domain}:`));
+}
+
+/** The tracks in a domain goal id, in the order they were added ("sde:foundations+backend" -> [foundations, backend]). */
+export function tracksOf(goalId: string | null | undefined): string[] {
+	if (!goalId || !goalId.includes(":")) return [];
+	return goalId.split(":")[1].split(";")[0].split("+").filter(Boolean);
 }
 
 /** The onboarding screens, in order (FORK flow, docs/fork-redesign Phase 1). */
@@ -80,6 +110,10 @@ export interface OnboardingState {
 		/** The template's practice settings: fb (feedback), dif, len (session length), mis (on a mistake), start */
 		practice_style: Record<string, string>;
 		preference_notes: PreferenceNotes;
+		/** No roadmap tasks `before` days ahead of an exam and during it, none for `rest` days after, then back over `ramp` days */
+		exam_pause: ExamPause;
+		/** The student's own breaks; kind "exam" for their own exams (a class test, GATE), paused like the institute's */
+		breaks: { from: string; to: string; kind?: "break" | "exam"; reason?: string }[];
 	};
 	goals: GoalOption[];
 	term: { term_id: string; teaching_start: string; endsem_end: string; courses: { course_id: string; name: string; credits: number }[] } | null;
@@ -321,6 +355,8 @@ export interface TopicMastery {
 	hands_on: { tasks: number; passed: boolean };
 	/** Hands-on and written tasks the bank has for this topic (the list is at /practice/tasks/<topic>) */
 	task_count: number;
+	/** quiz questions for the topic; 0: nothing to practise yet */
+	quiz_count: number;
 	modules_total: number;
 	modules_finished: number;
 	modules_left_minutes: number;
@@ -628,6 +664,8 @@ export interface ChatMessage {
 	content: string;
 	created_at: string;
 	proposal: Proposal | null;
+	/** "Where to learn it" lists the buddy found for this reply */
+	cards?: ResourceCard[];
 }
 
 /** A past conversation, for My Buddy's History */
@@ -659,7 +697,7 @@ export interface ChatPage {
 	activity?: string;
 }
 
-export type ChatEvent = { type: "text"; data: string } | { type: "tool"; data: string } | { type: "proposal"; data: Proposal } | { type: "done"; data: unknown } | { type: "error"; data: string };
+export type ChatEvent = { type: "text"; data: string } | { type: "tool"; data: string } | { type: "proposal"; data: Proposal } | { type: "resources"; data: ResourceCard } | { type: "done"; data: unknown } | { type: "error"; data: string };
 
 /** Sends a message and calls `onEvent` for each server-sent event as it arrives. */
 export async function streamChat(message: string, onEvent: (e: ChatEvent) => void, page?: ChatPage): Promise<void> {
@@ -720,8 +758,6 @@ export const learnApi = {
 	previewUpdate: () => request<UpdatePreview & StoredPreview>("/api/me/plan/update/preview", { method: "POST" }),
 	applyUpdate: (proposal_id: number) => request<{ summary: PlanSummary }>("/api/me/plan/update", { method: "POST", body: { proposal_id } }),
 	courseBlock: (block_id: string, done: boolean) => request<{ status: string }>("/api/me/plan/course-block", { method: "POST", body: { block_id, done } }),
-	advanceClock: (days: number) => request<{ today: string }>("/api/me/clock", { method: "POST", body: { days } }),
-	resetClock: () => request<{ today: string }>("/api/me/clock/reset", { method: "POST" }),
 
 	mastery: () => request<MasteryView>("/api/me/mastery"),
 	/** Skill levels on two days (YYYY-MM-DD); left out, they are onboarding and today */

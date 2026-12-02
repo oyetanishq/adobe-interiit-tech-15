@@ -23,9 +23,10 @@ from pydantic import BaseModel, Field
 
 from api import answers as evidence
 from api import consent
-from api import bank, comeback, diagnostic, engine, next_action, semester, stuck, tools
+from api import bank, comeback, diagnostic, engine, next_action, resources, semester, stuck, tools
 from api.db import Db
 from api.engine import kb
+from api.roadmap.daycap import pause
 from api.roadmap.replan import replan
 from api.roadmap.state import build_state, clamp_minutes
 from api.routes.plan import ProposalIn, _decorate, _done_ids, apply_preview, needs_check, option_view, verified
@@ -126,6 +127,16 @@ def _activities(day: dict[str, Any] | None, marks: dict[str, Any], today: str, c
             "status": done or mark or "upcoming",
         })
     return out
+
+
+def _with_resources(acts: list[dict[str, Any]], settings: dict[str, Any]) -> list[dict[str, Any]]:
+    """Each learning module's resources, the student's formats first (api/resources.py). Nothing is left out."""
+    picks = settings.get("learning_formats") or []
+    avoid = (settings.get("preference_notes") or {}).get("avoid") or []
+    for a in acts:
+        if a["id"] in kb().modules:
+            a["resources"] = resources.for_module(a["id"], picks, avoid)
+    return acts
 
 
 def _learning_days(db: Db, uid: int, today: date) -> set[str]:
@@ -531,7 +542,9 @@ def dashboard(user: CurrentStudent, db: Db) -> dict[str, Any]:
     except Exception:  # noqa: BLE001 - a measurement must never take the dashboard down
         escalations = {}
     skill = _skill_check(db, uid)
-    rec = _recommendation(activities, days, today, assessment, plan, data, build_state(kb(), engine.engine_profile(db, uid), engine.events(db, uid)), goal, escalations, skill["status"] == "done")
+    profile = engine.engine_profile(db, uid)
+    rec = _recommendation(activities, days, today, assessment, plan, data, build_state(kb(), profile, engine.events(db, uid)), goal, escalations, skill["status"] == "done")
+    paused = pause(kb(), profile, today)
     if rec is not None:
         _log_recommendation(db, uid, today, data, rec.pop("_log", None))
     missed = sum(1 for d in days if d["date"] < t for e in d["entries"] if e["kind"] != "semester" and not e["done"])
@@ -543,8 +556,10 @@ def dashboard(user: CurrentStudent, db: Db) -> dict[str, Any]:
         "goal": goal,
         "version": cur["version"],
         "summary": engine.plan_summary(plan),
-        "activities": activities,
-        "tomorrow_tasks": _activities(by_date.get(tomorrow), {}, tomorrow, None, goal_skills),
+        "activities": _with_resources(activities, s),
+        "tomorrow_tasks": _with_resources(_activities(by_date.get(tomorrow), {}, tomorrow, None, goal_skills), s),
+        # the formats the student ranks resources by (the "prefer this" control on a task writes learning_formats)
+        "resource_prefs": {"learning_formats": s.get("learning_formats") or [], "formats": resources.wanted(s.get("learning_formats"))},
         "recommendation": rec,
         "escalations": [{k: e[k] for k in ("topic_id", "name", "step", "kind", "text", "href", "evidence")} for e in escalations.values()],
         "streak": _streak(db, uid, today, data, {c["day"].isoformat() for c in checkins}),
@@ -559,6 +574,8 @@ def dashboard(user: CurrentStudent, db: Db) -> dict[str, Any]:
         "celebrated": data["celebrated"],
         "missed_count": missed,
         "skill_check": skill,
+        # the exam pause (docs/exam-pause.md) when it changes today: why the plan is empty or light, and until when
+        "pause": {"kind": paused[0], "share": round(paused[1], 2), "until": paused[2].isoformat()} if paused else None,
     })
 
 

@@ -1,5 +1,5 @@
 # OpenFOAM executor: official OpenCFD v2606 runtime, slimmed, + the stdlib executor loop and harness.
-# Build context: apps/executor (extra context `templates`: data/bank/templates). Runs with network_mode: none (docker-compose.yml).
+# Build context: apps/executor (extra context `templates`: apps/executor/templates). Runs with network_mode: none (docker-compose.yml).
 #
 #   1. full    – OpenCFD image + python3, code execution switched off, harness installed
 #   2. trace   – run every CFD reference/variant (and a pimpleFoam case) under strace with the

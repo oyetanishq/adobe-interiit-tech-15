@@ -30,9 +30,10 @@ COPY --from=build /app/README.md /app/alembic.ini ./
 # Seed files: an extra build context (`seed` = data/seed), set in docker-compose.yml
 COPY --from=seed . ./data/seed
 
-# data/seed/roadmap is the engine's knowledge base and also the course catalogue (one copy). The question bank is mounted at /bank.
+# data/seed/roadmap is the engine's knowledge base and also the course catalogue (one copy); data/seed/questions is
+# the question bank, synced into the questions table at startup.
 ENV SEED_DIR=/app/data/seed CATALOGUE_DIR=/app/data/seed/roadmap ENGINE_SEED_DIR=/app/data/seed/roadmap \
-    BANK_DIR=/bank LITELLM_LOCAL_MODEL_COST_MAP=True
+    QUESTIONS_DIR=/app/data/seed/questions LITELLM_LOCAL_MODEL_COST_MAP=True
 
 EXPOSE 8080
 CMD ["/app/.venv/bin/uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8080"]

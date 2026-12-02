@@ -64,8 +64,6 @@ spec:
               value: '["${PUBLIC_URL}"]'
             - name: COOKIE_SECURE
               value: "true"
-            - name: APP_TODAY
-              value: "${APP_TODAY}"
             - name: LLM_MODEL
               value: "${LLM_MODEL}"
             - name: LLM_API_KEY
@@ -165,7 +163,7 @@ spec:
             - name: JOBS_DIR
               value: /mnt/jobs/q
             - name: CHALLENGES_DIR
-              value: /bank
+              value: /questions
             - name: RATELIMIT_ENABLED
               value: "false"
             - name: RETENTION_HOURS

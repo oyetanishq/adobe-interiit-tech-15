@@ -2,8 +2,9 @@ import { useContext, useEffect, useRef, useState, type CSSProperties, type Point
 import { Actions, CalmButton, CalmObject, Choice, DialogueLine, Heading, Mascot, Note } from "@/components/calm";
 import { levels } from "@/lib/calm-catalog";
 import { sliderPose } from "@/lib/calm";
-import { hm, learnApi, type DiagSummary, type DiagView, type Graded, type OverallLevel } from "@/lib/learn";
+import { goalOf, hm, learnApi, type DiagSummary, type DiagView, type Graded, type OverallLevel } from "@/lib/learn";
 import { Markdown } from "@/components/markdown";
+import { OptionText } from "@/components/option-text";
 import { Frame } from "./parts";
 import { StandaloneExit } from "./standalone";
 import type { ScreenProps } from "./types";
@@ -18,7 +19,7 @@ const LEVELS: [OverallLevel, string, string, string][] = [
 
 export function DiagnosticIntro({ state, go, back }: ScreenProps) {
 	const [level, setLevel] = useState<OverallLevel | null>(state.settings.overall_level);
-	const goal = state.goals.find((g) => g.variant_id === state.settings.goal_variant_id);
+	const goal = goalOf(state.goals, state.settings.goal_variant_id);
 	return (
 		<Frame
 			screen="diagnostic-intro"
@@ -126,7 +127,7 @@ function ConfidenceSlider({ id, name, value, onRate }: { id: string; name: strin
 }
 
 export function SkillsSetup({ state, go, back, patch }: ScreenProps) {
-	const goal = state.goals.find((g) => g.variant_id === state.settings.goal_variant_id);
+	const goal = goalOf(state.goals, state.settings.goal_variant_id);
 	const skills = goal?.skills ?? [];
 	const [size, setSize] = useState(pageSize);
 	const [start, setStart] = useState(0);
@@ -318,7 +319,7 @@ export function Diagnostic({ go, back, setError }: ScreenProps) {
 				</Actions>
 			}
 		>
-			<Heading id={`diagnostic:${question.id}`} kicker={`${p.topic?.skill ?? "Quick check"} · question ${p.asked + 1} of about ${p.max}`} title={prompt} />
+			<Heading id={`diagnostic:${question.id}`} kicker={`${p.topic?.skill ?? "Quick check"} · question ${p.asked + 1} of about ${p.max}`} title={prompt} size={prompt.length > 260 ? "longer" : prompt.length > 130 ? "long" : undefined} />
 			{more && <Markdown className="cw-statement">{more}</Markdown>}
 			<form
 				id="cw-step-form"
@@ -336,7 +337,7 @@ export function Diagnostic({ go, back, setError }: ScreenProps) {
 						return (
 							<label key={o.id} className={`cw-answer${mark}`}>
 								<input name="answer" type="radio" value={o.id} checked={picked === o.id} onChange={() => setPicked(o.id)} />
-								<span>{o.text}</span>
+								<OptionText text={o.text} />
 								{mark && <small>{mark === " is-right" ? "Right answer" : "Your answer"}</small>}
 							</label>
 						);

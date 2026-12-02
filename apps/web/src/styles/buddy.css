@@ -229,6 +229,13 @@
 /* Replies are markdown from the model: keep the template's reply size, without the poster theme's red headings */
 .fork-app .buddy-reply .md h1, .fork-app .buddy-reply .md h2, .fork-app .buddy-reply .md h3 { color: var(--ink); text-transform: none; letter-spacing: 0; font-size: 14px; }
 .fork-app .buddy-reply .md code { background: light-dark(#f1f1f3, #1f1f21); }
+/* Tables: words break only between words (the message's overflow-wrap: anywhere, kept for long links, would
+   squeeze columns to a letter wide); a table wider than the reply scrolls sideways instead. */
+.fork-app .buddy-reply .md table { display: block; width: max-content; max-width: 100%; margin: 12px 0; overflow-x: auto; border: 1px solid light-dark(#e2e3e7, #2e2f32); border-collapse: separate; border-spacing: 0; border-radius: 10px; background: light-dark(white, #1a1b1c); font-size: 12px; line-height: 1.45; }
+.fork-app .buddy-reply .md th, .fork-app .buddy-reply .md td { min-width: 5.5em; max-width: 26em; padding: 8px 12px; border: 0; border-bottom: 1px solid light-dark(#ececef, #2a2b2e); overflow-wrap: normal; word-break: normal; hyphens: none; }
+.fork-app .buddy-reply .md th { background: light-dark(#f6f6f8, #222325); color: var(--buddy-muted); font-size: 11px; font-weight: 700; }
+.fork-app .buddy-reply .md tr:last-child td { border-bottom: 0; }
+.fork-app .buddy-reply .md table + p, .fork-app .buddy-reply .md p + table { margin-top: 12px; }
 .fork-app .buddy-reply .md pre { background: light-dark(#202123, #d7d8db); color: light-dark(white, #161616); border-radius: 9px; }
 
 /* Dialogs sit where the template puts them (Tailwind's reset removes the browser's centring margin) */
@@ -290,3 +297,27 @@
 .fork-app .bell-panel .buddy-decision h3 { font-size: 12.5px; }
 .fork-app .bell-panel .buddy-decision { margin: 0; padding: 11px; }
 .fork-app .bell-panel .buddy-facts { margin: 8px 0; }
+
+/* ---- Tools menu beside the message box, and the "where to learn it" card (chat.tsx) ---- */
+.fork-app .buddy-compose { position: relative; }
+.fork-app .buddy-tools { position: relative; flex: none; }
+.fork-app .buddy-tools-toggle { display: grid; place-items: center; width: 38px; height: 38px; padding: 0; border: 1px solid var(--buddy-line); border-radius: 50%; background: transparent; color: var(--ink); cursor: pointer; transition: background-color .15s, transform .15s; }
+.fork-app .buddy-tools-toggle:hover { background: light-dark(#f1f2f4, #222326); }
+.fork-app .buddy-tools-toggle[aria-expanded="true"] { background: var(--ink); color: light-dark(#fff, #161616); transform: rotate(45deg); }
+.fork-app .buddy-tools-toggle:disabled { opacity: .5; cursor: default; }
+.fork-app .buddy-tools-toggle svg { width: 18px; height: 18px; }
+.fork-app .buddy-tools-menu { position: absolute; z-index: 20; left: 0; bottom: calc(100% + 12px); display: grid; width: min(320px, calc(100vw - 40px)); padding: 6px; border: 1px solid var(--buddy-line); border-radius: 16px; background: var(--buddy-paper, light-dark(#fff, #161616)); box-shadow: 0 16px 40px light-dark(#2021231f, #00000066); animation: buddy-tools-in .14s ease-out; }
+.fork-app .buddy-tools-menu button { display: grid; gap: 2px; padding: 9px 11px; border: 0; border-radius: 10px; background: transparent; color: var(--ink); text-align: left; cursor: pointer; }
+.fork-app .buddy-tools-menu button:hover, .fork-app .buddy-tools-menu button:focus-visible { background: light-dark(#f3f4f6, #222326); outline: none; }
+.fork-app .buddy-tools-menu strong { font-size: 13px; font-weight: 620; }
+.fork-app .buddy-tools-menu span { color: var(--buddy-muted); font-size: 11.5px; }
+@keyframes buddy-tools-in { from { opacity: 0; transform: translateY(4px); } }
+@media (prefers-reduced-motion: reduce) { .fork-app .buddy-tools-menu { animation: none; } .fork-app .buddy-tools-toggle { transition: none; } }
+
+.fork-app .buddy-resources { margin-top: 10px; padding: 14px; border: 1px solid var(--buddy-line); border-radius: 16px; background: var(--buddy-paper, light-dark(#fff, #161616)); }
+.fork-app .buddy-resources > header { margin-bottom: 10px; }
+.fork-app .buddy-resources > header span { color: var(--buddy-muted); font-size: 11px; font-weight: 600; letter-spacing: .02em; }
+.fork-app .buddy-resources > header h3 { margin: 3px 0 0; font-size: 15px; font-weight: 650; line-height: 1.3; }
+
+/* maths in replies: KaTeX's display blocks scroll sideways rather than overflow the bubble */
+.fork-app .buddy-reply .katex-display { overflow-x: auto; overflow-y: hidden; padding: 2px 0; }

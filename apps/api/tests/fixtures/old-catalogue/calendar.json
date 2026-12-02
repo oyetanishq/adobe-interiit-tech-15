@@ -1,0 +1,62 @@
+{
+  "status": "2025-26 academic calendar, the latest one collected. Institute name, signatures and fest names removed. A roadmap that starts in 2026-27 needs the 2026-27 calendars.",
+  "source": "report/college/calendar_25-26_odd.pdf, report/college/calendar_25-26_even.pdf",
+  "terms": [
+    {
+      "term_id": "2025-odd",
+      "registration": [
+        "2025-06-23",
+        "2025-07-17"
+      ],
+      "teaching_start": "2025-07-18",
+      "teaching_end": "2025-11-06",
+      "midsem": [
+        "2025-09-03",
+        "2025-09-09"
+      ],
+      "endsem": [
+        "2025-11-10",
+        "2025-11-25"
+      ],
+      "recess": [
+        [
+          "2025-09-30",
+          "2025-10-05"
+        ]
+      ],
+      "no_class_days": [
+        "2025-10-10"
+      ],
+      "season": "odd"
+    },
+    {
+      "term_id": "2025-even",
+      "registration": [
+        "2025-11-26",
+        "2025-12-18"
+      ],
+      "teaching_start": "2025-12-19",
+      "teaching_end": "2026-04-20",
+      "midsem": [
+        "2026-02-09",
+        "2026-02-13"
+      ],
+      "endsem": [
+        "2026-04-22",
+        "2026-05-08"
+      ],
+      "recess": [
+        [
+          "2026-03-02",
+          "2026-03-06"
+        ]
+      ],
+      "no_class_days": [
+        "2026-01-16",
+        "2026-03-13"
+      ],
+      "season": "even"
+    }
+  ],
+  "holidays": []
+}

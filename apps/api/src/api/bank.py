@@ -1,22 +1,20 @@
-"""The question bank (data/bank/questions), loaded once and held in memory.
+"""The question bank, read from the `questions` table (filled from data/seed/questions by api.questions.sync)
+and held in memory.
 
 MCQ answers stay on the server: `public_*` functions never include them.
-Practicals (coding tasks in C++ or Python, SQL, notebooks, dwsim, freecad, openfoam) go to the practical grader; written answers by the LLM against the
-reviewer rubric in their statement.
+Practicals (coding tasks in C++ or Python, SQL, notebooks, dwsim, freecad, openfoam) go to the practical grader, which
+reads folders made from the same seed; written answers are marked by the LLM against the marking guide.
 """
 
 from __future__ import annotations
 
-import json
 import re
 from dataclasses import dataclass, field
 from functools import lru_cache
-from pathlib import Path
 from typing import Any
 
-import yaml
-
 from api.config import get_settings
+from api.db import connect
 
 PRACTICAL = {"code", "sql", "notebook", "dwsim", "freecad", "openfoam"}
 EDITOR = {"code", "sql", "notebook"}  # answered in the in-page editor (and also by upload)
@@ -32,15 +30,16 @@ class Question:
     skill_id: str
     software: str  # mcq | code | sql | notebook | dwsim | freecad | openfoam | manual
     title: str
-    folder: Path
-    statement_file: Path
+    statement_md: str = ""
+    version: int = 1  # the grader reports the same number for its copy of a practical
+    level: int | None = None
     options: list[dict[str, str]] = field(default_factory=list)
     answer: str | None = None
     explanation: str | None = None
     difficulty: str | None = None
     languages: list[str] = field(default_factory=list)  # coding tasks: e.g. ["cpp", "python"]
-    # written tasks: the marking guide (marking.yaml), when one is written. Checks worth a point each, and example
-    # answers already scored. It stays on the server, like an MCQ's answer.
+    # written tasks: the marking guide, when one is written. Checks worth a point each, and example answers
+    # already scored. It stays on the server, like an MCQ's answer.
     marking: dict[str, Any] | None = None
 
     @property
@@ -58,55 +57,54 @@ class Bank:
     by_topic: dict[str, list[str]]
 
 
-def _topic_id(entry: dict[str, Any]) -> str:
-    topic = entry["topic"]
-    return topic if "." in topic else f"{entry['skill']}.{topic}"
+def from_record(r: dict[str, Any]) -> Question:
+    answer = r.get("answer") or {}
+    return Question(
+        id=r["id"],
+        topic_id=r["topic_id"],
+        skill_id=r["skill_id"],
+        software=r["software"],
+        title=r["title"],
+        statement_md=r.get("statement_md") or "",
+        version=int(r.get("version") or 1),
+        level=r.get("level"),
+        options=[{"id": str(o["id"]), "text": str(o["text"])} for o in r.get("options") or []],
+        answer=answer.get("correct_option_id"),
+        explanation=answer.get("explanation"),
+        difficulty=r.get("difficulty"),
+        languages=[str(x) for x in r.get("languages") or []],
+        marking=r.get("marking"),
+    )
 
 
-@lru_cache
-def bank() -> Bank:
-    root = Path(get_settings().bank_dir)
-    index_file = root / "index.json"
+def build(records: list[dict[str, Any]]) -> Bank:
     questions: dict[str, Question] = {}
     by_topic: dict[str, list[str]] = {}
-    if not index_file.exists():
-        return Bank({}, {})
-    for e in json.loads(index_file.read_text()):
-        statement = root / e["statement"]
-        q = Question(
-            id=e["id"],
-            topic_id=_topic_id(e),
-            skill_id=e["skill"],
-            software=e["software"],
-            title=e.get("topic_name", e["id"]),
-            folder=statement.parent,
-            statement_file=statement,
-        )
-        meta_file = root / e["metadata"] if e.get("metadata") else None
-        if meta_file and meta_file.exists():
-            meta = yaml.safe_load(meta_file.read_text()) or {}
-            q.title = meta.get("title", q.title)
-            q.options = [{"id": str(o["id"]), "text": str(o["text"])} for o in meta.get("options", [])]
-        if q.software == "manual" and (q.folder / "marking.yaml").exists():
-            q.marking = yaml.safe_load((q.folder / "marking.yaml").read_text()) or None
-        if q.software == "mcq":
-            ans = q.folder / "answer.yaml"
-            if not ans.exists() or not q.options:
-                continue
-            a = yaml.safe_load(ans.read_text()) or {}
-            q.answer = str(a.get("correct_option_id"))
-            q.explanation = a.get("explanation")
-        elif e.get("spec"):
-            spec = root / e["spec"]
-            if spec.exists():
-                spec_data = yaml.safe_load(spec.read_text()) or {}
-                q.difficulty = spec_data.get("difficulty")
-                q.languages = [str(x) for x in spec_data.get("languages") or []]
+    for r in records:
+        q = from_record(r)
+        if q.kind == "mcq" and (not q.options or q.answer is None):
+            continue
         questions[q.id] = q
         by_topic.setdefault(q.topic_id, []).append(q.id)
     for ids in by_topic.values():
         ids.sort()
     return Bank(questions, by_topic)
+
+
+@lru_cache
+def bank() -> Bank:
+    if get_settings().questions_source == "seed":
+        from api import questions
+
+        return build(questions.records())
+    with connect() as db:
+        rows = db.execute("SELECT record, version FROM questions").fetchall()
+    return build([{**r["record"], "version": r["version"]} for r in rows])
+
+
+def reload() -> None:
+    """After api.questions.sync: the next call reads the table again."""
+    bank.cache_clear()
 
 
 def get(question_id: str) -> Question | None:
@@ -119,7 +117,7 @@ def topic_questions(topic_id: str, kind: str | None = None) -> list[Question]:
 
 
 def statement(q: Question) -> str:
-    text = q.statement_file.read_text() if q.statement_file.exists() else ""
+    text = q.statement_md
     if q.kind == "mcq":
         # the options are rendered as buttons, so drop their markdown list and the title line
         lines = [ln for ln in text.splitlines() if not _OPTION_LINE.match(ln)]

@@ -764,3 +764,21 @@ a.cw-wordmark { text-decoration: none; }
 
 /* the learner card's brand mark (components/brand.tsx) */
 .cw-id-header .cw-id-wordmark { display: block; height: 17px; width: auto; }
+
+/* Onboarding's week: each day's bar is a vertical slider (pages/onboarding/week.tsx DayBars) */
+.cw-day-bars { gap: 8px; margin-top: 12px; }
+.cw-day-bars > div { grid-template-rows: auto 132px auto; gap: 6px; }
+.cw-day-bars > div :is(span, strong) { font-size: 10.5px; }
+.cw-day-bars > div strong { color: var(--cw-forest); font-weight: 650; white-space: nowrap; }
+.cw-day-bars .cw-week-track { position: relative; width: min(100%, 38px); border-radius: 8px; cursor: ns-resize; touch-action: none; outline-offset: 3px; transition: background 150ms var(--cw-ease); }
+.cw-day-bars .cw-week-track:hover { background: light-dark(#e3eae2, #262a25); }
+.cw-day-bars .cw-week-track:focus-visible { outline: 2px solid light-dark(#7b9a88, #5a7866); }
+.cw-day-bars .cw-week-track i { position: relative; min-height: 4px; border-radius: 8px; animation: none; transition: height 90ms linear; }
+/* the handle: a short line at the top of the fill, so it reads as something to drag */
+.cw-day-bars .cw-week-track i::after { content: ""; position: absolute; top: 5px; left: 50%; width: 14px; height: 3px; border-radius: 2px; background: light-dark(rgb(255 255 255 / .85), rgb(255 255 255 / .5)); transform: translateX(-50%); }
+.cw-day-bars-hint { margin: 8px 0 0; color: var(--cw-muted); font-size: 10.5px; text-align: center; }
+
+/* A long question as the title: smaller, so a 3-line question doesn't take 8 lines (Heading size) */
+.cw-shell .cw-heading[data-size="long"] h1 { max-width: 34em; font-size: clamp(19px, 1.75vw, 25px); line-height: 1.28; letter-spacing: -.022em; text-wrap: pretty; }
+.cw-shell .cw-heading[data-size="longer"] h1 { max-width: 40em; font-size: clamp(16.5px, 1.35vw, 19.5px); line-height: 1.38; letter-spacing: -.012em; text-wrap: pretty; }
+.cw-shell .cw-answer span.option-text { font-size: 14px; line-height: 1.45; }

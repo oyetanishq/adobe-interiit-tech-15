@@ -4,7 +4,7 @@
  * four rules pass; the goal is reached when its own list of checks passes. "Completed" (modules finished) is kept
  * apart from "demonstrated" (what the answers support), and missing evidence is shown as missing, never as a fail.
  */
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { ChevronDown } from "lucide-react";
 import { fmtDate, hm, type GapBand, type Importance, type MasteryView, type Rule, type SetList, type SkillMastery, type TopicState } from "@/lib/learn";
@@ -53,6 +53,7 @@ function LevelMeter({ shown, required, faint }: { shown: number; required: numbe
 }
 
 export default function Overview({ view, sets, busy, start }: { view: MasteryView; sets: SetList | null; busy: boolean; start: (kind: string, skill?: string) => void }) {
+	const [openSkill, setOpenSkill] = useState<string | null>(null);
 	const topics = view.skills.reduce((a, s) => a + s.topics.length, 0);
 	const mastered = view.skills.reduce((a, s) => a + s.topics_mastered, 0);
 	const provisional = view.skills.reduce((a, s) => a + s.topics_provisional, 0);
@@ -159,20 +160,32 @@ export default function Overview({ view, sets, busy, start }: { view: MasteryVie
 					<p>A skill is mastered when all four of its rules pass. Open one to see its topics.</p>
 				</header>
 				{view.skills.map((skill) => (
-					<SkillCard key={skill.skill_id} skill={skill} canStart={!busy && !sets?.running} onQuiz={() => start("skill_quiz", skill.skill_id)} />
+					<SkillCard
+						key={skill.skill_id}
+						skill={skill}
+						open={openSkill === skill.skill_id}
+						onToggle={() => setOpenSkill(openSkill === skill.skill_id ? null : skill.skill_id)}
+						canStart={!busy && !sets?.running}
+						onQuiz={() => start("skill_quiz", skill.skill_id)}
+					/>
 				))}
 			</section>
 		</div>
 	);
 }
 
-function SkillCard({ skill, canStart, onQuiz }: { skill: SkillMastery; canStart: boolean; onQuiz: () => void }) {
-	const [open, setOpen] = useState(false);
+/** One skill; only one is open at a time (the list holds which). */
+function SkillCard({ skill, open, onToggle, canStart, onQuiz }: { skill: SkillMastery; open: boolean; onToggle: () => void; canStart: boolean; onQuiz: () => void }) {
+	const card = useRef<HTMLElement>(null);
+	// opening one closes the one above it, which moves this card up: keep its head in view
+	useEffect(() => {
+		if (open) card.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+	}, [open]);
 	const [label, tone] = SKILL_STATUS[skill.status];
 	const transfer = skill.rules.find((rule) => rule.id === "transfer");
 	return (
-		<article className={`mst-skill${open ? " is-open" : ""}`}>
-			<button type="button" className="mst-skill-head" aria-expanded={open} onClick={() => setOpen(!open)}>
+		<article ref={card} className={`mst-skill${open ? " is-open" : ""}`}>
+			<button type="button" className="mst-skill-head" aria-expanded={open} onClick={onToggle}>
 				<span className="mst-skill-name">
 					<strong>{skill.name}</strong>
 					<Pill tone={IMPORTANCE_TONE[skill.importance]}>{skill.importance}</Pill>
@@ -257,7 +270,7 @@ function SkillCard({ skill, canStart, onQuiz }: { skill: SkillMastery; canStart:
 									) : null}
 								</div>
 								<div className="mst-topic-actions">
-									<Link to={`/practice/quiz/${encodeURIComponent(topic.topic_id)}`}>{topic.state === "refresh" ? "Re-check" : "Practise"}</Link>
+									{topic.quiz_count > 0 && <Link to={`/practice/quiz/${encodeURIComponent(topic.topic_id)}`}>{topic.state === "refresh" ? "Re-check" : "Practise"}</Link>}
 									{topic.task_count > 0 && <Link to={`/practice/tasks/${encodeURIComponent(topic.topic_id)}`}>Hands-on ({topic.task_count})</Link>}
 								</div>
 							</li>

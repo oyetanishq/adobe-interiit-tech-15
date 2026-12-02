@@ -3,6 +3,7 @@
  * returns and the sample file holds), the check that a file has that shape, and how its times and days read.
  * Moved here from the old map (pages/recommended-plan), deleted in Phase 3 of docs/fork-redesign.
  */
+import type { Resource } from "@/lib/resources";
 
 
 export type Importance = "MUST" | "SHOULD" | "COULD";
@@ -28,6 +29,8 @@ export type PlanModule = {
 	/** Practice stops: the knowledge-base topic to practise, and whether the bank has a quiz for it */
 	topic_ref?: string;
 	can_practise?: boolean;
+	/** Where to learn it, the student's formats first (api/resources.py); live roadmaps only */
+	resources?: Resource[];
 };
 
 export type PlanTopic = {

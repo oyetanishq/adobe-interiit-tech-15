@@ -71,31 +71,89 @@ def week_preview(body: WeekIn, user: CurrentStudent, db: Db) -> dict[str, Any]:
 def _week_proposal(db: Any, uid: int, minutes: list[int], before: list[int], label: str, more: dict[str, Any] | None = None) -> dict[str, Any]:
     """Store a new week as a proposal (re-planned from tomorrow, keeping all the work). Nothing changes until it is
     accepted with POST /profile/week."""
+    out = _settings_proposal(db, uid, "week", {"weekday_minutes": minutes}, {"weekday_minutes": before}, label, "With these times", more)
+    return {**out, "weekday_minutes": minutes}
+
+
+def _settings_proposal(db: Any, uid: int, tool: str, overrides: dict[str, Any], before: dict[str, Any], label: str, with_what: str,
+                       more: dict[str, Any] | None = None) -> dict[str, Any]:
+    """A settings change stored as a proposal: the roadmap re-planned from tomorrow with the new settings, keeping
+    all the work (today stays as it is). Nothing changes until it is accepted; undo puts `before` back."""
     cur = engine.current_plan(db, uid)
     if cur is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "No roadmap yet")
     tomorrow = engine.today_for(db, uid) + timedelta(days=1)
-    overrides = {"weekday_minutes": minutes}
     shift = replan(kb(), engine.engine_profile(db, uid, overrides), engine.events(db, uid), tomorrow, cur["plan"])["shift"]
-    tools.supersede(db, uid, ["week"])
-    extra = {"weekday_minutes": minutes, "settings_before": {"weekday_minutes": before}, "finish_date": shift["finish_date"], **(more or {})}
-    stored = tools.store_proposal(db, uid, cur, {"tool": "week", "args": overrides, "overrides": overrides}, label, shift["plan"], extra)
+    tools.supersede(db, uid, [tool])
+    extra = {**overrides, "settings_before": before, "finish_date": shift["finish_date"], **(more or {})}
+    stored = tools.store_proposal(db, uid, cur, {"tool": tool, "args": overrides, "overrides": overrides}, label, shift["plan"], extra)
     message = None
     if stored["status"] != "pending":
         if not shift["offered"]:
             hours = round(shift["plan"]["summary"]["shortfall_minutes"] / 60, 1)
             when = date.fromisoformat(str(shift["plan"]["hard_date"])).strftime("%-d %b %Y")
-            message = f"With these times your goal no longer fits before {when}: it needs {hours} more hours. Add some time, or ask My Buddy about moving the target date."
+            message = f"{with_what} your goal no longer fits before {when}: it needs {hours} more hours. Add some time, or ask My Buddy about moving the target date."
         else:
             message = stored["note"]
     return engine.to_json({
         **option_view(stored),
         "message": message,
-        "weekday_minutes": minutes,
         "previous_finish": cur["plan"]["summary"].get("finish_date"),
         "finish_date": shift["finish_date"],
         "changes_total": stored["changes_total"],
     })
+
+
+class ExamPauseIn(BaseModel):
+    on: bool
+    before: int = Field(ge=0, le=30)  # days before an exam with no roadmap tasks
+    rest: int = Field(ge=0, le=14)  # days after it with no study at all
+    ramp: int = Field(ge=0, le=21)  # days to come back to full time
+
+
+@router.post("/profile/exam-pause/preview")
+def exam_pause_preview(body: ExamPauseIn, user: CurrentStudent, db: Db) -> dict[str, Any]:
+    """New exam-pause settings (docs/exam-pause.md), as a preview like a change of daily times: the roadmap
+    re-planned from tomorrow, applied only with POST /profile/exam-pause."""
+    uid = user["id"]
+    new = body.model_dump()
+    old = dict(engine.settings_row(db, uid)["exam_pause"])
+    if new == old:
+        raise HTTPException(status.HTTP_409_CONFLICT, "These are already your settings")
+    label = "Paused roadmap tasks around exams" if new["on"] else "Roadmap tasks go on through exams"
+    out = _settings_proposal(db, uid, "exam_pause", {"exam_pause": new}, {"exam_pause": old}, label, "With these settings")
+    return {**out, "exam_pause": new}
+
+
+@router.post("/profile/exam-pause")
+def change_exam_pause(body: ProposalIn, user: CurrentStudent, db: Db) -> dict[str, Any]:
+    """Apply the previewed exam-pause settings and roadmap. Undo restores both."""
+    uid = user["id"]
+    applied = apply_preview(db, uid, body.proposal_id, {"exam_pause"})
+    extra = applied["preview"]["extra"]
+    finish = extra["finish_date"]
+    summary = "Paused roadmap tasks around exams" if extra["exam_pause"]["on"] else "Roadmap tasks go on through exams"
+    record = _adjustment(db, uid, applied, summary + (f" · finish on {date.fromisoformat(finish).strftime('%-d %b')}" if finish else "") + ".")
+    return engine.to_json({**record, "exam_pause": extra["exam_pause"], "previous_finish": applied["preview"]["before"].get("finish_date"), "finish_date": finish})
+
+
+def _adjustment(db: Any, uid: int, applied: dict[str, Any], summary: str) -> dict[str, Any]:
+    """Record an applied settings change in the dashboard's adjustments, so it can be undone."""
+    extra = applied["preview"]["extra"]
+    record = {
+        "id": secrets.token_hex(6),
+        "kind": "move",
+        "summary": summary,
+        "at": engine.engine_now(db, uid),
+        "from_version": applied["base_version"],
+        "to_version": applied["version"],
+        "settings_before": extra["settings_before"],
+        "changes": [{"title": ch["title"], "change": ch["change"], "reason": ch["reason"]} for ch in applied["preview"]["plan"].get("changes", [])[:12]],
+    }
+    data = _state(db, uid)
+    data["adjustments"].append(record)
+    _save_state(db, uid, data)
+    return record
 
 
 @router.get("/profile/capacity")
@@ -135,19 +193,8 @@ def change_week(body: ProposalIn, user: CurrentStudent, db: Db) -> dict[str, Any
     applied = apply_preview(db, uid, body.proposal_id, {"week"})
     extra = applied["preview"]["extra"]
     finish = extra["finish_date"]
-    record = {
-        "id": secrets.token_hex(6),
-        "kind": "move",
-        "summary": ("Sized your week to the time you've been finding" if extra.get("capacity") else "Changed your time for each day") + (f" · finish on {date.fromisoformat(finish).strftime('%-d %b')}" if finish else "") + ".",
-        "at": engine.engine_now(db, uid),
-        "from_version": applied["base_version"],
-        "to_version": applied["version"],
-        "settings_before": extra["settings_before"],
-        "changes": [{"title": ch["title"], "change": ch["change"], "reason": ch["reason"]} for ch in applied["preview"]["plan"].get("changes", [])[:12]],
-    }
-    data = _state(db, uid)
-    data["adjustments"].append(record)
-    _save_state(db, uid, data)
+    summary = ("Sized your week to the time you've been finding" if extra.get("capacity") else "Changed your time for each day") + (f" · finish on {date.fromisoformat(finish).strftime('%-d %b')}" if finish else "") + "."
+    record = _adjustment(db, uid, applied, summary)
     return engine.to_json({**record, "weekday_minutes": extra["weekday_minutes"], "previous_finish": applied["preview"]["before"].get("finish_date"), "finish_date": finish})
 
 

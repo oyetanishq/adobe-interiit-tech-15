@@ -1,0 +1,146 @@
+{
+ "domain": "cbf",
+ "status": "draft by Claude, 2026-12-02: for review",
+ "tracks": [
+  {
+   "track_id": "foundations",
+   "name": "Foundations",
+   "description": "How accounts, costs, money and markets work, plus the basics of management and marketing.",
+   "always_on": true,
+   "targets": [
+    "accounting_role_and_financial_statements",
+    "accounting_cycle_journal_entries",
+    "financial_ratio_analysis",
+    "managerial_cost_concepts",
+    "interest_rates_money_basics",
+    "time_value_of_money",
+    "financial_markets_institutions",
+    "management_foundations",
+    "marketing_fundamentals"
+   ]
+  },
+  {
+   "track_id": "accounting",
+   "name": "Financial accounting",
+   "description": "From journal entries to the cash flow statement.",
+   "always_on": false,
+   "targets": [
+    "internal_controls_and_cash",
+    "receivables_bad_debt",
+    "inventory_costing_methods",
+    "long_term_assets_depreciation",
+    "liabilities_accounting",
+    "equity_corporations_partnerships",
+    "cash_flow_statement"
+   ]
+  },
+  {
+   "track_id": "managerial_accounting",
+   "name": "Managerial accounting",
+   "description": "Costing, budgets, variances and short-term decisions.",
+   "always_on": false,
+   "targets": [
+    "cost_volume_profit_analysis",
+    "product_costing_job_process",
+    "abc_and_absorption_costing",
+    "operating_budgeting",
+    "standard_cost_variances",
+    "short_term_decision_making"
+   ]
+  },
+  {
+   "track_id": "corporate_finance",
+   "name": "Corporate finance",
+   "description": "Capital budgeting, valuation and financial modelling.",
+   "always_on": false,
+   "targets": [
+    "capital_budgeting_npv_irr",
+    "cost_of_capital_and_raising_capital",
+    "working_capital_management",
+    "financial_forecasting",
+    "financial_modeling_cfi",
+    "dcf_valuation_damodaran"
+   ]
+  },
+  {
+   "track_id": "investments",
+   "name": "Investments and markets",
+   "description": "Bonds, equities, portfolios and derivatives.",
+   "always_on": false,
+   "targets": [
+    "bond_valuation_fixed_income",
+    "equity_valuation",
+    "risk_return_capm",
+    "portfolio_theory_diversification",
+    "efficient_markets",
+    "forwards_and_futures",
+    "options_pricing_theory"
+   ]
+  },
+  {
+   "track_id": "strategy",
+   "name": "Management and strategy",
+   "description": "Decisions, structure, strategy and operations.",
+   "always_on": false,
+   "targets": [
+    "managerial_decision_making",
+    "planning_and_controlling",
+    "organizational_structure_change",
+    "strategic_analysis_competitive_advantage",
+    "operations_management",
+    "case_interview_structuring"
+   ]
+  },
+  {
+   "track_id": "people",
+   "name": "People and organisations",
+   "description": "Leadership, motivation, teams and negotiation.",
+   "always_on": false,
+   "targets": [
+    "leadership",
+    "motivation_theories",
+    "team_management",
+    "managerial_communication",
+    "conflict_negotiation_power",
+    "hr_management_appraisal"
+   ]
+  },
+  {
+   "track_id": "marketing",
+   "name": "Marketing",
+   "description": "Customers, positioning, pricing and digital marketing.",
+   "always_on": false,
+   "targets": [
+    "buyer_behavior",
+    "market_research_environment",
+    "segmentation_targeting_positioning",
+    "product_and_service_strategy",
+    "pricing_strategy",
+    "digital_marketing"
+   ]
+  },
+  {
+   "track_id": "personal_finance",
+   "name": "Personal finance and trading",
+   "description": "Investing for yourself, technical analysis and risk.",
+   "always_on": false,
+   "targets": [
+    "personal_investing_planning",
+    "market_taxation",
+    "technical_analysis",
+    "trading_systems_risk_psychology"
+   ]
+  },
+  {
+   "track_id": "ethics",
+   "name": "Ethics and ESG",
+   "description": "Ethical decisions, stakeholders and sustainability.",
+   "always_on": false,
+   "targets": [
+    "ethical_frameworks_decisions",
+    "stakeholder_analysis",
+    "esg_sustainability"
+   ]
+  }
+ ]
+}

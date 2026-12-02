@@ -1,0 +1,143 @@
+{
+ "domain": "chemical",
+ "status": "draft by Claude, 2026-12-02: for review",
+ "tracks": [
+  {
+   "track_id": "foundations",
+   "name": "Foundations",
+   "description": "Chemistry, balances, thermodynamics, fluids and the maths and Python you need for them.",
+   "always_on": true,
+   "targets": [
+    "atomic_structure_periodic_trends",
+    "chemical_equilibrium",
+    "material_balances",
+    "energy_balances",
+    "process_flow_diagrams",
+    "first_second_law",
+    "thermo_properties",
+    "dimensional_analysis",
+    "fluid_kinematics_statics_cv",
+    "pipe_flow_pressure_drop",
+    "heat_transfer_rates",
+    "diffusion_ficks_law",
+    "rate_laws",
+    "python_programming",
+    "ode_solving"
+   ]
+  },
+  {
+   "track_id": "transfer",
+   "name": "Heat and mass transfer",
+   "description": "Conduction, exchangers, diffusion and mass transfer coefficients.",
+   "always_on": false,
+   "targets": [
+    "heat_conduction",
+    "heat_exchanger_design",
+    "mass_transfer_coefficients",
+    "gas_liquid_mass_transfer"
+   ]
+  },
+  {
+   "track_id": "separations",
+   "name": "Separation processes",
+   "description": "Distillation, absorption, adsorption and membranes.",
+   "always_on": false,
+   "targets": [
+    "phase_equilibrium_vle",
+    "distillation_columns",
+    "batch_distillation_azeotropes",
+    "absorption_columns",
+    "adsorption_isotherms",
+    "membrane_separation",
+    "separation_process_selection"
+   ]
+  },
+  {
+   "track_id": "reactions",
+   "name": "Reaction engineering",
+   "description": "Rate laws, reactor design and catalysis.",
+   "always_on": false,
+   "targets": [
+    "reaction_mechanisms",
+    "yield_selectivity",
+    "ideal_reactor_design",
+    "catalysis_deactivation",
+    "catalytic_reactor_design",
+    "nonisothermal_reactors",
+    "rtd_nonideal_reactors"
+   ]
+  },
+  {
+   "track_id": "design",
+   "name": "Process design and economics",
+   "description": "Flowsheets, economics, safety and the process industries.",
+   "always_on": false,
+   "targets": [
+    "chemical_process_industries",
+    "chemical_process_design",
+    "process_economics",
+    "process_safety"
+   ]
+  },
+  {
+   "track_id": "control",
+   "name": "Process control",
+   "description": "Dynamic models, feedback control and instruments.",
+   "always_on": false,
+   "targets": [
+    "dynamic_process_modeling",
+    "feedback_control",
+    "instrumentation_measurement"
+   ]
+  },
+  {
+   "track_id": "simulation",
+   "name": "Process simulation",
+   "description": "Steady-state and dynamic flowsheet simulation.",
+   "always_on": false,
+   "targets": [
+    "steady_state_flowsheet_simulation",
+    "dynamic_process_simulation"
+   ]
+  },
+  {
+   "track_id": "cfd",
+   "name": "CFD",
+   "description": "Setting up and running flow cases in OpenFOAM.",
+   "always_on": false,
+   "targets": [
+    "viscous_laminar_flow",
+    "turbulent_flow",
+    "cfd_setup_openfoam",
+    "cfd_flow_cases"
+   ]
+  },
+  {
+   "track_id": "computing",
+   "name": "Computing and data",
+   "description": "Numerics, MATLAB, data and machine learning for engineers.",
+   "always_on": false,
+   "targets": [
+    "numpy_arrays",
+    "data_visualisation",
+    "linear_algebra_numerical",
+    "nonlinear_equation_solving",
+    "matlab_simulink",
+    "statistics_regression",
+    "machine_learning_applications"
+   ]
+  },
+  {
+   "track_id": "environment",
+   "name": "Environment and energy",
+   "description": "Pollution control, wastewater, sustainability and renewables.",
+   "always_on": false,
+   "targets": [
+    "air_pollution_control",
+    "wastewater_treatment",
+    "lca_sustainability",
+    "renewable_energy_processes"
+   ]
+  }
+ ]
+}

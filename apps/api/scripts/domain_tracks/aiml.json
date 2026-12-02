@@ -1,0 +1,148 @@
+{
+ "domain": "aiml",
+ "status": "draft by Claude, 2026-12-02: for review",
+ "tracks": [
+  {
+   "track_id": "foundations",
+   "name": "Foundations",
+   "description": "The maths, Python and data skills every ML topic builds on, and your first models.",
+   "always_on": true,
+   "targets": [
+    "linear_algebra_core",
+    "calculus_single",
+    "probability_basics",
+    "statistics_inference",
+    "python_programming",
+    "numpy_scientific_python",
+    "pandas_data_wrangling",
+    "data_visualization",
+    "ml_fundamentals",
+    "linear_regression",
+    "logistic_regression",
+    "model_evaluation_selection"
+   ]
+  },
+  {
+   "track_id": "classical_ml",
+   "name": "Classical ML",
+   "description": "Regularisation, trees, SVMs, clustering and PCA.",
+   "always_on": false,
+   "targets": [
+    "gradient_descent",
+    "regularization",
+    "decision_trees_ensembles",
+    "svm_kernels",
+    "unsupervised_clustering",
+    "dimensionality_reduction_pca",
+    "feature_engineering"
+   ]
+  },
+  {
+   "track_id": "deep_learning",
+   "name": "Deep learning",
+   "description": "Neural networks, PyTorch, CNNs, RNNs and transformers.",
+   "always_on": false,
+   "targets": [
+    "neural_network_basics",
+    "backpropagation_autodiff",
+    "pytorch_framework",
+    "training_deep_networks",
+    "cnn",
+    "rnn_sequence_models",
+    "attention_transformers"
+   ]
+  },
+  {
+   "track_id": "llm_apps",
+   "name": "LLM apps and agents",
+   "description": "Prompting, RAG, agents and building LLM products.",
+   "always_on": false,
+   "targets": [
+    "prompt_engineering",
+    "llm_application_development",
+    "rag_vector_search",
+    "llm_agents_tool_use"
+   ]
+  },
+  {
+   "track_id": "nlp",
+   "name": "NLP and LLMs",
+   "description": "Embeddings, language models and fine-tuning.",
+   "always_on": false,
+   "targets": [
+    "word_embeddings_lm",
+    "classical_nlp",
+    "fine_tuning_llms",
+    "llm_evaluation_monitoring"
+   ]
+  },
+  {
+   "track_id": "vision",
+   "name": "Computer vision",
+   "description": "Images, detection and segmentation.",
+   "always_on": false,
+   "targets": [
+    "classical_computer_vision",
+    "cnn",
+    "object_detection_segmentation"
+   ]
+  },
+  {
+   "track_id": "mlops",
+   "name": "MLOps",
+   "description": "Pipelines, deployment, monitoring and ML system design.",
+   "always_on": false,
+   "targets": [
+    "mlops_experiment_pipelines",
+    "model_deployment_monitoring",
+    "ml_engineering_practices",
+    "ml_system_design"
+   ]
+  },
+  {
+   "track_id": "data_science",
+   "name": "Data science",
+   "description": "SQL, time series and A/B testing.",
+   "always_on": false,
+   "targets": [
+    "sql_databases",
+    "time_series_forecasting",
+    "ab_testing"
+   ]
+  },
+  {
+   "track_id": "rl",
+   "name": "Reinforcement learning",
+   "description": "MDPs, value-based and policy-gradient methods.",
+   "always_on": false,
+   "targets": [
+    "rl_foundations_mdp",
+    "value_based_rl",
+    "policy_gradient_rl"
+   ]
+  },
+  {
+   "track_id": "probabilistic",
+   "name": "Probabilistic ML",
+   "description": "Bayesian inference and latent-variable models.",
+   "always_on": false,
+   "targets": [
+    "probability_distributions",
+    "bayesian_inference",
+    "latent_variable_em"
+   ]
+  },
+  {
+   "track_id": "career",
+   "name": "Responsible AI and career",
+   "description": "Fairness, interpretability, projects and interview prep.",
+   "always_on": false,
+   "targets": [
+    "responsible_ai_fairness",
+    "model_interpretability",
+    "applied_practice_projects",
+    "ml_interview_prep"
+   ]
+  }
+ ]
+}

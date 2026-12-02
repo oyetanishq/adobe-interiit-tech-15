@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { Actions, CalmButton, CalmObject, Heading, Note, Why } from "@/components/calm";
-import { fmtDate, fmtDay, learnApi, type MasteryView, type PlanEntry, type TodayView } from "@/lib/learn";
+import { fmtDate, fmtDay, goalOf, learnApi, type MasteryView, type PlanEntry, type TodayView } from "@/lib/learn";
 import { useAuthStore } from "@/store/auth";
 import { Frame } from "./parts";
 import type { ScreenProps } from "./types";
@@ -119,7 +119,7 @@ export function FirstWeek({ state, go, setError }: ScreenProps) {
 	const days = today ? [today.day, ...today.upcoming].filter((d): d is NonNullable<typeof d> => Boolean(d)).slice(0, 7) : [];
 
 	// Minutes this week by skill, and for this semester's courses (template `allocations`)
-	const skills = Object.fromEntries((state.goals.find((g) => g.variant_id === state.settings.goal_variant_id)?.skills ?? []).map((s) => [s.skill_id, s.name]));
+	const skills = Object.fromEntries((goalOf(state.goals, state.settings.goal_variant_id)?.skills ?? []).map((s) => [s.skill_id, s.name]));
 	const allocations = new Map<string, number>();
 	for (const d of days)
 		for (const e of d.entries) {

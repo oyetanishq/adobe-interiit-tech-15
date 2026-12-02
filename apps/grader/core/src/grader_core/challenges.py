@@ -1,5 +1,8 @@
 """Challenge definitions: schema, loading and validation.
 
+The grader is given the question seed (a folder of ``*.jsonl``, docs/question-bank.md); ``load_challenges``
+unpacks its practicals into the folder layout below first (seed.py). A folder of challenge folders also works.
+
 Each challenge lives in ``challenges/<id>/``:
 
 - ``challenge.yaml``   metadata, spec tables, rubric + grading rules (validated here)
@@ -14,6 +17,7 @@ Each challenge lives in ``challenges/<id>/``:
 
 from __future__ import annotations
 
+import warnings
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Literal
@@ -331,17 +335,27 @@ def load_challenge(root: Path) -> LoadedChallenge:
 
 
 def load_challenges(root: Path) -> dict[str, LoadedChallenge]:
-	"""Load and validate every challenge under ``root``. Raises on the first invalid one."""
+	"""Load and validate every challenge under ``root``: the question seed, or a folder of challenge folders.
+	Raises on the first invalid one."""
+	from grader_core import seed
+
 	root = Path(root)
 	if not root.is_dir():
 		raise ChallengeError(f"challenges directory not found: {root}")
+	if seed.is_seed(root):
+		try:
+			root = seed.unpack(root)
+		except (ValueError, KeyError, TypeError) as e:
+			raise ChallengeError(f"unreadable question seed: {e}") from e
 	out: dict[str, LoadedChallenge] = {}
 	for d in sorted(root.iterdir()):
 		if d.is_dir() and (d / "challenge.yaml").exists():
 			ch = load_challenge(d)
 			out[ch.id] = ch
 	if not out:
-		raise ChallengeError(f"no challenges found in {root}")
+		# An empty bank is allowed (questions are hidden while the domain roadmaps have none): the grader starts
+		# and every submission is refused as an unknown challenge
+		warnings.warn(f"no challenges found in {root}", stacklevel=2)
 	return out
 
 

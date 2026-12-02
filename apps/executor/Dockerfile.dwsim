@@ -1,5 +1,5 @@
 # DWSIM executor: .NET 10 runtime + pinned headless DWSIM + pythonnet + the stdlib executor loop.
-# Build context: apps/executor (extra context `templates`: data/bank/templates, for the smoke test). Runs with network_mode: none (docker-compose.yml).
+# Build context: apps/executor (extra context `templates`: apps/executor/templates, for the smoke test). Runs with network_mode: none (docker-compose.yml).
 
 # ── 1. Fetch and trim the .NET runtime and DWSIM ─────────────────────────────
 FROM debian:bookworm-slim AS fetch

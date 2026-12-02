@@ -103,7 +103,6 @@ set_var CLOUD_RUN_SERVICE "$SERVICE"
 set_var GCP_DATA_BUCKET "$BUCKET"
 set_var GCP_WIF_PROVIDER "$WIF_PROVIDER"
 set_var GCP_DEPLOYER_SA "$DEPLOYER"
-set_var APP_TODAY "${APP_TODAY:-}"
 set_var LLM_MODEL "${LLM_MODEL:-}"
 set_var LLM_API_BASE "${LLM_API_BASE:-}"
 for k in BUDDY WRITTEN MEMORY PROFILE BELL; do v="LLM_MAX_TOKENS_$k"; set_var "$v" "${!v:-}"; done

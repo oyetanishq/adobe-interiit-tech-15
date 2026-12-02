@@ -1,0 +1,59 @@
+course_id, topic_id                           , level, status , note
+CH2-03   , programming.syntax_control_flow    ,     2, assumed, no syllabus collected yet; a first programming course is assumed to cover this
+CH2-03   , programming.functions_recursion    ,     2, assumed, no syllabus collected yet; a first programming course is assumed to cover this
+CH2-03   , programming.collections_strings    ,     2, assumed, no syllabus collected yet; a first programming course is assumed to cover this
+CH2-03   , programming.io_files_errors        ,     2, assumed, no syllabus collected yet; a first programming course is assumed to cover this
+CH3-02   , heat_transfer.conduction           ,     2, assumed, Inferred from catalogue course scope; https://iitbhu.ac.in/sites/default/files/che/doc/che_btech_course.pdf
+CH3-02   , heat_transfer.convection           ,     2, assumed, Inferred from catalogue course scope; https://iitbhu.ac.in/sites/default/files/che/doc/che_btech_course.pdf
+CH3-02   , heat_transfer.radiation            ,     2, assumed, Inferred from catalogue course scope; https://iitbhu.ac.in/sites/default/files/che/doc/che_btech_course.pdf
+CH4-04   , heat_transfer.phase_change         ,     2, assumed, Inferred from catalogue course scope; https://iitbhu.ac.in/sites/default/files/che/doc/che_btech_course.pdf
+CH5-03   , heat_transfer.rating               ,     2, assumed, Inferred from catalogue course scope; https://iitbhu.ac.in/sites/default/files/che/doc/che_btech_course.pdf
+CH4-02   , reactor_engineering.selectivity    ,     2, assumed, Inferred from catalogue course scope; https://iitbhu.ac.in/sites/default/files/che/doc/che_btech_course.pdf
+CH4-03   , reactor_engineering.rtd            ,     2, assumed, Inferred from catalogue course scope; https://iitbhu.ac.in/sites/default/files/che/doc/che_btech_course.pdf
+CH4-02   , reactor_engineering.catalysis      ,     2, assumed, Inferred from catalogue course scope; https://iitbhu.ac.in/sites/default/files/che/doc/che_btech_course.pdf
+CH4-02   , reactor_engineering.thermal        ,     2, assumed, Inferred from catalogue course scope; https://iitbhu.ac.in/sites/default/files/che/doc/che_btech_course.pdf
+CH4-07   , process_control.dynamics           ,     2, assumed, Inferred from catalogue course scope; https://iitbhu.ac.in/sites/default/files/che/doc/che_btech_course.pdf
+CH4-07   , process_control.response           ,     2, assumed, Inferred from catalogue course scope; https://iitbhu.ac.in/sites/default/files/che/doc/che_btech_course.pdf
+CH4-07   , process_control.pid                ,     2, assumed, Inferred from catalogue course scope; https://iitbhu.ac.in/sites/default/files/che/doc/che_btech_course.pdf
+CH4-07   , process_control.stability          ,     2, assumed, Inferred from catalogue course scope; https://iitbhu.ac.in/sites/default/files/che/doc/che_btech_course.pdf
+CH7-02   , process_control.cascade            ,     2, assumed, Inferred from catalogue course scope; https://iitbhu.ac.in/sites/default/files/che/doc/che_btech_course.pdf
+CH-FX-B  , energy_utilization.resources       ,     2, assumed, Inferred from catalogue course scope; https://iitbhu.ac.in/sites/default/files/che/doc/che_btech_course.pdf
+CH-FX-B  , energy_utilization.utilities       ,     2, assumed, Inferred from catalogue course scope; https://iitbhu.ac.in/sites/default/files/che/doc/che_btech_course.pdf
+CH6-05   , energy_utilization.audit           ,     2, assumed, Inferred from catalogue course scope; https://iitbhu.ac.in/sites/default/files/che/doc/che_btech_course.pdf
+CH-FX-B  , energy_utilization.renewables      ,     2, assumed, Inferred from catalogue course scope; https://iitbhu.ac.in/sites/default/files/che/doc/che_btech_course.pdf
+CH3-05   , mechanical_operations.particles    ,     2, assumed, Inferred from catalogue course scope; https://iitbhu.ac.in/sites/default/files/che/doc/che_btech_course.pdf
+CH3-05   , mechanical_operations.settling     ,     2, assumed, Inferred from catalogue course scope; https://iitbhu.ac.in/sites/default/files/che/doc/che_btech_course.pdf
+CH4-06   , mechanical_operations.beds         ,     2, assumed, Inferred from catalogue course scope; https://iitbhu.ac.in/sites/default/files/che/doc/che_btech_course.pdf
+CH4-05   , mass_transfer_operations.absorption,     2, assumed, Inferred from catalogue course scope; https://iitbhu.ac.in/sites/default/files/che/doc/che_btech_course.pdf
+CH6-01   , mass_transfer_operations.extraction,     2, assumed, Inferred from catalogue course scope; https://iitbhu.ac.in/sites/default/files/che/doc/che_btech_course.pdf
+CH6-01   , mass_transfer_operations.drying    ,     2, assumed, Inferred from catalogue course scope; https://iitbhu.ac.in/sites/default/files/che/doc/che_btech_course.pdf
+CH6-01   , mass_transfer_operations.adsorption,     2, assumed, Inferred from catalogue course scope; https://iitbhu.ac.in/sites/default/files/che/doc/che_btech_course.pdf
+CH-FX-A  , equipment_design.specification     ,     2, assumed, Inferred from catalogue course scope; https://iitbhu.ac.in/sites/default/files/che/doc/che_btech_course.pdf
+CH-FX-A  , equipment_design.materials         ,     2, assumed, Inferred from catalogue course scope; https://iitbhu.ac.in/sites/default/files/che/doc/che_btech_course.pdf
+CH-FX-A  , equipment_design.selection         ,     2, assumed, Inferred from catalogue course scope; https://iitbhu.ac.in/sites/default/files/che/doc/che_btech_course.pdf
+CH7-01   , process_design.flowsheets          ,     2, assumed, Inferred from catalogue course scope; https://iitbhu.ac.in/sites/default/files/che/doc/che_btech_course.pdf
+CH7-01   , process_design.economics           ,     2, assumed, Inferred from catalogue course scope; https://iitbhu.ac.in/sites/default/files/che/doc/che_btech_course.pdf
+CH7-01   , process_design.sensitivity         ,     2, assumed, Inferred from catalogue course scope; https://iitbhu.ac.in/sites/default/files/che/doc/che_btech_course.pdf
+CH-FX-C  , industrial_environment.water       ,     2, assumed, Inferred from catalogue course scope; https://iitbhu.ac.in/sites/default/files/che/doc/che_btech_course.pdf
+CH-FX-C  , industrial_environment.air         ,     2, assumed, Inferred from catalogue course scope; https://iitbhu.ac.in/sites/default/files/che/doc/che_btech_course.pdf
+CH-FX-C  , industrial_environment.waste       ,     2, assumed, Inferred from catalogue course scope; https://iitbhu.ac.in/sites/default/files/che/doc/che_btech_course.pdf
+CH5-04   , process_instrumentation.sensors    ,     2, assumed, Inferred from catalogue course scope; https://iitbhu.ac.in/sites/default/files/che/doc/che_btech_course.pdf
+CH5-04   , process_instrumentation.calibration,     2, assumed, Inferred from catalogue course scope; https://iitbhu.ac.in/sites/default/files/che/doc/che_btech_course.pdf
+CH7-02   , process_instrumentation.valves     ,     2, assumed, Inferred from catalogue course scope; https://iitbhu.ac.in/sites/default/files/che/doc/che_btech_course.pdf
+CH5-01   , chemical_technology.flows          ,     2, assumed, Inferred from catalogue course scope; https://iitbhu.ac.in/sites/default/files/che/doc/che_btech_course.pdf
+CH5-05   , chemical_technology.quality        ,     2, assumed, Inferred from catalogue course scope; https://iitbhu.ac.in/sites/default/files/che/doc/che_btech_course.pdf
+CH1-09   , process_balances.basis             ,     1, assumed, Inferred from catalogue course scope; https://iitbhu.ac.in/sites/default/files/che/doc/che_btech_course.pdf
+CH1-09   , process_balances.material          ,     2, assumed, Inferred from catalogue course scope; https://iitbhu.ac.in/sites/default/files/che/doc/che_btech_course.pdf
+CH1-08   , process_balances.energy            ,     2, assumed, Inferred from catalogue course scope; https://iitbhu.ac.in/sites/default/files/che/doc/che_btech_course.pdf
+CH1-08   , process_thermo.properties          ,     2, assumed, Inferred from catalogue course scope; https://iitbhu.ac.in/sites/default/files/che/doc/che_btech_course.pdf
+CH2-04   , process_thermo.equilibrium         ,     2, assumed, Inferred from catalogue course scope; https://iitbhu.ac.in/sites/default/files/che/doc/che_btech_course.pdf
+CH3-03   , fluid_heat.piping                  ,     2, assumed, Inferred from catalogue course scope; https://iitbhu.ac.in/sites/default/files/che/doc/che_btech_course.pdf
+CH4-04   , fluid_heat.exchangers              ,     2, assumed, Inferred from catalogue course scope; https://iitbhu.ac.in/sites/default/files/che/doc/che_btech_course.pdf
+CH3-02   , separations.transfer               ,     2, assumed, Inferred from catalogue course scope; https://iitbhu.ac.in/sites/default/files/che/doc/che_btech_course.pdf
+CH4-05   , separations.distillation           ,     2, assumed, Inferred from catalogue course scope; https://iitbhu.ac.in/sites/default/files/che/doc/che_btech_course.pdf
+CH3-05   , separations.solids                 ,     2, assumed, Inferred from catalogue course scope; https://iitbhu.ac.in/sites/default/files/che/doc/che_btech_course.pdf
+CH3-04   , reactor_engineering.kinetics       ,     2, assumed, Inferred from catalogue course scope; https://iitbhu.ac.in/sites/default/files/che/doc/che_btech_course.pdf
+CH3-04   , reactor_engineering.reactors       ,     2, assumed, Inferred from catalogue course scope; https://iitbhu.ac.in/sites/default/files/che/doc/che_btech_course.pdf
+CH4-07   , process_control.feedback           ,     2, assumed, Inferred from catalogue course scope; https://iitbhu.ac.in/sites/default/files/che/doc/che_btech_course.pdf
+CH5-04   , process_control.instruments        ,     1, assumed, Inferred from catalogue course scope; https://iitbhu.ac.in/sites/default/files/che/doc/che_btech_course.pdf
+CH-FX-C  , plant_operations.environment       ,     2, assumed, Inferred from catalogue course scope; https://iitbhu.ac.in/sites/default/files/che/doc/che_btech_course.pdf

@@ -36,7 +36,7 @@ Read from the environment, then the repo-root `.env` (see the root `.env.example
 | `SEED_ADMIN_NAME` / `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` | `Admin` / `admin@example.com` / `admin12345` | The admin created by migration 0002 |
 | `SEED_STUDENT_PASSWORD` | `student123` | Password of every student in `data/seed/students.csv` |
 | `SEED_DIR` | `data/seed` | Folder with the seed files (defaults are resolved from the repo root, so any working directory works) |
-| `BANK_DIR` | `data/bank/questions` | The question bank |
+| `QUESTIONS_DIR` | `data/seed/questions` | The question bank seed (docs/question-bank.md) |
 | `CATALOGUE_DIR` | `data/seed/roadmap` | Folder with `courses.csv` and `rules.json` (the grade scale): the roadmap engine's knowledge base, one copy |
 | `ENGINE_SEED_DIR` | `data/seed/roadmap` | The roadmap engine's knowledge base (skills, topics, modules, goals, calendar, policy) |
 

@@ -76,7 +76,7 @@ def test_bucket() -> None:
     assert [cb.bucket(m) for m in (2, 3, 4, 10, 15, 20, 21, 60)] == [3, 3, 5, 10, 20, 20, None, None]
 
 
-# ---------------------------------------------------------------- on the demo clock (needs the throwaway database)
+# ---------------------------------------------------------------- days passing (needs the throwaway database)
 
 
 def _db():
@@ -100,18 +100,29 @@ def returning(api_client):
         engine.update_settings(db, uid, goal_variant_id="sde_entry_level", hard_date=engine.today_for(db, uid) + timedelta(days=300), mode="full", weekday_minutes=[180] * 7, include_semester=False, routine={})
         engine.save_plan(db, uid, engine.build(db, uid), "First roadmap (test)")
         db.execute("UPDATE users SET onboarded_at = now() WHERE id = %s", (uid,))
-        offset = db.execute("SELECT clock_offset_days FROM learner_settings WHERE user_id = %s", (uid,)).fetchone()["clock_offset_days"]
     yield {"id": uid, "email": p["email"]}
-    with _db() as db:
-        db.execute("UPDATE learner_settings SET clock_offset_days = %s WHERE user_id = %s", (offset, uid))
+
+
+_ahead = {"days": 0}
+
+
+@pytest.fixture(autouse=True)
+def _clock(monkeypatch):
+    """Days pass in these tests by moving the app's date (the one clock) forward."""
+    from datetime import timedelta
+
+    from api import engine
+
+    real = engine.base_today
+    _ahead["days"] = 0
+    monkeypatch.setattr(engine, "base_today", lambda: real() + timedelta(days=_ahead["days"]))
 
 
 def _advance(uid: int, days: int) -> None:
-    with _db() as db:
-        db.execute("UPDATE learner_settings SET clock_offset_days = clock_offset_days + %s WHERE user_id = %s", (days, uid))
+    _ahead["days"] += days
 
 
-def test_absence_on_the_demo_clock(returning) -> None:
+def test_absence_after_days_away(returning) -> None:
     from api import engine, proactive
 
     uid = returning["id"]

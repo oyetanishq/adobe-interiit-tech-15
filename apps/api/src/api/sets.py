@@ -51,6 +51,9 @@ GOAL_BARS: dict[str, list[dict[str, Any]]] = {
         {"tasks": "dwsim", "need": 2, "label": "Two DWSIM tasks passed"},
     ],
 }
+# a domain goal (docs/domain-roadmaps) takes its domain's bars, whatever tracks it has
+GOAL_BARS["sde"] = GOAL_BARS["sde_entry_level"]
+GOAL_BARS["chemical"] = GOAL_BARS["chemical_core_graduate_trainee"]
 DEFAULT_BARS = [{"kind": "mixed_set", "need": 2, "label": "Two timed mixed sets passed"}]
 
 
@@ -317,7 +320,7 @@ def best(taken: list[dict[str, Any]], kind: str, ref: str) -> dict[str, Any] | N
 def goal_bars(db: Conn, uid: int, variant_id: str, every: list[dict[str, Any]], taken: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """The goal's own evidence, one line each: passed, not yet, or evidence missing."""
     out = []
-    for bar in GOAL_BARS.get(variant_id, DEFAULT_BARS):
+    for bar in GOAL_BARS.get(variant_id) or GOAL_BARS.get(variant_id.split(":")[0], DEFAULT_BARS):
         if "tasks" in bar:
             done = [a for a in every if a["counted"] and a["kind"] == "practical" and getattr(bank.get(a["question_id"]), "software", None) == bar["tasks"]]
             passed = sum(1 for a in done if a["correct"])

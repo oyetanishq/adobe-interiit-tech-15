@@ -93,7 +93,9 @@ def test_stuck_nudge_points_to_peers_not_the_buddy(monkeypatch) -> None:
 def test_buddy_prompt_forbids_teaching() -> None:
     from api.chat import SYSTEM
 
-    assert "You are not a tutor" in SYSTEM and "Side questions about a topic they study are fine" not in SYSTEM
+    assert "You are a buddy, not a teacher" in SYSTEM and "Side questions about a topic they study are fine" not in SYSTEM
+    assert SYSTEM.index("not a teacher") < SYSTEM.index("What you can do")  # the rule comes first
+    assert "Write maths as LaTeX" not in SYSTEM  # nothing that invites working a problem
 
 
 def test_stuck_nudge_drops_the_test_offer_for_a_student_who_keeps_declining(monkeypatch) -> None:

@@ -7,7 +7,7 @@ Postgres, and stores the roadmap versions the student accepts. Nothing the engin
 from __future__ import annotations
 
 import json
-from datetime import date, datetime, timedelta
+from datetime import date, datetime
 from functools import lru_cache
 from typing import Any
 
@@ -20,7 +20,6 @@ from api.roadmap.replan import fit_options, replan
 from api.roadmap.state import build_state
 from api.roadmap.verify import verify
 
-from api.bank import bank
 from api.config import get_settings
 
 Conn = psycopg.Connection[DictRow]
@@ -29,8 +28,11 @@ Conn = psycopg.Connection[DictRow]
 @lru_cache
 def kb() -> KB:
     k = load_kb(get_settings().engine_seed_dir)
-    # the seed does not know the question bank: tell the engine which topics have a hands-on task
-    k.hands_on = frozenset(q.topic_id for q in bank().questions.values() if q.kind == "practical")
+    # the roadmap seed does not know the question bank: tell the engine which topics have a hands-on task. Read
+    # from the question seed itself (the questions table mirrors it), so the engine stays free of the database.
+    from api import questions
+
+    k.hands_on = frozenset(r["topic_id"] for r in questions.records() if r["kind"] == "practical")
     return k
 
 
@@ -38,13 +40,14 @@ def kb() -> KB:
 
 
 def base_today() -> date:
+    """Today: the real date. APP_TODAY pins it, for the tests only (they run on the test calendar's dates)."""
     raw = get_settings().app_today.strip()
     return date.fromisoformat(raw) if raw else date.today()
 
 
 def today_for(db: Conn, user_id: int) -> date:
-    row = db.execute("SELECT clock_offset_days FROM learner_settings WHERE user_id = %s", (user_id,)).fetchone()
-    return base_today() + timedelta(days=row["clock_offset_days"] if row else 0)
+    """Today for this student: the same date for everyone (one clock). Kept per student so callers need not change."""
+    return base_today()
 
 
 def engine_now(db: Conn, user_id: int) -> str:
@@ -69,7 +72,7 @@ def update_settings(db: Conn, user_id: int, **fields: Any) -> None:
     vals: list[Any] = []
     for k, v in fields.items():
         cols.append(f"{k} = %s")
-        vals.append(Jsonb(v) if k in ("breaks", "extra_tasks", "self_rating", "onboarding_draft", "elective_choices", "skill_confidence", "practice_style", "preference_notes", "routine", "goals") else v)
+        vals.append(Jsonb(v) if k in ("breaks", "extra_tasks", "self_rating", "onboarding_draft", "elective_choices", "skill_confidence", "practice_style", "preference_notes", "routine", "goals", "exam_pause") else v)
     db.execute(f"UPDATE learner_settings SET {', '.join(cols)}, updated_at = now() WHERE user_id = %s", (*vals, user_id))
 
 
@@ -120,6 +123,7 @@ def engine_profile(db: Conn, user_id: int, overrides: dict[str, Any] | None = No
         {
             "hours": {"weekday_minutes": [int(m) for m in s["weekday_minutes"]]},
             "breaks": s["breaks"],
+            "exam_pause": s.get("exam_pause") or {"on": False},
             "include_semester": bool(s["include_semester"]),
             "extra_tasks": s["extra_tasks"],
             "goal": {"variant_id": s["goal_variant_id"], "hard_date": hard if isinstance(hard, str) else hard.isoformat()},
@@ -136,7 +140,7 @@ def events(db: Conn, user_id: int) -> list[dict[str, Any]]:
     """The engine's event log: what the student started, finished and claimed, plus one `answer` event per
     counted answer (api/answers.py decides which count). `score` rows (one per sitting) stay in the table for
     the history pages and the streak; mastery no longer reads them. course_block is the api's own."""
-    from api import answers  # imported here: answers reads the bank, which this module's kb() also loads
+    from api import answers  # imported here: answers imports this module
 
     rows = db.execute(
         "SELECT type, payload, at, source FROM learner_events WHERE user_id = %s AND type IN ('started', 'finished', 'claim') ORDER BY id",

@@ -34,7 +34,8 @@ def profile() -> dict:
 
 def _modules(level: int, n: int, most: int = 130) -> list:
     """n modules of one level whose 1.3x time stays under the 180-minute cap."""
-    out = [m for m in sorted(kb().modules.values(), key=lambda m: m.module_id) if m.level == level and m.minutes <= most]
+    old = [m for m in kb().modules.values() if m.topic_id not in kb().topic_domain]  # the fixture's old catalogue
+    out = [m for m in sorted(old, key=lambda m: m.module_id) if m.level == level and m.minutes <= most]
     assert len(out) >= n
     return out[:n]
 

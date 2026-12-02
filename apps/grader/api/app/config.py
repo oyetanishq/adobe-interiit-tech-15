@@ -2,9 +2,9 @@ import os
 from pathlib import Path
 
 GRADER_ROOT = Path(__file__).resolve().parents[2]  # apps/grader (/app inside the image)
-# Local default: the repo's question bank. Inside the image there is no repo above /app; compose mounts the
-# bank at /bank and sets CHALLENGES_DIR=/bank.
-BANK = GRADER_ROOT.parents[1] / "data" / "bank" / "questions" if len(GRADER_ROOT.parents) > 1 else Path("/bank")
+# Local default: the repo's question seed (docs/question-bank.md). Inside the image there is no repo above /app;
+# compose mounts the seed at /questions and sets CHALLENGES_DIR=/questions.
+BANK = GRADER_ROOT.parents[1] / "data" / "seed" / "questions" if len(GRADER_ROOT.parents) > 1 else Path("/questions")
 
 
 def _int(name: str, default: int) -> int:

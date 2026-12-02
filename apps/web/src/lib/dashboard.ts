@@ -1,5 +1,6 @@
 import { activeMinutes, clearClock, questionsShown, splitResponseMs } from "@/lib/active-time";
 import { request } from "@/lib/api";
+import type { Resource } from "@/lib/resources";
 import type { PlanSummary, StoredPreview } from "@/lib/learn";
 
 /** One of today's activities (dashboard-model.js dayTasks), with its state */
@@ -17,6 +18,8 @@ export interface Activity {
 	/** A learning module completed by passing a short check, not by ticking it */
 	check: boolean;
 	status: ActivityStatus;
+	/** A learning module's resources, the student's formats first (api/resources.py); nothing is left out */
+	resources?: Resource[];
 }
 
 export interface Recommendation {
@@ -167,6 +170,8 @@ export interface DashboardView {
 	summary: PlanSummary;
 	activities: Activity[];
 	tomorrow_tasks: Activity[];
+	/** The onboarding picks resources are ranked by, and the resource formats they ask for */
+	resource_prefs?: { learning_formats: string[]; formats: string[] };
 	recommendation: Recommendation | null;
 	escalations?: Escalation[];
 	streak: Streak;
@@ -180,6 +185,8 @@ export interface DashboardView {
 	ratings: Record<string, Rating>;
 	celebrated: number[];
 	missed_count: number;
+	/** The exam pause when it changes today (Profile setting): no tasks before, during and just after exams, then a lighter ramp */
+	pause: { kind: "exam_prep" | "exam" | "exam_rest" | "ramp"; share: number; until: string } | null;
 	/** The skill check: "none" until it is taken (skipped at onboarding, it stays on offer on Home) */
 	skill_check: { status: "none" | "in_progress" | "done"; asked: number; attempt?: number; at?: string; hidden: boolean };
 }
@@ -272,9 +279,10 @@ export const dashboardApi = {
 			return c;
 		}),
 	/** Passing finishes the module: it sends the activity's active minutes (check included), then clears them */
-	checkAnswer: (module_id: string, answers: { question_id: string; option_id: string }[]) => {
-		const response_ms = splitResponseMs(`check:${module_id}`, answers.length);
-		const body = { answers: answers.map((a) => ({ ...a, response_ms })), spent_minutes: activeMinutes(module_id) };
+	/** `response_ms` per answer when the page timed each question (one at a time); else the time is split evenly */
+	checkAnswer: (module_id: string, answers: { question_id: string; option_id: string; response_ms?: number }[]) => {
+		const even = splitResponseMs(`check:${module_id}`, answers.length);
+		const body = { answers: answers.map((a) => ({ ...a, response_ms: a.response_ms ?? even })), spent_minutes: activeMinutes(module_id) };
 		return request<CheckResult>(`/api/me/plan/check/${encodeURIComponent(module_id)}`, { method: "POST", body }).then((r) => {
 			if (r.passed) clearClock(module_id);
 			return r;

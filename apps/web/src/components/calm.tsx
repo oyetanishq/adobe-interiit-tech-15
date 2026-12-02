@@ -113,9 +113,10 @@ export function CalmButton({ kind = "primary", arrow = kind === "primary", class
 }
 
 /** The step's heading card: an overline, the title the buddy "says", and a line under it. */
-export function Heading({ kicker, title, intro, id, animate = true }: { kicker?: ReactNode; title: string; intro?: ReactNode; id: string; animate?: boolean }) {
+/** `size`: a long title (a quiz question) is set smaller so it stays readable */
+export function Heading({ kicker, title, intro, id, animate = true, size }: { kicker?: ReactNode; title: string; intro?: ReactNode; id: string; animate?: boolean; size?: "long" | "longer" }) {
 	return (
-		<div className="cw-heading">
+		<div className="cw-heading" data-size={size}>
 			{kicker && <p className="cw-overline">{kicker}</p>}
 			<h1 id="cw-title" tabIndex={-1}>
 				{animate ? <DialogueLine text={title} id={`setup-question:${id}`} /> : title}

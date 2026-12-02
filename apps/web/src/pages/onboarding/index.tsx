@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type ComponentType } from "react";
-import { learnApi, type OnboardingScreen, type OnboardingState, type SettingsUpdate } from "@/lib/learn";
+import { goalOf, learnApi, type OnboardingScreen, type OnboardingState, type SettingsUpdate } from "@/lib/learn";
 import { toast } from "@/lib/toast";
 import { CareerCompare, DomainDetail, Goals, Identity } from "./direction";
 import { PREVIOUS, SCREENS } from "./flow";
@@ -79,7 +79,9 @@ export default function Onboarding() {
 		[setError],
 	);
 
-	const prev = PREVIOUS[screen];
+	// a goal with no skill check skips its screens, so Back from preferences goes to the domain
+	const noCheck = !!state && goalOf(state.goals, state.settings.goal_variant_id)?.has_check === false;
+	const prev = screen === "preferences" && noCheck ? "domain-detail" : PREVIOUS[screen];
 	const back = useCallback(() => prev && show(prev), [prev, show]);
 
 	if (!state) return <div className="cw-shell" data-screen="loading" />;

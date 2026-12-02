@@ -39,7 +39,6 @@ jobs:
       GCP_REGION: ${{ vars.GCP_REGION }}
       CLOUD_RUN_SERVICE: ${{ vars.CLOUD_RUN_SERVICE }}
       GCP_DATA_BUCKET: ${{ vars.GCP_DATA_BUCKET }}
-      APP_TODAY: ${{ vars.APP_TODAY }}
       LLM_MODEL: ${{ vars.LLM_MODEL }}
       LLM_API_BASE: ${{ vars.LLM_API_BASE }}
       LLM_API_KEY: ${{ secrets.LLM_API_KEY }}

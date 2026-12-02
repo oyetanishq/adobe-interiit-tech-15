@@ -1,0 +1,292 @@
+{
+  "variants": [
+    {
+      "variant_id": "sde_entry_level",
+      "name": "Entry-level SDE",
+      "status": "draft: skills, priority and level from apps/data-crawl/taxonomy/goals.json; necessity derived from priority and weight until apps/kb publishes scores",
+      "skills": [
+        {
+          "skill_id": "programming",
+          "importance": "MUST",
+          "required_level": 3,
+          "necessity": 100
+        },
+        {
+          "skill_id": "dsa",
+          "importance": "MUST",
+          "required_level": 3,
+          "necessity": 100
+        },
+        {
+          "skill_id": "discrete_maths",
+          "importance": "SHOULD",
+          "required_level": 2,
+          "necessity": 64
+        },
+        {
+          "skill_id": "ood",
+          "importance": "MUST",
+          "required_level": 2,
+          "necessity": 95
+        },
+        {
+          "skill_id": "databases_sql",
+          "importance": "MUST",
+          "required_level": 2,
+          "necessity": 95
+        },
+        {
+          "skill_id": "operating_systems",
+          "importance": "SHOULD",
+          "required_level": 2,
+          "necessity": 64
+        },
+        {
+          "skill_id": "networks",
+          "importance": "COULD",
+          "required_level": 1,
+          "necessity": 36
+        },
+        {
+          "skill_id": "version_control_tooling",
+          "importance": "MUST",
+          "required_level": 2,
+          "necessity": 90
+        },
+        {
+          "skill_id": "web_backend",
+          "importance": "SHOULD",
+          "required_level": 2,
+          "necessity": 64
+        },
+        {
+          "skill_id": "system_design",
+          "importance": "COULD",
+          "required_level": 2,
+          "necessity": 38
+        },
+        {
+          "skill_id": "aptitude",
+          "importance": "SHOULD",
+          "required_level": 2,
+          "necessity": 60
+        },
+        {
+          "skill_id": "interview_communication",
+          "importance": "SHOULD",
+          "required_level": 2,
+          "necessity": 62
+        }
+      ],
+      "topic_levels": {}
+    },
+    {
+      "variant_id": "sde_backend",
+      "name": "Backend SDE",
+      "status": "Hand-authored draft",
+      "skills": [
+        {
+          "skill_id": "programming",
+          "required_level": 3,
+          "necessity": 100,
+          "importance": "MUST"
+        },
+        {
+          "skill_id": "dsa",
+          "required_level": 2,
+          "necessity": 86,
+          "importance": "MUST"
+        },
+        {
+          "skill_id": "ood",
+          "required_level": 2,
+          "necessity": 83,
+          "importance": "MUST"
+        },
+        {
+          "skill_id": "databases_sql",
+          "required_level": 3,
+          "necessity": 98,
+          "importance": "MUST"
+        },
+        {
+          "skill_id": "operating_systems",
+          "required_level": 2,
+          "necessity": 72,
+          "importance": "SHOULD"
+        },
+        {
+          "skill_id": "networks",
+          "required_level": 2,
+          "necessity": 87,
+          "importance": "MUST"
+        },
+        {
+          "skill_id": "version_control_tooling",
+          "required_level": 2,
+          "necessity": 88,
+          "importance": "MUST"
+        },
+        {
+          "skill_id": "web_backend",
+          "required_level": 2,
+          "necessity": 100,
+          "importance": "MUST"
+        },
+        {
+          "skill_id": "system_design",
+          "required_level": 2,
+          "necessity": 85,
+          "importance": "MUST"
+        },
+        {
+          "skill_id": "backend_delivery",
+          "required_level": 2,
+          "necessity": 96,
+          "importance": "MUST"
+        },
+        {
+          "skill_id": "service_resilience",
+          "importance": "MUST",
+          "required_level": 2,
+          "necessity": 91
+        },
+        {
+          "skill_id": "backend_caching",
+          "importance": "MUST",
+          "required_level": 2,
+          "necessity": 83
+        },
+        {
+          "skill_id": "event_processing",
+          "importance": "MUST",
+          "required_level": 2,
+          "necessity": 87
+        },
+        {
+          "skill_id": "api_operations",
+          "importance": "MUST",
+          "required_level": 2,
+          "necessity": 85
+        }
+      ],
+      "topic_levels": {}
+    },
+    {
+      "variant_id": "chemical_core_graduate_trainee",
+      "name": "Chemical core graduate trainee",
+      "status": "Hand-authored draft",
+      "skills": [
+        {
+          "skill_id": "process_balances",
+          "required_level": 2,
+          "necessity": 100,
+          "importance": "MUST"
+        },
+        {
+          "skill_id": "process_thermo",
+          "required_level": 2,
+          "necessity": 92,
+          "importance": "MUST"
+        },
+        {
+          "skill_id": "fluid_heat",
+          "required_level": 2,
+          "necessity": 96,
+          "importance": "MUST"
+        },
+        {
+          "skill_id": "separations",
+          "required_level": 2,
+          "necessity": 92,
+          "importance": "MUST"
+        },
+        {
+          "skill_id": "reactor_engineering",
+          "required_level": 2,
+          "necessity": 89,
+          "importance": "MUST"
+        },
+        {
+          "skill_id": "process_control",
+          "required_level": 2,
+          "necessity": 86,
+          "importance": "MUST"
+        },
+        {
+          "skill_id": "plant_operations",
+          "required_level": 2,
+          "necessity": 100,
+          "importance": "MUST"
+        },
+        {
+          "skill_id": "heat_transfer",
+          "importance": "MUST",
+          "required_level": 2,
+          "necessity": 97
+        },
+        {
+          "skill_id": "energy_utilization",
+          "importance": "MUST",
+          "required_level": 2,
+          "necessity": 88
+        },
+        {
+          "skill_id": "mechanical_operations",
+          "importance": "MUST",
+          "required_level": 2,
+          "necessity": 86
+        },
+        {
+          "skill_id": "mass_transfer_operations",
+          "importance": "MUST",
+          "required_level": 2,
+          "necessity": 94
+        },
+        {
+          "skill_id": "equipment_design",
+          "importance": "MUST",
+          "required_level": 2,
+          "necessity": 85
+        },
+        {
+          "skill_id": "process_design",
+          "importance": "MUST",
+          "required_level": 2,
+          "necessity": 86
+        },
+        {
+          "skill_id": "industrial_environment",
+          "importance": "MUST",
+          "required_level": 2,
+          "necessity": 84
+        },
+        {
+          "skill_id": "process_instrumentation",
+          "importance": "MUST",
+          "required_level": 2,
+          "necessity": 90
+        },
+        {
+          "skill_id": "chemical_technology",
+          "importance": "MUST",
+          "required_level": 2,
+          "necessity": 79
+        },
+        {
+          "skill_id": "cfd_modeling",
+          "importance": "COULD",
+          "required_level": 2,
+          "necessity": 45
+        },
+        {
+          "skill_id": "cad_modeling",
+          "importance": "COULD",
+          "required_level": 2,
+          "necessity": 35
+        }
+      ],
+      "topic_levels": {}
+    }
+  ]
+}

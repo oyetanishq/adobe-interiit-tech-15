@@ -1,0 +1,33 @@
+{
+  "semester_share_teaching": 0.5,
+  "exam_prep_days": 5,
+  "semester_block_minutes": 60,
+  "pace_min_modules": 5,
+  "pace_window": 10,
+  "pace_min": 0.7,
+  "pace_max": 1.5,
+  "idle_ratio": 3.0,
+  "buffer_z": 1.28,
+  "buffer_min_share": 0.1,
+  "default_spread": 0.3,
+  "min_spread": 0.05,
+  "one_shot_floor": 0.4,
+  "must_cut": 75,
+  "should_cut": 50,
+  "strong_score": 0.8,
+  "weak_score": 0.5,
+  "grade_levels": {
+    "A*": 2,
+    "A": 2,
+    "A-": 2,
+    "B": 2,
+    "B-": 2,
+    "C": 1,
+    "C-": 1,
+    "D": 1,
+    "F": 0
+  },
+  "min_part_minutes": 30,
+  "max_extra_minutes_per_day": 360,
+  "max_extra_days": 365
+}

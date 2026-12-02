@@ -13,7 +13,8 @@ from api.roadmap.daycap import term_for
 from api.roadmap.enrol import enrolment
 from api.roadmap.kb import KBError
 
-from api import diagnostic, engine
+from api import bank, diagnostic, domain_goal, engine
+from api.mastery import needed_topics
 from api.bank import public
 from api.db import Db
 from api.engine import kb
@@ -37,6 +38,13 @@ STYLE_KEYS = {"fb", "dif", "len", "mis", "start"}
 def first_experiment(variant_id: str) -> dict[str, Any] | None:
     """A first small step for a goal: the earliest module of its most necessary skill."""
     v = kb().variants[variant_id]
+    if v.stages is not None:  # a domain goal: the first module the roadmap teaches
+        mods = [m for m in kb().modules.values() if m.topic_id in v.stages]
+        if not mods:
+            return None
+        m = min(mods, key=lambda m: (v.stages[m.topic_id], kb().topics[m.topic_id].order, m.level, m.order))
+        t = kb().topics[m.topic_id]
+        return {"title": m.title, "minutes": m.minutes, "topic": t.name, "skill": kb().skills.get(t.skill_id, t.skill_id)}
     for gs in sorted(v.skills.values(), key=lambda g: (-g.necessity, g.skill_id)):
         topics = sorted((t for t in kb().topics.values() if t.skill_id == gs.skill_id), key=lambda t: t.order)
         for t in topics:
@@ -59,9 +67,25 @@ def goals_catalogue() -> list[dict[str, Any]]:
                     for g in skills
                 ],
                 "first_experiment": first_experiment(v.variant_id),
+                # a domain goal (docs/domain-roadmaps): the domain, the tracks to pick from, and whether the bank
+                # has questions for a skill check (with none, onboarding skips the check)
+                **_domain_fields(v.variant_id),
+                "has_check": any(bank.topic_questions(t, "mcq") for t in needed_topics(v.variant_id)),
             }
         )
     return out
+
+
+def _domain_fields(variant_id: str) -> dict[str, Any]:
+    info = domain_goal.summary(variant_id)
+    if info is None:
+        return {}
+    return {
+        "domain": info["domain"],
+        "domain_name": info["domain_name"],
+        "hours": info["hours"],
+        "tracks": [{k: t[k] for k in ("track_id", "name", "description", "always_on", "hours", "topics")} for t in info["tracks"]],
+    }
 
 
 def term_courses(db: Db, user_id: int, today: date) -> dict[str, Any] | None:
@@ -110,6 +134,7 @@ def state(user: CurrentStudent, db: Db) -> dict[str, Any]:
                 for k in (
                     "goal_variant_id", "hard_date", "mode", "include_semester", "weekday_minutes", "self_rating",
                     "overall_level", "skill_confidence", "learning_formats", "practice_types", "practice_style", "preference_notes",
+                    "exam_pause", "breaks",
                 )
             }
         ),

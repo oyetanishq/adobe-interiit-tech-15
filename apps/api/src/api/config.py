@@ -41,10 +41,13 @@ class Settings(BaseSettings):
     engine_seed_dir: str = str(DATA / "seed" / "roadmap")
     # The engine's "today". The seed calendar covers 2025-26 only, so the demo runs on a date inside it.
     # Empty means the real date.
-    app_today: str = "2025-08-04"
+    app_today: str = ""  # empty: the real date. The tests pin it (tests/conftest.py); nothing else sets it
 
-    # The question bank (data/bank/questions): index.json, MCQs with their answers, practicals, written tasks
-    bank_dir: str = str(DATA / "bank" / "questions")
+    # The question bank's seed (data/seed/questions/*.jsonl): loaded into the questions table at startup (api.questions)
+    questions_dir: str = str(DATA / "seed" / "questions")
+    # where api.bank reads questions: "db" (the questions table, always in the app) or "seed" (the files directly,
+    # for tests and scripts that run without a database)
+    questions_source: str = "db"
     # The practical grader (C++/Python, SQL, notebooks, DWSIM, FreeCAD, OpenFOAM). Empty disables practical submissions.
     grader_url: str = "http://127.0.0.1:8090"
 
