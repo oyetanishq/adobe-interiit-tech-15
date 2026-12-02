@@ -21,10 +21,10 @@ today is the real date.
    ended, semester 6 starts in January.
 4. **Old roadmaps rebuilt.** Roadmaps saved on the demo date started in Aug 2025. `scripts/move_to_real_date.py`
    rebuilds each from today and moves a target date already in the past forward by the same gap. Answers, mastery and
-   settings stay. Done on the dev database (2 Dec 2026); the deployed database needs it once too.
+   settings stay. Done on the dev database (2 Dec 2026). The deployed app needs nothing: its database lives inside the
+   Cloud Run service and starts fresh at every deploy, so every roadmap there is built from today.
 
 ## For the deployed app
 
-1. Delete the `APP_TODAY` variable in the GitHub repository's Actions variables, if it is set.
+1. Delete the old `APP_TODAY` variable in the GitHub repository's Actions variables (nothing reads it any more).
 2. `deploy/cloudrun/upload-data.sh` (the new calendar), then run the deploy workflow.
-3. Run `uv run python scripts/move_to_real_date.py --apply` once against the deployed database.
