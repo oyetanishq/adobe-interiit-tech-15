@@ -10,6 +10,7 @@ from .enrol import credit_checks, enrolment
 from .goals import allot, check_goals, lanes, other_goals
 from .kb import KB, KBError
 from .policy import r5
+from .build import with_prove_tasks
 from .state import build_state
 
 
@@ -18,6 +19,7 @@ def verify(kb: KB, profile: dict, events: list[dict], plan: dict) -> list[str]:
     problems: list[str] = []
     policy = kb.policy
     state = build_state(kb, profile, events)
+    profile = with_prove_tasks(kb, profile, state)  # the planner books "prove it" like an added test
     today, hard = date.fromisoformat(plan["today"]), date.fromisoformat(plan["hard_date"])
     extra = plan["summary"].get("extra_minutes_per_day", 0)
     variant = kb.variants[plan["variant_id"]]

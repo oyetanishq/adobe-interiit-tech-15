@@ -9,7 +9,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router";
 import { Breadcrumb } from "@/components/breadcrumb";
 import { Markdown } from "@/components/markdown";
-import { learnApi, type Question, type SetView } from "@/lib/learn";
+import { learnApi, passMark, type Question, type SetView } from "@/lib/learn";
 
 const two = (n: number) => String(n).padStart(2, "0");
 const clock = (s: number) => `${two(Math.floor(s / 60))}:${two(s % 60)}`;
@@ -252,7 +252,7 @@ function Finished({ view }: { view: SetView }) {
 						))
 					: view.items.map((item, i) => (
 							<div className="listline set-task" key={item.question_id}>
-								<span className={`check ${item.score !== null && item.score >= 0.7 ? "is-right" : "is-wrong"}`}>{two(i + 1)}</span>
+								<span className={`check ${item.score !== null && item.score >= (item.kind === "mcq" ? 1 : passMark(item.kind)) ? "is-right" : "is-wrong"}`}>{two(i + 1)}</span>
 								<div>
 									<b>{item.title}</b>
 									<div className="tiny muted">

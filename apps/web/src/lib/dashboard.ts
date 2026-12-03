@@ -72,6 +72,9 @@ export interface Streak {
 
 export interface CheckedAnswer {
 	question_id: string;
+	/** a weekly check may end on a written answer (rung 2): then there are no options, only its score */
+	kind?: "mcq" | "written" | "practical";
+	score?: number;
 	prompt: string;
 	options: { id: string; text: string }[];
 	chosen: string;
@@ -220,21 +223,6 @@ export interface WorkedExample {
 	answer: string;
 	why: string;
 }
-export interface ModuleCheck {
-	module_id: string;
-	title: string;
-	topic: string;
-	/** Correct answers needed to pass */
-	pass: number;
-	questions: WeeklyQuestions["questions"];
-}
-export interface CheckResult {
-	passed: boolean;
-	correct: number;
-	total: number;
-	pass: number;
-	answers: CheckedAnswer[];
-}
 
 const base = "/api/me/dashboard";
 const post = <T>(path: string, body?: unknown) => request<T>(`${base}${path}`, { method: "POST", body });
@@ -272,22 +260,6 @@ export const dashboardApi = {
 	fit: (cause: Friction, entry_id: string | undefined, signature: string) => post<Adjustment>("/fit", { cause, entry_id, signature }),
 	undo: (id: string) => post<{ status: string }>(`/adjustments/${encodeURIComponent(id)}/undo`),
 	dismiss: (signature: string) => post<{ status: string }>("/dismiss", { signature }),
-	/** The short check that completes a learning module (routes/plan.py) */
-	check: (module_id: string) =>
-		request<ModuleCheck>(`/api/me/plan/check/${encodeURIComponent(module_id)}`).then((c) => {
-			questionsShown(`check:${module_id}`);
-			return c;
-		}),
-	/** Passing finishes the module: it sends the activity's active minutes (check included), then clears them */
-	/** `response_ms` per answer when the page timed each question (one at a time); else the time is split evenly */
-	checkAnswer: (module_id: string, answers: { question_id: string; option_id: string; response_ms?: number }[]) => {
-		const even = splitResponseMs(`check:${module_id}`, answers.length);
-		const body = { answers: answers.map((a) => ({ ...a, response_ms: a.response_ms ?? even })), spent_minutes: activeMinutes(module_id) };
-		return request<CheckResult>(`/api/me/plan/check/${encodeURIComponent(module_id)}`, { method: "POST", body }).then((r) => {
-			if (r.passed) clearClock(module_id);
-			return r;
-		});
-	},
 };
 
 // The template's lists (dashboard-model.js)

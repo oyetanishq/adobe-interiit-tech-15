@@ -130,7 +130,8 @@ def build_state(kb: KB, profile: dict, events: list[dict]) -> State:
             ts = st.topics[topic] = TopicState(
                 topic,
                 prior=P0_STRONG_GRADE if topic in strong else P0,
-                threshold=GATEWAY_MASTERY if topic in kb.gateway else MASTERY,
+                threshold=GATEWAY_MASTERY if topic in kb.gateway or topic in kb.mcq_only else MASTERY,
+                needs_produce=topic in kb.produce,
             )
         return ts
 
@@ -173,7 +174,11 @@ def build_state(kb: KB, profile: dict, events: list[dict]) -> State:
         elif kind == "claim":
             st.claimed.add(e["module_id"])
         elif kind == "answer":
-            add_answer(topic_state(e["topic_id"]), _when(e), bool(e["correct"]), e.get("kind", "mcq"), e.get("source", ""))
+            add_answer(
+                topic_state(e["topic_id"]), _when(e), bool(e["correct"]), e.get("kind", "mcq"), e.get("source", ""),
+                score=e.get("score"), level=e.get("level"), action=e.get("action"), confidence=e.get("confidence"),
+                question_id=e.get("question_id", ""), unverified=bool(e.get("unverified")),
+            )
         elif kind == "method":
             if e["topic_id"] in st.topics:
                 new_method(st.topics[e["topic_id"]], _when(e))

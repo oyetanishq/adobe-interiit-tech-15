@@ -3,7 +3,6 @@
  * that is a side drawer (an activity, why this, check-in, reschedule, recap, a plan change) or a centred
  * modal (the weekly check, plan fit, feedback, check history). Styled by styles/dashboard.css.
  */
-import { OptionText } from "@/components/option-text";
 import { ResourceList } from "@/components/resource-list";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link } from "react-router";
@@ -24,16 +23,13 @@ import {
 	STATUSES,
 	type Activity,
 	type CheckedAnswer,
-	type CheckResult,
 	type DashboardView,
 	type FitTask,
 	type Friction,
 	type TopicScore,
-	type ModuleCheck,
 	type Reason,
 	type Recommendation,
 	type ReschedulePreview,
-	type WeeklyQuestions,
 	type WorkedExample,
 } from "@/lib/dashboard";
 import { Bar, DashButton, DashLink, Icon, Mascot, WeeklyTopics } from "./parts";
@@ -44,14 +40,12 @@ export type Mode =
 	| { mode: "checkin" }
 	| { mode: "schedule"; lighter?: boolean }
 	| { mode: "weekly" }
-	| { mode: "question"; id: string }
 	| { mode: "result"; id: string }
 	| { mode: "recap" }
 	| { mode: "example"; id: string }
 	| { mode: "fit"; id?: string; choice?: Friction; draft?: { kind: Friction; approach: string; task: FitTask; summary: string } }
 	| { mode: "adjustment"; id: string }
 	| { mode: "rate"; id: string; title: string }
-	| { mode: "check"; id: string }
 	| { mode: "update" };
 
 const DRAWERS = new Set(["why", "checkin", "schedule", "recap", "adjustment", "check", "update"]);
@@ -162,7 +156,7 @@ export default function DashPanel({ view, mode, open, close, reload }: PanelProp
 	const [note, setNote] = useState("");
 	const key = mode ? JSON.stringify({ ...mode, draft: undefined }) : "";
 	// active minutes on an open activity or its check, sent with the finish (observed capacity, strategy B7)
-	useActiveClock(mode && (mode.mode === "task" || mode.mode === "check") ? mode.id : null);
+	useActiveClock(mode && mode.mode === "task" ? mode.id : null);
 
 	useEffect(() => {
 		const dialog = ref.current;
@@ -287,8 +281,6 @@ function View(props: ViewProps): { header: ReactNode; content: ReactNode } {
 			return ScheduleView({ ...props, out });
 		case "weekly":
 			return WeeklyView({ ...props, out });
-		case "question":
-			return out(`Weekly learning check · ${props.view.assessment.topics.findIndex((t) => t.id === mode.id) + 1} of ${props.view.assessment.topics.length}`, props.view.assessment.topics.find((t) => t.id === mode.id)?.name ?? "Topic", <Question key={mode.id} {...props} id={mode.id} />);
 		case "result":
 			return ResultView({ ...props, id: mode.id, out });
 		case "recap":
@@ -301,10 +293,6 @@ function View(props: ViewProps): { header: ReactNode; content: ReactNode } {
 			return AdjustmentView({ ...props, id: mode.id, out });
 		case "rate":
 			return out("Activity feedback", "How was this activity?", <Rate {...props} id={mode.id} title={mode.title} />, mode.title);
-		case "check": {
-			const a = props.view.activities.find((x) => x.id === mode.id);
-			return out("Check your understanding", a?.title ?? "Short check", <Check key={mode.id} {...props} id={mode.id} />, "Answer a few questions to complete this module.");
-		}
 		case "update":
 			return out("Roadmap update", "Here’s what would change.", <UpdateRoadmap {...props} />, "Nothing changes until you accept.");
 	}
@@ -491,10 +479,11 @@ function TaskView({ view, open, close, reload, say, id, out }: ViewProps & { id:
 						<h3>Record your progress</h3>
 						<Footer>
 							{!test &&
-								(a.check ? (
-									<DashButton kind={a.route ? "secondary" : "primary"} arrow="check" onClick={() => open({ mode: "check", id: a.id })}>
-										Take the short check
-									</DashButton>
+								(a.check && a.topic_id ? (
+									// the module's check: MCQs, then one written answer; passing it completes the module (pages/check)
+									<DashLink to={`/practice/quiz/${encodeURIComponent(a.topic_id)}?task=${encodeURIComponent(a.id)}`} kind={a.route ? "secondary" : "primary"} arrow="check" onClick={close}>
+										Take the module check
+									</DashLink>
 								) : (
 									<DashButton kind={a.route ? "secondary" : "primary"} arrow="check" onClick={() => void outcome("done")}>
 										Mark complete
@@ -843,7 +832,7 @@ function Chart({ draft, today }: { draft: ReschedulePreview["options"][number]; 
 
 // ---------------------------------------------------------------- weekly learning check
 
-function WeeklyView({ view, open, out }: ViewProps & { out: Out }) {
+function WeeklyView({ view, open, out, close }: ViewProps & { out: Out }) {
 	const a = view.assessment;
 	return out(
 		"Weekly learning check",
@@ -852,7 +841,7 @@ function WeeklyView({ view, open, out }: ViewProps & { out: Out }) {
 			<div className="dash-weekly-overview">
 				<div className="dash-weekly-meta">
 					<span>
-						<Icon name="clock" /> About 6 minutes
+						<Icon name="clock" /> About 15 minutes
 					</span>
 					<span>
 						{a.done} of {a.topics.length} topics checked
@@ -866,9 +855,9 @@ function WeeklyView({ view, open, out }: ViewProps & { out: Out }) {
 			</p>
 			<Footer>
 				{a.open && !a.unlocked ? null : a.open ? (
-					<DashButton kind="primary" arrow="arrow" onClick={() => open({ mode: "question", id: a.open! })}>
+					<DashLink to={a.topics.find((t) => t.id === a.open)?.route ?? "/"} kind="primary" arrow="arrow" onClick={close}>
 						{a.done ? "Continue weekly check" : "Start weekly check"}
-					</DashButton>
+					</DashLink>
 				) : (
 					<DashButton kind="primary" arrow="arrow" onClick={() => open({ mode: "recap" })}>
 						View weekly recap
@@ -877,64 +866,6 @@ function WeeklyView({ view, open, out }: ViewProps & { out: Out }) {
 			</Footer>
 		</>,
 		a.track,
-	);
-}
-
-function Question({ view, open, reload, say, id }: ViewProps & { id: string }) {
-	const [qs, setQs] = useState<WeeklyQuestions | null>(null);
-	const [answers, setAnswers] = useState<Record<string, string>>({});
-	const [busy, setBusy] = useState(false);
-	useEffect(() => {
-		let live = true;
-		dashboardApi.weeklyQuestions(id).then(
-			(q) => live && setQs(q),
-			(e) => live && say(message(e)),
-		);
-		return () => {
-			live = false;
-		};
-	}, [id, say]);
-	const submit = async (e: FormEvent) => {
-		e.preventDefault();
-		if (!qs) return;
-		setBusy(true);
-		try {
-			await dashboardApi.weeklyAnswer(id, qs.questions.map((q) => ({ question_id: q.id, option_id: answers[q.id] })));
-			await reload();
-			open({ mode: "result", id });
-		} catch (err) {
-			say(message(err));
-		} finally {
-			setBusy(false);
-		}
-	};
-	return (
-		<>
-			<Bar value={view.assessment.done} max={view.assessment.topics.length} label="Weekly topics checked" />
-			{!qs ? (
-				<p className="dash-helper">Choosing questions…</p>
-			) : (
-				<form className="dash-questions" onSubmit={(e) => void submit(e)}>
-					{qs.questions.map((q, i) => (
-						<fieldset key={q.id} className="dash-choice-list">
-							<legend>
-								<Markdown className="dash-md">{q.statement_md || q.title}</Markdown>
-							</legend>
-							{q.options.map((o) => (
-								<label key={o.id} className="dash-choice">
-									<input type="radio" name={`answer-${i}`} value={o.id} required checked={answers[q.id] === o.id} onChange={() => setAnswers((a) => ({ ...a, [q.id]: o.id }))} />
-									<span>{o.text}</span>
-								</label>
-							))}
-						</fieldset>
-					))}
-					<Footer>
-						<Submit disabled={busy}>Check answer</Submit>
-						<DashButton onClick={() => open({ mode: "weekly" })}>Back to topics</DashButton>
-					</Footer>
-				</form>
-			)}
-		</>
 	);
 }
 
@@ -964,8 +895,12 @@ function ResultView(props: ViewProps & { id: string; out: Out }) {
 					<h3>
 						<Markdown className="dash-md">{ans.prompt}</Markdown>
 					</h3>
-					<p>Your answer · {optionText(ans, ans.chosen)}</p>
-					{!ans.correct && (
+					{ans.kind === "written" ? (
+						<p>Your written answer · {Math.round((ans.score ?? 0) * 100)}% of the marks</p>
+					) : (
+						<p>Your answer · {optionText(ans, ans.chosen)}</p>
+					)}
+					{!ans.correct && ans.kind !== "written" && (
 						<p>
 							<strong>Correct answer · {optionText(ans, ans.answer)}</strong>
 						</p>
@@ -975,9 +910,9 @@ function ResultView(props: ViewProps & { id: string; out: Out }) {
 			))}
 			<Footer>
 				{a.open ? (
-					<DashButton kind="primary" arrow="arrow" onClick={() => open({ mode: "question", id: a.open! })}>
+					<DashLink to={a.topics.find((t) => t.id === a.open)?.route ?? "/"} kind="primary" arrow="arrow" onClick={close}>
 						Next topic
-					</DashButton>
+					</DashLink>
 				) : (
 					<DashButton kind="primary" arrow="arrow" onClick={() => open({ mode: "recap" })}>
 						View weekly recap
@@ -1308,227 +1243,6 @@ function Rate({ view, close, reload, say, id, title }: ViewProps & { id: string;
 }
 
 // ---------------------------------------------------------------- the short check that completes a module
-
-/**
- * A few bank questions on the module's topic (routes/plan.py). Passing completes the module as verified
- * mastery; otherwise it's recorded as partly done and the answers say what to revisit. A module without
- * questions falls back to marking it complete yourself.
- */
-/** 0:42 */
-const clock = (ms: number) => {
-	const sec = Math.max(0, Math.floor(ms / 1000));
-	return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
-};
-/** 42 s, 1 min 5 s */
-const spoken = (ms: number) => {
-	const sec = Math.max(0, Math.round(ms / 1000));
-	return sec < 60 ? `${sec} s` : `${Math.floor(sec / 60)} min${sec % 60 ? ` ${sec % 60} s` : ""}`;
-};
-
-/** The short check that completes a module: one question at a time with a timer, nothing marked until the end, then
- * every question with the right answer and the time it took. */
-function Check({ view, close, reload, say, id }: ViewProps & { id: string }) {
-	const [check, setCheck] = useState<ModuleCheck | null>(null);
-	const [missing, setMissing] = useState(false);
-	const [answers, setAnswers] = useState<Record<string, string>>({});
-	const [times, setTimes] = useState<Record<string, number>>({});
-	const [index, setIndex] = useState(0);
-	const [result, setResult] = useState<CheckResult | null>(null);
-	const [round, setRound] = useState(0);
-	const [busy, setBusy] = useState(false);
-	// when the check and the question on screen began (performance.now), and the clock, ticking while answering
-	const [checkAt, setCheckAt] = useState(0);
-	const [questionAt, setQuestionAt] = useState(0);
-	const [now, setNow] = useState(0);
-	const activity = view.activities.find((a) => a.id === id);
-	const running = !!check && !result;
-
-	useEffect(() => {
-		let live = true;
-		dashboardApi.check(id).then(
-			(c) => {
-				if (!live) return;
-				const t = performance.now();
-				setCheckAt(t);
-				setQuestionAt(t);
-				setCheck(c);
-			},
-			(e) => {
-				if (!live) return;
-				if (e instanceof Error && "status" in e && e.status === 404) setMissing(true);
-				else say(message(e));
-			},
-		);
-		return () => {
-			live = false;
-		};
-	}, [id, round, say]);
-	useEffect(() => {
-		if (!running) return;
-		const t = window.setInterval(() => setNow(performance.now()), 500);
-		return () => window.clearInterval(t);
-	}, [running]);
-
-	const q = check?.questions[index];
-	const last = !!check && index + 1 >= check.questions.length;
-
-	/** Leave the question on screen: its time so far is added to its total (a question can be visited again) */
-	const leave = (to: number) => {
-		const t = performance.now();
-		const all = q ? { ...times, [q.id]: (times[q.id] ?? 0) + Math.round(t - questionAt) } : times;
-		setTimes(all);
-		setQuestionAt(t);
-		setIndex(to);
-		return all;
-	};
-	const next = async (e: FormEvent) => {
-		e.preventDefault();
-		if (!check || !q || !answers[q.id]) return;
-		const all = leave(last ? index : index + 1);
-		if (!last) return;
-		setBusy(true);
-		try {
-			const r = await dashboardApi.checkAnswer(id, check.questions.map((x) => ({ question_id: x.id, option_id: answers[x.id], response_ms: all[x.id] })));
-			// not passed: today it counts as partly done, so it stays the next best step
-			if (!r.passed && activity && activity.status === "upcoming") await dashboardApi.outcome(id, "partial").catch(() => undefined);
-			setResult(r);
-			await reload();
-			toast(r.passed ? "Module complete: verified mastery." : "Saved as partly done.");
-		} catch (err) {
-			say(message(err));
-		} finally {
-			setBusy(false);
-		}
-	};
-	const again = () => {
-		setResult(null);
-		setAnswers({});
-		setTimes({});
-		setIndex(0);
-		setCheck(null);
-		setRound((n) => n + 1);
-	};
-
-	if (missing)
-		return (
-			<>
-				<p>This module has no questions in the bank yet, so you can mark it complete yourself.</p>
-				<Footer>
-					<DashButton
-						kind="primary"
-						arrow="check"
-						onClick={() =>
-							void dashboardApi
-								.outcome(id, "done")
-								.then(reload)
-								.then(() => {
-									toast("Activity completed.");
-									close();
-								}, (e) => say(message(e)))
-						}
-					>
-						Mark complete
-					</DashButton>
-					<DashButton onClick={close}>Cancel</DashButton>
-				</Footer>
-			</>
-		);
-	if (result) {
-		const total = Object.values(times).reduce((a, b) => a + b, 0);
-		return (
-			<>
-				<div className={`dash-answer-summary ${result.passed ? "is-correct" : "is-review"}`}>
-					<Icon name={result.passed ? "shield" : "info"} size={20} />
-					<strong>
-						{result.correct} of {result.total} correct · {result.passed ? "Verified mastery" : `${result.pass} needed to complete it`} · {clock(total)} in all
-					</strong>
-				</div>
-				{result.answers.map((ans, i) => (
-					<div key={ans.question_id} className={`dash-answer-detail ${ans.correct ? "is-right" : "is-wrong"}`}>
-						<p className="dash-answer-meta">
-							Question {i + 1} · {ans.correct ? "Correct" : "Not quite"}
-							{times[ans.question_id] !== undefined ? ` · ${spoken(times[ans.question_id])}` : ""}
-						</p>
-						<h3>
-							<Markdown className="dash-md">{ans.prompt}</Markdown>
-						</h3>
-						<ul className="dash-answer-options">
-							{ans.options.map((o) => {
-								const mark = o.id === ans.answer ? "is-right" : o.id === ans.chosen ? "is-wrong" : "";
-								return (
-									<li key={o.id} className={mark}>
-										<OptionText text={o.text} />
-										{o.id === ans.answer ? <small>Right answer</small> : o.id === ans.chosen ? <small>Your answer</small> : null}
-									</li>
-								);
-							})}
-						</ul>
-						{ans.why && <Markdown className="dash-md dash-answer-why">{ans.why}</Markdown>}
-					</div>
-				))}
-				<Footer>
-					{result.passed ? (
-						<DashButton kind="primary" arrow="check" onClick={close}>
-							Done
-						</DashButton>
-					) : (
-						<>
-							{activity?.route && (
-								<DashLink to={activity.route} kind="primary" arrow="arrow" onClick={close}>
-									Open on My Journey
-								</DashLink>
-							)}
-							<DashButton kind="secondary" onClick={again}>
-								Try again with new questions
-							</DashButton>
-							<DashButton onClick={close}>Close</DashButton>
-						</>
-					)}
-				</Footer>
-			</>
-		);
-	}
-	if (!check || !q) return <p className="dash-helper">Choosing questions…</p>;
-	return (
-		<form className="dash-questions" onSubmit={(e) => void next(e)}>
-			<div className="dash-weekly-meta">
-				<span>
-					Question {index + 1} of {check.questions.length} · {check.pass} correct to complete
-				</span>
-				<span className="dash-timer" aria-label={`Time on this question ${spoken(now - questionAt)}, in all ${spoken(now - checkAt)}`}>
-					<span>⏱ {clock((times[q.id] ?? 0) + Math.max(0, now - questionAt))}</span>
-					<span className="is-total">Total {clock(Math.max(0, now - checkAt))}</span>
-				</span>
-			</div>
-			<div className="dash-check-steps" aria-hidden>
-				{check.questions.map((x, i) => (
-					<i key={x.id} className={i < index ? "is-done" : i === index ? "is-now" : ""} />
-				))}
-			</div>
-			<fieldset key={q.id} className="dash-choice-list">
-				<legend>
-					<Markdown className="dash-md">{q.statement_md || q.title}</Markdown>
-				</legend>
-				{q.options.map((o) => (
-					<label key={o.id} className="dash-choice">
-						<input type="radio" name={`check-${q.id}`} value={o.id} required checked={answers[q.id] === o.id} onChange={() => setAnswers((a) => ({ ...a, [q.id]: o.id }))} />
-						<OptionText text={o.text} />
-					</label>
-				))}
-			</fieldset>
-			<p className="dash-helper">You can go back and change an answer. You’ll see the right answers after the last question.</p>
-			<Footer>
-				<Submit disabled={busy || !answers[q.id]}>{busy ? "Checking…" : last ? "Finish and see answers" : "Next question"}</Submit>
-				{index > 0 && (
-					<DashButton kind="secondary" disabled={busy} onClick={() => leave(index - 1)}>
-						Back
-					</DashButton>
-				)}
-				<DashButton onClick={close}>Not yet</DashButton>
-			</Footer>
-		</form>
-	);
-}
 
 /** Every scored quiz, test, check or practical on the activity's topic, newest first */
 function TopicHistory({ topic }: { topic: string }) {

@@ -37,10 +37,14 @@ class Question:
     answer: str | None = None
     explanation: str | None = None
     difficulty: str | None = None
+    cognitive_action: str | None = None
+    objective: str | None = None  # what the item tests: a check asks each objective once  # remember .. create: with the level, the item's starting difficulty and guess
     languages: list[str] = field(default_factory=list)  # coding tasks: e.g. ["cpp", "python"]
     # written tasks: the marking guide, when one is written. Checks worth a point each, and example answers
     # already scored. It stays on the server, like an MCQ's answer.
     marking: dict[str, Any] | None = None
+    # the roadmap module a question was written for, when its title named a concept (None: the whole topic)
+    module_id: str | None = None
 
     @property
     def kind(self) -> str:
@@ -72,8 +76,11 @@ def from_record(r: dict[str, Any]) -> Question:
         answer=answer.get("correct_option_id"),
         explanation=answer.get("explanation"),
         difficulty=r.get("difficulty"),
+        cognitive_action=r.get("cognitive_action"),
+        objective=r.get("objective"),
         languages=[str(x) for x in r.get("languages") or []],
         marking=r.get("marking"),
+        module_id=r.get("module_id"),
     )
 
 

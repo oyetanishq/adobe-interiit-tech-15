@@ -10,6 +10,12 @@ Three kinds of student answer 4-option multiple-choice questions on one topic:
   - a student who already knows the topic (slips 10% of the time)
   - a learner, who starts not knowing and learns with probability 0.10 after each question
 Slip and learn rates are the handoff's (F-011). The true guess rate is 0.25, whatever the rule assumes.
+
+The second part (`checks`, docs/mastery-checks.md section 7) compares today's quiz with the new check on three
+made-up students (beginner, intermediate, strong) whose real skill we set: answers come from an item-response model
+with the bank's levels, so an easy question is easy to get right without the skill. It counts false mastery (marked
+mastered while the real skill is under 0.6; goal under 5%) and the items and minutes the strong student needs
+(goal: no more items than today).
 """
 
 import random
@@ -132,5 +138,127 @@ def main() -> None:
     print(f"guess 0.25, strong grade (prior 0.45), CCC -> {v:.3f}")
 
 
+# ---------------------------------------------------------------- checks against today's quiz (mastery-checks.md 7)
+
+MASTERY, RUNG_MIN = 0.95, {"mcq": 1, "written": 5}
+WRITTEN_PASS = 0.5  # a written answer passes at half its marks (api/answers.py WRITTEN_PASS)
+ITEM_B = {1: -1.0, 2: 0.0, 3: 1.0}  # an item's difficulty by level (api/difficulty.py START_B)
+TRUE_G = {1: 0.30, 2: 0.25, 3: 0.20}  # how guessable an MCQ of each level really is
+WRITTEN_B = 0.6  # explaining is harder than recognising
+SKILL_BAR = 0.6  # "really knows it"
+STUDENT_KINDS = {"beginner": (0.10, 0.40), "intermediate": (0.40, 0.75), "strong": (0.75, 0.95)}
+GROWTH = 0.015  # real skill gained per item worked through
+MAX_ITEMS = 40
+SIM_STUDENTS = 4000
+
+
+def sigma(x: float) -> float:
+    from math import exp
+
+    return 1 / (1 + exp(-x))
+
+
+def theta(skill: float) -> float:
+    return 4 * (skill - 0.5)  # real skill 0..1 on the ability scale -2..2
+
+
+def answer_mcq(skill: float, level: int, rng: random.Random) -> bool:
+    g = TRUE_G[level]
+    return rng.random() < g + (1 - g) * sigma(1.7 * (theta(skill) - ITEM_B[level]))
+
+
+def answer_written(skill: float, rng: random.Random) -> float:
+    return min(1.0, max(0.0, sigma(1.7 * (theta(skill) - WRITTEN_B)) + rng.gauss(0, 0.08)))
+
+
+def soft(p: float, s: float, guess: float, slip: float) -> float:
+    """api/roadmap/evidence.py bkt_soft"""
+    yes = s * (1 - slip) + (1 - s) * slip
+    no = s * guess + (1 - s) * (1 - guess)
+    q = p * yes / (p * yes + (1 - p) * no)
+    return q + (1 - q) * LEARN
+
+
+def guess_slip(kind: str, level: int) -> tuple[float, float]:
+    """api/roadmap/evidence.py guess_slip"""
+    if kind == "written":
+        return 0.05, SLIP
+    return {1: (0.30, 0.08), 2: (0.25, SLIP), 3: (0.20, 0.12)}[level]
+
+
+def old_quiz(skill: float, rng: random.Random) -> tuple[int | None, int, float]:
+    """Today: quizzes of 5 MCQs at any level, BKT with guess 0.25, mastered at 0.95 with the last three right.
+    Returns (items to mastery or None, minutes, real skill when marked)."""
+    p, last, n = 0.20, [], 0
+    while n < MAX_ITEMS:
+        for _ in range(5):
+            level = rng.choice((1, 1, 2, 2, 3))  # a module's quiz leaned on its easier questions
+            ok = answer_mcq(skill, level, rng)
+            p = step(p, ok, 0.25)
+            n += 1
+            last = (last + [ok])[-3:]
+            skill = min(1.0, skill + GROWTH)
+            if n >= 3 and len(last) == 3 and all(last) and p >= MASTERY:
+                return n, n * RUNG_MIN["mcq"], skill - GROWTH
+    return None, n, skill
+
+
+def new_check(skill: float, rng: random.Random, budget: int = 10) -> tuple[int | None, int, float]:
+    """The check: MCQs at the level closest to a 70% chance, two right with p >= 0.60 climbs to a written item,
+    p < 0.40 after two stops; partial credit; mastered at 0.95 with the last three right and a written answer at
+    half its marks or more (the produce rule)."""
+    p, last, n, minutes, produced = 0.20, [], 0, 0, False
+    while n < MAX_ITEMS:
+        spent, mcq, rung = 0, [], 1
+        while spent < budget and n < MAX_ITEMS:
+            if rung == 1:
+                level = min((1, 2, 3), key=lambda lv: abs(TRUE_G[lv] + (1 - TRUE_G[lv]) * sigma(theta(p) - ITEM_B[lv]) - 0.70))
+                ok = answer_mcq(skill, level, rng)
+                p = soft(p, float(ok), *guess_slip("mcq", level))
+                mcq.append(ok)
+                spent += RUNG_MIN["mcq"]
+            else:
+                s = answer_written(skill, rng)
+                ok = s >= WRITTEN_PASS
+                p = soft(p, s, *guess_slip("written", 3))
+                produced |= ok
+                spent += RUNG_MIN["written"]
+            n += 1
+            last = (last + [ok])[-3:]
+            skill = min(1.0, skill + GROWTH)
+            if n >= 3 and len(last) == 3 and all(last) and p >= MASTERY and produced:
+                return n, minutes + spent, skill - GROWTH
+            if rung == 2:
+                break  # a written item ends the check
+            if len(mcq) >= 2 and p < 0.40:
+                break  # struggling: stop early, study first
+            if len(mcq) >= 2 and all(mcq[-2:]) and p >= 0.60:
+                rung = 2
+        minutes += spent
+        skill = min(1.0, skill + 2 * GROWTH)  # between checks the student studies
+    return None, minutes, skill
+
+
+def checks() -> None:
+    print("\nChecks against today's quiz (docs/mastery-checks.md, section 7)")
+    print(f"{'student':<13} {'flow':<13} | mastered  false mastery | median items  median minutes")
+    for kind, (lo, hi) in STUDENT_KINDS.items():
+        for name, flow in (("today's quiz", old_quiz), ("check", new_check)):
+            rng = random.Random(11)
+            marked = false = 0
+            items, minutes = [], []
+            for _ in range(SIM_STUDENTS):
+                n, mins, real = flow(rng.uniform(lo, hi), rng)
+                if n is None:
+                    continue
+                marked += 1
+                false += real < SKILL_BAR
+                items.append(n)
+                minutes.append(mins)
+            med = (lambda xs: f"{statistics.median(xs):>12}") if items else (lambda xs: f"{'-':>12}")
+            print(f"{kind:<13} {name:<13} | {marked / SIM_STUDENTS:>8.1%}  {(false / marked if marked else 0):>13.1%} | {med(items)}  {med(minutes):>14}")
+
+
 if __name__ == "__main__":
     main()
+    checks()

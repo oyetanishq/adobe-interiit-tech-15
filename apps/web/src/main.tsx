@@ -40,7 +40,7 @@ import Login from "@/pages/login";
 import Mastery from "@/pages/mastery";
 import Onboarding from "@/pages/onboarding";
 import QuestionPage from "@/pages/practice/question";
-import QuizPage from "@/pages/practice/quiz";
+import CheckPage from "@/pages/check/page";
 import TopicQuiz from "@/pages/practice/topic-quiz";
 import PlaygroundPage from "@/pages/playground";
 import MyBuddy from "@/pages/buddy";
@@ -100,7 +100,9 @@ createRoot(document.getElementById("root")!).render(
 							<Route path="/mastery" element={<Mastery />} />
 							<Route path="/buddy" element={<MyBuddy />} />
 							{/* Practice runs from the dashboard, My Journey and Mastery: a topic's quiz and a hands-on task */}
-							<Route path="/practice/quiz/:topicId" element={<QuizPage />} />
+							<Route path="/practice/quiz/:topicId" element={<CheckPage />} />
+							<Route path="/check/:checkId" element={<CheckPage />} />
+							<Route path="/check/module/:moduleId" element={<CheckPage />} />
 							<Route path="/practice/q/:questionId" element={<QuestionPage />} />
 							{/* A timed set: a coding mock, a mock-interview set or a timed quiz (the goal's own evidence) */}
 							<Route path="/practice/set/:setId" element={<SetPage />} />

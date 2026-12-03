@@ -420,6 +420,33 @@ def verified(db: Db, uid: int) -> dict[str, Any]:
     return (row and row["v"]) or {}
 
 
+def complete_module(db: Db, uid: int, module_id: str, spent_minutes: float | None, correct: int, total: int) -> None:
+    """A module's check is passed: finish it (with the others of its one-shot, when it is merged into one), with
+    the activity's measured minutes, and remember the result for the dashboard. Used by the old short check and by
+    a module's check (routes/checks.py)."""
+    cur = engine.current_plan(db, uid)
+    entry = _module_entry(cur["plan"], module_id) if cur else None
+    done = _done_ids(db, uid)
+    members = (entry.get("modules") or [entry["module_id"]]) if entry else [module_id]
+    spent = clamp_minutes(spent_minutes)  # measured active minutes; planned minutes are not a measurement
+    for mid in members:
+        if mid in done:
+            continue
+        payload: dict[str, Any] = {"module_id": mid}
+        if spent is not None:  # once: a merged one-shot's time goes on its first module
+            payload["spent_minutes"], spent = spent, None
+        planned = (cur or {}).get("plan", {}).get("modules", {}).get(mid) or {}
+        if planned.get("form") == "one_shot":
+            payload |= {"form": "one_shot", "base_minutes": planned.get("minutes")}
+        engine.add_event(db, uid, "finished", payload, "student")
+    record = {"correct": correct, "total": total, "at": engine.engine_now(db, uid)}
+    db.execute(
+        "INSERT INTO dashboard_state (user_id, data) VALUES (%s, jsonb_build_object('verified', jsonb_build_object(%s::text, %s::jsonb))) "
+        "ON CONFLICT (user_id) DO UPDATE SET data = jsonb_set(dashboard_state.data, '{verified}', COALESCE(dashboard_state.data->'verified', '{}') || jsonb_build_object(%s::text, %s::jsonb))",
+        (uid, module_id, Jsonb(record), module_id, Jsonb(record)),
+    )
+
+
 @router.get("/plan/check/{module_id}")
 def check_questions(module_id: str, user: CurrentStudent, db: Db) -> dict[str, Any]:
     """Three questions on the module's topic: ones never met first (only those count as evidence), then ones
@@ -475,25 +502,5 @@ def check_answer(module_id: str, body: CheckIn, user: CurrentStudent, db: Db) ->
     passed = correct >= _pass_mark(total)
     _score_event(db, uid, m.topic_id, correct / total, "module check")
     if passed:
-        cur = engine.current_plan(db, uid)
-        entry = _module_entry(cur["plan"], module_id) if cur else None
-        done = _done_ids(db, uid)
-        members = (entry.get("modules") or [entry["module_id"]]) if entry else [module_id]
-        spent = clamp_minutes(body.spent_minutes)  # measured active minutes; planned minutes are not a measurement
-        for mid in members:
-            if mid in done:
-                continue
-            payload: dict[str, Any] = {"module_id": mid}
-            if spent is not None:  # once: a merged one-shot's time goes on its first module
-                payload["spent_minutes"], spent = spent, None
-            planned = (cur or {}).get("plan", {}).get("modules", {}).get(mid) or {}
-            if planned.get("form") == "one_shot":
-                payload |= {"form": "one_shot", "base_minutes": planned.get("minutes")}
-            engine.add_event(db, uid, "finished", payload, "student")
-        record = {"correct": correct, "total": total, "at": engine.engine_now(db, uid)}
-        db.execute(
-            "INSERT INTO dashboard_state (user_id, data) VALUES (%s, jsonb_build_object('verified', jsonb_build_object(%s::text, %s::jsonb))) "
-            "ON CONFLICT (user_id) DO UPDATE SET data = jsonb_set(dashboard_state.data, '{verified}', COALESCE(dashboard_state.data->'verified', '{}') || jsonb_build_object(%s::text, %s::jsonb))",
-            (uid, module_id, Jsonb(record), module_id, Jsonb(record)),
-        )
+        complete_module(db, uid, module_id, body.spent_minutes, correct, total)
     return {"passed": passed, "correct": correct, "total": total, "pass": _pass_mark(total), "answers": answers}

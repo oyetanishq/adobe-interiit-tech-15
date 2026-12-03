@@ -2,7 +2,7 @@
  * A hands-on task, in the FORK look of the template's practice screens (styles/fork-page.css, styles/practice.css):
  * code, SQL or a notebook in the editor; other practicals by upload (graded in the grader); or a written answer.
  */
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { createContext, lazy, Suspense, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import { Breadcrumb } from "@/components/breadcrumb";
 import { topicCrumbs } from "@/lib/crumbs";
@@ -10,8 +10,9 @@ import { Download, FolderOpen, Play, RotateCcw, Send, Upload } from "lucide-reac
 import { Markdown } from "@/components/markdown";
 import { NotebookCells } from "@/components/notebook-cells";
 import { Box, Note, Tag, type Tone } from "@/components/work-ui";
-import { learnApi, type AttemptView, type Language, type QuestionDetail, type SqlDataset, type SqlTable, type WrittenGrade } from "@/lib/learn";
+import { learnApi, passMark, type AttemptView, type Language, type QuestionDetail, type SqlDataset, type SqlTable, type WrittenGrade } from "@/lib/learn";
 import { fromIpynb, toIpynb } from "@/lib/notebook";
+import { useTypingSignals } from "@/lib/typing";
 
 // The editor brings CodeMirror, so it loads only on tasks answered in the page
 const CodeEditor = lazy(() => import("@/components/code-editor"));
@@ -61,6 +62,7 @@ export default function QuestionPage() {
 	const { questionId = "" } = useParams();
 	const [params] = useSearchParams();
 	const set = params.get("set"); // opened from a timed set: the way back leads there
+	const check = params.get("check") ? Number(params.get("check")) : null; // opened from a check (its "do" rung)
 	const [q, setQ] = useState<QuestionDetail | null>(null);
 	const [error, setError] = useState<string | null>(null);
 
@@ -93,12 +95,14 @@ export default function QuestionPage() {
 							</p>
 						)}
 					</div>
-					<Link to={set ? `/practice/set/${encodeURIComponent(set)}` : "/journey"} className="btn ghost sm">
-						{set ? "Back to the timed set" : "Back to My Journey"} <span className="arrow">↗</span>
+					<Link to={check ? `/check/${check}` : set ? `/practice/set/${encodeURIComponent(set)}` : "/journey"} className="btn ghost sm">
+						{check ? "Back to the check" : set ? "Back to the timed set" : "Back to My Journey"} <span className="arrow">↗</span>
 					</Link>
 				</div>
 				{error && <Note alert>{error}</Note>}
+				{check && <Note>Part of a check: your next full submit is its answer. Run it in the editor as often as you like first.</Note>}
 				{q && (
+					<CheckContext.Provider value={check}>
 					<div className={`work-grid ${editorTask ? "is-editor" : ""}`}>
 						<Box title="Task" className="work-task">
 							<div className="practice-question work-statement">
@@ -107,6 +111,7 @@ export default function QuestionPage() {
 						</Box>
 						<div className="work-side">{q.kind === "written" ? <WrittenBox q={q} /> : q.software === "notebook" ? <NotebookBox q={q} /> : editorTask ? <CodeBox q={q} /> : <SubmitBox q={q} />}</div>
 					</div>
+					</CheckContext.Provider>
 				)}
 			</div>
 		</div>
@@ -124,8 +129,12 @@ function pollAttempt(id: number, timer: { current: number | null }, onUpdate: (a
 		.catch((e: Error) => onError(e.message));
 }
 
+/** The check this task was opened from (`?check=`): a full submit becomes that check's answer (rung 3). */
+const CheckContext = createContext<number | null>(null);
+
 /** Sends work to the grader and follows it until it is graded. */
 function useAttempt() {
+	const check = useContext(CheckContext);
 	const [attempt, setAttempt] = useState<AttemptView | null>(null);
 	const [error, setError] = useState<string | null>(null);
 	const timer = useRef<number | null>(null);
@@ -143,12 +152,13 @@ function useAttempt() {
 		setAttempt({ id: 0, status: "pending", stage: "sending", run });
 		try {
 			const { attempt_id } = await send();
+			if (check && !run) await learnApi.submitCheck(check, attempt_id).catch(() => undefined); // the task page still shows the result
 			pollAttempt(attempt_id, timer, setAttempt, setError);
 		} catch (e) {
 			setAttempt(null);
 			setError(e instanceof Error ? e.message : "Could not send it to the grader");
 		}
-	}, []);
+	}, [check]);
 
 	return { attempt, error, start, busy: attempt?.status === "pending" };
 }
@@ -656,12 +666,13 @@ function WrittenBox({ q }: { q: QuestionDetail }) {
 	const [busy, setBusy] = useState(false);
 	const [grade, setGrade] = useState<WrittenGrade | null>(null);
 	const [error, setError] = useState<string | null>(null);
+	const typing = useTypingSignals();
 
 	const send = async () => {
 		setBusy(true);
 		setError(null);
 		try {
-			setGrade(await learnApi.written(q.id, text));
+			setGrade(await learnApi.written(q.id, text, typing.signals(text)));
 		} catch (e) {
 			setError(e instanceof Error ? e.message : "Could not grade");
 		} finally {
@@ -680,7 +691,17 @@ function WrittenBox({ q }: { q: QuestionDetail }) {
 		<>
 			<Box title="Your answer">
 				<div className="work-form">
-					<textarea value={text} onChange={(e) => setText(e.target.value)} rows={10} className="work-textarea" placeholder="Write what you would say…" />
+					<textarea
+						value={text}
+						onPaste={typing.onPaste}
+						onChange={(e) => {
+							typing.onInput(text.length, e.target.value.length);
+							setText(e.target.value);
+						}}
+						rows={10}
+						className="work-textarea"
+						placeholder="Write what you would say…"
+					/>
 					<button type="button" disabled={busy || text.trim().length < 20} onClick={() => void send()} className="btn sm">
 						{busy ? "Grading…" : "Get feedback"}
 					</button>
@@ -688,7 +709,7 @@ function WrittenBox({ q }: { q: QuestionDetail }) {
 				</div>
 			</Box>
 			{grade && (
-				<Box title="Feedback" aside={<Tag tone={grade.score >= 0.7 ? "done" : "alert"}>{Math.round(grade.score * 100)}%</Tag>}>
+				<Box title="Feedback" aside={<Tag tone={grade.score >= passMark("written") ? "done" : "alert"}>{Math.round(grade.score * 100)}%</Tag>}>
 					<div className="work-result">
 						<p>{grade.feedback}</p>
 						<ul className="work-criteria">

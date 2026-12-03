@@ -177,7 +177,7 @@
 .fork-app .practice-crumbs a:hover, .fork-app .practice-crumbs a:focus-visible { border-bottom-color: currentColor; }
 .fork-app .practice-crumbs [aria-current="page"] { color: var(--ink); }
 
-/* Quiz timer and the answers shown at the end (pages/practice/quiz.tsx) */
+/* Quiz timer and the answers shown at the end (pages/check/page.tsx) */
 .fork-app .practice-timer { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border: 1px solid var(--line); border-radius: 999px; color: light-dark(#4b5160, #b3b8c6); font: 600 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums; }
 .fork-app .practice-timer.is-total { padding: 2px 8px; font-size: 11px; }
 .fork-app .practice-done .grid3.grid4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -191,3 +191,38 @@
 @media (max-width: 560px) { .fork-app .practice-done .grid3.grid4 { grid-template-columns: 1fr; } }
 .fork-app .practice-step-jump { width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .fork-app .practice-step-jump:hover b { text-decoration: underline; }
+
+/* Checks (pages/check/page.tsx): "how sure are you?" under an MCQ, and the "shown by" pills on the result */
+.check-confidence {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+	margin-top: 16px;
+}
+.fork-app .fork-page .check-confidence .btn.is-on {
+	background: light-dark(#e8ecf8, #2b3247);
+	border-color: light-dark(#42495d, #aab3ca);
+	color: light-dark(#1c2233, #eef1f8);
+}
+.check-shown {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	margin: 8px 0 4px;
+}
+.fork-app .fork-page .check-shown .pill.is-faded {
+	opacity: 0.35;
+}
+/* One card for every rung, so the page doesn't reflow from step to step: the question column can't be widened by a
+ * long line, the side card keeps its own height, and the action sits at the foot with a fixed width */
+.fork-app .fork-page .lesson-panel.check-panel { grid-template-columns: minmax(0, 1fr) 295px; align-items: start; }
+@media (max-width: 1000px) { .fork-app .fork-page .lesson-panel.check-panel { grid-template-columns: minmax(0, 1fr); } }
+.fork-app .check-main { min-width: 0; }
+.fork-app .check-card { display: flex; flex-direction: column; min-height: 520px; }
+.fork-app .check-card-title { margin: 18px 0 0; font-size: 20px; line-height: 1.4; letter-spacing: -.01em; }
+.fork-app .check-card-body { flex: 1; min-width: 0; }
+.fork-app .check-card-body .work-textarea { margin-top: 16px; }
+.fork-app .check-card-foot { margin-top: 23px; gap: 16px; }
+.fork-app .check-card-foot .btn { flex: none; min-width: 170px; justify-content: center; }
+.fork-app .check-wait { margin-top: 8px; }

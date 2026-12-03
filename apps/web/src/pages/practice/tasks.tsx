@@ -6,7 +6,7 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 import { Breadcrumb } from "@/components/breadcrumb";
-import { learnApi, type TopicPractice } from "@/lib/learn";
+import { learnApi, passMark, type TopicPractice } from "@/lib/learn";
 
 const two = (n: number) => String(n).padStart(2, "0");
 const KIND: Record<string, string> = { code: "Coding task", sql: "SQL task", notebook: "Notebook task", dwsim: "DWSIM task", freecad: "FreeCAD task", openfoam: "OpenFOAM task", manual: "Written answer" };
@@ -53,7 +53,7 @@ export default function TopicTasks() {
 						{topic.items.length === 0 && <p className="sub">The bank has no hands-on task for this topic yet.</p>}
 						{topic.items.map((item, i) => (
 							<div className="listline set-task" key={item.id}>
-								<span className={item.last?.status === "graded" ? `check ${(item.last.score ?? 0) >= 0.7 ? "is-right" : "is-wrong"}` : "opencheck"}>{two(i + 1)}</span>
+								<span className={item.last?.status === "graded" ? `check ${(item.last.score ?? 0) >= passMark(item.kind) ? "is-right" : "is-wrong"}` : "opencheck"}>{two(i + 1)}</span>
 								<div>
 									<b>{item.title}</b>
 									<div className="tiny muted">

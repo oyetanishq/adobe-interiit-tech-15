@@ -66,7 +66,7 @@
 .mst-section-heading { margin-bottom: 2px; }
 .mst-skill { border: 1px solid var(--ms-line); border-radius: 16px; background: light-dark(#fff, #161616); overflow: hidden; }
 .mst-skill.is-open { border-color: light-dark(#c4d6f1, #2a3648); box-shadow: 0 10px 26px light-dark(#2c436c14, #00000036); }
-.mst-skill-head { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) auto 20px; align-items: center; gap: 16px; width: 100%; padding: 14px 18px; border: 0; background: transparent; color: inherit; text-align: left; cursor: pointer; }
+.mst-skill-head { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) 232px 20px; align-items: center; gap: 16px; width: 100%; padding: 14px 18px; border: 0; background: transparent; color: inherit; text-align: left; cursor: pointer; }
 .mst-skill-head:hover { background: var(--mst-wash); }
 .mst-skill-name { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 9px; min-width: 0; }
 .mst-skill-name strong { font-size: 15px; font-weight: 640; letter-spacing: -.015em; }

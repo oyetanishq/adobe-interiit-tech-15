@@ -198,6 +198,10 @@ class KB:
     gateway: frozenset[str] = frozenset()
     # topics the question bank has a hands-on task for (set by the caller; the seed does not know the bank)
     hands_on: frozenset[str] = frozenset()
+    # topics the bank has a written or hands-on item for: only these need one passed before mastery (produce rule)
+    produce: frozenset[str] = frozenset()
+    # topics with only multiple-choice questions: no way to show more than recognising, so the 0.98 bar applies
+    mcq_only: frozenset[str] = frozenset()
     # the domains a student can pick, their resources per module, and each topic's one-line description
     domains: dict[str, Domain] = field(default_factory=dict)
     resources: dict[str, list[Resource]] = field(default_factory=dict)

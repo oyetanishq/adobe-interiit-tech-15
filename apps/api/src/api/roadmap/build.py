@@ -343,6 +343,43 @@ def check_profile(kb: KB, profile: dict) -> None:
     check_goals(kb, profile)
 
 
+PROVE_AT = 0.85  # the estimate at which "prove it" is booked (docs/mastery-checks.md, 4)
+PROVE_MINUTES = 35
+PROVE_TRIES = 3  # a practical counts up to three times (api/answers.py PRACTICAL_COUNTED)
+PROVE = "prove:"
+
+
+def prove_tasks(kb: KB, profile: dict, state: State) -> list[dict]:
+    """The "prove it" tasks the planner books: one hands-on task, 25-40 minutes, for each goal topic that needs
+    level 3, has a task in the bank, and whose estimate has reached PROVE_AT without a hands-on pass yet. It goes
+    in after the topic's last module, like a test the student added. Once done it is not booked again, unless the
+    task wasn't passed: then once more, up to PROVE_TRIES. Skipping it leaves the topic at level 2."""
+    goal = profile.get("goal") or {}
+    variant = kb.variants.get(goal.get("variant_id", ""))
+    if variant is None or not kb.hands_on:
+        return []
+    out = []
+    for topic_id, ts in sorted(state.topics.items()):
+        topic = kb.topics.get(topic_id)
+        if topic is None or topic_id not in kb.hands_on or ts.hands_on or (variant.required(topic) or 0) < 3:
+            continue
+        if ts.estimate < PROVE_AT or ts.status == "stuck":
+            continue
+        tries = sum(1 for tid in state.finished_at if tid.startswith(f"{PROVE}{topic_id}:"))
+        if tries >= PROVE_TRIES:
+            continue
+        out.append({"id": f"{PROVE}{topic_id}:{tries + 1}", "topic_id": topic_id, "title": f"Prove it: {topic.name}", "minutes": PROVE_MINUTES})
+    return out
+
+
+def with_prove_tasks(kb: KB, profile: dict, state: State) -> dict:
+    """The profile with the booked "prove it" tasks among its extra tasks. Unchanged when there are none."""
+    booked = prove_tasks(kb, profile, state)
+    if not booked:
+        return profile
+    return {**profile, "extra_tasks": [*(profile.get("extra_tasks") or []), *booked]}
+
+
 def add_extra_tasks(kb: KB, profile: dict, state: State, entries: list[dict]) -> list[dict]:
     """Put the student's extra tasks (tests, practice) into the goal entries. Each goes after
     `after_module` when that is in the roadmap, else after the last entry of its topic, else after
@@ -722,6 +759,7 @@ def build_plan(
     hard = hard_date or date.fromisoformat(goal["hard_date"])
     check_profile(kb, profile)
     state = build_state(kb, profile, events)
+    profile = with_prove_tasks(kb, profile, state)
     # several goals (B15): only when the profile lists other goals, so a one-goal roadmap is built exactly as before
     lanes_ = lanes(profile, hard) if other_goals(profile) else None
     if lanes_ is None:

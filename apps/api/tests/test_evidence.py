@@ -211,6 +211,8 @@ def test_a_wrong_confirmation_brings_the_first_module_back():
 
 def test_a_correct_confirmation_masters_it_and_level_3_waits_for_a_hands_on_pass():
     evs = answers(GRAPHS, "CCC", source="diagnostic") + answers(GRAPHS, "C", T0 + timedelta(days=1), source="checkpoint")
+    assert build_state(kb(), profile(), evs).status(GRAPHS) != "mastered"  # recognised only: the produce rule
+    evs = answers(GRAPHS, "CCC", source="diagnostic") + answers(GRAPHS, "C", T0 + timedelta(days=1), kind="written", source="checkpoint")
     st = build_state(kb(), profile(), evs)
     assert st.status(GRAPHS) == "mastered" and st.level(GRAPHS) == 2
     plan = build_plan(kb(), profile(), evs, TODAY)
@@ -321,7 +323,7 @@ def test_a_missed_recheck_adds_one_review_of_the_topic():
 
 def test_replan_explains_a_skip_with_the_mastery_reason():
     prev = build_plan(kb(), profile(), [], TODAY)
-    evs = answers(SQL, "CCCC")
+    evs = answers(SQL, "CCC") + answers(SQL, "C", T0 + timedelta(minutes=5), kind="written")
     out = replan(kb(), profile(), evs, TODAY, prev)
     skipped = [c for c in out["shift"]["plan"]["changes"] if c["change"] == "skipped"]
     assert skipped and all(c["reason"].startswith("Mastered on") for c in skipped)
@@ -339,3 +341,65 @@ def test_every_goal_plans_and_verifies_with_mixed_evidence(goal):
     for mode in ("full", "compress"):
         plan = build_plan(kb(), profile(goal), evs, TODAY, mode=mode)
         assert verify(kb(), profile(goal), evs, plan) == []
+
+
+# ---------------------------------------------------------------- partial credit and the produce rule (docs/mastery-checks.md 2.4)
+
+
+def test_partial_credit_matches_the_plan():
+    from api.roadmap.evidence import bkt_soft, guess_slip
+
+    assert bkt_soft(0.20, 1, 0.25, 0.10) == pytest.approx(bkt(0.20, True))  # s = 1 is exactly the old right
+    assert bkt_soft(0.60, 0, 0.25, 0.10) == pytest.approx(bkt(0.60, False))  # s = 0 the old wrong
+    assert bkt_soft(0.50, 0.65, 0.05, 0.10) == pytest.approx(0.67, abs=0.01)  # 65% on a written answer moves p up
+    assert bkt_soft(0.20, 1, *guess_slip("mcq", 1)) == pytest.approx(0.491, abs=1e-3)  # the worked example, step 1
+    assert guess_slip("mcq") == (0.25, 0.10) and guess_slip("mcq", 3) == (0.20, 0.12) and guess_slip("mcq", 2, "remember") == (0.30, 0.08)
+    assert guess_slip("written") == (0.05, 0.10) and guess_slip("practical") == (0.03, 0.10)
+
+
+def test_the_worked_example_masters_with_a_written_answer():
+    ts = TopicState("t", needs_produce=True)
+    for i, (lvl, action) in enumerate([(1, "remember"), (2, "apply"), (2, "understand")]):
+        add_answer(ts, T0 + timedelta(minutes=i), True, "mcq", level=lvl, action=action)
+    assert ts.p == pytest.approx(0.94, abs=0.01) and ts.status == "learning"
+    weak = TopicState("t", needs_produce=True, p=ts.p, answers=3, correct=3, last=[True] * 3)
+    add_answer(weak, T0 + timedelta(minutes=4), False, "written", score=0.25, level=3)
+    assert weak.p == pytest.approx(0.88, abs=0.01) and weak.status == "learning"
+    add_answer(ts, T0 + timedelta(minutes=4), True, "written", score=0.75, level=3, action="evaluate")
+    assert ts.p == pytest.approx(0.98, abs=0.01) and ts.status == "mastered" and ts.shown == {"recognise", "explain"}
+
+
+def test_four_easy_mcqs_no_longer_master_a_topic_with_written_items():
+    ts = TopicState("t", needs_produce=True)
+    for i in range(6):
+        add_answer(ts, T0 + timedelta(minutes=i), True, "mcq", level=1)
+    assert ts.p > 0.95 and ts.status == "learning"
+    add_answer(ts, T0 + timedelta(minutes=7), True, "practical", score=0.9)
+    assert ts.status == "mastered" and "do" in ts.shown
+
+
+def test_confidence_marks_a_misconception_and_weakens_a_guess():
+    sure = TopicState("t")
+    add_answer(sure, T0, False, "mcq", confidence=2, question_id="q1")
+    assert sure.misconception and sure.certain == [False]
+    add_answer(sure, T0 + timedelta(minutes=1), True, "written", score=0.8)
+    assert not sure.misconception  # explained right since
+    lucky, known = TopicState("t"), TopicState("t")
+    add_answer(lucky, T0, True, "mcq", confidence=0)
+    add_answer(known, T0, True, "mcq", confidence=1)
+    assert lucky.p < known.p
+
+
+def test_prove_it_is_booked_at_085_and_again_only_after_a_failed_try():
+    def booked(evs: list[dict]) -> list[str]:
+        plan = build_plan(kb(), profile(), evs, TODAY)
+        assert verify(kb(), profile(), evs, plan) == []
+        return [e["task_id"] for d in plan["days"] for e in d["entries"] if e.get("task_id", "").startswith("prove:")]
+
+    assert booked(answers(GRAPHS, "CC")) == []  # estimate under 0.85
+    evs = answers(GRAPHS, "CCCC")
+    assert booked(evs) == [f"prove:{GRAPHS}:1"]
+    done = {"type": "finished", "at": (T0 + timedelta(days=1)).isoformat(), "seq": 99, "task_id": f"prove:{GRAPHS}:1"}
+    assert booked(evs + [done]) == [f"prove:{GRAPHS}:2"]  # tried, not passed: once more
+    passed = answers(GRAPHS, "C", T0 + timedelta(days=1), kind="practical")
+    assert booked(evs + passed + [done]) == []

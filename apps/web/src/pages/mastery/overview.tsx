@@ -101,6 +101,8 @@ export default function Overview({ view, sets, busy, start }: { view: MasteryVie
 				{c.rechecks_due > 0 && ` ${c.rechecks_due} re-check${c.rechecks_due > 1 ? "s" : ""} due: they are in this week’s check on the Dashboard.`}{" "}
 				<Link to="/skill-check">Open the skill check</Link>.
 				{c.stuck > 0 && ` ${c.stuck} topic${c.stuck > 1 ? "s are" : " is"} stuck: open a worked example from the Dashboard, or find classmates who know it in Study Circles.`}
+				{c.misconceptions > 0 && ` ${c.misconceptions} topic${c.misconceptions > 1 ? "s have" : " has"} a misconception: an answer you were certain of was wrong.`}
+				{view.confidence.certain > 0 && ` When you said “certain”, you were right ${view.confidence.right} of ${view.confidence.certain} times.`}
 				{view.unknown_skills.length > 0 && (
 					<>
 						{" "}
@@ -238,6 +240,8 @@ function SkillCard({ skill, open, onToggle, canStart, onQuiz }: { skill: SkillMa
 										<Pill tone={STATE_TONE[topic.state]}>{topic.state_label}</Pill>
 										{topic.weak && <Pill tone="alert">Review first</Pill>}
 										{topic.weak_grade && <Pill tone="alert">Weak grade</Pill>}
+										{topic.misconception && <Pill tone="alert">Misconception</Pill>}
+										{topic.unverified && <Pill tone="here">Hands-on to confirm</Pill>}
 									</span>
 									<small>{topic.reason}.</small>
 									{topic.next_check && topic.state === "mastered" && <small>Next re-check: {fmtDate(topic.next_check)}.</small>}
@@ -248,12 +252,19 @@ function SkillCard({ skill, open, onToggle, canStart, onQuiz }: { skill: SkillMa
 										Level {topic.shown_level} of {topic.required_level}
 										{topic.hands_on.tasks > 0 && ` · hands-on ${topic.hands_on.passed ? "passed" : "not yet"}`}
 									</small>
+									{topic.shown_by.length > 0 && <small>Shown by: {topic.shown_by.join(" · ")}</small>}
 								</div>
 								<div className="mst-topic-evidence">
 									{topic.items > 0 && (
 										<small>
 											{topic.correct}/{topic.items} counted right · estimate {Math.min(topic.p ?? 0, 0.99).toFixed(2)}
 											{topic.practice > 0 && ` · ${topic.practice} practice only`}
+										</small>
+									)}
+									{topic.misconception && <small>You were certain of a wrong answer here: your next check starts with an explain question on it.</small>}
+									{topic.certain.answers > 0 && (
+										<small>
+											“Certain” right {topic.certain.right} of {topic.certain.answers}
 										</small>
 									)}
 									{topic.evidence.filter((e) => e.source !== "answers").length ? (
@@ -270,7 +281,7 @@ function SkillCard({ skill, open, onToggle, canStart, onQuiz }: { skill: SkillMa
 									) : null}
 								</div>
 								<div className="mst-topic-actions">
-									{topic.quiz_count > 0 && <Link to={`/practice/quiz/${encodeURIComponent(topic.topic_id)}`}>{topic.state === "refresh" ? "Re-check" : "Practise"}</Link>}
+									{topic.quiz_count > 0 && <Link to={`/practice/quiz/${encodeURIComponent(topic.topic_id)}${topic.state === "refresh" ? "?purpose=recheck" : ""}`}>{topic.state === "refresh" ? "Re-check" : "Check"}</Link>}
 									{topic.task_count > 0 && <Link to={`/practice/tasks/${encodeURIComponent(topic.topic_id)}`}>Hands-on ({topic.task_count})</Link>}
 								</div>
 							</li>

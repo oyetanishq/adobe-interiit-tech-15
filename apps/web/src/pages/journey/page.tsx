@@ -107,8 +107,8 @@ function StopActions({ module, topic }: { module: PlanModule; topic: string }) {
 	return (
 		<>
 			{module.status !== "done" && module.kind !== "test" && (
-				// A module is completed by passing its short check on the dashboard (or, without questions, by marking it there)
-				<Link to={`/?check=${encodeURIComponent(module.module_id)}`} className="journey-cta">
+				// A module is completed by its check: MCQs, then one written answer (or, without questions, by marking it there)
+				<Link to={`/check/module/${encodeURIComponent(module.module_id)}`} className="journey-cta">
 					Check &amp; complete
 				</Link>
 			)}

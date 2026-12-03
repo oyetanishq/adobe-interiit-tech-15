@@ -353,6 +353,14 @@ export interface TopicMastery {
 	next_check: string | null;
 	first_module_skipped: boolean;
 	hands_on: { tasks: number; passed: boolean };
+	/** What the student has shown: picked the right answer, explained it (half the marks), done it (70% of the tests) */
+	shown_by: ("recognise" | "explain" | "do")[];
+	/** A wrong answer given as "certain" that no later written or hands-on answer has put right */
+	misconception: boolean;
+	/** The only hands-on pass is a level-3 task passed at once with no run first: an explain question follows */
+	unverified: boolean;
+	/** Answers marked "certain" on this topic, and how many were right */
+	certain: { answers: number; right: number };
 	/** Hands-on and written tasks the bank has for this topic (the list is at /practice/tasks/<topic>) */
 	task_count: number;
 	/** quiz questions for the topic; 0: nothing to practise yet */
@@ -394,7 +402,9 @@ export interface MasteryView {
 	unknown_skills: string[];
 	skills: SkillMastery[];
 	ready: { ready: boolean; passed: number; total: number; checks: Rule[] };
-	counts: { counted: number; practice: number; rechecks_due: number; stuck: number };
+	counts: { counted: number; practice: number; rechecks_due: number; stuck: number; misconceptions: number };
+	/** How well the student judges what they know: answers marked "certain", and how many were right */
+	confidence: { certain: number; right: number };
 }
 
 /** Each goal skill's share shown (0-1) on two real dates (GET /api/me/mastery/compare); null = no evidence yet */
@@ -624,6 +634,79 @@ export interface PlaygroundRun {
 	error?: string;
 }
 
+// ── Checks (docs/mastery-checks.md): the ladder that replaced the quiz ─────
+
+export type CheckPurpose = "daily" | "weekly" | "recheck" | "checkpoint" | "prove" | "practice";
+/** How sure the student was of an MCQ answer: 0 guessing, 1 fairly sure, 2 certain */
+export type Confidence = 0 | 1 | 2;
+/** How a written answer was entered, measured on the page: the share pasted in, and the typing speed */
+export interface TypingSignals {
+	paste_share: number;
+	cps: number;
+}
+/** A written answer passes at half its marks; a hands-on task at 70% (api/answers.py) */
+export const passMark = (kind: string) => (kind === "written" ? 0.5 : 0.7);
+
+export interface CheckAsked {
+	question_id: string;
+	kind: "mcq" | "written" | "practical";
+	/** 1 recognise, 2 explain, 3 do */
+	rung: 1 | 2 | 3;
+	title: string;
+	level: number | null;
+	score: number;
+	counted: boolean;
+	why?: string;
+	chosen?: string;
+	answer?: string;
+	/** an MCQ's options, kept with the answer for the result screen */
+	options?: { id: string; text: string }[];
+	explanation?: string;
+	criteria?: WrittenGrade["criteria"];
+	feedback?: string;
+	confidence?: Confidence;
+	attempt_id?: number;
+}
+export interface Check {
+	check_id: number;
+	topic_id: string;
+	topic_name: string;
+	skill_name: string;
+	purpose: CheckPurpose;
+	task_id: string | null;
+	status: "open" | "grading" | "done" | "abandoned";
+	rung: 1 | 2 | 3;
+	estimate: number;
+	budget_min: number;
+	spent_min: number;
+	/** rung -> why it had nothing to ask */
+	skipped: Record<string, string>;
+	ended: "done" | "struggling" | "time" | "no_items" | "stopped" | null;
+	asked: CheckAsked[];
+	item: Question | null;
+	/** a practical waiting for the grader */
+	attempt_id: number | null;
+	/** show the "how sure are you?" buttons */
+	confidence: boolean;
+	error: string | null;
+	result?: {
+		score: number;
+		shown_by: ("recognise" | "explain" | "do")[];
+		/** the roadmap step this check was for is done */
+		ticked: boolean;
+		topic: { state: string; state_label: string; reason: string; estimate: number | null; misconception: boolean; task_count: number };
+	};
+}
+export interface CheckStart {
+	/** left out: the topic of `task_id`, a module */
+	topic_id?: string;
+	purpose?: CheckPurpose;
+	task_id?: string;
+	count?: number;
+	/** a module's check: active minutes already spent on the module */
+	activity_minutes?: number;
+}
+
 export interface WrittenGrade {
 	score: number;
 	feedback: string;
@@ -797,7 +880,18 @@ export const learnApi = {
 	code: (id: string, code: string, mode: "run" | "submit", language?: Language) =>
 		request<{ attempt_id: number; mode: string }>(`/api/me/questions/${encodeURIComponent(id)}/code`, { method: "POST", body: { code, mode, language } }),
 	attempt: (id: number) => request<AttemptView>(`/api/me/attempts/${id}`),
-	written: (id: string, text: string) => request<WrittenGrade>(`/api/me/questions/${encodeURIComponent(id)}/written`, { method: "POST", body: { text } }),
+	written: (id: string, text: string, signals?: TypingSignals) => request<WrittenGrade>(`/api/me/questions/${encodeURIComponent(id)}/written`, { method: "POST", body: { text, signals } }),
+
+	/** Start a check, or pick up the open one for the same topic, purpose and task */
+	startCheck: (body: CheckStart) => request<Check>("/api/me/checks", { method: "POST", body }),
+	check: (id: number) => request<Check>(`/api/me/checks/${id}`),
+	answerCheck: (
+		id: number,
+		body: { question_id: string; option_id?: string; response_ms?: number; confidence?: Confidence; text?: string; signals?: TypingSignals },
+	) => request<Check>(`/api/me/checks/${id}/answer`, { method: "POST", body }),
+	/** The check's practical was submitted on its task page */
+	submitCheck: (id: number, attempt_id: number) => request<Check>(`/api/me/checks/${id}/submit`, { method: "POST", body: { attempt_id } }),
+	finishCheck: (id: number) => request<Check>(`/api/me/checks/${id}/finish`, { method: "POST" }),
 
 	playground: () => request<PlaygroundInfo>("/api/me/playground"),
 	playgroundRun: (tool: PlaygroundTool, code: string, stdin: string, dataset: string) =>

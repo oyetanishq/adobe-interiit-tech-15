@@ -23,7 +23,7 @@ from pydantic import BaseModel, Field
 
 from api import answers as evidence
 from api import consent
-from api import bank, comeback, diagnostic, engine, next_action, resources, semester, stuck, tools
+from api import bank, comeback, diagnostic, engine, next_action, question_levels, resources, semester, stuck, tools
 from api.db import Db
 from api.engine import kb
 from api.roadmap.daycap import pause
@@ -86,7 +86,7 @@ def _route(e: dict[str, Any], goal_skills: set[str] | None = None) -> str:
     isn't drawn on My Journey, so it opens the map without picking a stop."""
     topic = e.get("topic_id")
     if e["kind"] == "extra" and topic and e.get("task_id"):
-        return f"/practice/quiz/{topic}?task={e['task_id']}"
+        return f"/practice/quiz/{topic}?task={quote(e['task_id'])}"
     if e["kind"] in ("goal", "one_shot"):
         module = (e.get("modules") or [e.get("module_id")])[0]
         if module and goal_skills is not None and topic in kb().topics and kb().topics[topic].skill_id not in goal_skills:
@@ -236,7 +236,7 @@ def _assessment(db: Db, uid: int, days: list[dict[str, Any]], today: date, data:
         topics.append({
             "id": tid,
             "name": kb().topics[tid].name if tid in kb().topics else tid,
-            "route": f"/practice/quiz/{quote(tid)}?count=5",
+            "route": f"/practice/quiz/{quote(tid)}?purpose=weekly",
             "recheck": tid in rechecks,
             "result": {"correct": r["correct"], "total": r["total"], "answers": r["answers"], "at": r["at"].isoformat()} if r else None,
             "previous": {"correct": p["correct"], "total": p["total"]} if p else None,
@@ -408,7 +408,7 @@ def _recommendation(
             out["diagnostic"] = {"title": "Take the skill check", "route": "/skill-check", "text": "None of today’s options stands out. A short skill check shows Kibo where to start."}
         elif topic and bank.topic_questions(topic, "mcq"):
             name = kb().topics[topic].name if topic in kb().topics else topic
-            out["diagnostic"] = {"title": f"A 3-question check on {name}", "route": f"/practice/quiz/{quote(topic)}?count=3", "text": "None of today’s options stands out. Three quick questions show whether this is worth your time now."}
+            out["diagnostic"] = {"title": f"A 3-question check on {name}", "route": f"/practice/quiz/{quote(topic)}?purpose=daily&count=3", "text": "None of today’s options stands out. Three quick questions show whether this is worth your time now."}
         else:
             out["diagnostic"] = {"title": "Take the skill check", "route": "/skill-check", "text": "None of today’s options stands out. A short skill check shows Kibo where to focus."}
     out["_log"] = {"chosen": top.id, "band": picked["band"], "u": top.u, "candidates": picked["candidates"]}
@@ -798,9 +798,18 @@ def weekly_questions(topic_id: str, user: CurrentStudent, db: Db) -> dict[str, A
     _weekly_open(db, uid)
     done = _attempted(db, uid)
     met = evidence.met(db, uid)
-    pool = sorted(_topic(topic_id), key=lambda q: (q.id in met, bool(done.get(q.id, {}).get("correct")), q.id))
     recheck = _is_recheck(db, uid, topic_id)
-    return {"topic_id": topic_id, "recheck": recheck, "questions": [bank.public(q) for q in pool[: 1 if recheck else WEEKLY_QUESTIONS]]}
+    # a re-check asks the hardest new question the topic has; the week's topic, the level of the module the
+    # student is on (api/question_levels.py)
+    try:
+        finished = build_state(kb(), engine.engine_profile(db, uid), engine.events(db, uid)).finished_at
+    except LookupError:  # no goal yet
+        finished = {}
+    levels = (3, 3) if recheck else question_levels.topic_band(topic_id, finished)
+    wrong = {qid for qid, a in done.items() if not a.get("correct")}
+    count = 1 if recheck else WEEKLY_QUESTIONS
+    picked = question_levels.pick(_topic(topic_id), count, levels=levels, met=met, wrong=wrong, seed=f"{uid}:{topic_id}:weekly:{_monday(engine.today_for(db, uid))}")
+    return {"topic_id": topic_id, "recheck": recheck, "questions": [bank.public(q) for q in picked]}
 
 
 def _is_recheck(db: Db, uid: int, topic_id: str) -> bool:

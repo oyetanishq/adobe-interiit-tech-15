@@ -1,6 +1,6 @@
 # Learning Buddy: architecture diagrams
 
-Twelve diagrams in eight sections, each with a short explanation. They are the single source for the diagrams in
+Thirteen diagrams in nine sections, each with a short explanation. They are the single source for the diagrams in
 `docs/how-it-works.html`: edit them here, then run `python3 docs/build_how_it_works.py` to copy them into the page.
 
 Colours used in the flows:
@@ -371,3 +371,51 @@ flowchart TB
   style r3 fill:none,stroke:none
 ```
 
+
+---
+
+## 9. How mastery is checked today
+
+Every check a student meets, the grader behind it, and where its answers go. All of them end as counted
+answers (one BKT step each, right or wrong) except the timed sets' own pass/fail, which feeds the goal's
+proof and a skill's transfer rule. Everything on the daily path is multiple choice; written and hands-on
+tasks are reached from Practice or a timed set.
+
+<!-- id: assess -->
+```mermaid
+flowchart LR
+  classDef st fill:#ffffff,stroke:#5b6170,color:#10131a
+  classDef ai fill:#edf3f9,stroke:#0b4f8a,color:#10131a
+  classDef ru fill:#fbeff0,stroke:#c1121f,color:#10131a
+  subgraph WHERE["Where the student meets it"]
+    direction TB
+    C1["Skill check · onboarding<br/>≤ 24 MCQ, adaptive by topic"]:::st
+    C2["Module check · daily task<br/>3 / 5 / 10 MCQ by session length"]:::st
+    C3["Weekly check<br/>4 topics × 2 MCQ<br/>+ up to 3 re-checks × 1 MCQ"]:::st
+    C4["Practise · Mastery page<br/>topic quiz, MCQ"]:::st
+    C5["Hands-on task · Practice<br/>code · SQL · notebook · CAD"]:::st
+    C6["Written answer · Practice"]:::st
+    C7["Timed sets<br/>coding mock · interview · SQL<br/>mixed · skill quiz"]:::st
+  end
+  subgraph GRADE["Graded by"]
+    direction TB
+    G1["Option match<br/>in the API"]:::ru
+    G2["Grader + sandbox<br/>hidden tests, rubric %"]:::ru
+    G3["Model ticks checks with quotes<br/>code counts the points"]:::ai
+  end
+  subgraph COUNT["Counting rules"]
+    direction TB
+    K1{"First attempt?<br/>not rushed?<br/>not a worked example?"}:::ru
+    K2["score ≥ 0.70 → right<br/>else wrong"]:::ru
+  end
+  C1 & C2 & C3 & C4 --> G1
+  C7 --> G1 & G2 & G3
+  C5 --> G2
+  C6 --> G3
+  G2 & G3 --> K2 --> K1
+  G1 --> K1
+  K1 -- yes --> B["One BKT step on the topic<br/>guess 0.25 MCQ · 0.05 task"]:::ru
+  K1 -- no --> P["Kept as practice"]:::st
+  B --> M["Topic state · level 2 or 3<br/>skill rules · goal gap"]:::ru
+  C7 -- "set passed" --> M
+```

@@ -28,12 +28,44 @@ STUCK_AFTER = 10  # counted answers without mastery before the method has to cha
 RECHECK_DAYS = (7, 14, 28)
 
 
+# a written answer is "right" from half its marks, a hands-on task from 70% (api/answers.py WRITTEN_PASS, PRACTICAL_PASS);
+# the caller says which with `correct`
+GUESS_UNSURE = 0.5  # a right answer the student marked "Guessing" counts weakly: as if half could guess it
+CONFIDENCE = ("guessing", "fairly sure", "certain")  # 0, 1, 2 in attempts.confidence
+
+
 def bkt(p: float, correct: bool, guess: float = GUESS["mcq"]) -> float:
     """One update of the estimate after one answer."""
     if correct:
         q = p * (1 - SLIP) / (p * (1 - SLIP) + (1 - p) * guess)
     else:
         q = p * SLIP / (p * SLIP + (1 - p) * (1 - guess))
+    return q + (1 - q) * LEARN
+
+
+def guess_slip(kind: str, level: int | None = None, action: str | None = None) -> tuple[float, float]:
+    """The chance of a right answer without knowing (guess) and of a wrong one despite knowing (slip), per item
+    (docs/mastery-checks.md, 2.4). An MCQ we know nothing about keeps the old 0.25 / 0.10."""
+    if kind == "practical":
+        return 0.03, SLIP  # hidden tests almost never pass by luck
+    if kind == "written":
+        return 0.05, SLIP  # 150-300 words that tick the checks can't be guessed
+    if kind == "why":
+        return 0.08, SLIP  # an MCQ with a right reason
+    if level == 3 or action in ("evaluate", "create"):
+        return 0.20, 0.12  # options closer together; slips more common
+    if level == 1 or action == "remember":
+        return 0.30, 0.08  # recognising is easy to fake
+    return GUESS["mcq"], SLIP
+
+
+def bkt_soft(p: float, s: float, guess: float, slip: float = SLIP) -> float:
+    """One update with partial credit: the score s (0..1) itself, not right/wrong. s = 1 and s = 0 give exactly
+    bkt()'s right and wrong updates."""
+    s = min(1.0, max(0.0, s))
+    yes = s * (1 - slip) + (1 - s) * slip  # how likely this score is if they know the topic
+    no = s * guess + (1 - s) * (1 - guess)  # and if they don't
+    q = p * yes / (p * yes + (1 - p) * no)
     return q + (1 - q) * LEARN
 
 
@@ -61,6 +93,19 @@ class TopicState:
     missed_at: datetime | None = None  # a re-check answered wrong, until the topic is mastered again
     lost: str | None = None  # why mastery was lost last time: recheck | low
     last_at: datetime | None = None
+    # the "produce" rule: a topic the bank has written or hands-on items for is mastered only once one of them
+    # passed: a written answer at half its marks, a task at 70% (docs/mastery-checks.md, 2.4). False keeps the old rule.
+    needs_produce: bool = False
+    produced: bool = False
+    shown: set[str] = field(default_factory=set)  # recognise | explain | do: kinds of answer that passed
+    unverified: bool = False  # the only "do" so far is a level-3 task passed at once, with no run first
+    misconceptions: list[tuple[datetime, str]] = field(default_factory=list)  # wrong while "certain": (when, question)
+    certain: list[bool] = field(default_factory=list)  # every answer marked "certain": was it right?
+
+    @property
+    def misconception(self) -> bool:
+        """A wrong answer given as "certain" that no later explained or hands-on answer has cleared."""
+        return bool(self.misconceptions)
 
     @property
     def estimate(self) -> float:
@@ -91,16 +136,45 @@ class TopicState:
         return sum(1 for _, ok in self.rechecks if ok), len(self.rechecks)
 
 
-def add_answer(ts: TopicState, at: datetime, correct: bool, kind: str = "mcq", source: str = "") -> None:
-    """Move one topic by one counted answer."""
+def add_answer(
+    ts: TopicState,
+    at: datetime,
+    correct: bool,
+    kind: str = "mcq",
+    source: str = "",
+    score: float | None = None,
+    level: int | None = None,
+    action: str | None = None,
+    confidence: int | None = None,
+    question_id: str = "",
+    unverified: bool = False,
+) -> None:
+    """Move one topic by one counted answer. `score` is the partial credit (0..1) of a written or hands-on
+    answer; `correct` is whether it reached the pass mark. `confidence`: 0 guessing, 1 fairly sure, 2 certain."""
     due = ts.due
-    ts.p = bkt(ts.estimate, correct, GUESS.get(kind, GUESS["practical"]))
+    s = float(correct) if score is None or kind == "mcq" else score
+    guess, slip = guess_slip(kind, level, action)
+    if kind == "mcq" and correct and confidence == 0:
+        guess = max(guess, GUESS_UNSURE)
+    ts.p = bkt_soft(ts.estimate, s, guess, slip)
     ts.answers += 1
     ts.correct += int(correct)
     ts.last = (ts.last + [correct])[-MIN_ANSWERS:]
     ts.last_at = at
     if kind == "practical" and correct:
         ts.hands_on = True
+        ts.unverified = unverified and not ("do" in ts.shown and not ts.unverified)
+    if correct:
+        ts.shown.add({"mcq": "recognise", "written": "explain", "practical": "do"}.get(kind, "recognise"))
+    if kind in ("written", "practical") and correct:
+        ts.produced = True
+        ts.misconceptions.clear()  # explaining or doing it right clears an old false belief
+        if kind == "written":
+            ts.unverified = False  # the explain item that follows an unverified pass
+    if confidence == 2 and kind == "mcq":
+        ts.certain.append(correct)
+        if not correct:
+            ts.misconceptions = (ts.misconceptions + [(at, question_id)])[-5:]
     if source == "diagnostic":
         ts.check_run.append(correct)
 
@@ -122,7 +196,7 @@ def add_answer(ts: TopicState, at: datetime, correct: bool, kind: str = "mcq", s
         return
 
     ts.run += 1
-    if ts.answers >= MIN_ANSWERS and len(ts.last) == MIN_ANSWERS and all(ts.last) and ts.p >= ts.threshold:
+    if ts.answers >= MIN_ANSWERS and len(ts.last) == MIN_ANSWERS and all(ts.last) and ts.p >= ts.threshold and (ts.produced or not ts.needs_produce):
         ts.status = "mastered"
         ts.mastered_at = ts.checked_at = at
         ts.deep = ts.p >= GATEWAY_MASTERY
@@ -192,6 +266,9 @@ def reason(ts: TopicState) -> str:
             return f"Missed its re-check on {ts.missed_at.strftime('%-d %b')}. Three correct answers in a row bring it back"
         if ts.low_at is not None:
             return f"{counted}, estimate {shown(ts.estimate)}: its prerequisite is reviewed first"
+        if ts.needs_produce and not ts.produced and ts.answers >= MIN_ANSWERS and len(ts.last) == MIN_ANSWERS and all(ts.last) and ts.estimate >= ts.threshold:
+            return f"{counted}, estimate {shown(ts.estimate)}. Mastery needs a written answer at half its marks or a hands-on task at 70%: recognising it is not yet explaining it"
         need = "three correct answers in a row" if not (len(ts.last) == MIN_ANSWERS and all(ts.last)) else "one more correct answer"
+        need += "" if ts.produced or not ts.needs_produce else ", then a written answer at half its marks or a hands-on task at 70%"
         return f"{counted}, estimate {shown(ts.estimate)}. Mastery needs {need} and an estimate of {ts.threshold:.2f}"
     return "No evidence yet"

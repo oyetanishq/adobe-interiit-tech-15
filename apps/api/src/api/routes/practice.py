@@ -10,12 +10,13 @@ import secrets
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Response, UploadFile, status
+from psycopg.types.json import Jsonb
 from pydantic import BaseModel, Field
 
-from api import answers, bank, engine, grader, llm
+from api import answers, bank, engine, grader, llm, question_levels
 from api.db import Db, redis_client
 from api.engine import kb
-from api.mastery import required_levels
+from api.mastery import required_levels, student_state
 from api.roadmap.state import clamp_minutes
 from api.security import CurrentStudent
 
@@ -104,9 +105,12 @@ def start_quiz(body: QuizIn, user: CurrentStudent, db: Db) -> dict[str, Any]:
     met = answers.met(db, uid)
     style = engine.settings_row(db, uid)["practice_style"] or {}
     count = body.count or QUIZ_LENGTH.get(style.get("len", ""), 5)
-    # questions never met come first: only a first attempt counts. Then the ones answered wrong, then the rest
-    order = sorted(pool, key=lambda q: (q.id in met, bool(done.get(q.id, {}).get("correct")), q.id))
-    picked = order[:count]
+    # which question levels: the module's place in its topic (a module check), or the module the student is on
+    module_id = body.task_id if body.task_id and question_levels.module_band(body.task_id) else None
+    levels = question_levels.module_band(module_id) if module_id else question_levels.topic_band(body.topic_id, student_state(db, uid).finished_at)
+    wrong = {qid for qid, a in done.items() if not a.get("correct")}
+    # new questions first (only a first attempt counts), inside the band, easiest first; then practice
+    picked = question_levels.pick(pool, count, levels=levels, met=met, wrong=wrong, seed=f"{uid}:{body.topic_id}:{module_id or ''}:{count}", module_id=module_id)
     quiz_id = secrets.token_urlsafe(9)
     state = {"user_id": uid, "topic_id": body.topic_id, "task_id": body.task_id, "questions": [q.id for q in picked], "answers": {}}
     redis_client.set(f"quiz:{quiz_id}", json.dumps(state), ex=QUIZ_TTL)
@@ -238,11 +242,16 @@ async def submit(qid: str, file: UploadFile, user: CurrentStudent, db: Db) -> di
     except grader.GraderError as exc:
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, str(exc)) from None
     row = db.execute(
-        "INSERT INTO attempts (user_id, question_id, kind, topic_id, context, answer, status, grader_token, language, at) "
-        "VALUES (%s, %s, 'practical', %s, 'practice', %s, 'pending', %s, %s, %s) RETURNING id",
-        (user["id"], qid, q.topic_id, file.filename, token, language, engine.engine_now(db, user["id"])),
+        "INSERT INTO attempts (user_id, question_id, kind, topic_id, context, answer, status, grader_token, language, at, signals) "
+        "VALUES (%s, %s, 'practical', %s, 'practice', %s, 'pending', %s, %s, %s, %s) RETURNING id",
+        (user["id"], qid, q.topic_id, file.filename, token, language, engine.engine_now(db, user["id"]), Jsonb({"runs": _runs(db, user["id"], qid)})),
     ).fetchone()
     return {"attempt_id": row["id"], "status": "queued"}
+
+
+def _runs(db: Db, uid: int, qid: str) -> int:
+    """Runs from the editor before a submit: a level-3 task passed at once with none is "unverified"."""
+    return int(db.execute("SELECT count(*) AS n FROM attempts WHERE user_id = %s AND question_id = %s AND context = 'run'", (uid, qid)).fetchone()["n"])
 
 
 def resolve_attempt(db: Db, uid: int, a: dict[str, Any]) -> dict[str, Any]:
@@ -259,7 +268,7 @@ def resolve_attempt(db: Db, uid: int, a: dict[str, Any]) -> dict[str, Any]:
         res = grader.result(a["grader_token"])
         pct = (res.get("report") or {}).get("percentage")
         score = (pct or 0) / 100
-        db.execute("UPDATE attempts SET status = 'graded', score = %s, correct = %s, result = %s WHERE id = %s", (score, score >= answers.PASS_SCORE, json.dumps(res), a["id"]))
+        db.execute("UPDATE attempts SET status = 'graded', score = %s, correct = %s, result = %s WHERE id = %s", (score, answers.passes("practical", score), json.dumps(res), a["id"]))
         if a["context"] != "run":  # a run from the editor is practice, not evidence
             _score_event(db, uid, a["topic_id"], score, "practical")
     elif stage == "failed":
@@ -283,7 +292,7 @@ def attempt(attempt_id: int, user: CurrentStudent, db: Db) -> dict[str, Any]:
         return engine.to_json({"id": a["id"], "status": a["status"], "run": True, "score": None, "result": _samples_only(a["result"])})
     out = {"id": a["id"], "status": a["status"], "run": False, "score": a["score"], "result": a["result"]}
     if a["status"] == "graded":
-        # only the first full submit of a task is evidence; later ones are practice
+        # a task counts at its first full submit, and again a day later up to three times (answers.practical_retry)
         mine = next((x for x in answers.all_answers(db, uid) if x["id"] == a["id"]), None)
         out |= {"counted": bool(mine and mine["counted"]), "why": answers.WHY.get((mine or {}).get("why") or "")}
     return engine.to_json(out)
@@ -334,16 +343,18 @@ def submit_code(qid: str, body: CodeIn, user: CurrentStudent, db: Db) -> dict[st
     except grader.GraderError as exc:
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, str(exc)) from None
     context = "run" if body.mode == "run" else "practice"
+    signals = None if body.mode == "run" else Jsonb({"runs": _runs(db, user["id"], qid)})
     row = db.execute(
-        "INSERT INTO attempts (user_id, question_id, kind, topic_id, context, answer, status, grader_token, language, at) "
-        "VALUES (%s, %s, 'practical', %s, %s, %s, 'pending', %s, %s, %s) RETURNING id",
-        (user["id"], qid, q.topic_id, context, body.code[:20_000], token, language, engine.engine_now(db, user["id"])),
+        "INSERT INTO attempts (user_id, question_id, kind, topic_id, context, answer, status, grader_token, language, at, signals) "
+        "VALUES (%s, %s, 'practical', %s, %s, %s, 'pending', %s, %s, %s, %s) RETURNING id",
+        (user["id"], qid, q.topic_id, context, body.code[:20_000], token, language, engine.engine_now(db, user["id"]), signals),
     ).fetchone()
     return {"attempt_id": row["id"], "status": "queued", "mode": body.mode, "language": language}
 
 
 class WrittenIn(BaseModel):
     text: str = Field(min_length=20, max_length=6000)
+    signals: dict[str, float] | None = None  # paste_share and cps, measured by the page (answers.pasted)
 
 
 @router.post("/questions/{qid}/written")
@@ -359,7 +370,8 @@ def written(qid: str, body: WrittenIn, user: CurrentStudent, db: Db) -> dict[str
         raise HTTPException(status.HTTP_502_BAD_GATEWAY, f"Grading failed, try again: {exc.__class__.__name__}") from None
     uid = user["id"]
     at = engine.engine_now(db, uid)
-    why = answers.verdict(db, uid, q, None, None, at)
-    answers.save_written(db, uid, q, body.text, graded, at)
+    signals = {k: float(v) for k, v in (body.signals or {}).items() if k in ("paste_share", "cps")} or None
+    why = answers.verdict(db, uid, q, None, None, at, signals=signals)
+    answers.save_written(db, uid, q, body.text, graded, at, signals=signals)
     _score_event(db, uid, q.topic_id, graded["score"], "written answer (LLM-graded against the rubric)")
     return {**graded, "counted": why is None, "why": answers.WHY.get(why or "")}

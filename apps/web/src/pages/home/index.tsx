@@ -5,6 +5,7 @@
  * sits at the bottom, where the template keeps "Continue setting up FORK".
  */
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router";
 import { CalmObject } from "@/components/calm";
 import { learnApi, type UpdatePreview } from "@/lib/learn";
 import { toast } from "@/lib/toast";
@@ -21,11 +22,13 @@ export default function Home() {
 	const [view, setView] = useState<DashboardView | null>(null);
 	const [update, setUpdate] = useState<UpdatePreview | null>(null);
 	const [error, setError] = useState<string | null>(null);
-	// "/?check=<module>" (from the Roadmap page or onboarding's first step) opens that module's short check
-	const [mode, setMode] = useState<Mode | null>(() => {
+	const [mode, setMode] = useState<Mode | null>(null);
+	// "/?check=<module>", an older link to a module's short check: the module's check now has its own page
+	const navigate = useNavigate();
+	useEffect(() => {
 		const id = new URLSearchParams(window.location.search).get("check");
-		return id ? { mode: "check", id } : null;
-	});
+		if (id) navigate(`/check/module/${encodeURIComponent(id)}`, { replace: true });
+	}, [navigate]);
 	const [busy, setBusy] = useState(false);
 	const streakButton = useRef<HTMLButtonElement>(null);
 	const streakPanel = useRef<HTMLElement>(null);

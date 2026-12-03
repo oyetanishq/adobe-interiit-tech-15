@@ -82,6 +82,9 @@ def student_state(db: Conn, user_id: int) -> State:
     return build_state(kb(), profile, engine.events(db, user_id))
 
 
+SHOWN_ORDER = ("recognise", "explain", "do")
+
+
 def _rule(rule_id: str, label: str, passed: bool | None, detail: str) -> dict[str, Any]:
     """passed None means the evidence is missing, which is not the same as failing."""
     return {"id": rule_id, "label": label, "pass": passed, "detail": detail}
@@ -119,7 +122,7 @@ def skill_rules(skill_id: str, topics: list[dict[str, Any]], state: State, tasks
             "transfer",
             "Hands-on tasks passed",
             None if len(done) < MIN_SKILL_EVIDENCE else smoothed(sum(done), len(done)) >= TRANSFER_BAR,
-            f"{sum(done)} of {len(done)} tasks passed at the first full submit; needs 3 of 4" if done else "no hands-on task submitted yet; needs 3 of 4",
+            f"{sum(done)} of {len(done)} written or hands-on answers passed; needs 3 of 4" if done else "no written or hands-on answer yet: a check asks one once the MCQs go well; needs 3 of 4",
         )
     else:
         transfer = _rule(
@@ -182,9 +185,9 @@ def mastery(db: Conn, user_id: int) -> dict[str, Any]:
             hands_on = len(bank.topic_questions(t.topic_id, "practical"))
             reason = state.why(t.topic_id)
             if status == "refresh":
-                reason = f"Mastered, and its re-check fell due on {ts.due.strftime('%-d %b')}: one new question confirms it"
+                reason = f"Mastered, and its re-check fell due on {ts.due.strftime('%-d %b')}: one explain question confirms it"
             elif status == "mastered" and level < req:
-                reason += ". Level 3 needs a hands-on task passed at the first full submit" if hands_on else f". Level 3 needs an estimate of 0.98 (now {ts.estimate:.2f})"
+                reason += ". Level 3 needs a hands-on task passed (\"prove it\", booked on the roadmap)" if hands_on else f". Level 3 needs an estimate of 0.98 (now {ts.estimate:.2f})"
             elif status == "unknown" and t.topic_id in state.weak_grade:
                 reason = f"{state.weak_grade[t.topic_id]}: a weak pass, so nothing is skipped"
             rows.append(
@@ -219,6 +222,12 @@ def mastery(db: Conn, user_id: int) -> dict[str, Any]:
                     "modules_left_minutes": sum(
                         planned[m.module_id].get("minutes", m.minutes) for m in mods if m.module_id in planned and m.module_id not in finished
                     ),
+                    # docs/mastery-checks.md 2.4-2.7: what the student has shown (recognise, explain, do), a wrong answer
+                    # given as "certain" not yet put right, and how often their "certain" was right
+                    "shown_by": [k for k in SHOWN_ORDER if ts and k in ts.shown],
+                    "misconception": bool(ts and ts.misconception),
+                    "unverified": bool(ts and ts.unverified),
+                    "certain": {"answers": len(ts.certain), "right": sum(ts.certain)} if ts else {"answers": 0, "right": 0},
                     "evidence": [
                         {"source": x["source"], "level": x["level"], "detail": x["detail"], "at": x.get("at")} for x in evidence
                     ][-5:],
@@ -286,6 +295,12 @@ def mastery(db: Conn, user_id: int) -> dict[str, Any]:
             "practice": sum(1 for a in every if not a["counted"]),
             "rechecks_due": sum(1 for s in skills for r in s["topics"] if r["state"] == "refresh"),
             "stuck": sum(1 for s in skills for r in s["topics"] if r["state"] == "stuck"),
+            "misconceptions": sum(1 for s in skills for r in s["topics"] if r["misconception"]),
+        },
+        # how well the student judges what they know: of the answers they marked "certain", how many were right
+        "confidence": {
+            "certain": sum(r["certain"]["answers"] for s in skills for r in s["topics"]),
+            "right": sum(r["certain"]["right"] for s in skills for r in s["topics"]),
         },
     }
 

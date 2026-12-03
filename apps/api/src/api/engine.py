@@ -33,6 +33,8 @@ def kb() -> KB:
     from api import questions
 
     k.hands_on = frozenset(r["topic_id"] for r in questions.records() if r["kind"] == "practical")
+    k.produce = frozenset(r["topic_id"] for r in questions.records() if r["kind"] in ("practical", "written"))
+    k.mcq_only = frozenset(r["topic_id"] for r in questions.records()) - k.produce
     return k
 
 

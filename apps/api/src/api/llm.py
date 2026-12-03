@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import re
 from typing import Any
 
@@ -12,6 +13,8 @@ from api.memory.jsonx import strip_reasoning
 from api.memory.llm import chat_once
 
 from api.config import get_settings
+
+log = logging.getLogger(__name__)
 
 
 class LLMDisabled(RuntimeError):
@@ -118,6 +121,11 @@ def score_checks(guide: dict[str, Any], answer: str, reply: dict[str, Any]) -> d
 
 def _grade_guided_once(statement_md: str, guide: dict[str, Any], answer: str) -> dict[str, Any]:
     """One grading against a marking guide: the model ticks checks and quotes the answer; score_checks counts."""
+    return score_checks(guide, answer, guided_reply(statement_md, guide, answer))
+
+
+def guided_reply(statement_md: str, guide: dict[str, Any], answer: str) -> dict[str, Any]:
+    """The model's ticks and quotes for one answer against a marking guide, as it replied (not yet counted)."""
     checks = "\n".join(f"- {ch['id']}: EARNS THE POINT: {ch['earns']} NOT ENOUGH: {ch['not_enough']}" for crit in guide["criteria"] for ch in crit["checks"])
     examples = "\n\n".join(
         f"EXAMPLE ANSWER ({e['label']}{', written for another task of the same type: it shows how strict to be, not what to say' if e.get('from_task') else ''}):\n"
@@ -139,7 +147,31 @@ def _grade_guided_once(statement_md: str, guide: dict[str, Any], answer: str) ->
         {"role": "user", "content": f"TASK:\n{statement_md}\n\nCHECKS:\n{checks}\n\n{examples}\n\nSTUDENT ANSWER:\n<<<\n{answer[:6000]}\n>>>"},
     ]
     text = chat_once(prompt, settings(), temperature=0.0, json_mode=True, max_tokens=get_settings().llm_max_tokens_written)
-    return score_checks(guide, answer, _reply_json(text))
+    return _reply_json(text)
+
+
+def agree(guide: dict[str, Any], answer: str, first: dict[str, Any], second: dict[str, Any]) -> dict[str, Any]:
+    """Two markings of one answer, counted together: a point counts only when both runs give it, each with a quote
+    found in the answer (docs/mastery-checks.md, 3). `disagreed` lists the checks the runs differed on."""
+    a = {c["id"]: c for c in score_checks(guide, answer, first)["checks"]}
+    b = {c["id"]: c for c in score_checks(guide, answer, second)["checks"]}
+    both = [{"id": i, "found": c["found"] and b.get(i, {}).get("found", False), "quote": c["quote"]} for i, c in a.items()]
+    out = score_checks(guide, answer, {"checks": both, "feedback": first.get("feedback") or second.get("feedback") or ""})
+    out["disagreed"] = sorted(i for i, c in a.items() if c["found"] != b.get(i, {}).get("found", False))
+    out["marked"] = 2
+    return out
+
+
+def grade_written_twice(statement_md: str, answer: str, guide: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Mark a written answer twice when it decides mastery (inside a check). A point counts only if both runs give
+    it; a disagreement is logged. Without a marking guide there are no points to compare: one marking."""
+    settings()
+    if not guide:
+        return _grade_once(statement_md, answer)
+    out = agree(guide, answer, guided_reply(statement_md, guide, answer), guided_reply(statement_md, guide, answer))
+    if out["disagreed"]:
+        log.info("written marking runs disagreed on %s", ", ".join(out["disagreed"]))
+    return out
 
 
 def grade_written(statement_md: str, answer: str, guide: dict[str, Any] | None = None) -> dict[str, Any]:

@@ -206,7 +206,7 @@ export function FirstAction({ back, setError }: ScreenProps) {
 	const complete = async () => {
 		if (!task) return;
 		// a learning module is completed by its short check (on the dashboard), a test by taking it
-		if (task.module_id) return leave(`/?check=${encodeURIComponent(task.module_id)}`);
+		if (task.module_id) return leave(`/check/module/${encodeURIComponent(task.module_id)}`);
 		if (task.task_id) return leave("/");
 		const id = task.module_id ? { module_id: task.module_id } : task.task_id ? { task_id: task.task_id } : task.unit_id ? { unit_id: task.unit_id } : null;
 		if (!id) return;
