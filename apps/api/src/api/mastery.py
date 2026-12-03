@@ -160,6 +160,69 @@ def mastery(db: Conn, user_id: int) -> dict[str, Any]:
             tasks.setdefault(a["topic_id"], []).append(a["correct"])
     taken = sets.finished_sets(db, user_id)
 
+    def topic_row(t, req: int) -> dict[str, Any] | None:
+        """One topic's row on the Mastery page, or None when the goal asks nothing of it that has a module."""
+        mods = [m for m in kb().chain.get(t.topic_id, []) if m.level <= req]
+        if req <= 0 or not mods:
+            return None
+        level = state.level(t.topic_id)
+        ts = state.topics.get(t.topic_id)
+        evidence = state.evidence.get(t.topic_id, [])
+        status = ts.status if ts else "unknown"
+        if ts is not None and ts.needs_refresh(today):
+            status = "refresh"
+        hands_on = len(bank.topic_questions(t.topic_id, "practical"))
+        reason = state.why(t.topic_id)
+        if status == "refresh":
+            reason = f"Mastered, and its re-check fell due on {ts.due.strftime('%-d %b')}: one explain question confirms it"
+        elif status == "mastered" and level < req:
+            reason += ". Level 3 needs a hands-on task passed (\"prove it\", booked on the roadmap)" if hands_on else f". Level 3 needs an estimate of 0.98 (now {ts.estimate:.2f})"
+        elif status == "unknown" and t.topic_id in state.weak_grade:
+            reason = f"{state.weak_grade[t.topic_id]}: a weak pass, so nothing is skipped"
+        return (
+            {
+                "topic_id": t.topic_id,
+                "name": t.name,
+                "required_level": req,
+                "shown_level": level,
+                "demonstrated": level >= req,
+                "weak": t.topic_id in state.weak,
+                "weak_grade": t.topic_id in state.weak_grade,
+                "state": status,
+                "state_label": STATE_LABEL[status],
+                "basis": ts.basis if ts else None,
+                "reason": reason,
+                "gateway": t.topic_id in kb().gateway,
+                "p": round(ts.estimate, 3) if ts else None,
+                "band": band(ts),
+                "items": ts.answers if ts else 0,
+                "correct": ts.correct if ts else 0,
+                "practice": practice.get(t.topic_id, 0),
+                "mastered_at": ts.mastered_at.isoformat() if ts and ts.status == "mastered" and ts.mastered_at else None,
+                "next_check": ts.due.date().isoformat() if ts and ts.due else None,
+                "first_module_skipped": t.topic_id in state.skip_first,
+                "hands_on": {"tasks": hands_on, "passed": bool(ts and ts.hands_on)},
+                # every task of the topic that is not a quiz question: code, SQL, simulations, written answers
+                "task_count": hands_on + len(bank.topic_questions(t.topic_id, "written")),
+                # quiz questions: none means no Practise button on Mastery
+                "quiz_count": len(bank.topic_questions(t.topic_id, "mcq")),
+                "modules_total": len(mods),
+                "modules_finished": sum(1 for m in mods if m.module_id in finished),
+                "modules_left_minutes": sum(
+                    planned[m.module_id].get("minutes", m.minutes) for m in mods if m.module_id in planned and m.module_id not in finished
+                ),
+                # docs/mastery-checks.md 2.4-2.7: what the student has shown (recognise, explain, do), a wrong answer
+                # given as "certain" not yet put right, and how often their "certain" was right
+                "shown_by": [k for k in SHOWN_ORDER if ts and k in ts.shown],
+                "misconception": bool(ts and ts.misconception),
+                "unverified": bool(ts and ts.unverified),
+                "certain": {"answers": len(ts.certain), "right": sum(ts.certain)} if ts else {"answers": 0, "right": 0},
+                "evidence": [
+                    {"source": x["source"], "level": x["level"], "detail": x["detail"], "at": x.get("at")} for x in evidence
+                ][-5:],
+            }
+        )
+
     skills = []
     total_w = sum(gs.necessity for gs in variant.skills.values()) or 1
     gap_sum, known_w = 0.0, 0.0
@@ -168,71 +231,12 @@ def mastery(db: Conn, user_id: int) -> dict[str, Any]:
         rows = []
         shown_parts, any_evidence = [], False
         for t in topics:
-            req = required.get(t.topic_id, 0)
-            if req <= 0:
+            row = topic_row(t, required.get(t.topic_id, 0))
+            if row is None:
                 continue
-            mods = [m for m in kb().chain.get(t.topic_id, []) if m.level <= req]
-            if not mods:
-                continue
-            level = state.level(t.topic_id)
-            ts = state.topics.get(t.topic_id)
-            evidence = state.evidence.get(t.topic_id, [])
-            any_evidence |= bool(evidence) or ts is not None
-            shown_parts.append(min(level, req) / req)
-            status = ts.status if ts else "unknown"
-            if ts is not None and ts.needs_refresh(today):
-                status = "refresh"
-            hands_on = len(bank.topic_questions(t.topic_id, "practical"))
-            reason = state.why(t.topic_id)
-            if status == "refresh":
-                reason = f"Mastered, and its re-check fell due on {ts.due.strftime('%-d %b')}: one explain question confirms it"
-            elif status == "mastered" and level < req:
-                reason += ". Level 3 needs a hands-on task passed (\"prove it\", booked on the roadmap)" if hands_on else f". Level 3 needs an estimate of 0.98 (now {ts.estimate:.2f})"
-            elif status == "unknown" and t.topic_id in state.weak_grade:
-                reason = f"{state.weak_grade[t.topic_id]}: a weak pass, so nothing is skipped"
-            rows.append(
-                {
-                    "topic_id": t.topic_id,
-                    "name": t.name,
-                    "required_level": req,
-                    "shown_level": level,
-                    "demonstrated": level >= req,
-                    "weak": t.topic_id in state.weak,
-                    "weak_grade": t.topic_id in state.weak_grade,
-                    "state": status,
-                    "state_label": STATE_LABEL[status],
-                    "basis": ts.basis if ts else None,
-                    "reason": reason,
-                    "gateway": t.topic_id in kb().gateway,
-                    "p": round(ts.estimate, 3) if ts else None,
-                    "band": band(ts),
-                    "items": ts.answers if ts else 0,
-                    "correct": ts.correct if ts else 0,
-                    "practice": practice.get(t.topic_id, 0),
-                    "mastered_at": ts.mastered_at.isoformat() if ts and ts.status == "mastered" and ts.mastered_at else None,
-                    "next_check": ts.due.date().isoformat() if ts and ts.due else None,
-                    "first_module_skipped": t.topic_id in state.skip_first,
-                    "hands_on": {"tasks": hands_on, "passed": bool(ts and ts.hands_on)},
-                    # every task of the topic that is not a quiz question: code, SQL, simulations, written answers
-                    "task_count": hands_on + len(bank.topic_questions(t.topic_id, "written")),
-                    # quiz questions: none means no Practise button on Mastery
-                    "quiz_count": len(bank.topic_questions(t.topic_id, "mcq")),
-                    "modules_total": len(mods),
-                    "modules_finished": sum(1 for m in mods if m.module_id in finished),
-                    "modules_left_minutes": sum(
-                        planned[m.module_id].get("minutes", m.minutes) for m in mods if m.module_id in planned and m.module_id not in finished
-                    ),
-                    # docs/mastery-checks.md 2.4-2.7: what the student has shown (recognise, explain, do), a wrong answer
-                    # given as "certain" not yet put right, and how often their "certain" was right
-                    "shown_by": [k for k in SHOWN_ORDER if ts and k in ts.shown],
-                    "misconception": bool(ts and ts.misconception),
-                    "unverified": bool(ts and ts.unverified),
-                    "certain": {"answers": len(ts.certain), "right": sum(ts.certain)} if ts else {"answers": 0, "right": 0},
-                    "evidence": [
-                        {"source": x["source"], "level": x["level"], "detail": x["detail"], "at": x.get("at")} for x in evidence
-                    ][-5:],
-                }
-            )
+            any_evidence |= bool(state.evidence.get(t.topic_id)) or t.topic_id in state.topics
+            shown_parts.append(min(row["shown_level"], row["required_level"]) / row["required_level"])
+            rows.append(row)
         if not rows:
             continue
         m_k = sum(shown_parts) / len(shown_parts) if any_evidence else None
@@ -267,6 +271,31 @@ def mastery(db: Conn, user_id: int) -> dict[str, Any]:
                 "minutes_left": sum(r["modules_left_minutes"] for r in rows),
             }
         )
+    # Topics only the student's other goals need (strategy B15): shown apart, so the primary goal's readiness keeps
+    # its meaning, but listed, so their progress is visible and circles can match on them. A shared topic
+    # (docs/shared-skills.md) that the primary goal also needs is already above, once.
+    extra_req: dict[str, int] = {}
+    for g in s.get("goals") or []:
+        if g.get("variant_id") in kb().variants and g["variant_id"] != variant_id:
+            for tid, lvl in required_levels(g["variant_id"]).items():
+                if tid not in required:
+                    extra_req[tid] = max(extra_req.get(tid, 0), lvl)
+    other_rows = []
+    for tid in sorted(extra_req, key=lambda x: (kb().topics[x].skill_id, kb().topics[x].order)):
+        row = topic_row(kb().topics[tid], extra_req[tid])
+        if row is not None:
+            other_rows.append({**row, "skill_name": kb().skills.get(kb().topics[tid].skill_id, kb().topics[tid].skill_id)})
+    # Topics the student has evidence on that no goal of theirs needs (they switched goal or dropped a track):
+    # mastery is per topic and never lost, so it stays listed, measured against the topic's full chain.
+    outside_rows = []
+    for tid in sorted(state.topics, key=lambda x: (kb().topics[x].skill_id, kb().topics[x].order) if x in kb().topics else ("", 0)):
+        if tid in required or tid in extra_req or tid not in kb().topics or not state.topics[tid].answers:
+            continue
+        top = max((m.level for m in kb().chain.get(tid, [])), default=0)
+        row = topic_row(kb().topics[tid], top)
+        if row is not None:
+            outside_rows.append({**row, "skill_name": kb().skills.get(kb().topics[tid].skill_id, kb().topics[tid].skill_id)})
+
     unknown = [s["skill_id"] for s in skills if s["gap"] is None]
     # G is only claimed over the skills with evidence; the unknown ones are listed, not counted as zero
     overall = round(gap_sum / known_w, 3) if known_w else None
@@ -289,6 +318,8 @@ def mastery(db: Conn, user_id: int) -> dict[str, Any]:
         "gap_band": gap_band(overall),
         "unknown_skills": unknown,
         "skills": skills,
+        "other_goal_topics": other_rows,
+        "outside_goal_topics": outside_rows,
         "ready": {"ready": all(c["pass"] for c in checks), "passed": sum(1 for c in checks if c["pass"]), "total": len(checks), "checks": checks},
         "counts": {
             "counted": sum(1 for a in every if a["counted"]),

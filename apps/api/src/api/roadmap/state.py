@@ -206,10 +206,22 @@ def build_state(kb: KB, profile: dict, events: list[dict]) -> State:
         if this is not None:
             inferred |= {t.topic_id for t in kb.topics.values() if t.skill_id == this.skill_id and t.order < this.order and t.level <= this.level}
 
-    for topic in sorted(set(strong) | inferred | set(st.topics)):
+    # A mastered topic gives a head start on the topics close to it (kb.related, docs/shared-skills.md): the same
+    # deal as "inferred" above. The first module is skipped and the topic is provisional; the first wrong answer
+    # ends it, and mastery still needs its own answers.
+    mastered = {t for t, ts in st.topics.items() if ts.status == "mastered"}
+    near = {x for t in mastered for x in kb.related.get(t, ())} - mastered
+
+    for topic in sorted(set(strong) | inferred | near | set(st.topics)):
         ts = topic_state(topic)
         if ts.status in ("unknown", "learning") and ts.clean:
-            basis = "check" if ts.check_passed else "grade" if topic in strong else "inferred" if topic in inferred else None
+            basis = (
+                "check" if ts.check_passed
+                else "grade" if topic in strong
+                else "inferred" if topic in inferred
+                else "related" if topic in near
+                else None
+            )
             if basis is not None:
                 ts.status, ts.basis = "provisional", basis
         if ts.status == "unknown":

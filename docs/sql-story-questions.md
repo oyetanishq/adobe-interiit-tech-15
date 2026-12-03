@@ -2,6 +2,12 @@
 
 Status: **plan** (3 Dec 2026). Nothing in this document is built yet.
 
+> **Update, 4 Dec 2026 (docs/shared-skills.md):** the two SQL topics are now one shared topic,
+> `core_data.sql_querying`, for every domain. AI-ML's SQL questions and SDE's query-writing questions moved to it;
+> SDE keeps "Database systems and internals" (CS186) for indexes, transactions and storage. So write **one** case
+> (section 3.1 or 3.2, not both) on `core_data.sql_querying`, and give SDE's internals topic written items, which
+> a SELECT can't test.
+
 ## In short
 
 The SQL topics in the bank are mostly tested *around* SQL, not *with* it. A student asked to "add the missing

@@ -350,7 +350,7 @@ def plan_map(user: CurrentStudent, db: Db) -> dict[str, Any]:
                 "first_day": r["first_day"],
                 "last_day": r["last_day"],
                 # where to learn it, the student's formats first (api/resources.py)
-                **({"resources": resources.for_module(r["id"], picks, avoid)} if r["kind"] == "module" else {}),
+                **({"resources": resources.for_module(r["id"], picks, avoid, resources.domain_of(s))} if r["kind"] == "module" else {}),
             }
         )
     out_skills = []

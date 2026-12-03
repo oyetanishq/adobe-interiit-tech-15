@@ -306,6 +306,12 @@ def main() -> None:
     a = p.parse_args()
     for d in a.domains:
         print(convert(d, a.src / d, a.out / d))
+    if a.out == OUT:
+        # the converter writes every domain's own copy of shared skills again: merge them back into core
+        # (docs/shared-skills.md, scripts/shared_topics/shared_topics.json)
+        from apply_shared_topics import apply
+
+        print(apply())
 
 
 if __name__ == "__main__":

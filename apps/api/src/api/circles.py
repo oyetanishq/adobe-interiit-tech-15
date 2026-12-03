@@ -64,13 +64,14 @@ def _computed(db: Conn, user_id: int) -> dict[str, list[dict[str, str]]]:
         report = m.mastery(db, user_id)
     except LookupError:  # no goal yet: no topics
         report = {"skills": []}
-    for skill in report["skills"]:
-        for t in skill["topics"]:
-            item = {"key": f"topic:{t['topic_id']}", "label": t["name"], "group": skill["name"]}
-            if t["state"] in ("mastered", "refresh"):
-                out["offer"].append({**item, "source": "mastery", "detail": t["state_label"]})
-            elif t["state"] in ("learning", "stuck"):
-                out["need"].append({**item, "source": "mastery", "detail": t["state_label"]})
+    topics = [(t, skill["name"]) for skill in report["skills"] for t in skill["topics"]]
+    topics += [(t, t["skill_name"]) for t in report.get("other_goal_topics") or []]  # the student's other goals too
+    for t, group in topics:
+        item = {"key": f"topic:{t['topic_id']}", "label": t["name"], "group": group}
+        if t["state"] in ("mastered", "refresh"):
+            out["offer"].append({**item, "source": "mastery", "detail": t["state_label"]})
+        elif t["state"] in ("learning", "stuck"):
+            out["need"].append({**item, "source": "mastery", "detail": t["state_label"]})
     # The latest attempt of each course decides: a later pass clears an F
     rows = db.execute(
         """
@@ -138,30 +139,57 @@ def first_name(name: str) -> str:
     return name.split()[0] if name.strip() else name
 
 
+def near(key: str) -> set[str]:
+    """Skill items close to this one: the topics kb.related lists for a topic key (docs/shared-skills.md).
+    A course key has none."""
+    kind, _, ident = key.partition(":")
+    if kind != "topic":
+        return set()
+    return {f"topic:{t}" for t in kb().related.get(ident, ())}
+
+
+def _close(wanted: set[str], have: set[str]) -> dict[str, str]:
+    """For each wanted item with no exact match in `have`: an item of `have` close to it, if there is one."""
+    out = {}
+    for key in sorted(wanted - have):
+        found = sorted(near(key) & have)
+        if found:
+            out[key] = found[0]
+    return out
+
+
 def match(me: dict[str, Any], members: list[dict[str, Any]], labels: dict[str, str]) -> dict[str, Any]:
     """How well a circle fits a student, and why, in a few short lines.
 
     me: {"offer": set, "need": set, "semester": int | None}; each member: {"name", "offer", "need", "semester"}.
     Someone who can help with what you need counts most, then what you can help them with, then being in the same
-    semester. The score only orders Discover; the reasons are what the page shows.
+    semester. A member who knows a topic *close* to what you need (kb.related) counts too, for less. The score only
+    orders Discover; the reasons are what the page shows.
     """
     helps_me: dict[str, str] = {}  # item -> the first member who can help with it
     i_help: dict[str, str] = {}
+    close_help: dict[str, tuple[str, str]] = {}  # item I need -> (the close item they know, who)
     for p in members:
         for key in sorted(me["need"] & p["offer"]):
             helps_me.setdefault(key, p["name"])
         for key in sorted(me["offer"] & p["need"]):
             i_help.setdefault(key, p["name"])
+        for key, theirs in _close(me["need"], p["offer"]).items():
+            close_help.setdefault(key, (theirs, p["name"]))
+    close_help = {k: v for k, v in close_help.items() if k not in helps_me}
     same_sem = [p for p in members if me.get("semester") and p.get("semester") == me["semester"]]
     reasons = []
     for key, who in list(helps_me.items())[:2]:
         reasons.append({"kind": "helps_you", "text": f"{first_name(who)} can help you with {labels.get(key, key)}"})
     for key, who in list(i_help.items())[:1]:
         reasons.append({"kind": "you_help", "text": f"You can help {first_name(who)} with {labels.get(key, key)}"})
+    if not helps_me:
+        for key, (theirs, who) in list(close_help.items())[:1]:
+            reasons.append({"kind": "close", "text": f"{first_name(who)} knows {labels.get(theirs, theirs)}, close to {labels.get(key, key)}"})
     if same_sem:
         reasons.append({"kind": "semester", "text": f"{len(same_sem)} in your semester" if len(same_sem) > 1 else f"{first_name(same_sem[0]['name'])} is in your semester"})
-    score = 3 * len(helps_me) + 2 * len(i_help) + (1 if same_sem else 0)
-    return {"score": score, "reasons": reasons, "helps_you": len(helps_me), "you_help": len(i_help)}
+    score = 3 * len(helps_me) + 2 * len(i_help) + len(close_help) + (1 if same_sem else 0)
+    return {"score": score, "reasons": reasons, "helps_you": len(helps_me), "you_help": len(i_help), "close": len(close_help)}
 
 
 def pairs(me_id: int, members: list[dict[str, Any]], labels: dict[str, str]) -> list[dict[str, Any]]:
@@ -175,11 +203,14 @@ def pairs(me_id: int, members: list[dict[str, Any]], labels: dict[str, str]) -> 
             continue
         gets = sorted(me["need"] & p["offer"], key=lambda k: labels.get(k, k))
         gives = sorted(me["offer"] & p["need"], key=lambda k: labels.get(k, k))
+        close = _close(me["need"], p["offer"])
         out.append(
             {
                 "user_id": p["id"],
                 "they_help": [{"key": k, "label": labels.get(k, k)} for k in gets],
                 "you_help": [{"key": k, "label": labels.get(k, k)} for k in gives],
+                # what you need that they know something close to (kb.related): a weaker match, listed apart
+                "they_know_close": [{"key": k, "label": labels.get(k, k), "via": v, "via_label": labels.get(v, v)} for k, v in close.items()],
             }
         )
     out.sort(key=lambda x: -(len(x["they_help"]) * 2 + len(x["you_help"])))

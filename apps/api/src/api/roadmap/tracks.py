@@ -56,7 +56,7 @@ def make_id(kb: KB, domain: str, tracks: list[str] | tuple[str, ...], add=(), dr
             raise KBError("UNKNOWN_TRACK", f"{domain} has no track {t!r}")
     chosen = [d.base] + [t for i, t in enumerate(tracks) if t != d.base and t not in tracks[:i]]
     for tid in (*add, *drop):
-        if kb.topic_domain.get(tid) != domain:
+        if not kb.in_domain(tid, domain):
             raise KBError("UNKNOWN_TOPIC", f"{tid!r} is not a topic of {domain}")
     base_targets = {x for t in chosen for x in d.tracks[t].targets}
     drop_ = sorted(set(drop) & (base_targets | set(add)))
@@ -67,6 +67,17 @@ def make_id(kb: KB, domain: str, tracks: list[str] | tuple[str, ...], add=(), dr
     if drop_:
         out += f"{SEP_PART}drop={','.join(drop_)}"
     return out
+
+
+def upgrade(kb: KB, goal_id: str) -> str:
+    """The goal id with every merged topic id replaced by the one that took its place (docs/shared-skills.md),
+    in canonical form. A goal with no old ids comes back unchanged."""
+    domain, tracks, add, drop = parse(goal_id)
+    if not any(t in kb.aliases for t in (*add, *drop)):
+        return goal_id
+    add = list(dict.fromkeys(kb.resolve(t) for t in add))
+    drop = list(dict.fromkeys(kb.resolve(t) for t in drop))
+    return make_id(kb, domain, tracks, add, drop)
 
 
 def closure(kb: KB, targets: set[str]) -> set[str]:

@@ -2,6 +2,10 @@
 
 Plan only. Nothing here has been built, and no data has been changed yet.
 
+> **Shared topics (4 Dec 2026, docs/shared-skills.md):** besides the four domains there is now a shared folder,
+> `domains/core/`, for skills several domains need (Python basics, SQL querying). It has no tracks and nobody picks
+> it; domain tracks and prerequisites point into it, and old per-domain ids resolve through `core/aliases.csv`.
+
 ## What we want
 
 1. A student picks a big domain: **SDE**, **AI-ML**, **Business & finance (CBF)** or **Chemical**.

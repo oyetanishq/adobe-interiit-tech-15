@@ -16,8 +16,12 @@ BACKEND = "sde:foundations+backend"
 
 
 def topic(domain: str, skill: str) -> str:
-    """A graph skill's topic id in the engine (its area prefix is found, not spelled out)."""
-    return next(t for t, d in kb().topic_domain.items() if d == domain and t.endswith(f".{skill}"))
+    """A graph skill's topic id in the engine (its area prefix is found, not spelled out). A skill merged into a
+    shared topic (docs/shared-skills.md) resolves to that topic through its alias."""
+    found = next((t for t, d in kb().topic_domain.items() if d == domain and t.endswith(f".{skill}")), None)
+    if found is not None:
+        return found
+    return kb().resolve(next(a for a in kb().aliases if a.startswith(f"{domain}_") and a.endswith(f".{skill}")))
 
 
 def topic_order(plan: dict) -> list[str]:

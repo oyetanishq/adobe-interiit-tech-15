@@ -221,7 +221,7 @@ function CircleCard({ c }: { c: CircleSummary }) {
 	);
 }
 
-const REASON_ICON: Record<Reason["kind"], typeof Users> = { helps_you: ArrowDownLeft, you_help: ArrowUpRight, semester: Users };
+const REASON_ICON: Record<Reason["kind"], typeof Users> = { helps_you: ArrowDownLeft, you_help: ArrowUpRight, close: ArrowDownLeft, semester: Users };
 
 function DiscoverRow({ c, onAsk, onWithdraw }: { c: Discovered; onAsk: () => void; onWithdraw: () => void }) {
 	return (

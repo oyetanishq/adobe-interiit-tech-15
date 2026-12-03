@@ -197,6 +197,12 @@ def main() -> None:
     ap.add_argument("--out", type=Path, default=ROOT / "data" / "seed" / "questions")
     args = ap.parse_args()
     print(convert(args.bank, args.out, args.meta))
+    if args.out == ROOT / "data" / "seed" / "questions":
+        # the generator tags questions with each domain's own copy of a shared skill: move them back to the
+        # shared topic (docs/shared-skills.md)
+        from apply_shared_topics import apply
+
+        print(apply()["questions"])
 
 
 if __name__ == "__main__":

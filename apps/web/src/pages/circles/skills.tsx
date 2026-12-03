@@ -39,7 +39,8 @@ export default function SkillExchange({ circle, onChange }: { circle: CircleDeta
 						{circle.pairs.map((p) => {
 							const m = byId.get(p.user_id);
 							if (!m) return null;
-							const none = p.they_help.length === 0 && p.you_help.length === 0;
+							const close = p.they_know_close ?? [];
+							const none = p.they_help.length === 0 && p.you_help.length === 0 && close.length === 0;
 							return (
 								<article key={p.user_id} className="rounded-[20px] border border-fork-line bg-white p-5">
 									<div className="flex items-center gap-3">
@@ -55,6 +56,9 @@ export default function SkillExchange({ circle, onChange }: { circle: CircleDeta
 										<div className="mt-4 flex flex-col gap-3">
 											{p.they_help.length > 0 && <PairLine icon="in" label={`${firstName(m.name)} can help you with`} items={p.they_help} />}
 											{p.you_help.length > 0 && <PairLine icon="out" label={`You can help ${firstName(m.name)} with`} items={p.you_help} />}
+											{close.length > 0 && (
+												<PairLine icon="in" label={`${firstName(m.name)} knows something close to`} items={close.map((c) => ({ key: c.key, label: `${c.label} (via ${c.via_label})` }))} />
+											)}
 										</div>
 									)}
 								</article>

@@ -373,14 +373,14 @@ def find_resources(db: Conn, uid: int, ref: str = "") -> dict[str, Any]:
         seen: set[tuple[str, str]] = set()
         items: list[dict[str, Any]] = []
         for mid in sorted((m.module_id for m in k.modules.values() if m.topic_id == topic_id), key=lambda x: (k.modules[x].level, k.modules[x].order, x)):
-            for r in resources.for_module(mid, picks, avoid):
+            for r in resources.for_module(mid, picks, avoid, resources.domain_of(s)):
                 if (r["name"], r["section"]) not in seen:
                     seen.add((r["name"], r["section"]))
                     items.append(r)
         items.sort(key=lambda r: not r["preferred"])  # stable: the student's formats first, ranking kept within
         title, subtitle = k.topics[topic_id].name, "Topic"
     else:
-        items = resources.for_module(module_id, picks, avoid)
+        items = resources.for_module(module_id, picks, avoid, resources.domain_of(s))
         mod = k.modules[module_id]
         title, subtitle = mod.title, k.topics[mod.topic_id].name
     if not items:
@@ -789,6 +789,31 @@ def _date(value: str, what: str) -> date:
         raise ToolError(f"{what} must be YYYY-MM-DD, got {value!r}") from None
 
 
+def _last_goal_in_domain(db: Conn, uid: int, picked: str, current: str | None) -> str | None:
+    """Switching back into a domain at its bare base track (the goal picker offers one per domain): the last goal
+    the student had in that domain, from their roadmap history, so the tracks they had added come back. None when
+    the pick is more than the base, the student is already in that domain, or they never had more there."""
+    from api.roadmap import tracks as T
+
+    if not T.is_domain_goal(picked):
+        return None
+    domain, tracks, add, drop = T.parse(picked)
+    d = kb().domains.get(domain)
+    if d is None or tracks != [d.base] or add or drop or (T.is_domain_goal(current) and T.parse(current)[0] == domain):
+        return None
+    for r in db.execute(
+        "SELECT plan->>'variant_id' AS v FROM plans WHERE user_id = %s AND plan->>'variant_id' LIKE %s ORDER BY version DESC",
+        (uid, f"{domain}{T.SEP_DOMAIN}%"),
+    ).fetchall():
+        try:
+            v = T.upgrade(kb(), r["v"])
+        except Exception:  # noqa: BLE001 - a goal id this catalogue no longer builds
+            continue
+        if v != picked and v in kb().variants:  # a bare base plan (an earlier switch like this one) is skipped
+            return v
+    return None
+
+
 def overrides_for(db: Conn, uid: int, name: str, args: dict[str, Any], earlier: dict[str, Any] | None = None) -> tuple[dict[str, Any], str, list[dict] | None]:
     """The settings this change would write, a one-line description, and (for replans) a ready plan.
     `earlier` holds the settings written by changes that come before this one in the same preview."""
@@ -818,6 +843,9 @@ def overrides_for(db: Conn, uid: int, name: str, args: dict[str, Any], earlier: 
         if any(g["variant_id"] == v for g in others):  # an other goal becomes the primary: it leaves the other goals
             kept = [g for g in others if g["variant_id"] != v]
             return {"goal_variant_id": v, "goals": [{**g, "rank": i} for i, g in enumerate(kept, 1)]}, f"Switch goal to {kb().variants[v].name}", None
+        back = _last_goal_in_domain(db, uid, v, s["goal_variant_id"])
+        if back:
+            return {"goal_variant_id": back}, f"Switch goal back to {kb().variants[back].name}, with the tracks you had", None
         return {"goal_variant_id": v}, f"Switch goal to {kb().variants[v].name}", None
     if name == "set_goals":
         return _goals_overrides(s, args, today)

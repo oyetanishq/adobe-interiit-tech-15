@@ -220,6 +220,7 @@ def discover(user: CurrentStudent, db: Db, goal: Goal | None = None) -> list[dic
     out = []
     for s in found:
         people, labels = _skill_people(db, s["members"])
+        labels.update({i["key"]: i["label"] for side in c.SIDES for i in my_items[side]})
         fit = c.match(me, people, labels)
         out.append({**s, "match": fit, "request": requested.get(s["id"])})
     out.sort(key=lambda s: (-s["match"]["score"], -s["open_seats"], s["id"]))

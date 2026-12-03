@@ -117,6 +117,7 @@ class Resource:
     difficulty: str
     confidence: str
     primary: bool
+    from_domain: str = ""  # the domain whose course list it came from: a shared topic's resources mix several
 
 
 @dataclass(frozen=True)
@@ -207,9 +208,27 @@ class KB:
     resources: dict[str, list[Resource]] = field(default_factory=dict)
     topic_text: dict[str, str] = field(default_factory=dict)
     topic_domain: dict[str, str] = field(default_factory=dict)  # topic id -> the domain it came from
+    # shared topics (docs/shared-skills.md): folders marked "shared" in domain.json (today only `core`). Their
+    # topics belong to every domain: a domain's tracks and prerequisites may name them, and nobody picks them.
+    shared_domains: frozenset[str] = frozenset()
+    # old topic or module id -> the id that replaced it (core/aliases.csv). Ids stored before a merge (answers,
+    # plans, goal ids) still resolve through this; nothing in the catalogue itself may use an old id.
+    aliases: dict[str, str] = field(default_factory=dict)
+    # topic -> topics that teach something close to it (core/related.csv, both directions). Mastering one gives a
+    # head start on the other (roadmap/state.py), and circles match on them with a lower weight (api/circles.py).
+    related: dict[str, frozenset[str]] = field(default_factory=dict)
+
+    def resolve(self, ident: str) -> str:
+        """The current id for a topic or module id: the id itself, or what replaced it after a merge."""
+        return self.aliases.get(ident, ident)
+
+    def in_domain(self, topic_id: str, domain: str) -> bool:
+        """Can a goal in `domain` name this topic: one of the domain's own, or a shared one."""
+        owner = self.topic_domain.get(topic_id)
+        return owner == domain or (owner is not None and owner in self.shared_domains)
 
     def domain_modules(self, domain: str) -> list[str]:
-        return [mid for mid, m in self.modules.items() if self.topic_domain.get(m.topic_id) == domain]
+        return [mid for mid, m in self.modules.items() if self.in_domain(m.topic_id, domain)]
 
     def last_module_up_to(self, topic_id: str, level: int) -> Module | None:
         best = None
@@ -404,13 +423,22 @@ def load_kb(seed_dir: str | Path) -> KB:
 
 def _load_domains(kb: KB, root: Path) -> None:
     """Each domain folder made by scripts/skill_graph_to_seed.py joins the catalogue. Its ids carry the domain's
-    prefix, so two domains (or the top-level seed) can never name the same skill, topic or module."""
+    prefix, so two domains (or the top-level seed) can never name the same skill, topic or module.
+
+    A folder whose domain.json says `"shared": true` (core, docs/shared-skills.md) holds topics several domains
+    need. It is loaded first, has no tracks, is not a domain a student can pick, and may carry aliases.csv (old
+    id -> new id) and related.csv (pairs of close topics)."""
     if not root.is_dir():
         return
     from .tracks import install
 
-    for folder in sorted(p for p in root.iterdir() if (p / "domain.json").exists()):
-        meta = json.loads((folder / "domain.json").read_text())
+    folders = [p for p in root.iterdir() if (p / "domain.json").exists()]
+    metas = {p: json.loads((p / "domain.json").read_text()) for p in folders}
+    shared = set()
+    related: dict[str, set[str]] = {}
+    alias_kind: dict[str, str] = {}
+    for folder in sorted(folders, key=lambda p: (not metas[p].get("shared"), p.name)):
+        meta = metas[folder]
         part = load_kb_files(folder)
         for name, mine, theirs in (("skill", part["skills"], kb.skills), ("topic", part["topics"], kb.topics), ("module", part["modules"], kb.modules)):
             clash = sorted(set(mine) & set(theirs))
@@ -425,14 +453,37 @@ def _load_domains(kb: KB, root: Path) -> None:
         for r in _rows(folder / "resources.csv"):
             kb.resources.setdefault(r["module_id"], []).append(
                 Resource(r["unit_id"], r["module_id"], r["name"], r["kind"], r["format"], r["section"], r["url"],
-                         int(r["minutes"]) if r.get("minutes") else None, r.get("difficulty", ""), r.get("confidence", ""), r.get("primary") == "1")
+                         int(r["minutes"]) if r.get("minutes") else None, r.get("difficulty", ""), r.get("confidence", ""), r.get("primary") == "1",
+                         r.get("from_domain") or meta["domain"])
             )
+        for r in _rows(folder / "aliases.csv"):
+            if r["old_id"] in kb.aliases and kb.aliases[r["old_id"]] != r["new_id"]:
+                raise KBError("BAD_ALIAS", f"{r['old_id']} is an alias of two ids")
+            kb.aliases[r["old_id"]] = r["new_id"]
+            alias_kind[r["old_id"]] = r.get("kind") or "topic"
+        for r in _rows(folder / "related.csv"):
+            related.setdefault(r["topic_a"], set()).add(r["topic_b"])
+            related.setdefault(r["topic_b"], set()).add(r["topic_a"])
+        if meta.get("shared"):
+            shared.add(meta["domain"])
+            continue
         raw = json.loads((folder / "tracks.json").read_text())
         tracks = {t["track_id"]: Track(t["track_id"], t["name"], t.get("description", ""), bool(t.get("always_on")), tuple(t["targets"])) for t in raw["tracks"]}
         kb.domains[meta["domain"]] = Domain(meta["domain"], meta["name"], tracks)
+    kb.shared_domains = frozenset(shared)
+    kb.related = {t: frozenset(sorted(xs)) for t, xs in sorted(related.items())}
     for mid in kb.resources:
         if mid not in kb.modules:
             raise KBError("UNKNOWN_MODULE", f"a resource names module {mid}")
+    for old, new in kb.aliases.items():
+        if old in kb.topics or old in kb.modules:
+            raise KBError("BAD_ALIAS", f"{old} is an alias but still in the catalogue")
+        if new not in (kb.modules if alias_kind[old] == "module" else kb.topics):
+            raise KBError("BAD_ALIAS", f"{alias_kind[old]} alias {old} points at {new}, which is not a {alias_kind[old]} in the catalogue")
+    for t, xs in kb.related.items():
+        for x in (t, *xs):
+            if x not in kb.topics:
+                raise KBError("UNKNOWN_TOPIC", f"related.csv names topic {x}")
     for d in kb.domains.values():
         if sum(t.always_on for t in d.tracks.values()) != 1:
             raise KBError("BAD_TRACKS", f"domain {d.domain_id} needs exactly one always-on track")
@@ -440,6 +491,8 @@ def _load_domains(kb: KB, root: Path) -> None:
             for tid in t.targets:
                 if tid not in kb.topics:
                     raise KBError("UNKNOWN_TOPIC", f"track {d.domain_id}:{t.track_id} names topic {tid}")
+                if not kb.in_domain(tid, d.domain_id):
+                    raise KBError("UNKNOWN_TOPIC", f"track {d.domain_id}:{t.track_id} names {tid}, a topic of another domain")
     install(kb)
 
 

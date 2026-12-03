@@ -93,7 +93,8 @@ def edit(goal_id: str | None, op: str, ref: str) -> tuple[str, str]:
 
     if op not in ("add_topic", "remove_topic"):
         raise Refused(f"unknown change {op!r}")
-    if k.topic_domain.get(ref) != domain:
+    ref = k.resolve(ref)
+    if not k.in_domain(ref, domain):
         raise Refused(f"{ref!r} is not a {d.name} topic: use find_topic for its id")
     name = k.topics[ref].name
     planned = T.topics(k, goal_id)

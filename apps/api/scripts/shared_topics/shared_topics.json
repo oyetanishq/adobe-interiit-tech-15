@@ -1,0 +1,70 @@
+{
+  "_doc": "Approved shared topics (docs/shared-skills.md). apply_shared_topics.py turns this into data/seed/roadmap/domains/core/ and re-tags the question seed. Pairs came from find_shared_topics.py and were reviewed by reading each topic's modules, minutes and resources (4 Dec 2026).",
+  "core": {
+    "domain": "core",
+    "name": "Shared foundations",
+    "skills": [
+      {"skill_id": "core_programming", "name": "Programming foundations"},
+      {"skill_id": "core_data", "name": "Data and databases"}
+    ]
+  },
+  "topics": [
+    {
+      "topic_id": "core_programming.python_basics",
+      "skill_id": "core_programming",
+      "name": "Python basics",
+      "level": 1,
+      "order": 1,
+      "description": "Python syntax, control flow, functions, strings, lists, dictionaries, tuples, comprehensions and files.",
+      "chain": ["sde_programming.python_core_programming", "sde_programming.python_builtin_data_types"],
+      "merge": ["sde_programming.python_core_programming", "sde_programming.python_builtin_data_types"],
+      "splits": [
+        {
+          "topic_id": "aiml_python_data.python_programming",
+          "up_to_order": 15,
+          "name": "Python for the web and data projects",
+          "description": "Regular expressions, sockets, web services (XML, JSON) and the P4E capstone projects. Builds on Python basics.",
+          "stay_questions": [
+            "manual-aiml-python-programming-l3-01", "manual-aiml-python-programming-l3-11",
+            "mcq-aiml-python-programming-l2-02", "mcq-aiml-python-programming-l2-04", "mcq-aiml-python-programming-l2-08",
+            "mcq-aiml-python-programming-l3-01", "mcq-aiml-python-programming-l3-02", "mcq-aiml-python-programming-l3-03",
+            "mcq-aiml-python-programming-l3-04", "mcq-aiml-python-programming-l3-08"
+          ]
+        }
+      ],
+      "why": "SDE's two beginner Python topics (NPTEL, Automate the Boring Stuff, Think Python; 20 modules, 20 h) and the first two P4E courses in AI-ML (15 modules, 37 h) teach the same basics. The shorter SDE chain is kept so no roadmap grows; P4E's basics modules become aliases of the SDE module at the same point, and their resources move with them. AI-ML keeps P4E courses 3-5 as its own topic, with Python basics as a hard prerequisite. AI-ML questions on regex, JSON, Cython and debugging C extensions stay with that topic."
+    },
+    {
+      "topic_id": "core_data.sql_querying",
+      "skill_id": "core_data",
+      "name": "SQL querying",
+      "level": 1,
+      "order": 1,
+      "description": "Writing SQL to answer questions: SELECT, WHERE, GROUP BY and HAVING, joins, subqueries, CTEs and window functions.",
+      "chain": ["aiml_python_data.sql_databases"],
+      "merge": ["aiml_python_data.sql_databases"],
+      "splits": [
+        {
+          "topic_id": "sde_systems_and_databases.databases_and_sql",
+          "name": "Database systems and internals",
+          "description": "How a relational database works inside: storage, indexes, query execution and optimisation, transactions and recovery (Berkeley CS186). Builds on SQL querying.",
+          "move_resources": ["SQLBolt", "freeCodeCamp Relational Database", "CS50x / CS50P"],
+          "stay_questions": ["mcq-sde-databases-and-sql-l3-02", "mcq-sde-databases-and-sql-l3-04", "manual-sde-databases-and-sql-l3-01"]
+        }
+      ],
+      "why": "AI-ML's topic is writing queries (Kaggle Intro and Advanced SQL). SDE's is CS186, mostly how databases work inside. The querying part is shared; SDE keeps the internals, with SQL querying as a hard prerequisite. SDE's questions about writing queries move to the shared topic; the ones about indexes and choosing an engine stay."
+    }
+  ],
+  "related": [
+    ["core_programming.python_basics", "chemical_computing.python_programming", "Both start from Python basics; Chemical's adds engineering calculations (pycse)."],
+    ["aiml_python_data.numpy_scientific_python", "chemical_computing.numpy_arrays", "NumPy arrays and broadcasting in both."],
+    ["aiml_python_data.numpy_scientific_python", "sde_programming.scientific_python", "Scientific Python; SDE's is freeCodeCamp's project course."],
+    ["aiml_python_data.data_visualization", "chemical_computing.data_visualisation", "Matplotlib plotting in both."],
+    ["aiml_math_statistics.linear_algebra_core", "chemical_numerics.linear_algebra_numerical", "Same linear algebra; Chemical's is numerical methods for it."],
+    ["aiml_math_statistics.multivariable_calculus", "chemical_math.vector_tensor_calculus", "Gradients and vector calculus."],
+    ["aiml_math_statistics.probability_basics", "cbf_quantitative_methods.statistics_for_finance", "Probability and distributions; CBF's applies them to returns."],
+    ["aiml_math_statistics.statistics_inference", "chemical_data_science.statistics_regression", "Hypothesis tests, confidence intervals and regression."],
+    ["chemical_data_science.statistics_regression", "cbf_quantitative_methods.regression_analysis_finance", "Linear regression and reading its output."],
+    ["aiml_classical_ml.linear_regression", "chemical_data_science.statistics_regression", "Least-squares regression."]
+  ]
+}

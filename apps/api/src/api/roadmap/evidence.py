@@ -79,7 +79,7 @@ class TopicState:
     correct: int = 0
     last: list[bool] = field(default_factory=list)  # the last three counted answers
     status: str = "unknown"  # unknown | provisional | learning | mastered | stuck
-    basis: str | None = None  # why it is provisional: check | grade | inferred
+    basis: str | None = None  # why it is provisional: check | grade | inferred | related
     run: int = 0  # counted answers since the topic was last mastered or the method last changed
     methods: int = 0  # new methods tried while stuck (a worked example, a review)
     mastered_at: datetime | None = None
@@ -255,7 +255,10 @@ def reason(ts: TopicState) -> str:
     if ts.status == "provisional":
         if ts.basis == "check":
             return "Passed the skill check (3 of 3). The next module's check confirms it"
-        why = "A strong course grade" if ts.basis == "grade" else "A later topic passed the skill check, so this one is assumed for now"
+        why = {
+            "grade": "A strong course grade",
+            "related": "A closely related topic is mastered, so this one starts ahead",
+        }.get(ts.basis or "", "A later topic passed the skill check, so this one is assumed for now")
         if n:  # tested a little, every answer right so far
             return f"{why}, and {counted} here so far (estimate {shown(ts.estimate)}). Mastery needs three correct answers in a row and an estimate of {ts.threshold:.2f}"
         return f"{why}. Not tested here yet, so it only sets the starting point" if ts.basis == "grade" else f"{why}. Not tested itself yet"

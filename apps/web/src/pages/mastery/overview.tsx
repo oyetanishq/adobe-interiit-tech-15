@@ -172,6 +172,12 @@ export default function Overview({ view, sets, busy, start }: { view: MasteryVie
 					/>
 				))}
 			</section>
+			{view.other_goal_topics && view.other_goal_topics.length > 0 && (
+				<ExtraTopics id="mst-other-title" title="Topics for your other goals" note="Only your other goals need these. A topic every goal shares is listed once, above, and counts for all of them." topics={view.other_goal_topics} />
+			)}
+			{view.outside_goal_topics && view.outside_goal_topics.length > 0 && (
+				<ExtraTopics id="mst-outside-title" title="Also known, outside your goal" note="You have answers on these, but your current goal doesn't need them (for example after a goal switch or a removed track). Your progress is kept and counts again if you add them back." topics={view.outside_goal_topics} />
+			)}
 		</div>
 	);
 }
@@ -290,5 +296,42 @@ function SkillCard({ skill, open, onToggle, canStart, onQuiz }: { skill: SkillMa
 				</div>
 			)}
 		</article>
+	);
+}
+
+function ExtraTopics({ id, title, note, topics }: { id: string; title: string; note: string; topics: NonNullable<MasteryView["other_goal_topics"]> }) {
+	return (
+		<section className="mst-skills" aria-labelledby={id}>
+			<header className="mst-section-heading">
+				<h2 id={id}>{title}</h2>
+				<p>{note}</p>
+			</header>
+			<ul className="mst-topics">
+				{topics.map((topic) => (
+					<li key={topic.topic_id}>
+						<div className="mst-topic-name">
+							<strong>{topic.name}</strong>
+							<small>{topic.skill_name}</small>
+						</div>
+						<div className="mst-topic-state">
+							<span className="mst-pills">
+								<Pill tone={STATE_TONE[topic.state]}>{topic.state_label}</Pill>
+							</span>
+							<small>{topic.reason}.</small>
+						</div>
+						<div className="mst-topic-level">
+							<LevelMeter shown={topic.shown_level} required={topic.required_level} faint={!topic.items} />
+							<small>
+								Level {topic.shown_level} of {topic.required_level}
+							</small>
+						</div>
+						<div className="mst-topic-actions">
+							{topic.quiz_count > 0 && <Link to={`/practice/quiz/${encodeURIComponent(topic.topic_id)}`}>Check</Link>}
+							{topic.task_count > 0 && <Link to={`/practice/tasks/${encodeURIComponent(topic.topic_id)}`}>Hands-on ({topic.task_count})</Link>}
+						</div>
+					</li>
+				))}
+			</ul>
+		</section>
 	);
 }

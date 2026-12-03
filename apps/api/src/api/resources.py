@@ -1,7 +1,8 @@
 """Where to learn a module (strategy B14, docs/domain-roadmaps/README.md): every resource, the student's formats first.
 
 Nothing is hidden. The order is: formats the student picked first, then formats they said to avoid last, then
-the module's main resource, the link's confidence, a link over no link, and shorter first.
+resources from the student's own domain (a shared topic pools several domains' resources, docs/shared-skills.md),
+then the module's main resource, the link's confidence, a link over no link, and shorter first.
 """
 
 from __future__ import annotations
@@ -43,7 +44,13 @@ def wanted(learning_formats: list[str] | None) -> list[str]:
     return out
 
 
-def for_module(module_id: str, learning_formats: list[str] | None = None, avoid: list[str] | None = None) -> list[dict[str, Any]]:
+def domain_of(settings: dict[str, Any]) -> str | None:
+    """The student's domain, from their goal id ("sde:foundations+backend" -> "sde"), or None."""
+    goal = settings.get("goal_variant_id") or ""
+    return goal.split(":", 1)[0] if ":" in goal else None
+
+
+def for_module(module_id: str, learning_formats: list[str] | None = None, avoid: list[str] | None = None, domain: str | None = None) -> list[dict[str, Any]]:
     want = wanted(learning_formats)
     rules = [AVOID[a] for a in avoid or [] if a in AVOID]
     rows = kb().resources.get(module_id, [])
@@ -52,6 +59,7 @@ def for_module(module_id: str, learning_formats: list[str] | None = None, avoid:
         return (
             want.index(r.format) if r.format in want else len(want),
             any(rule(r) for rule in rules),
+            bool(domain) and r.from_domain != domain,
             not r.primary,
             CONFIDENCE.get(r.confidence, 3),
             not r.url,
@@ -71,6 +79,7 @@ def for_module(module_id: str, learning_formats: list[str] | None = None, avoid:
             "minutes": r.minutes,
             "difficulty": r.difficulty or None,
             "main": r.primary,
+            "from_domain": r.from_domain or None,
             "preferred": r.format in want,
         }
         for r in sorted(rows, key=key)

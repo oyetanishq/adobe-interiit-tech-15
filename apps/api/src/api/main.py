@@ -14,7 +14,7 @@ from api.db import connect, redis_client
 from api.migrate import run_migrations
 from api.bank import bank, reload as reload_bank
 from api.engine import kb
-from api import proactive, questions
+from api import proactive, questions, shared_topics
 from api.routes import acads, admin, auth, calendar, chat, checks, circle_calls, circles, dashboard, health, learner_model, mastery, notifications, onboarding, opportunities, plan, playground, practice, profile, sessions, sets, studio, tracks
 
 
@@ -24,6 +24,7 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     run_migrations()
     with connect() as db:
         questions.sync(db)  # the question seed into its table (only what changed)
+        shared_topics.apply(db)  # rows saved before a topic merge get the current ids (docs/shared-skills.md)
     reload_bank()
     redis_client.ping()
     kb()  # load and validate the engine's seed once

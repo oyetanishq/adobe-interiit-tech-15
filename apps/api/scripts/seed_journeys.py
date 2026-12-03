@@ -77,7 +77,7 @@ STUDENTS: list[Student] = [
     Student(
         "aarav.mehta@mycollege.edu", "aiml", ["classical_ml"], 7, [120, 120, 90, 120, 90, 180, 150],
         rest=1, ramp=2,
-        known=["aiml_python_data.python_programming", "aiml_python_data.numpy_scientific_python", "aiml_math_statistics.linear_algebra_core", "aiml_math_statistics.calculus_single", "aiml_math_statistics.probability_basics"],
+        known=["core_programming.python_basics", "aiml_python_data.python_programming", "aiml_python_data.numpy_scientific_python", "aiml_math_statistics.linear_algebra_core", "aiml_math_statistics.calculus_single", "aiml_math_statistics.probability_basics"],
         follow=0.8, skill=0.72, written="middle", practical=0.75, buddy="owl", formats=["all_vid", "all_nb"],
         notes=["Gradient descent finally clicked after the notebook.", "Long day, did the quiz anyway.", "Regularisation is still fuzzy.", ""],
         chats=[
@@ -140,7 +140,7 @@ STUDENTS: list[Student] = [
     Student(
         "meera.iyer@mycollege.edu", "sde", ["full_stack"], 6, [90, 90, 90, 90, 90, 120, 240],
         pause=False,
-        known=["sde_programming.python_core_programming", "sde_programming.python_builtin_data_types", "sde_software_engineering.shell_and_dev_tooling", "sde_software_engineering.version_control", "sde_web_development.html_css_javascript"],
+        known=["core_programming.python_basics", "sde_software_engineering.shell_and_dev_tooling", "sde_software_engineering.version_control", "sde_web_development.html_css_javascript"],
         follow=0.82, skill=0.76, written="middle", practical=0.82, buddy="cat", formats=["all_proj", "all_yt"],
         notes=["Built the flexbox layout from the module.", "Demo day prep.", "SQL joins practice.", ""],
         chats=[
@@ -159,7 +159,7 @@ STUDENTS: list[Student] = [
     ),
     Student(
         "rohan.das@mycollege.edu", "sde", ["dsa", "backend"], 6, [120, 90, 120, 90, 60, 180, 180],
-        known=["sde_programming.python_core_programming", "sde_programming.python_builtin_data_types", "sde_programming.python_classes_oop", "sde_programming.exceptions_and_files", "sde_software_engineering.shell_and_dev_tooling", "sde_software_engineering.version_control", "sde_data_structures_and_algorithms.stacks_queues_lists"],
+        known=["core_programming.python_basics", "sde_programming.python_classes_oop", "sde_programming.exceptions_and_files", "sde_software_engineering.shell_and_dev_tooling", "sde_software_engineering.version_control", "sde_data_structures_and_algorithms.stacks_queues_lists"],
         follow=0.55, skill=0.55, written="weak", practical=0.5, replan=True, buddy="rabbit", reflect=0.65,
         moods=[2, 1, 3, 2, 2], formats=["all_vid"],
         notes=["Couldn't finish the DP module.", "Exams drained me.", "Recursion makes more sense after the circle thread.", "Missed today, family function."],
@@ -231,7 +231,7 @@ STUDENTS: list[Student] = [
     ),
     Student(
         "ishita.banerjee@mycollege.edu", "aiml", ["deep_learning"], 8, [90, 60, 90, 60, 90, 150, 120],
-        known=["aiml_python_data.python_programming", "aiml_python_data.numpy_scientific_python", "aiml_python_data.pandas_data_wrangling", "aiml_python_data.data_visualization", "aiml_math_statistics.linear_algebra_core", "aiml_math_statistics.calculus_single", "aiml_math_statistics.probability_basics", "aiml_classical_ml.ml_fundamentals", "aiml_classical_ml.linear_regression"],
+        known=["core_programming.python_basics", "aiml_python_data.python_programming", "aiml_python_data.numpy_scientific_python", "aiml_python_data.pandas_data_wrangling", "aiml_python_data.data_visualization", "aiml_math_statistics.linear_algebra_core", "aiml_math_statistics.calculus_single", "aiml_math_statistics.probability_basics", "aiml_classical_ml.ml_fundamentals", "aiml_classical_ml.linear_regression"],
         follow=0.75, skill=0.58, written="weak", practical=0.55, replan=True, buddy="cat", reflect=0.7,
         moods=[2, 3, 1, 2, 3], formats=["all_yt"],
         notes=["Backprop is confusing.", "Too tired after classes.", "Ananya's explanation in the circle helped.", "Skipped, exams."],

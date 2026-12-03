@@ -53,6 +53,13 @@ dropped. The seed now holds 3,516 items, 2,720 of them MCQs.
 
 **Added 3 Dec 2026:** 485 AI-ML written items (`scripts/append_written.py`), written by Claude from topic names, descriptions and module titles. Each topic gets one per module, at the top of that module's level band, plus three level-3 re-checks; 205 carry a `module_id` (the rest are re-checks, or modules whose title names no concept). Every item has 2–4 criteria with 2 checks each and three example answers (strong, middle, weak) with the checks each earns. A separate agent marked the examples blind, without labels or found lists; 39 items where it disagreed were reworded and marked blind again until they agreed. AI-ML now has 589 written items, at least 3 at level 3 in every topic. The seed now holds 4,121 items.
 
+**Changed 4 Dec 2026 (docs/shared-skills.md):** 84 questions moved to two shared topics in a new file,
+`data/seed/questions/core.jsonl`: `core_programming.python_basics` and `core_data.sql_querying` (50 MCQs, 24
+written, 10 practicals). They come from AI-ML's SQL topic, SDE's two beginner Python topics, the basics part of
+AI-ML's P4E topic, and SDE's query-writing SQL items. Each moved record has a new hash and version, so restart the
+grader. `scripts/apply_shared_topics.py` does the move and is idempotent; `questions_to_seed.py` runs it after a
+rebuild, so the generator's per-domain tags don't bring the old topics back.
+
 **Gap:** AI-ML is nearly complete (Foundations 9 of 12 topics). The other domains' Foundations tracks are thin:
 SDE 3 of 14, CBF 2 of 9, Chemical 2 of 15. Generating for those next would make the skill check and the module
 checks cover the start of every roadmap.

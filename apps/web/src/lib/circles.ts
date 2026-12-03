@@ -60,12 +60,13 @@ export interface CircleSummary {
 }
 
 export interface Reason {
-	kind: "helps_you" | "you_help" | "semester";
+	/** close: a member knows a topic close to one you need (related topics, docs/shared-skills.md) */
+	kind: "helps_you" | "you_help" | "close" | "semester";
 	text: string;
 }
 
 export interface Discovered extends CircleSummary {
-	match: { score: number; reasons: Reason[]; helps_you: number; you_help: number };
+	match: { score: number; reasons: Reason[]; helps_you: number; you_help: number; close?: number };
 	request: "pending" | "declined" | null;
 }
 
@@ -79,6 +80,8 @@ export interface Pair {
 	user_id: number;
 	they_help: { key: string; label: string }[];
 	you_help: { key: string; label: string }[];
+	/** What you need that they know something close to: a weaker match, shown apart */
+	they_know_close?: { key: string; label: string; via: string; via_label: string }[];
 }
 
 export interface CircleDetail extends Omit<CircleSummary, "members"> {

@@ -135,7 +135,7 @@ def _with_resources(acts: list[dict[str, Any]], settings: dict[str, Any]) -> lis
     avoid = (settings.get("preference_notes") or {}).get("avoid") or []
     for a in acts:
         if a["id"] in kb().modules:
-            a["resources"] = resources.for_module(a["id"], picks, avoid)
+            a["resources"] = resources.for_module(a["id"], picks, avoid, resources.domain_of(settings))
     return acts
 
 

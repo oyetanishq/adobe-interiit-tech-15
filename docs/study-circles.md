@@ -37,6 +37,11 @@ So a circle has four parts: **Feed**, **Skill Exchange**, **Library** and **Stud
 - You can **add or hide** any item. We store only your changes, so the mastery-based list keeps updating by itself.
 - The tab pairs people inside the circle: "Riya can help you with Heat Transfer; you can help her with Python."
 - The same lists drive the Discover ranking.
+- **Shared and related topics (4 Dec 2026, docs/shared-skills.md).** Python basics and SQL querying are one topic
+  for every domain, so an AI-ML student strong in SQL and an SDE student stuck on it now match. Topics from the
+  student's other goals count too. A member who knows a topic *related* to one you need (for example Python basics
+  and Chemical's Python for engineering) is a weaker match: it scores 1 instead of 3 in Discover ("Asha knows
+  Python basics, close to Python for engineering"), and the pair card lists it apart (`they_know_close`).
 
 ## 3. Circle Feed (chat and doubts in one place)
 

@@ -69,7 +69,9 @@ def test_add_backend_then_take_it_out_again(sde_student: dict[str, Any]) -> None
 
 def test_a_topic_another_one_needs_cant_be_taken_out(sde_student: dict[str, Any]) -> None:
     c = sde_student["client"]
-    python = next(t for t, d in kb().topic_domain.items() if d == "sde" and t.endswith(".python_core_programming"))
+    # SDE's own Python topic id, saved before it merged into the shared Python basics (docs/shared-skills.md): the
+    # old id still works, and the shared topic can't leave while SDE topics need it
+    python = "sde_programming.python_core_programming"
     r = c.post("/api/me/tracks/preview", json={"op": "remove_topic", "ref": python})
     assert r.status_code == 409 and "it first" in r.json()["detail"]
     r = c.post("/api/me/tracks/preview", json={"op": "add_track", "ref": "nope"})
@@ -99,8 +101,8 @@ def test_the_buddy_finds_where_to_learn_and_the_card_keeps_the_full_list(sde_stu
         now = tools.find_resources(db, uid)  # empty ref: the module the student is on
         assert now["card"]["resources"] and now["count"] == len(now["card"]["resources"])
         assert len(now["top"]) <= 4
-        by_name = tools.find_resources(db, uid, "python data types")
-        assert "data types" in (by_name["card"]["subtitle"] + by_name["title"]).lower()
+        by_name = tools.find_resources(db, uid, "python classes inheritance")
+        assert "classes" in (by_name["card"]["subtitle"] + by_name["title"]).lower()
         topic = next(t for t in kb().topics if t.startswith("sde_") or kb().topic_domain.get(t) == "sde")
         whole = tools.find_resources(db, uid, topic)
         keys = [(r["name"], r["section"]) for r in whole["card"]["resources"]]
@@ -195,3 +197,29 @@ def test_a_track_that_doesnt_fit_comes_with_ways_to_make_room(sde_student: dict[
         assert s["hard_date"].isoformat() == fits["later_date"]
     else:
         assert s["mode"] == "compress"
+
+
+def test_switching_back_restores_the_tracks_and_mastery_outside_the_goal_stays_listed(sde_student: dict[str, Any]) -> None:
+    """Zoya's case: AI-ML with tracks -> SDE -> back to AI-ML. The picker offers the bare base, but the tracks she
+    had come back; and while a topic is outside the goal, its answers still show on the Mastery page."""
+    from api import mastery, tools
+
+    uid = sde_student["id"]
+    rich = "aiml:foundations+nlp"
+    nlp_topic = next(t for t in sorted(kb().variants[rich].only_topics) if t not in kb().variants["aiml:foundations"].only_topics)
+    with _db() as db:
+        engine.update_settings(db, uid, goal_variant_id=rich)
+        engine.save_plan(db, uid, engine.build(db, uid), "AI-ML with NLP (test)")
+        engine.update_settings(db, uid, goal_variant_id="sde:foundations")
+        engine.save_plan(db, uid, engine.build(db, uid), "Back to SDE (test)")
+        db.execute(
+            "INSERT INTO attempts (user_id, question_id, kind, topic_id, context, correct) VALUES (%s, 'q-outside', 'mcq', %s, 'practice', true)",
+            (uid, nlp_topic),
+        )
+        ov, label, _ = tools.overrides_for(db, uid, "change_goal", {"variant_id": "aiml:foundations"})
+        assert ov["goal_variant_id"] == rich and "back" in label
+        # a pick with tracks of its own is taken as it is
+        ov, _, _ = tools.overrides_for(db, uid, "change_goal", {"variant_id": "aiml:foundations+data_science"})
+        assert ov["goal_variant_id"] == "aiml:foundations+data_science"
+        outside = mastery.mastery(db, uid)["outside_goal_topics"]
+    assert nlp_topic in [t["topic_id"] for t in outside]

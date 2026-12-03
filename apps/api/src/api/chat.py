@@ -370,6 +370,21 @@ def ask_clarify(db: Conn, user_id: int, session_id: int, message: str, g: intent
     return payload
 
 
+def _current_ids(args: Any) -> Any:
+    """Tool arguments with any merged topic or module id (from an older message) replaced by its current id
+    (docs/shared-skills.md). Other values are left as they are."""
+    aliases = engine.kb().aliases
+    if not aliases:
+        return args
+    if isinstance(args, dict):
+        return {k: _current_ids(v) for k, v in args.items()}
+    if isinstance(args, list):
+        return [_current_ids(v) for v in args]
+    if isinstance(args, str):
+        return aliases.get(args, args)
+    return args
+
+
 def run_tool(db: Conn, user_id: int, name: str, raw_args: str, store, proposals: list[int], cards: list[dict] | None = None) -> str:
     """Run one tool call. Write tools add their preview to `proposals`; find_resources adds its card to `cards`."""
     try:
@@ -378,6 +393,7 @@ def run_tool(db: Conn, user_id: int, name: str, raw_args: str, store, proposals:
         return "Error: arguments were not valid JSON"
     if name in {t["function"]["name"] for t in MEMORY_TOOLS}:
         return memory_dispatch(name, args, store=store)
+    args = _current_ids(args)
     try:
         if name in buddy_tools.HANDLERS:
             return json.dumps(engine.to_json(buddy_tools.HANDLERS[name](db, user_id, store, **args)))[:10000]
