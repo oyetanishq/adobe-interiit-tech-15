@@ -74,6 +74,13 @@ A separate script, `apps/api/scripts/seed_circles.py`, **not a migration**, so i
 - It adds a few "can help with" items for the seeded students, because nobody has mastered a topic yet.
 - It can be run again safely, and `--remove` removes exactly what it added.
 
+For a fuller demo, `apps/api/scripts/seed_journeys.py` (also dev only, not a migration) resets all 11 seeded
+students and gives each two weeks of use: a goal, a roadmap, done and skipped activities, module checks with
+written and hands-on answers, weekly checks, check-ins, calendar items and buddy chats. It also adds four
+goal-matched circles with doubts, links, "can help with" items, one past video call (transcript and summary) and
+one coming up. Each student leaves the `seed_circles.py` circles when reset, so use one script or the other.
+`--remove` resets the students and removes its circles. See the script's docstring for the details.
+
 ## Decisions I made (overturn any)
 
 - Replies go **one level deep** (no replies to replies).
