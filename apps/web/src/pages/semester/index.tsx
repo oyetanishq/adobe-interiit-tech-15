@@ -185,7 +185,6 @@ function Planner({ userId, name, account, planning, retry }: { userId: number; n
 				changeTerm={(next) => void navigate(href(terms.find((item) => item.id === next) ?? current))}
 				toggleVisibility={(code) => update((latest) => toggleCourse(sidebarTerm, latest, "hidden", code))}
 				clashes={check?.clashes}
-				workload={check?.workload}
 				sources={view.provenance}
 			/>
 			<div className="sp-main">

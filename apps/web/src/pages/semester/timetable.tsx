@@ -9,7 +9,7 @@
  */
 import type { CSSProperties } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { provenanceLabel, type ClashCheck, type Provenance, type Workload } from "@/lib/acads";
+import { provenanceLabel, type ClashCheck, type Provenance } from "@/lib/acads";
 import { conflicts, timetableCourses, type Course, type Draft, type Term } from "@/lib/semester/model";
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -45,7 +45,6 @@ export default function PlannerSidebar({
 	toggleVisibility,
 	load,
 	clashes,
-	workload,
 	sources,
 }: {
 	terms: Term[];
@@ -59,7 +58,6 @@ export default function PlannerSidebar({
 	/** The API's clash check of the courses on the timetable; undefined while it loads or if it failed */
 	clashes?: ClashCheck;
 	/** The draft's weekly study load (API check); undefined while it loads or if it failed */
-	workload?: Workload;
 	/** Where the credit limit and the class times come from */
 	sources?: { credit_limit: Provenance; timetable: Provenance };
 }) {
@@ -144,46 +142,10 @@ export default function PlannerSidebar({
 							</p>
 						)}
 					</div>
-					<StudyLoad workload={workload} />
 				</details>
 			)}
 			{term.time !== "current" && <p className="sp-note">{term.time === "past" ? "Previous semester" : "Future semester"}</p>}
 		</aside>
-	);
-}
-
-const LOAD: Record<Workload["status"], string> = {
-	"LOW LOAD": "Fits the study hours you set",
-	WATCH: "Close to the study hours you set",
-	"OVER CAPACITY": "More than the study hours you set",
-	UNKNOWN: "Can’t be worked out yet",
-	NONE: "No study load",
-};
-
-/** F-042: weekly hours outside class for the draft's courses, with a 20% margin, against the student's study hours */
-function StudyLoad({ workload }: { workload?: Workload }) {
-	if (!workload) return null;
-	const { status, hours, capacity_hours: capacity, ratio, missing } = workload;
-	const over = status === "OVER CAPACITY";
-	return (
-		<div className={`sp-load${over ? " is-over" : status === "WATCH" ? " is-watch" : ""}`}>
-			<small>Weekly study load (estimate)</small>
-			<strong>
-				{hours} h{capacity !== null && <em> / {capacity} h</em>}
-			</strong>
-			{capacity ? <progress aria-label="Study load" value={Math.min(hours, capacity)} max={capacity} /> : null}
-			<p className="sp-note">
-				{LOAD[status]}
-				{ratio !== null ? ` · ${ratio.toFixed(2)}× your hours` : ""}
-			</p>
-			{over && (
-				<p className="sp-note" role="status">
-					This plan needs about {hours} h of study a week{capacity ? `, more than the ${capacity} h you set` : ""}. Fewer overloads or more study hours would make room.
-				</p>
-			)}
-			{status === "UNKNOWN" && <p className="sp-note">{missing.length ? `No L-T-P on file for ${missing.join(", ")}.` : "Set your study hours on your profile to see this."}</p>}
-			<p className="sp-note">2 h outside class per lecture hour and 1 per tutorial hour, plus a 20% margin.</p>
-		</div>
 	);
 }
 

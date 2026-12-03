@@ -330,6 +330,7 @@
 .sp-card.is-added { border-color: light-dark(#bad1ef, #2b3b4f); background: light-dark(#eef5ff, #1a1f27); }
 .sp-card-tools > .sp-note { max-width: 190px; font-size: 11px; line-height: 1.4; }
 .sp-load.is-over strong, .sp-load.is-over .sp-note { color: light-dark(#a23b2c, #e97b69); }
+.sp-load.is-over progress { accent-color: light-dark(#a23b2c, #e97b69); }
 
 /* A slot's saved ranking on its card, and its Rank button */
 .sp-rank-summary { display: flex !important; flex-wrap: wrap; gap: 6px 14px; margin-top: 10px !important; font-size: 12.5px; }
@@ -382,7 +383,3 @@
 .sp-rank-main .sp-tags .sp-unknown { border-style: dashed; background: transparent; }
 .sp-dialog .sp-fit-why { color: var(--sp-muted); font-size: 12px; line-height: 1.45; }
 
-/* Weekly study load in the sidebar (F-042): an estimate beside the credits */
-.sp-side .sp-load + .sp-load { margin-top: 10px; }
-.sp-load.is-watch strong { color: light-dark(#8a5a12, #e0b265); }
-.sp-load.is-over progress { accent-color: light-dark(#a23b2c, #e97b69); }
