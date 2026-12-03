@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A student's journey through Learning Buddy</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600;7..72,700&display=swap" rel="stylesheet">
+<style>
+/* VOICE  a technical walk-through for evaluators and the team: what the student sees, and what the system does
+   IDEA   one map of every branch from onboarding to the first mastered topic, then each stage explained case by case
+   COLOUR as docs/how-it-works.html: ink, carmine for rules and thresholds, prussian for what is stored */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1217);--ink:light-dark(#10131a,#e6e8ee);--mut:light-dark(#4a5160,#a3aab8);--line:light-dark(#d9dce3,#2a303b);--red:light-dark(#c1121f,#ff6b74);--blue:light-dark(#0b4f8a,#7fb6ec);--green:light-dark(#1d6b3a,#6fcf97);--tint:light-dark(#f4f6f9,#161b23);--rtint:light-dark(#fbeff0,#2a1618);--btint:light-dark(#edf3f9,#13202d);--gtint:light-dark(#edf7f0,#132219)}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 Literata,Georgia,serif;margin:0;overflow-x:clip}
+.band{padding:clamp(24px,3.5vw,48px) max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+.col{max-width:820px}
+h1{font-size:clamp(30px,4vw,46px);line-height:1.1;margin:0 0 12px;font-weight:700;letter-spacing:-.01em}
+h2{font-size:26px;line-height:1.2;margin:0 0 6px}
+h3{font-size:17px;margin:0 0 6px}
+p{margin:0 0 12px}
+.lede{font-size:18px;color:var(--mut);max-width:780px}
+code,.f{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13.5px}
+.red{color:var(--red)}.blue{color:var(--blue)}
+.legend{display:flex;flex-wrap:wrap;gap:10px 22px;margin-top:18px;font-size:14px;color:var(--mut)}
+.legend span{display:inline-flex;align-items:center;gap:8px}
+.sw{width:14px;height:14px;border-radius:4px;border:1.5px solid}
+.sw.s{background:var(--tint);border-color:var(--ink)}.sw.d{background:var(--btint);border-color:var(--blue)}.sw.r{background:var(--rtint);border-color:var(--red)}.sw.g{background:var(--gtint);border-color:var(--green)}
+nav.stages{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--line);padding:10px max(5vw,16px);display:flex;gap:6px;overflow-x:auto}
+nav.stages a{flex:none;font-size:13px;text-decoration:none;color:var(--ink);padding:5px 11px;border:1px solid var(--line);border-radius:999px;white-space:nowrap}
+nav.stages a:hover,nav.stages a.on{border-color:var(--red);color:var(--red)}
+.map{border:1px solid var(--line);border-radius:16px;padding:18px;background:var(--bg);overflow-x:auto}
+.map .mermaid{min-width:980px}
+.hint{font-size:14px;color:var(--mut);margin-top:10px}
+section.stage{border-top:1px solid var(--line)}
+.kicker{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--red);font-weight:700;margin-bottom:4px}
+.cases{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:14px;margin-top:18px}
+.case{border:1px solid var(--line);border-radius:14px;padding:16px 18px;background:var(--bg)}
+.case h3 .tag{font:600 11px/1 ui-monospace,Menlo,monospace;letter-spacing:.06em;text-transform:uppercase;padding:3px 7px;border-radius:6px;margin-right:8px;vertical-align:2px;background:var(--tint);color:var(--mut)}
+.case.yes h3 .tag{background:var(--gtint);color:var(--green)}.case.no h3 .tag{background:var(--rtint);color:var(--red)}
+.case dl{margin:8px 0 0;display:grid;grid-template-columns:92px 1fr;gap:6px 12px;font-size:14.5px}
+.case dt{color:var(--mut);font-size:12px;letter-spacing:.06em;text-transform:uppercase;padding-top:3px}
+.case dd{margin:0}
+.case .rule{margin-top:10px;padding:8px 10px;border-radius:9px;background:var(--rtint);font-size:13.5px}
+.case .rule b{color:var(--red)}
+.store{margin-top:6px;font-size:13px;color:var(--blue)}
+.timeline{list-style:none;margin:18px 0 0;padding:0;border-left:2px solid var(--line)}
+.timeline li{position:relative;padding:0 0 16px 22px}
+.timeline li::before{content:"";position:absolute;left:-7px;top:6px;width:12px;height:12px;border-radius:50%;background:var(--bg);border:2px solid var(--red)}
+.timeline .d{font:600 13px/1 ui-monospace,Menlo,monospace;color:var(--red)}
+.timeline .w{font-size:13px;color:var(--blue)}
+table{border-collapse:collapse;width:100%;font-size:14.5px;margin-top:14px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
+footer{color:var(--mut);font-size:14px}
+:target{scroll-margin-top:64px}
+</style>
+</head>
+<body>
+
+<header class="band">
+	<div class="wrap">
+		<div class="kicker">Learning Buddy · user flow</div>
+		<h1>A student's journey, every branch</h1>
+		<p class="lede">From onboarding to the first mastered topic and its first re-check, about two weeks. The map shows every fork: a skill check taken or skipped, a topic already known or not, a task done or missed, a check passed or failed, a replan, a stuck topic. Each stage below lists its cases, with what the student sees and what the system does.</p>
+		<div class="legend">
+			<span><i class="sw s"></i>What the student sees or does</span>
+			<span><i class="sw d"></i>What the system stores or computes</span>
+			<span><i class="sw r"></i>A rule or threshold decides</span>
+			<span><i class="sw g"></i>An outcome</span>
+		</div>
+	</div>
+</header>
+
+<nav class="stages" aria-label="Stages">
+	<a href="#map">Map</a>
+	<a href="#onboarding">1 · Onboarding</a>
+	<a href="#skill-check">2 · Skill check</a>
+	<a href="#roadmap">3 · Roadmap</a>
+	<a href="#day">4 · A day on Home</a>
+	<a href="#checks">5 · Module checks</a>
+	<a href="#evening">6 · Evening check-in</a>
+	<a href="#replan">7 · Missed work and replans</a>
+	<a href="#weekly">8 · Weekly check</a>
+	<a href="#mastery">9 · Mastery</a>
+	<a href="#stuck">10 · Stuck</a>
+	<a href="#people">11 · Buddy and circles</a>
+	<a href="#example">Two-week example</a>
+</nav>
+
+<section class="band" id="map">
+	<div class="wrap">
+		<h2>The map</h2>
+		<p class="hint">Click a box to jump to its stage. Scroll sideways on a narrow screen.</p>
+		<div class="map">
+<pre class="mermaid">
+flowchart TD
+	classDef s fill:#f4f6f9,stroke:#10131a,color:#10131a
+	classDef d fill:#edf3f9,stroke:#0b4f8a,color:#0b4f8a
+	classDef r fill:#fbeff0,stroke:#c1121f,color:#7a0b13
+	classDef g fill:#edf7f0,stroke:#1d6b3a,color:#14492a
+
+	A([Sign in]):::s --> B[Goal: domain + tracks<br/>target date]:::s
+	B --> C[Self-rating per skill<br/>none / guide / own / teach]:::s
+	C --> D{Skill check?}:::r
+	D -- take it --> D1[Adaptive MCQs<br/>up to 24]:::s
+	D -- Do this later --> D2[Skipped: offered on Home<br/>until Not now]:::d
+	D -- leave halfway --> D3[Answers kept<br/>Home offers Continue]:::d
+	D1 --> D4{3 right on a topic?}:::r
+	D4 -- yes --> D5[Topic provisional:<br/>first module skipped]:::g
+	D4 -- no --> D6[Topic starts from<br/>its first module]:::d
+	D5 --> E
+	D6 --> E
+	D2 --> E
+	D3 --> E
+	E[Preferences, practice style,<br/>minutes per weekday, exam pause]:::s --> F{Plan fits<br/>by the date?}:::r
+	F -- yes --> G[Roadmap v1 saved]:::g
+	F -- no --> F1[Impossible card:<br/>later date / more minutes /<br/>keep date, trim optional]:::s
+	F1 --> G
+	G --> K{Topic already known?}:::r
+	K -- I know this --> K1[3-question verification quiz<br/>before its modules]:::s
+	K1 --> K2{Passed?}:::r
+	K2 -- yes --> K3[Evidence counts: covered modules<br/>leave at the next build]:::g
+	K2 -- no --> H
+	K -- no --> H
+	K3 --> H
+	H[Home: today's activities<br/>+ one recommended next action]:::s --> I{Did the activity?}:::r
+	I -- done --> J{Module has<br/>quiz questions?}:::r
+	J -- yes --> J1[Module check<br/>recognise → explain]:::s
+	J -- no --> J2[Mark complete yourself]:::g
+	J1 --> J3{Passed and<br/>not struggling?}:::r
+	J3 -- yes --> J4[Module ticked<br/>Verified mastery]:::g
+	J3 -- no --> J5[Stays open; next check<br/>starts on rung 2]:::d
+	I -- partly --> P1[Partial: stays on today]:::d
+	I -- skipped / not touched --> P2[Missed: counted tomorrow]:::d
+	I -- lighter day please --> P3[Optional work moves later<br/>preview → accept]:::s
+	J4 --> L
+	J2 --> L
+	J5 --> L
+	P1 --> L
+	P2 --> L
+	P3 --> L
+	L[Evening check-in:<br/>mood, note, reason per undone task]:::s --> L1{Did it elsewhere?}:::r
+	L1 -- yes --> L2[Counts as complete]:::g
+	L1 -- no --> L3{Pattern of friction?}:::r
+	L2 --> L3
+	L3 -- yes --> L4[Fit suggestion:<br/>time / difficulty / resource /<br/>planning / start / goal]:::s
+	L3 -- no --> M
+	L4 --> M
+	M{Unfinished work<br/>in the past?}:::r -- yes --> M1[Reschedule preview]:::s
+	M1 --> M2{Choose}:::r
+	M2 -- shift --> M3[Keep everything,<br/>finish later]:::g
+	M2 -- compress --> M4[Keep the date,<br/>trim optional]:::g
+	M2 -- neither --> H
+	M3 --> H
+	M4 --> H
+	M -- no, next day --> H
+	H --> N{Away 4+ days?}:::r
+	N -- yes --> N1[Welcome back card:<br/>small first task]:::s
+	N1 --> H
+	H --> W{Saturday?}:::r
+	W -- yes --> W1[Weekly check:<br/>2 Qs per topic + re-checks]:::s
+	W1 --> X
+	J4 --> X
+	X{p ≥ 0.95, last 3 right,<br/>3+ answers, and a written ≥50%<br/>or hands-on ≥70% passed?}:::r
+	X -- yes --> X1[Topic mastered]:::g
+	X -- no, 10 answers in --> S1[Stuck: change method]:::d
+	X -- no --> H
+	X1 --> R{Re-check due<br/>7 → 14 → 28 days}:::r
+	R -- right --> R1[Interval grows]:::g
+	R -- wrong --> R2[Mastery lost,<br/>interval halves]:::d
+	X1 --> PV{Hands-on goal topic,<br/>no task passed?}:::r
+	PV -- yes --> PV1[Prove it task booked]:::s
+	S1 --> S2{Gain after 2 methods?}:::r
+	S2 -- no --> S3[Escalate: other resource →<br/>study circle → mentor]:::s
+	S2 -- yes --> H
+	R2 --> H
+
+	click A "#onboarding"
+	click B "#onboarding"
+	click C "#onboarding"
+	click E "#onboarding"
+	click F "#onboarding"
+	click F1 "#onboarding"
+	click D "#skill-check"
+	click D1 "#skill-check"
+	click D4 "#skill-check"
+	click G "#roadmap"
+	click K "#roadmap"
+	click K1 "#roadmap"
+	click H "#day"
+	click I "#day"
+	click P3 "#day"
+	click J "#checks"
+	click J1 "#checks"
+	click J3 "#checks"
+	click L "#evening"
+	click L3 "#evening"
+	click L4 "#evening"
+	click M "#replan"
+	click M1 "#replan"
+	click N "#replan"
+	click W "#weekly"
+	click W1 "#weekly"
+	click X "#mastery"
+	click R "#mastery"
+	click PV "#mastery"
+	click S1 "#stuck"
+	click S3 "#stuck"
+</pre>
+		</div>
+	</div>
+</section>
+
+<section class="band stage" id="onboarding">
+	<div class="wrap">
+		<div class="kicker">Stage 1</div>
+		<h2>Onboarding</h2>
+		<p class="col">Sixteen screens, resumable at any point (the draft is kept in <code>learner_settings.onboarding_draft</code>). Nothing is planned until the student presses Build.</p>
+		<div class="cases">
+			<div class="case"><h3><span class="tag">step</span>Goal and target date</h3>
+				<dl><dt>Sees</dt><dd>A domain (AI-ML, SDE, finance, chemical), its tracks to switch on, a career comparison, and a date.</dd>
+				<dt>System</dt><dd>The goal is one id, e.g. <code>aiml:foundations+classical_ml</code>: the always-on track plus the chosen ones, with topics added or dropped.</dd></dl>
+				<p class="store">Stored: <code>learner_settings.goal_variant_id</code>, <code>hard_date</code></p></div>
+			<div class="case"><h3><span class="tag">step</span>Self-rating per skill</h3>
+				<dl><dt>Sees</dt><dd>Not explored · Just starting · With a guide · On my own · Can teach others (or Not sure).</dd>
+				<dt>System</dt><dd>Decides where the skill check starts on each skill: first topic, middle, or last.</dd></dl></div>
+			<div class="case"><h3><span class="tag">step</span>Preferences and week</h3>
+				<dl><dt>Sees</dt><dd>How they like to learn and practise, what to avoid, minutes for each weekday, college courses in or out, the exam pause.</dd>
+				<dt>System</dt><dd>Formats rank each module's resources. The exam pause empties the 7 days before exams and the exams, rests 2 days, then ramps from a third to full over 5.</dd></dl></div>
+			<div class="case yes"><h3><span class="tag">fits</span>The plan fits by the date</h3>
+				<dl><dt>Sees</dt><dd>Roadmap summary, the first week, one first action.</dd>
+				<dt>System</dt><dd>Roadmap v1 built from today and saved; <code>users.onboarded_at</code> set.</dd></dl>
+				<p class="store">Stored: <code>plans</code> (version 1)</p></div>
+			<div class="case no"><h3><span class="tag">doesn't fit</span>Too much for the date</h3>
+				<dl><dt>Sees</dt><dd>The impossible card with three ways out: a later date, more minutes every day, or keep the date and trim optional work.</dd>
+				<dt>System</dt><dd>Each way out is a full preview, checked by the verifier, before anything is saved.</dd></dl>
+				<div class="rule"><b>Rule:</b> MUST modules are never trimmed; only SHOULD and COULD work can go.</div></div>
+		</div>
+	</div>
+</section>
+
+<section class="band stage" id="skill-check">
+	<div class="wrap">
+		<div class="kicker">Stage 2</div>
+		<h2>The skill check (optional)</h2>
+		<p class="col">A short adaptive check so the roadmap doesn't teach what the student already knows. Every answer is saved like any other answer.</p>
+		<div class="cases">
+			<div class="case yes"><h3><span class="tag">taken</span>Answers the check</h3>
+				<dl><dt>Sees</dt><dd>Up to 24 multiple-choice questions, skills taking turns, most necessary first.</dd>
+				<dt>System</dt><dd>Up to 3 questions per topic. A pass moves halfway toward the skill's last topic, a miss halfway back.</dd></dl>
+				<div class="rule"><b>Rule:</b> 3 right on a topic is a pass; the first wrong answer that takes the estimate under <b>0.40</b> ends the topic.</div></div>
+			<div class="case yes"><h3><span class="tag">pass</span>A topic passed</h3>
+				<dl><dt>Sees</dt><dd>Results screen: what the check showed per skill.</dd>
+				<dt>System</dt><dd>The topic becomes <i>provisional</i>: its first module is skipped, the rest stay to confirm it. Earlier topics it builds on are inferred too (first module only), and the first wrong answer there ends that.</dd></dl></div>
+			<div class="case no"><h3><span class="tag">skipped</span>"Do this later"</h3>
+				<dl><dt>Sees</dt><dd>The roadmap is built from the self-rating alone. Home keeps a skill-check card until they take it or press Not now; Mastery always links to it.</dd>
+				<dt>System</dt><dd>No answers, so no provisional topics: every topic starts at its first module.</dd></dl></div>
+			<div class="case"><h3><span class="tag">halfway</span>Left part-way</h3>
+				<dl><dt>Sees</dt><dd>Home offers to continue it.</dd>
+				<dt>System</dt><dd>What was answered already counts; the check stays open.</dd></dl></div>
+		</div>
+	</div>
+</section>
+
+<section class="band stage" id="roadmap">
+	<div class="wrap">
+		<div class="kicker">Stage 3</div>
+		<h2>The roadmap, and topics the student already knows</h2>
+		<p class="col">Every day gets entries: goal modules (split into parts when long), college course self-study when included, and added tests. Each goal module is MUST, SHOULD or COULD for the goal. The roadmap is rebuilt from the event log whenever it changes, and every version is kept.</p>
+		<div class="cases">
+			<div class="case yes"><h3><span class="tag">knows it</span>"I already know this"</h3>
+				<dl><dt>Sees</dt><dd>Asks the buddy, or picks it on a topic. A card proposes a 3-question verification quiz, placed before the topic's modules.</dd>
+				<dt>System</dt><dd>The quiz answers are evidence like any other. When they show the topic is known, its modules are left out the next time the roadmap is built.</dd></dl></div>
+			<div class="case no"><h3><span class="tag">doesn't</span>Learns it normally</h3>
+				<dl><dt>Sees</dt><dd>The topic's modules in order on the days the plan gives them.</dd>
+				<dt>System</dt><dd>Prerequisites always come first; a module never comes before what it builds on.</dd></dl></div>
+			<div class="case"><h3><span class="tag">change</span>Add or remove a track or topic</h3>
+				<dl><dt>Sees</dt><dd>On Tracks: the hours a track adds or removes, then a preview of the new dates.</dd>
+				<dt>System</dt><dd>A new goal id, previewed as a proposal; nothing changes until accepted.</dd></dl></div>
+			<div class="case"><h3><span class="tag">exams</span>Around exams</h3>
+				<dl><dt>Sees</dt><dd>With the exam pause on: no roadmap tasks before and during exams, then lighter days. Off: work goes on.</dd>
+				<dt>System</dt><dd>The academic calendar's mid- and end-semester dates shape each day's minutes.</dd></dl></div>
+		</div>
+	</div>
+</section>
+
+<section class="band stage" id="day">
+	<div class="wrap">
+		<div class="kicker">Stage 4</div>
+		<h2>A day on Home</h2>
+		<p class="col">Home shows today's activities and one recommended next action, with the two strongest pieces of evidence behind it.</p>
+		<div class="cases">
+			<div class="case"><h3><span class="tag">recommend</span>The next action</h3>
+				<dl><dt>Sees</dt><dd>One action, or two to compare, or a short check when the system isn't sure.</dd>
+				<dt>System</dt><dd>One score U from what's left to learn, the goal weight, the deadline and the chance of finishing.</dd></dl>
+				<div class="rule"><b>Rule:</b> U ≥ <b>0.70</b> one action · <b>0.45–0.70</b> adds the runner-up · below <b>0.45</b> a short diagnostic instead of a guess.</div></div>
+			<div class="case yes"><h3><span class="tag">done</span>Does the activity</h3>
+				<dl><dt>Sees</dt><dd>The module's resources in their preferred formats, then "Take the module check" (or Mark complete when the topic has no questions).</dd>
+				<dt>System</dt><dd>Active minutes are measured in the browser and sent with the finish; they feed the student's pace.</dd></dl>
+				<p class="store">Stored: <code>learner_events</code> started / finished</p></div>
+			<div class="case"><h3><span class="tag">partly</span>Partly done</h3>
+				<dl><dt>Sees</dt><dd>Marked "Partly done"; the recommendation says picking it up keeps the progress.</dd>
+				<dt>System</dt><dd>A mark for today only; the module is still unfinished.</dd></dl></div>
+			<div class="case no"><h3><span class="tag">skipped</span>Skipped or not touched</h3>
+				<dl><dt>Sees</dt><dd>Nothing changes today. Tomorrow it shows as missed work.</dd>
+				<dt>System</dt><dd>Unfinished work placed before today is "missed" (stage 7).</dd></dl></div>
+			<div class="case"><h3><span class="tag">lighter</span>"A lighter day, please"</h3>
+				<dl><dt>Sees</dt><dd>A preview moving today's optional work later.</dd>
+				<dt>System</dt><dd>MUST modules and anything a MUST module depends on stay; the rest moves after the remaining goal work with its dependants.</dd></dl>
+				<div class="rule"><b>Rule:</b> refused when it would eat the safety buffer before the goal date.</div></div>
+		</div>
+	</div>
+</section>
+
+<section class="band stage" id="checks">
+	<div class="wrap">
+		<div class="kicker">Stage 5</div>
+		<h2>Module checks: recognise, explain, do</h2>
+		<p class="col">A module with quiz questions is completed by passing its check, not by ticking it. A check climbs a ladder within its time budget; a checkpoint always ends on rung 2.</p>
+		<table>
+			<thead><tr><th>Rung</th><th>Item</th><th>Passes at</th><th>Marked by</th></tr></thead>
+			<tbody>
+				<tr><td>1 · Recognise</td><td>Multiple choice, picked so the chance of a right answer is about 0.70</td><td>right answer</td><td>the key; optional "how sure are you"</td></tr>
+				<tr><td>2 · Explain</td><td>A written answer, 4–6 minutes</td><td class="red">half its marks</td><td>the model, twice, against the item's marking guide; a point only when both runs give it</td></tr>
+				<tr><td>3 · Do</td><td>A hands-on task, 25–40 minutes</td><td class="red">70% of hidden tests</td><td>the grader; up to 3 counted submits, 24 hours apart</td></tr>
+			</tbody>
+		</table>
+		<div class="cases">
+			<div class="case yes"><h3><span class="tag">pass</span>Passes the check</h3>
+				<dl><dt>Sees</dt><dd>Result screen with each answer, "shown by: recognise, explain"; the activity turns "Verified mastery".</dd>
+				<dt>System</dt><dd>Module finished with its measured minutes; a score event for the history.</dd></dl>
+				<p class="store">Stored: <code>checks</code>, <code>attempts</code>, <code>learner_events</code></p></div>
+			<div class="case no"><h3><span class="tag">fail</span>Doesn't pass</h3>
+				<dl><dt>Sees</dt><dd>What was right and wrong, with explanations. The module stays open.</dd>
+				<dt>System</dt><dd>The answers still move the estimate (partial credit). The next check starts on rung 2 with a written item not seen before.</dd></dl></div>
+			<div class="case no"><h3><span class="tag">not counted</span>Answers that don't count</h3>
+				<dl><dt>Sees</dt><dd>The answer is kept as practice, with the reason.</dd>
+				<dt>System</dt><dd>A question met before, a rushed answer, a pasted written answer (over 80% pasted or typed faster than 15 characters a second), a hands-on submit after three counted ones, or within 24 hours of the last.</dd></dl></div>
+			<div class="case"><h3><span class="tag">confidence</span>Wrong but "certain"</h3>
+				<dl><dt>Sees</dt><dd>Mastery shows a misconception on the topic.</dd>
+				<dt>System</dt><dd>The next check starts on rung 2; a written or hands-on answer that passes clears it.</dd></dl></div>
+		</div>
+	</div>
+</section>
+
+<section class="band stage" id="evening">
+	<div class="wrap">
+		<div class="kicker">Stage 6</div>
+		<h2>The evening check-in, streaks and patterns</h2>
+		<div class="cases">
+			<div class="case"><h3><span class="tag">check-in</span>Reflects on the day</h3>
+				<dl><dt>Sees</dt><dd>Mood (Draining to Great), a note, and for each unfinished activity a reason: ran out of time, too difficult, took longer, low energy, did it elsewhere, other.</dd>
+				<dt>System</dt><dd>One row per day; reasons feed the friction patterns.</dd></dl>
+				<p class="store">Stored: <code>check_ins</code></p></div>
+			<div class="case yes"><h3><span class="tag">elsewhere</span>"Did it elsewhere"</h3>
+				<dl><dt>Sees</dt><dd>The activity counts as complete.</dd>
+				<dt>System</dt><dd>Finished without a measured time, so it doesn't change the student's pace.</dd></dl></div>
+			<div class="case"><h3><span class="tag">streak</span>Learning and reflection streaks</h3>
+				<dl><dt>Sees</dt><dd>This week's days, the run of learning days and of check-ins.</dd>
+				<dt>System</dt><dd>A learning day is any finished work, scored quiz or check that day.</dd></dl>
+				<div class="rule"><b>Rule:</b> one grace day a week and one repair a month cover a missed day.</div></div>
+			<div class="case"><h3><span class="tag">pattern</span>Friction keeps showing up</h3>
+				<dl><dt>Sees</dt><dd>"There were 3 recent signals of… Does that match your experience?" and one change to try (e.g. a worked example first, a less busy time, more time in Calendar).</dd>
+				<dt>System</dt><dd>The most frequent friction (time, difficulty, resource, planning, starting, goal) from reasons and missed work. Accept, undo later, or dismiss: a dismissed pattern doesn't come back.</dd></dl></div>
+		</div>
+	</div>
+</section>
+
+<section class="band stage" id="replan">
+	<div class="wrap">
+		<div class="kicker">Stage 7</div>
+		<h2>Missed work and replans</h2>
+		<p class="col">The roadmap never changes on its own. Every change is a preview stored as a proposal, checked by the verifier and bound to the roadmap version it was made from; the student confirms one, and the previous version is kept.</p>
+		<div class="cases">
+			<div class="case"><h3><span class="tag">missed</span>Work left behind</h3>
+				<dl><dt>Sees</dt><dd>A reschedule card with two options side by side, each with its new finish date and the day-by-day load before and after.</dd>
+				<dt>System</dt><dd>"Missed" is work the roadmap placed before today that isn't finished or claimed.</dd></dl></div>
+			<div class="case yes"><h3><span class="tag">shift</span>Keep everything, finish later</h3>
+				<dl><dt>Sees</dt><dd>All modules stay; the finish date moves.</dd>
+				<dt>System</dt><dd>A full rebuild from tomorrow with every event so far, and its change list.</dd></dl></div>
+			<div class="case yes"><h3><span class="tag">compress</span>Keep the date, trim optional</h3>
+				<dl><dt>Sees</dt><dd>The same date; shortened or dropped optional modules listed by name.</dd>
+				<dt>System</dt><dd>Each module keeps its form from the accepted plan where it can (minimal change).</dd></dl>
+				<div class="rule"><b>Rule:</b> offered only when the old plan fitted and its date is still ahead; otherwise the earliest compressed finish.</div></div>
+			<div class="case no"><h3><span class="tag">neither</span>Ignores the card</h3>
+				<dl><dt>Sees</dt><dd>The old plan stays; missed work keeps piling up and the card stays.</dd>
+				<dt>System</dt><dd>Nothing changes; a newer preview supersedes the old one.</dd></dl></div>
+			<div class="case"><h3><span class="tag">away</span>Back after 4+ days</h3>
+				<dl><dt>Sees</dt><dd>A calm welcome-back card: an optional "what got in the way" and one small first task (3, 5, 10 or 20 minutes). No count of what was missed.</dd>
+				<dt>System</dt><dd>The task size is the largest the student has reliably finished before; it links to the reschedule preview when work is open.</dd></dl></div>
+			<div class="case"><h3><span class="tag">ask</span>Asks the buddy to change something</h3>
+				<dl><dt>Sees</dt><dd>"Move this to Saturday", "add a test", "less on weekdays": a proposal card to accept or decline.</dd>
+				<dt>System</dt><dd>The same proposal path as every other change.</dd></dl></div>
+		</div>
+	</div>
+</section>
+
+<section class="band stage" id="weekly">
+	<div class="wrap">
+		<div class="kicker">Stage 8</div>
+		<h2>The weekly check</h2>
+		<div class="cases">
+			<div class="case"><h3><span class="tag">saturday</span>Opens on Saturday</h3>
+				<dl><dt>Sees</dt><dd>Up to 4 topics finished that week, 2 questions each (about six minutes), plus up to 3 re-checks of mastered topics that are due.</dd>
+				<dt>System</dt><dd>Questions never met before count as evidence; each topic's score goes into its history.</dd></dl>
+				<p class="store">Stored: <code>weekly_checks</code></p></div>
+			<div class="case no"><h3><span class="tag">gap</span>A topic scores low</h3>
+				<dl><dt>Sees</dt><dd>Next week, its modules are recommended "because your weekly check showed this could use another example".</dd>
+				<dt>System</dt><dd>The gap raises the topic's place in the next-action score.</dd></dl></div>
+			<div class="case no"><h3><span class="tag">not taken</span>Skipped</h3>
+				<dl><dt>Sees</dt><dd>A weekly pattern card: last week's check wasn't taken.</dd>
+				<dt>System</dt><dd>No evidence added; nothing else changes.</dd></dl></div>
+		</div>
+	</div>
+</section>
+
+<section class="band stage" id="mastery">
+	<div class="wrap">
+		<div class="kicker">Stage 9</div>
+		<h2>Mastery, re-checks and "prove it"</h2>
+		<p class="col">Mastery is worked out from the answers on every read, never stored: soft knowledge tracing with partial credit, where guessing and slipping depend on the item kind and level.</p>
+		<div class="cases">
+			<div class="case yes"><h3><span class="tag">mastered</span>The topic is mastered</h3>
+				<dl><dt>Sees</dt><dd>On Mastery: the topic's estimate, shown by (recognise, explain, do), and when it will be re-checked.</dd>
+				<dt>System</dt><dd>All four must hold.</dd></dl>
+				<div class="rule"><b>Rule:</b> estimate ≥ <b>0.95</b> (<b>0.98</b> for gateway topics and topics with only MCQs) · last <b>3</b> answers right · at least <b>3</b> answers · where the bank has written or hands-on items, one passed (written ≥ <b>50%</b>, hands-on ≥ <b>70%</b>).</div></div>
+			<div class="case no"><h3><span class="tag">not yet</span>Recognised but not explained</h3>
+				<dl><dt>Sees</dt><dd>"Mastery needs a written answer at half its marks or a hands-on task at 70%: recognising it is not yet explaining it."</dd>
+				<dt>System</dt><dd>MCQs alone can't master a topic that has written or hands-on items.</dd></dl></div>
+			<div class="case yes"><h3><span class="tag">re-check right</span>Holds after a week</h3>
+				<dl><dt>Sees</dt><dd>One question in a later weekly check.</dd>
+				<dt>System</dt><dd>The interval grows: 7, then 14, then 28 days.</dd></dl></div>
+			<div class="case no"><h3><span class="tag">re-check wrong</span>Forgotten</h3>
+				<dl><dt>Sees</dt><dd>The topic is back to learning, with its next module recommended.</dd>
+				<dt>System</dt><dd>Mastery is lost and the interval halves (at least 7 days). Several wrong answers in a row overturn it before the re-check too.</dd></dl></div>
+			<div class="case"><h3><span class="tag">prove it</span>Hands-on proof</h3>
+				<dl><dt>Sees</dt><dd>A "Prove it" task booked on the roadmap (35 minutes, up to 3 tries).</dd>
+				<dt>System</dt><dd>For a goal topic needed at level 3 or more that has hands-on tasks, when the estimate is ≥ 0.85, no task has passed yet, and the topic isn't stuck.</dd></dl></div>
+			<div class="case no"><h3><span class="tag">unverified</span>Too perfect</h3>
+				<dl><dt>Sees</dt><dd>The pass shows as unverified.</dd>
+				<dt>System</dt><dd>A level-3 task scoring full marks on the first submit with no runs in the editor; a passing written answer clears it.</dd></dl></div>
+		</div>
+	</div>
+</section>
+
+<section class="band stage" id="stuck">
+	<div class="wrap">
+		<div class="kicker">Stage 10</div>
+		<h2>When a topic won't move</h2>
+		<div class="cases">
+			<div class="case no"><h3><span class="tag">stuck</span>10 counted answers, not mastered</h3>
+				<dl><dt>Sees</dt><dd>Home suggests a different way in: a worked example, or a short practice set.</dd>
+				<dt>System</dt><dd>The topic's status becomes stuck; trying a new method sets it back to learning.</dd></dl></div>
+			<div class="case"><h3><span class="tag">measured</span>Did the method help?</h3>
+				<dl><dt>Sees</dt><dd>Nothing extra.</dd>
+				<dt>System</dt><dd>Right-answer rate just before and just after the method (at least 3 answers each side).</dd></dl>
+				<div class="rule"><b>Rule:</b> improved when the rate rises by <b>0.15</b> or more; no gain within ±<b>0.10</b>.</div></div>
+			<div class="case no"><h3><span class="tag">escalate</span>Two methods, no gain</h3>
+				<dl><dt>Sees</dt><dd>One step at a time: a different resource → a study circle on the topic → a mentor, with the evidence attached.</dd>
+				<dt>System</dt><dd>Another failed measurement, or days without mastery after a step, moves to the next. The buddy chat is never a step: it doesn't teach topics.</dd></dl></div>
+		</div>
+	</div>
+</section>
+
+<section class="band stage" id="people">
+	<div class="wrap">
+		<div class="kicker">Stage 11</div>
+		<h2>Around the plan: the buddy and study circles</h2>
+		<div class="cases">
+			<div class="case"><h3><span class="tag">buddy</span>Chat</h3>
+				<dl><dt>Sees</dt><dd>Questions about the plan, explanations of ideas, changes as proposal cards.</dd>
+				<dt>System</dt><dd>With consent, a memory of what the student said (goals, constraints) shapes later answers.</dd></dl></div>
+			<div class="case"><h3><span class="tag">nudges</span>The buddy speaks first</h3>
+				<dl><dt>Sees</dt><dd>A message in the bell: a reminder, a question, a suggestion.</dd>
+				<dt>System</dt><dd>Code decides when; the model only writes the words.</dd></dl>
+				<div class="rule"><b>Rule:</b> never in sleep hours · 1, 3 or 5 a day by the student's setting · 2 hours apart · a dismissed kind rests 3 days.</div></div>
+			<div class="case"><h3><span class="tag">circles</span>Study circles</h3>
+				<dl><dt>Sees</dt><dd>Posts, doubts marked solved, shared links, "can help with" pairs, scheduled video calls with captions and a summary.</dd>
+				<dt>System</dt><dd>Mastered topics and "can help with" items pair students; a call's summary is checked against the circle's members and topics.</dd></dl></div>
+		</div>
+	</div>
+</section>
+
+<section class="band stage" id="example">
+	<div class="wrap col">
+		<div class="kicker">Worked example</div>
+		<h2>Two weeks, one student</h2>
+		<p>A second-year student aiming at classical ML, taking most of the branches above.</p>
+		<ol class="timeline">
+			<li><span class="d">Day 0</span> Picks AI-ML with Classical ML, a date 7 months out, 2 hours on weekdays. Rates Python "On my own", maths "With a guide". Takes the skill check: passes Python and NumPy, misses linear algebra. <span class="w">Python and NumPy become provisional; roadmap v1 starts at linear algebra.</span></li>
+			<li><span class="d">Day 1</span> Watches the first linear algebra module, passes its check (3 of 3, then a written answer at 4 of 6). <span class="w">Module ticked "Verified mastery".</span></li>
+			<li><span class="d">Day 2</span> Does one of two activities; the other "ran out of time" at check-in. <span class="w">Partial; one time signal.</span></li>
+			<li><span class="d">Day 3</span> Skips the day (a lab). Tomorrow shows missed work.</li>
+			<li><span class="d">Day 4</span> Opens the reschedule card, picks "keep the date, trim optional". <span class="w">Roadmap v2; a COULD module is shortened.</span></li>
+			<li><span class="d">Day 5</span> Tells the buddy "I already know pandas". <span class="w">A 3-question verification quiz is placed before pandas; passing it drops the pandas modules at the next build.</span></li>
+			<li><span class="d">Day 6 · Sat</span> Weekly check on linear algebra and calculus: 3 of 4. <span class="w">Calculus flagged as a gap for next week.</span></li>
+			<li><span class="d">Day 8</span> Fails the gradient-descent check, answering "certain" on a wrong option. <span class="w">A misconception; the next check starts on rung 2.</span></li>
+			<li><span class="d">Day 9</span> Third time-related signal in a week. <span class="w">Pattern card: "use a less busy time"; accepted.</span></li>
+			<li><span class="d">Day 10</span> Passes a written answer on gradient descent (half the marks and more). <span class="w">Misconception cleared.</span></li>
+			<li><span class="d">Day 11</span> Linear algebra: estimate over 0.95, last three right, a written answer passed. <span class="w">Mastered; re-check due on day 18.</span></li>
+			<li><span class="d">Day 13 · Sat</span> Weekly check on this week's topics (linear algebra's re-check isn't due yet). Posts a regularisation doubt in the study circle; another member answers and it's marked solved the same evening.</li>
+			<li><span class="d">Day 18</span> Re-check on linear algebra answered right. <span class="w">Interval grows to 14 days. Journey continues.</span></li>
+		</ol>
+	</div>
+</section>
+
+<footer class="band">
+	<div class="wrap col">
+		<p>Sources in the code: onboarding <code>routes/onboarding.py</code> · skill check <code>diagnostic.py</code> · roadmap <code>roadmap/build.py</code>, <code>roadmap/replan.py</code>, <code>lighter.py</code> · Home <code>routes/dashboard.py</code>, <code>next_action.py</code>, <code>comeback.py</code> · checks <code>checks.py</code>, <code>routes/checks.py</code>, <code>answers.py</code> · mastery <code>roadmap/evidence.py</code>, <code>mastery.py</code> · stuck <code>stuck.py</code> · buddy <code>proactive.py</code>. Thresholds as of 3 Dec 2026; see <a href="mastery-checks.md">mastery-checks.md</a> and <a href="how-it-works.html">how-it-works.html</a>.</p>
+	</div>
+</footer>
+
+<script type="module">
+	import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+	const dark = matchMedia("(prefers-color-scheme: dark)").matches;
+	mermaid.initialize({ startOnLoad: true, securityLevel: "loose", theme: dark ? "dark" : "base", flowchart: { curve: "basis", nodeSpacing: 28, rankSpacing: 42, htmlLabels: true }, themeVariables: { fontFamily: "Literata, Georgia, serif", fontSize: "14px", lineColor: dark ? "#a3aab8" : "#4a5160" } });
+	// highlight the stage in view
+	const links = [...document.querySelectorAll("nav.stages a")];
+	const io = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && links.forEach((a) => a.classList.toggle("on", a.getAttribute("href") === "#" + e.target.id))), { rootMargin: "-40% 0px -55% 0px" });
+	document.querySelectorAll("section[id]").forEach((s) => io.observe(s));
+</script>
+</body>
+</html>
