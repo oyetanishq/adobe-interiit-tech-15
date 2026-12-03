@@ -107,7 +107,7 @@ export function ProgressBar({ label, percent, look = "calm" }: { label: string; 
 }
 
 /** A modal dialog on the native <dialog>: Escape and the close button both close it. */
-export function Dialog({ open, onClose, title, children, look = "app" }: { open: boolean; onClose: () => void; title: ReactNode; children: ReactNode; look?: Look }) {
+export function Dialog({ open, onClose, title, children, look = "app", wide = false }: { open: boolean; onClose: () => void; title: ReactNode; children: ReactNode; look?: Look; wide?: boolean }) {
 	const ref = useRef<HTMLDialogElement>(null);
 	useEffect(() => {
 		const d = ref.current;
@@ -121,7 +121,7 @@ export function Dialog({ open, onClose, title, children, look = "app" }: { open:
 			ref={ref}
 			onClose={onClose}
 			onClick={(e) => e.target === ref.current && onClose()}
-			className={`m-auto w-[min(92vw,520px)] rounded-[22px] border p-0 backdrop:bg-[#191d29]/30 ${calm ? "border-calm-line bg-calm-white text-calm-ink" : "border-fork-line bg-white text-fork-ink"}`}
+			className={`m-auto ${wide ? "w-[min(94vw,780px)]" : "w-[min(92vw,520px)]"} rounded-[22px] border p-0 backdrop:bg-[#191d29]/30 ${calm ? "border-calm-line bg-calm-white text-calm-ink" : "border-fork-line bg-white text-fork-ink"}`}
 		>
 			<div className="flex items-start justify-between gap-4 px-6 pt-5">
 				<h2 className="fork-display text-[24px]">{title}</h2>

@@ -1,4 +1,4 @@
-import { StrictMode } from "react";
+import { StrictMode, Suspense, lazy } from "react";
 import { createRoot } from "react-dom/client";
 import "./global.css";
 // The onboarding look, copied from the FORK template (docs/fork-redesign)
@@ -54,6 +54,9 @@ import TopicTasks from "@/pages/practice/tasks";
 import SkillCheck from "@/pages/skill-check";
 import { useAuthStore } from "@/store/auth";
 
+// A Study Together call: loaded only when opened, so LiveKit and speech to text stay out of the main bundle
+const CallPage = lazy(() => import("@/pages/call"));
+
 // Check the session cookie once per page load (outside React, so StrictMode can't run it twice)
 void useAuthStore.getState().fetchUser();
 
@@ -75,6 +78,15 @@ createRoot(document.getElementById("root")!).render(
 						<Route path="/onboarding" element={<Onboarding />} />
 						{/* The skill check after onboarding (skipped then, or another round): the same calm frame */}
 						<Route path="/skill-check" element={<SkillCheck />} />
+						{/* A circle's video call, full window (docs/circle-video-calls/README.md) */}
+						<Route
+							path="/study-circles/:id/call/:sid"
+							element={
+								<Suspense fallback={<div className="call-root" style={{ position: "fixed", inset: 0, background: "#0e0f11" }} />}>
+									<CallPage />
+								</Suspense>
+							}
+						/>
 					</Route>
 					<Route element={<AppLayout />}>
 						<Route element={<RequireAuth role="student" />}>

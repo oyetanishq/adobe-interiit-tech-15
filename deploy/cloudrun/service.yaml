@@ -43,6 +43,9 @@ spec:
         # ── nginx: the frontend, and /api/ passed on to the api ─────────────────────────────────────────────────
         - name: web
           image: ${REGISTRY}/web:${TAG}
+          env:
+            - name: CSP_CONNECT_SRC # the page may also connect to the LiveKit VM (empty: calls off)
+              value: "${LIVEKIT_PUBLIC_URL}"
           ports:
             - containerPort: 80
           resources:
@@ -80,6 +83,14 @@ spec:
               value: "${LLM_MAX_TOKENS_PROFILE}"
             - name: LLM_MAX_TOKENS_BELL
               value: "${LLM_MAX_TOKENS_BELL}"
+            - name: LIVEKIT_URL # Study Together calls: the LiveKit VM (empty: calls off)
+              value: "${LIVEKIT_URL}"
+            - name: LIVEKIT_PUBLIC_URL
+              value: "${LIVEKIT_PUBLIC_URL}"
+            - name: LIVEKIT_API_KEY
+              value: "${LIVEKIT_API_KEY}"
+            - name: LIVEKIT_API_SECRET
+              value: "${LIVEKIT_API_SECRET}"
             - name: SEED_ADMIN_NAME
               value: "${SEED_ADMIN_NAME}"
             - name: SEED_ADMIN_EMAIL

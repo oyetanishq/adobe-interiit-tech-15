@@ -7,17 +7,20 @@ sleep routine.
   in recess, on no-class days or holidays, or in an exam week.
 - Roadmap work is planned by day, not at clock times, so it is listed per day (the page shows it above the hours).
 - The routine (sleep) is shown as protected time; it doesn't change the roadmap yet.
+- Study Together calls of the student's circles (docs/circle-video-calls/README.md) are read straight from the
+  circles' sessions, not copied into calendar_items, so edits, cancels and leaving a circle show at once. Their times
+  are in the student's own timezone (the browser reports it; the server's when unknown).
 """
 
 from __future__ import annotations
 
-from datetime import date, timedelta
+from datetime import date, datetime, time, timedelta
 from typing import Any, Literal
 
 from fastapi import APIRouter, HTTPException, Query, status
 from pydantic import BaseModel, Field, model_validator
 
-from api import engine, semester
+from api import calls, engine, proactive, semester
 from api.db import Db
 from api.engine import kb
 from api.roadmap.kb import Term
@@ -127,19 +130,56 @@ def calendar(user: CurrentStudent, db: Db, start: date | None = Query(None), end
     for r in db.execute("SELECT * FROM calendar_items WHERE user_id = %s AND day BETWEEN %s AND %s ORDER BY day, all_day DESC, start_min, id", (uid, start, end)).fetchall():
         items.setdefault(r["day"].isoformat(), []).append(_item(r))
 
+    sessions = _circle_sessions(db, uid, start, end)
+
     days = []
     d = start
     while d <= end:
         term = next((t for t in kb().terms if _teaching(t, d)), None)
         classes = [c for c in term_classes(term) if c["day"] == DAYS[d.weekday()]] if term else []
         key = d.isoformat()
-        days.append({"date": key, "classes": sorted(classes, key=lambda c: c["start"]), "academic": _academic(d), "roadmap": roadmap.get(key, []), "items": items.get(key, [])})
+        days.append({"date": key, "classes": sorted(classes, key=lambda c: c["start"]), "academic": _academic(d), "roadmap": roadmap.get(key, []), "items": items.get(key, []), "circle_sessions": sessions.get(key, [])})
         d += timedelta(days=1)
 
     # "Protected time": how many classes a week this term (or the next one, between terms)
     now = semester.terms_now_and_next(today)
     weekly = len(term_classes(now[0][0])) if now else 0
     return engine.to_json({"today": today, "routine": _routine(db, uid), "weekly_classes": weekly, "timetable_placeholder": bool(kb().timetable), "days": days})
+
+
+def _circle_sessions(db: Db, uid: int, start: date, end: date) -> dict[str, list[dict[str, Any]]]:
+    """The student's circles' calls on each day, in the student's timezone (a call past midnight is cut there)."""
+    zone = proactive.student_zone(engine.settings_row(db, uid).get("routine")) or datetime.now().astimezone().tzinfo
+    lo = datetime.combine(start, time.min, zone)
+    hi = datetime.combine(end + timedelta(days=1), time.min, zone)
+    rows = db.execute(
+        """
+        SELECT s.*, ci.name AS circle_name, ci.color
+        FROM circle_sessions s
+        JOIN circle_members m ON m.circle_id = s.circle_id AND m.user_id = %s
+        JOIN circles ci ON ci.id = s.circle_id
+        WHERE s.status <> 'cancelled' AND s.starts_at < %s AND s.starts_at + make_interval(mins => s.minutes) > %s
+        ORDER BY s.starts_at
+        """,
+        (uid, hi, lo),
+    ).fetchall()
+    out: dict[str, list[dict[str, Any]]] = {}
+    for r in rows:
+        local = r["starts_at"].astimezone(zone)
+        begin = local.hour * 60 + local.minute
+        out.setdefault(local.date().isoformat(), []).append(
+            {
+                "id": r["id"],
+                "circle_id": r["circle_id"],
+                "circle": r["circle_name"],
+                "color": r["color"],
+                "title": r["title"],
+                "start": begin,
+                "minutes": min(r["minutes"], 24 * 60 - begin),
+                "status": calls.phase(r),
+            }
+        )
+    return out
 
 
 class ItemIn(BaseModel):
@@ -152,7 +192,7 @@ class ItemIn(BaseModel):
     notes: str = Field(default="", max_length=500)
 
     @model_validator(mode="after")
-    def timed(self) -> "ItemIn":
+    def timed(self) -> ItemIn:
         if self.kind == "task":
             self.all_day = False
         if not self.all_day and (self.start is None or self.minutes is None):

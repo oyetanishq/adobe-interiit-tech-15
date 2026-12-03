@@ -13,10 +13,12 @@ web:
 api: up
 	cd apps/api && uv run uvicorn api.main:app --app-dir src --reload --reload-dir src --port 8080 --timeout-graceful-shutdown 2
 
-# Postgres (127.0.0.1:5432) + Redis (127.0.0.1:6379) + Adminer (127.0.0.1:8088), for `make dev`; returns once they're up.
+# Postgres (127.0.0.1:5432) + Redis (127.0.0.1:6379) + Adminer (127.0.0.1:8088) + LiveKit (127.0.0.1:7880), for
+# `make dev`; returns once they're up. LiveKit's webhooks go to the api on the host.
 # (`docker compose up --build` runs the whole app in containers instead.)
 up:
 	docker compose up -d --wait db redis adminer
+	LIVEKIT_WEBHOOK_URL=http://host.docker.internal:8080/api/livekit/webhook docker compose up -d livekit
 
 # Stop all containers. Postgres data is kept; sessions are lost. `docker compose down -v` wipes everything.
 down:

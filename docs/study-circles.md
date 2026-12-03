@@ -9,14 +9,14 @@ It has its own look, not the template's: the app's shell, fonts and colours, wit
 | Template part | Decision |
 |---|---|
 | Skill Exchange | **Keep.** Skills now come from the mastery model. |
-| Study Together | **"Coming soon" card.** No events or calls yet. |
+| Study Together | **Built:** scheduled group video calls (see [circle-video-calls](circle-video-calls/README.md)). |
 | Circle Library | **Keep, links only.** No file uploads (we have no S3). |
 | Doubt Board | **Merged into one live Circle Feed.** |
 | Shared Commitments | **Removed.** |
 | Weekly Reflection | **Removed.** |
 | Join via invite / Create | **Keep, and add Discover.** Invites go to a person, not a code. |
 
-So a circle has four parts: **Feed**, **Skill Exchange**, **Library** and **Study Together (soon)**.
+So a circle has four parts: **Feed**, **Skill Exchange**, **Library** and **Study Together**.
 
 ## 1. Finding a circle
 
@@ -59,7 +59,7 @@ So a circle has four parts: **Feed**, **Skill Exchange**, **Library** and **Stud
 
 ## 5. Study Together
 
-Shown as a "coming soon" card inside the circle, using the template's meeting-room picture. Calls come later. When they do, a P2P mesh call fits, because a circle is at most 6 people.
+Members plan call sessions; they show in everyone's calendar, and from 10 minutes before the start members join a video call (our own LiveKit server) with chat, screen share, optional in-browser captions and a summary afterwards. The full design: [`docs/circle-video-calls/README.md`](circle-video-calls/README.md).
 
 ## Data (new tables, one migration)
 

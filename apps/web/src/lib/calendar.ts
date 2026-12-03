@@ -33,12 +33,25 @@ export interface CalendarItem {
 	notes: string;
 }
 
+/** A Study Together call of one of the student's circles (routes/calendar.py, docs/circle-video-calls) */
+export interface CircleCall {
+	id: number;
+	circle_id: number;
+	circle: string;
+	color: number;
+	title: string;
+	start: number;
+	minutes: number;
+	status: "upcoming" | "open" | "live" | "ended" | "cancelled";
+}
+
 export interface CalendarDay {
 	date: string;
 	classes: ClassBlock[];
 	academic: { title: string; kind: "exam" | "break" | "term" }[];
 	roadmap: RoadmapEntry[];
 	items: CalendarItem[];
+	circle_sessions: CircleCall[];
 }
 
 export interface CalendarView {

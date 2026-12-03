@@ -65,6 +65,15 @@ class Settings(BaseSettings):
     llm_max_tokens_profile: int = 2500  # rewriting the learner profile from the notes
     llm_max_tokens_bell: int = 2000  # writing a bell notification
 
+    # Study Together video calls (api/livekit.py, docs/circle-video-calls/README.md): our own LiveKit server.
+    # Empty key or secret turns calls off (sessions can still be scheduled). livekit_url is how the api reaches it
+    # (rooms, from inside compose); livekit_public_url is what the browser connects to. The defaults match
+    # docker-compose.yml's LiveKit, so `make dev` works as is.
+    livekit_url: str = "http://127.0.0.1:7880"
+    livekit_public_url: str = "ws://localhost:7880"
+    livekit_api_key: str = "kibo-dev"
+    livekit_api_secret: str = "kibo-dev-secret-change-me-0123456789abcdef"
+
     # The proactive buddy's background checks (api/proactive.py). Off in tests or a second worker if wanted.
     buddy_loop: bool = True
 
