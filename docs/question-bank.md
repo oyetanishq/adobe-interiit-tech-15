@@ -44,6 +44,15 @@ cover 137 topics (AI-ML 76, SDE 21, Chemical 20, CBF 20), about 16 each. Every o
 Questions turn on by themselves where they exist: module checks, quizzes, hands-on tasks and the onboarding skill
 check. Topics without questions keep "mark it done", and Mastery shows no Practise button for them.
 
+**Added 3 Dec 2026:** 1,082 AI-ML multiple-choice questions written by Claude from topic and module titles
+(`scripts/append_questions.py`), so every AI-ML topic has at least 8 per level (eigendecomposition level 3 has
+7). 485 carry a `module_id`. Each one was answered blind by a separate agent; disagreements were fixed or
+dropped. The seed now holds 3,516 items, 2,720 of them MCQs.
+
+**Added 3 Dec 2026:** 120 AI-ML hands-on tasks (70 code, 50 notebook, no manual or written ones) written by Claude from topic names and descriptions (`scripts/append_practicals.py`), so every AI-ML topic has at least one practical at each level 1–3. Every reference solution scores 100 in the grader, and a separate agent solved each task from its statement, data and samples alone, also scoring 100; statements were clarified where it hit a gap. The seed now holds 3,636 items, 722 of them practicals.
+
+**Added 3 Dec 2026:** 485 AI-ML written items (`scripts/append_written.py`), written by Claude from topic names, descriptions and module titles. Each topic gets one per module, at the top of that module's level band, plus three level-3 re-checks; 205 carry a `module_id` (the rest are re-checks, or modules whose title names no concept). Every item has 2–4 criteria with 2 checks each and three example answers (strong, middle, weak) with the checks each earns. A separate agent marked the examples blind, without labels or found lists; 39 items where it disagreed were reworded and marked blind again until they agreed. AI-ML now has 589 written items, at least 3 at level 3 in every topic. The seed now holds 4,121 items.
+
 **Gap:** AI-ML is nearly complete (Foundations 9 of 12 topics). The other domains' Foundations tracks are thin:
 SDE 3 of 14, CBF 2 of 9, Chemical 2 of 15. Generating for those next would make the skill check and the module
 checks cover the start of every roadmap.
@@ -59,9 +68,28 @@ checks cover the start of every roadmap.
 
 Edit the seed through the converter, not by hand: each record's hash and version come from it.
 
+**Questions written outside the generator.** `apps/api/scripts/append_questions.py --topic <topic_id> FILE.json`
+appends MCQs written from a topic's name, description and module titles (no lesson content) straight to
+`data/seed/questions/<domain>.jsonl`. It checks each one (4 distinct options, one answer, level 1–3, a
+`module_id` of that topic, no repeated title), spreads the answers over A–D, gives the next free id and writes
+the hash. These records carry `module_id` (or null) and `sources: ["claude-written …"]`. **Caution:** running
+`questions_to_seed.py` rebuilds `<domain>.jsonl` from the generator's bank, so it drops them; re-append after it.
+
+`apps/api/scripts/append_practicals.py TASK_DIR…` does the same for hands-on tasks in the generator's bank layout (`question.yaml`, `challenge.yaml`, statement, cases or data, reference). It checks ids, topic and module, difficulty, that rubric marks sum to 100, that every tolerance check has a tolerance, and that no file has CRLF line endings; `--remove ID…` takes tasks out again. Restart the grader afterwards so it picks them up.
+
+`apps/api/scripts/append_written.py FILE.json… [--dry-run]` appends written items (title, task, criteria with checks, three marked examples) as `manual-<domain>-<topic>-l<level>-NN` records. It checks topic and module, 2–4 criteria with exactly 2 checks each, that the strong example earns every check, the middle some and the weak at most a quarter, and that the title is new in its topic; it writes nothing if any item fails. `--remove ID…` takes items out.
+
+**Levels.** A question's `level` (1–3) is difficulty inside its topic. Which levels a quiz may ask comes from
+the module's position in its topic (`api/question_levels.py`, docs/mastery-checks.md §2.2), not the module's
+own level, which is the topic's depth in the domain.
+
 ## Files
 
 - `apps/api/scripts/questions_to_seed.py`: bank folders (the generator's layout) → seed JSON, versions, report
+- `apps/api/scripts/append_questions.py`: MCQs written outside the generator → appended to the seed
+- `apps/api/scripts/append_practicals.py`: hands-on tasks written outside the generator → appended to the seed
+- `apps/api/scripts/append_written.py`: written items written outside the generator → appended to the seed
+- `apps/api/src/api/question_levels.py`: which levels a quiz may ask, and the seeded pick
 - `apps/api/src/api/questions.py`: `records`, `sync` (seed → table)
 - `apps/grader/core/src/grader_core/seed.py`: the grader's reader (seed → its challenge folders)
 - `apps/api/src/api/bank.py`: the bank the API uses, read from the table
