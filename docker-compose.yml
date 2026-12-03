@@ -2,7 +2,8 @@ name: learning-buddy
 
 # `docker compose up --build` runs the whole app:
 #   web http://localhost:5173 · api :8080 · Adminer (database viewer) :8088
-#   Postgres, Redis, the question bank, and the practical grader (api, coordinator, four executors)
+#   Postgres, Redis, the question bank, the practical grader (api, coordinator, four executors), and LiveKit for
+#   Study Together video calls (signalling :7880, media :7881/tcp and :7882/udp)
 # Settings come from the repo-root .env, the only env file (copy .env.example). Without the LLM ones everything but the chat works.
 # For development with hot reload use `make dev`, which starts only db and redis here.
 # Ports are bound to 127.0.0.1 only: Redis has no password, and admin sign-up is open.
@@ -78,6 +79,11 @@ services:
       SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL:-admin@mycollege.edu}
       SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:-admin12345}
       SEED_STUDENT_PASSWORD: ${SEED_STUDENT_PASSWORD:-student123}
+      # Study Together calls: the api makes rooms and signs join tokens; the browser connects to the public URL
+      LIVEKIT_URL: http://livekit:7880
+      LIVEKIT_PUBLIC_URL: ${LIVEKIT_PUBLIC_URL:-ws://localhost:7880}
+      LIVEKIT_API_KEY: ${LIVEKIT_API_KEY:-kibo-dev}
+      LIVEKIT_API_SECRET: ${LIVEKIT_API_SECRET:-kibo-dev-secret-change-me-0123456789abcdef}
     # the question bank comes from data/seed/questions (built into the image) into the questions table
     ports:
       - "127.0.0.1:8080:8080"
@@ -97,11 +103,45 @@ services:
       context: ./apps/web
       args:
         VITE_API_URL: ${VITE_API_URL:-http://localhost:8080} # the browser calls the api through its published port
+    environment:
+      # Where the page may connect (its Content-Security-Policy): the api (http and its websocket) and LiveKit
+      CSP_CONNECT_SRC: ${CSP_CONNECT_SRC:-http://localhost:8080 ws://localhost:8080 ws://localhost:7880}
     ports:
       - "127.0.0.1:5173:80"
     depends_on:
       api:
         condition: service_healthy
+
+  # ── Study Together video calls (docs/circle-video-calls/README.md): our own LiveKit media server ──────────────────
+  # Video, audio and screen share go only through here. use_external_ip is off, so it never asks a public STUN server
+  # for its address (that would be a call out); node_ip is the address browsers send media to. For a demo across
+  # machines on a LAN, set LIVEKIT_NODE_IP to this machine's LAN address and LIVEKIT_BIND=0.0.0.0.
+  livekit:
+    image: livekit/livekit-server:v1.13.11
+    environment:
+      LIVEKIT_CONFIG: | # livekit-server reads its whole config from this variable (same as --config-body)
+        port: 7880
+        log_level: info
+        rtc:
+          tcp_port: 7881
+          udp_port: 7882
+          use_external_ip: false
+          node_ip: ${LIVEKIT_NODE_IP:-127.0.0.1}
+        keys:
+          ${LIVEKIT_API_KEY:-kibo-dev}: ${LIVEKIT_API_SECRET:-kibo-dev-secret-change-me-0123456789abcdef}
+        webhook:
+          api_key: ${LIVEKIT_API_KEY:-kibo-dev}
+          urls:
+            - ${LIVEKIT_WEBHOOK_URL:-http://api:8080/api/livekit/webhook}
+        room:
+          empty_timeout: 300
+          departure_timeout: 20
+    extra_hosts:
+      - "host.docker.internal:host-gateway" # `make dev`: the webhook goes to the api running on the host
+    ports:
+      - "127.0.0.1:7880:7880" # signalling (websocket) and the room API
+      - "${LIVEKIT_BIND:-127.0.0.1}:7881:7881/tcp" # media over TCP, when UDP is blocked
+      - "${LIVEKIT_BIND:-127.0.0.1}:7882:7882/udp" # media
 
   # Database viewer: server `db`, user/password/database `buddy`
   adminer:

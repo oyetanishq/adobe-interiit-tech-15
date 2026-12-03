@@ -61,6 +61,8 @@
 .fork-app .kind-sleep { --item-bg: light-dark(#e9eaed, #242526); --item-ink: light-dark(#5c5f66, #9ea2a9); --item-edge: light-dark(#a0a3aa, #5c5f65); }
 .fork-app .kind-practice { --item-bg: light-dark(#e9eff8, #1e2227); --item-ink: light-dark(#294464, #9dbce2); --item-edge: light-dark(#7898c6, #4e6c97); }
 .fork-app .kind-task { --item-bg: var(--lav); --item-ink: light-dark(#584570, #b8a3d5); --item-edge: light-dark(#a18abf, #755f91); }
+/* Study Together calls of the student's circles (docs/circle-video-calls) */
+.fork-app .kind-circle { --item-bg: light-dark(#fdeee4, #2a1f18); --item-ink: light-dark(#8a4a1f, #e3a47a); --item-edge: light-dark(#e09a68, #a0603a); }
 .fork-app .kind-event { --item-bg: var(--blue); --item-ink: light-dark(#245855, #86bbb7); --item-edge: light-dark(#68a9a4, #31736e); }
 .fork-app .calendar-block, .fork-app .calendar-agenda-item, .fork-app .calendar-chip, .fork-app .calendar-reminder .circle-icon { background: var(--item-bg); color: var(--item-ink); }
 .fork-app .calendar-block { position: absolute; top: calc(var(--block-top) + 1px); left: calc(var(--block-left) + 3px); width: calc(var(--block-width) - 6px); height: calc(var(--block-height) - 2px); display: flex; gap: 2px; overflow: hidden; border-left: 2px solid var(--item-edge); border-radius: 5px; }

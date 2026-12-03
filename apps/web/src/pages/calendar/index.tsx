@@ -25,14 +25,15 @@ import {
 	type CalendarDay,
 	type CalendarItem,
 	type CalendarView,
+	type CircleCall,
 	type ClassBlock,
 	type ItemDraft,
 	type RoadmapEntry,
 } from "@/lib/calendar";
 
 type View = "day" | "week" | "month";
-type Kind = "class" | "sleep" | "event" | "task";
-type Block = { key: string; colorKey?: string; kind: Kind; title: string; start: number; end: number; done?: boolean; item?: CalendarItem; cls?: ClassBlock };
+type Kind = "class" | "sleep" | "event" | "task" | "circle";
+type Block = { key: string; colorKey?: string; kind: Kind; title: string; start: number; end: number; done?: boolean; item?: CalendarItem; cls?: ClassBlock; call?: CircleCall };
 type Dialog = { type: "entry"; kind: "event" | "task"; item?: CalendarItem } | { type: "routine" } | { type: "class"; cls: ClassBlock; date: string } | null;
 
 const LEGEND: [ShownKind, string][] = [
@@ -40,11 +41,12 @@ const LEGEND: [ShownKind, string][] = [
 	["practice", "Roadmap"],
 	["task", "Task"],
 	["event", "Event"],
+	["circle", "Circle call"],
 	["academic", "Academic"],
 ];
 const DAY_MINUTES = 24 * 60;
 /** The legend's categories: each can be ticked in the legend to show or hide it in the calendar */
-type ShownKind = "class" | "practice" | "task" | "event" | "academic";
+type ShownKind = "class" | "practice" | "task" | "event" | "circle" | "academic";
 const ALL_KINDS: ShownKind[] = LEGEND.map(([kind]) => kind);
 const message = (err: unknown, fallback: string) => (err instanceof Error ? err.message : fallback);
 
@@ -93,6 +95,9 @@ function blocksOf(day: CalendarDay, doneSet: Set<string>, routine?: CalendarView
 			cls: c,
 		}),
 	);
+	for (const call of day.circle_sessions ?? []) {
+		out.push({ key: `call-${call.id}`, kind: "circle", title: call.title, start: call.start, end: call.start + call.minutes, done: call.status === "ended", call });
+	}
 	for (const item of day.items) {
 		if (!item.all_day && item.start !== null && item.minutes !== null) {
 			out.push({
@@ -137,6 +142,9 @@ function layout(blocks: Block[]) {
 	}
 	return placed;
 }
+
+/** A circle call opens its circle's Study Together tab; once it can be joined, the call itself */
+const callLink = (c: CircleCall) => (c.status === "open" || c.status === "live" ? `/study-circles/${c.circle_id}/call/${c.id}` : `/study-circles/${c.circle_id}?tab=together`);
 
 const timeLabel = (b: Block) => `${clock(b.start)} – ${clock(b.end)}`;
 
@@ -188,6 +196,7 @@ export default function CalendarPage() {
 	const openBlock = (b: Block, day: string) => {
 		if (b.kind === "sleep") setDialog({ type: "routine" });
 		else if (b.kind === "class" && b.cls) setDialog({ type: "class", cls: b.cls, date: day });
+		else if (b.call) navigate(callLink(b.call));
 		else if (b.item) setDialog({ type: "entry", kind: b.item.kind, item: b.item });
 	};
 	const tick = async (item: CalendarItem) => {
@@ -427,7 +436,7 @@ function allDayChips(day: CalendarDay | undefined, doneSet: Set<string>, colorMa
 function BlockView({ b, day, style, narrow, onBlock, onToggleBlock }: { b: Block; day: string; style: CSSProperties; narrow: boolean } & Pick<Handlers, "onBlock" | "onToggleBlock">) {
 	const short = b.end - b.start < 50 || narrow;
 	const name = `${b.title} · ${timeLabel(b)}${b.done ? " · done" : ""}`;
-	const canComplete = b.kind !== "sleep" && b.kind !== "class";
+	const canComplete = b.kind !== "sleep" && b.kind !== "class" && b.kind !== "circle";
 	return (
 		<div className={`calendar-block kind-${b.kind} ${short ? "is-short" : ""} ${b.done ? "is-done" : ""}`} style={style}>
 			<button type="button" className="calendar-block-title" aria-label={name} title={name} onClick={() => onBlock(b, day)}>
@@ -597,12 +606,14 @@ function DayAgenda({ day, data, doneSet, colorMap, shown, ...h }: { day: Calenda
 										? "Protected time"
 										: b.kind === "class"
 											? `Class · ${b.cls?.kind ?? "lecture"}`
-											: b.kind === "task"
-												? `Task${b.done ? " · done" : ""}`
-												: `Event${b.done ? " · done" : ""}`}
+											: b.kind === "circle"
+												? `${b.call?.circle} · ${b.call?.status === "live" ? "live now, join" : b.call?.status === "open" ? "open, join now" : b.call?.status === "ended" ? "ended" : "circle call"}`
+												: b.kind === "task"
+													? `Task${b.done ? " · done" : ""}`
+													: `Event${b.done ? " · done" : ""}`}
 								</span>
 							</button>
-							{b.kind !== "sleep" && b.kind !== "class" && (
+							{b.kind !== "sleep" && b.kind !== "class" && b.kind !== "circle" && (
 								<button
 									type="button"
 									className="calendar-check"
@@ -647,6 +658,7 @@ function MonthGrid({
 	onTick: (item: CalendarItem) => void;
 	onRoadmap: (e: RoadmapEntry) => void;
 }) {
+	const navigate = useNavigate();
 	const month = date.slice(0, 7);
 	const [start, end] = range("month", date);
 	const cells: string[] = [];
@@ -664,12 +676,20 @@ function MonthGrid({
 				const roadmap = shown.has("practice") ? (day?.roadmap ?? []) : [];
 				const items = (day?.items ?? []).filter((i) => shown.has(i.kind));
 				const academic = shown.has("academic") ? (day?.academic ?? []) : [];
+				const circleCalls = shown.has("circle") ? (day?.circle_sessions ?? []) : [];
 
 				const entries: ReactNode[] = [
 					...academic.map((a) => (
 						<span key={`ac-${a.title}`} className="calendar-chip kind-exam">
 							{a.title}
 						</span>
+					)),
+					...circleCalls.map((c) => (
+						<div key={`call-${c.id}`} className={`calendar-month-chip kind-circle${c.status === "ended" ? " is-done" : ""}`}>
+							<button type="button" className="calendar-month-chip-title" title={`${c.title} · ${c.circle} · ${clock(c.start)}`} onClick={() => navigate(callLink(c))}>
+								{c.title}
+							</button>
+						</div>
 					)),
 					...items.map((i) => {
 						const done = i.kind === "task" ? i.done : doneSet.has(eventDoneKey(i.id));
@@ -707,7 +727,7 @@ function MonthGrid({
 					)),
 				];
 
-				const kinds = new Set<string>([...(classes.length ? ["class"] : []), ...(roadmap.length ? ["practice"] : []), ...(academic.length ? ["exam"] : []), ...items.map((i) => i.kind)]);
+				const kinds = new Set<string>([...(circleCalls.length ? ["circle"] : []), ...(classes.length ? ["class"] : []), ...(roadmap.length ? ["practice"] : []), ...(academic.length ? ["exam"] : []), ...items.map((i) => i.kind)]);
 				const visible = entries.slice(0, 3);
 				const remaining = entries.length - visible.length;
 				const summary = remaining > 0 ? `+${remaining} more` : "";

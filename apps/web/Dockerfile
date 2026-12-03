@@ -13,12 +13,18 @@ ARG VITE_API_URL=http://localhost:8080
 ENV VITE_API_URL=$VITE_API_URL
 
 COPY . .
+# In-browser captions for Study Together calls: Moonshine, Silero VAD and the ONNX runtime (~70 MB), served by this
+# image so the browser never fetches them from Hugging Face or a CDN (docs/circle-video-calls/README.md). Kept if
+# already in public/.
+RUN node scripts/fetch-speech-models.mjs
 RUN pnpm run build
 
 # ── Stage 2: Serve ──────────────────────────────────────────────────────────
 FROM nginx:alpine
 
-COPY nginx.conf /etc/nginx/conf.d/default.conf
+# A template: nginx fills in CSP_CONNECT_SRC at start-up (compose sets it from the api and LiveKit addresses)
+COPY nginx.conf /etc/nginx/templates/default.conf.template
+ENV CSP_CONNECT_SRC="http://localhost:8080 ws://localhost:8080 ws://localhost:7880"
 COPY --from=builder /app/dist /usr/share/nginx/html
 
 EXPOSE 80

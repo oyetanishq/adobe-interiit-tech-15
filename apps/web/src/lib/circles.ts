@@ -158,7 +158,8 @@ export type LiveEvent =
 	| { type: "post" | "post_update"; post: Post }
 	| { type: "reply"; reply: Post; post: Post }
 	| { type: "post_deleted"; id: number; parent_id: number | null; post?: Post }
-	| { type: "members" | "requests" | "links" | "circle" | "removed" };
+	| { type: "members" | "requests" | "links" | "circle" | "removed" }
+	| { type: "session"; id: number }; // a Study Together session changed: refetch the sessions
 
 export type LiveState = "connecting" | "live" | "offline" | "closed";
 

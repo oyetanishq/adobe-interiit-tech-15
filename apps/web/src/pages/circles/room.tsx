@@ -1,17 +1,18 @@
 /**
  * One study circle (docs/study-circles.md): the header with its seat ring, and four tabs: Feed (messages and doubts,
- * live), Skill Exchange, Library, and Study Together (coming soon). People (members, requests, invites, block,
+ * live), Skill Exchange, Library, and Study Together (planned video calls, docs/circle-video-calls/README.md). People (members, requests, invites, block,
  * report, leave) and Settings (owner) open in dialogs. The live socket's events are handed to the open tab.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
-import { ArrowLeft, CalendarClock, Settings2, Users, Video } from "lucide-react";
+import { ArrowLeft, Settings2, Users } from "lucide-react";
 import { Button, Dialog, ErrorNote, Field, Input, Loading } from "@/components/fork/ui";
 import { toast } from "@/lib/toast";
 import { circlesApi, firstName, message, tone, useCircleLive, type CircleDetail, type LiveEvent, type LiveState, type Person } from "@/lib/circles";
 import Feed from "./feed";
 import Library from "./library";
 import SkillExchange from "./skills";
+import Together from "./together";
 import { CircleForm, Face, GoalTag, ReportDialog, SeatRing, VisibilityTag, type Bus } from "./parts";
 
 const TABS = [
@@ -127,7 +128,6 @@ export default function CircleRoom() {
 							{label}
 							{k === "feed" && circle.open_doubts > 0 && <span className="rounded-full bg-[color:light-dark(#f6e7c8,#2e250f)] px-1.5 text-[10px] text-[color:light-dark(#8a5a14,#c49051)]">{circle.open_doubts}</span>}
 							{k === "library" && circle.links > 0 && <span className="text-[11px] font-medium text-fork-muted">{circle.links}</span>}
-							{k === "together" && <span className="rounded-full border border-fork-line px-1.5 text-[9.5px] text-fork-muted">Soon</span>}
 						</button>
 					))}
 				</nav>
@@ -135,7 +135,7 @@ export default function CircleRoom() {
 				{tab === "feed" && <Feed circle={circle} bus={bus} resync={resync} onChange={load} />}
 				{tab === "skills" && <SkillExchange circle={circle} onChange={load} />}
 				{tab === "library" && <Library circle={circle} bus={bus} resync={resync} onChange={load} />}
-				{tab === "together" && <Together />}
+				{tab === "together" && <Together circle={circle} bus={bus} resync={resync} />}
 			</div>
 
 			<PeopleDialog open={people} onClose={() => setPeople(false)} circle={circle} reload={load} />
@@ -189,28 +189,6 @@ function LiveDot({ state }: { state: LiveState }) {
 			<span className={`size-1.5 rounded-full ${on ? "bg-[color:light-dark(#3a9a62,#2f9159)]" : "bg-[color:light-dark(#d1a14b,#755100)]"}`} />
 			{on ? "Live" : state === "closed" ? "Disconnected" : "Reconnecting…"}
 		</span>
-	);
-}
-
-function Together() {
-	return (
-		<section className="grid grid-cols-1 gap-6 rounded-[22px] border border-dashed border-fork-line px-7 py-9 sm:grid-cols-[1fr_auto] sm:items-center">
-			<div>
-				<span className="rounded-full border border-fork-line px-2 py-0.5 text-[10px] font-semibold text-fork-muted">Coming soon</span>
-				<h2 className="fork-display mt-3 text-[26px]">Study together, face to face</h2>
-				<p className="mt-2 max-w-[520px] text-[13px] leading-[1.7] text-fork-muted">
-					Plan a session for the circle and join a video call right here when it starts. Until then, agree on a time in the feed.
-				</p>
-			</div>
-			<div className="flex gap-3 text-fork-muted" aria-hidden>
-				<span className="grid size-16 place-items-center rounded-[18px] bg-fork-soft">
-					<CalendarClock size={26} strokeWidth={1.5} />
-				</span>
-				<span className="grid size-16 place-items-center rounded-[18px] bg-fork-soft">
-					<Video size={26} strokeWidth={1.5} />
-				</span>
-			</div>
-		</section>
 	);
 }
 

@@ -1,0 +1,6 @@
+# Install scripts of dependencies: off for these two. transformers.js (in-browser captions) pulls in
+# onnxruntime-node, whose script downloads Node binaries the browser build never uses; protobufjs's only checks
+# its version.
+allowBuilds:
+  onnxruntime-node: false
+  protobufjs: false
