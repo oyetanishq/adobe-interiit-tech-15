@@ -5,7 +5,8 @@ WORKDIR /app
 RUN corepack enable && corepack prepare pnpm@11.1.3 --activate
 
 # Dependencies first, so source changes don't reinstall them
-COPY package.json pnpm-lock.yaml ./
+# pnpm-workspace.yaml carries allowBuilds: without it pnpm 11 stops on the dependencies' install scripts
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN pnpm install --frozen-lockfile
 
 # The API address is baked into the bundle at build time
