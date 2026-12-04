@@ -14,6 +14,7 @@ from pydantic import BaseModel, Field
 
 from api import capacity, circles, engine, reset, tools
 from api.hours import week_problem
+from api.roadmap.daycap import PAUSE_MAX
 from api.db import Db
 from api.engine import kb
 from api.profiles import load_profile
@@ -105,9 +106,9 @@ def _settings_proposal(db: Any, uid: int, tool: str, overrides: dict[str, Any], 
 
 class ExamPauseIn(BaseModel):
     on: bool
-    before: int = Field(ge=0, le=30)  # days before an exam with no roadmap tasks
-    rest: int = Field(ge=0, le=14)  # days after it with no study at all
-    ramp: int = Field(ge=0, le=21)  # days to come back to full time
+    before: int = Field(ge=0, le=PAUSE_MAX["before"])  # days before an exam with no roadmap tasks
+    rest: int = Field(ge=0, le=PAUSE_MAX["rest"])  # days after it with no study at all
+    ramp: int = Field(ge=0, le=PAUSE_MAX["ramp"])  # days to come back to full time
 
 
 @router.post("/profile/exam-pause/preview")

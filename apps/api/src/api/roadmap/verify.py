@@ -122,7 +122,7 @@ def verify(kb: KB, profile: dict, events: list[dict], plan: dict) -> list[str]:
 
     def shown(mid: str) -> bool:
         m = kb.modules[mid]
-        return mid in state.finished_at or mid in state.claimed or state.level(m.topic_id) >= m.level
+        return mid in state.finished_at or state.level(m.topic_id) >= m.level
 
     def confirmed_later(mid: str, up_to: int | None = None) -> bool:
         """The first module of a provisional or mastered topic counts as covered while a later module of
@@ -155,8 +155,8 @@ def verify(kb: KB, profile: dict, events: list[dict], plan: dict) -> list[str]:
                 problems.append(f"{mid} is placed but its prerequisite {p} is neither done nor in the roadmap")
         kind = modules[mid]["kind"]
         if kind in ("goal", "prerequisite"):
-            if mid in state.finished_at or mid in state.claimed:
-                problems.append(f"{mid}: already finished or claimed, yet placed again")
+            if mid in state.finished_at:
+                problems.append(f"{mid}: already finished, yet placed again")
             elif state.level(m.topic_id) >= m.level:
                 problems.append(f"{mid}: {m.topic_id} is already shown at level {state.level(m.topic_id)}")
             elif covered.get(m.topic_id, 0) >= m.level:

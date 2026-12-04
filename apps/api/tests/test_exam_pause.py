@@ -75,3 +75,19 @@ def test_settings_and_exam_breaks_are_checked() -> None:
         check_profile(kb(), profile(breaks=[{"from": "2027-01-01", "to": "2027-01-02", "kind": "party"}]))
     with pytest.raises(KBError):
         check_profile(kb(), profile(exam_pause={"on": True, "before": 90, "rest": 2, "ramp": 5}))
+
+
+def test_one_set_of_limits_and_the_default_is_on() -> None:
+    """B9: Profile allowed rest up to 14 and ramp up to 21, the engine 30 for each; a missing setting meant "off"."""
+    from api.roadmap.daycap import PAUSE_DEFAULT, PAUSE_MAX
+    from api.roadmap.kb import KBError
+    from api.routes.profile import ExamPauseIn
+
+    assert PAUSE_DEFAULT == {"on": True, "before": 7, "rest": 2, "ramp": 5}
+    for k, top in PAUSE_MAX.items():
+        ExamPauseIn(**{**PAUSE_DEFAULT, k: top})
+        with pytest.raises(ValueError):
+            ExamPauseIn(**{**PAUSE_DEFAULT, k: top + 1})
+        p = {**profile(), "exam_pause": {**PAUSE_DEFAULT, k: top + 1}}
+        with pytest.raises(KBError, match="between 0 and"):
+            check_profile(kb(), p)

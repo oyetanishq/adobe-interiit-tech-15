@@ -308,7 +308,7 @@ def answer(check_id: int, body: AnswerIn, user: CurrentStudent, db: Db) -> dict[
         checks.record(state, q, 1.0 if graded["correct"] else 0.0, graded["counted"], body.response_ms, extra={
             "chosen": body.option_id, "answer": graded["correct_option_id"], "explanation": graded["explanation"] or "",
             "why": graded["why"], "confidence": body.confidence, "prompt": bank.statement(q) or q.title, "options": public["options"],
-        })
+        }, confidence=body.confidence)
     elif q.kind == "written":
         if not body.text:
             raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Write an answer")

@@ -45,6 +45,12 @@ def exam_spans(kb: KB, profile: dict) -> list[tuple[date, date]]:
     return spans
 
 
+# The exam pause's limits and default (B9): Profile, this engine and the web form each had their own, and a missing
+# setting meant "off" while the database's default is on. The default matches migration 0033's column default.
+PAUSE_MAX = {"before": 30, "rest": 14, "ramp": 21}
+PAUSE_DEFAULT = {"on": True, "before": 7, "rest": 2, "ramp": 5}
+
+
 def pause(kb: KB, profile: dict, d: date) -> tuple[str, float, date] | None:
     """How the exam pause (`profile["exam_pause"]`, docs/exam-pause.md) changes day d, if it does:
     ("exam_prep" | "exam", 0, exam end) no roadmap tasks in the days before an exam and during it;
@@ -54,7 +60,7 @@ def pause(kb: KB, profile: dict, d: date) -> tuple[str, float, date] | None:
     p = profile.get("exam_pause") or {}
     if not p.get("on"):
         return None
-    before, rest, ramp = int(p.get("before", 7)), int(p.get("rest", 2)), int(p.get("ramp", 5))
+    before, rest, ramp = (int(p.get(k, PAUSE_DEFAULT[k])) for k in ("before", "rest", "ramp"))
     found: list[tuple[int, str, float, date]] = []  # (strength, kind, share, until): the strongest wins
     for a, b in exam_spans(kb, profile):
         if a <= d <= b:

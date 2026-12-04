@@ -31,7 +31,7 @@ from datetime import datetime
 from typing import Any
 
 from api import answers, bank, difficulty
-from api.roadmap.evidence import bkt_soft, guess_slip
+from api.roadmap.evidence import GUESS_UNSURE, bkt_soft, guess_slip
 
 PURPOSES = ("daily", "weekly", "recheck", "checkpoint", "prove", "practice")
 # the time budget in minutes: daily and module checks follow the session length the student set
@@ -159,11 +159,17 @@ def pick_practical(state: dict[str, Any], pool: list[bank.Question], met: set[st
     return min(again, key=lambda q: (max(counted.get(q.id, [datetime.min])), q.id))
 
 
-def record(state: dict[str, Any], q: bank.Question, s: float, counted: bool, ms: int | None, attempt_id: int | None = None, extra: dict[str, Any] | None = None) -> None:
-    """One answer of the check: the estimate moves (when the answer counts) and the time is spent."""
+def record(
+    state: dict[str, Any], q: bank.Question, s: float, counted: bool, ms: int | None, attempt_id: int | None = None, extra: dict[str, Any] | None = None,
+    confidence: int | None = None,
+) -> None:
+    """One answer of the check: the estimate moves (when the answer counts) and the time is spent. A right answer
+    marked "Guessing" (confidence 0) counts weakly, as it does for mastery (evidence.add_answer; B22)."""
     rung = {"mcq": 1, "written": 2, "practical": 3}[q.kind]
     if counted:
         g, sl = guess_slip(q.kind, q.level, q.cognitive_action)
+        if q.kind == "mcq" and s >= 1 and confidence == 0:
+            g = max(g, GUESS_UNSURE)
         state["p"] = round(bkt_soft(state["p"], s, g, sl), 4)
     spent = min(int(ms or 0), MAX_MS[rung]) if ms is not None else RUNG_MINUTES[rung] * 60_000
     state["spent_ms"] += spent

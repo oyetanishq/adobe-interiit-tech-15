@@ -18,6 +18,7 @@ from psycopg.types.json import Jsonb
 from api import clock
 from api.config import get_settings
 from api.roadmap.build import build_plan
+from api.roadmap.daycap import PAUSE_DEFAULT
 from api.roadmap.kb import KB, load_kb
 from api.roadmap.replan import fit_options, replan
 from api.roadmap.state import build_state
@@ -134,7 +135,7 @@ def engine_profile(db: Conn, user_id: int, overrides: dict[str, Any] | None = No
         {
             "hours": {"weekday_minutes": [int(m) for m in s["weekday_minutes"]]},
             "breaks": s["breaks"],
-            "exam_pause": s.get("exam_pause") or {"on": False},
+            "exam_pause": s.get("exam_pause") or dict(PAUSE_DEFAULT),  # the column's default (B9), not "off"
             "include_semester": bool(s["include_semester"]),
             "extra_tasks": s["extra_tasks"],
             "goal": {"variant_id": s["goal_variant_id"], "hard_date": hard if isinstance(hard, str) else hard.isoformat()},
@@ -148,13 +149,13 @@ def engine_profile(db: Conn, user_id: int, overrides: dict[str, Any] | None = No
 
 
 def events(db: Conn, user_id: int) -> list[dict[str, Any]]:
-    """The engine's event log: what the student started, finished and claimed, plus one `answer` event per
+    """The engine's event log: what the student started and finished, plus one `answer` event per
     counted answer (api/answers.py decides which count). `score` rows (one per sitting) stay in the table for
     the history pages and the streak; mastery no longer reads them. course_block is the api's own."""
     from api import answers  # imported here: answers imports this module
 
     rows = db.execute(
-        "SELECT type, payload, at, source FROM learner_events WHERE user_id = %s AND type IN ('started', 'finished', 'claim') ORDER BY id",
+        "SELECT type, payload, at, source FROM learner_events WHERE user_id = %s AND type IN ('started', 'finished') ORDER BY id",
         (user_id,),
     ).fetchall()
     log = [{**r["payload"], "type": r["type"], "at": r["at"].isoformat(), "source": r["payload"].get("source", r["source"])} for r in rows]

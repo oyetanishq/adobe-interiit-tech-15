@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field
 
 from api import chat, engine, llm, tools
 from api.db import Db
+from api.routes.tracks import FitIn, _fit_label, _fix
 from api.security import CurrentStudent
 
 router = APIRouter(prefix="/api/me", tags=["chat"])
@@ -157,6 +158,27 @@ def release_lock(lock_id: int, user: CurrentStudent, db: Db) -> None:
         tools.release_lock(db, user["id"], lock_id)
     except LookupError:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "No such lock") from None
+
+
+@router.post("/proposals/{proposal_id}/fit")
+def with_fit(proposal_id: int, body: FitIn, user: CurrentStudent, db: Db) -> dict[str, Any]:
+    """A change that doesn't fit by the target date, and what makes it fit, as one new card (the chat's "not possible"
+    card showed no way out, B15). The fix is one of the card's own alternatives; nothing is saved until accepted."""
+    uid = user["id"]
+    row = db.execute("SELECT * FROM proposals WHERE id = %s AND user_id = %s", (proposal_id, uid)).fetchone()
+    if row is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "No such proposal")
+    if row["status"] != "impossible" or not (row["preview"].get("alternatives") or {}):
+        raise HTTPException(status.HTTP_409_CONFLICT, "Only a change that doesn't fit by your date can take a fix")
+    change = row["change"]
+    first = change["args"]["changes"] if change["tool"] == "change_several" else [{"tool": change["tool"], "args": change["args"]}]
+    try:
+        out = tools.propose(db, uid, "change_several", {"changes": [*first, _fix(db, uid, body)]})
+    except tools.ToolError as exc:
+        raise HTTPException(status.HTTP_409_CONFLICT, str(exc)) from None
+    label = f"{row['preview'].get('label') or 'This change'} + {_fit_label(body)}"
+    db.execute("UPDATE proposals SET preview = jsonb_set(preview, '{label}', to_jsonb(%s::text)) WHERE id = %s", (label, out["proposal_id"]))
+    return tools.public_proposal(db.execute("SELECT * FROM proposals WHERE id = %s", (out["proposal_id"],)).fetchone())
 
 
 @router.post("/proposals/{proposal_id}")

@@ -12,7 +12,7 @@ from dataclasses import dataclass, replace
 from datetime import date, timedelta
 
 from .canon import fingerprint
-from .daycap import Day, days_between, term_for
+from .daycap import PAUSE_MAX, Day, days_between, term_for
 from .enrol import Enrolment, credit_checks, enrolment
 from .goals import Lane, allot, check_goals, lanes, other_goals
 from .kb import KB, KBError, Variant
@@ -87,7 +87,6 @@ def goal_items(kb: KB, variant: Variant, state: State, covered: dict[str, int]) 
     def satisfied(m) -> bool:
         return (
             m.module_id in state.finished_at
-            or m.module_id in state.claimed
             or state.level(m.topic_id) >= m.level
             or covered.get(m.topic_id, 0) >= m.level
         )
@@ -365,8 +364,8 @@ def check_profile(kb: KB, profile: dict) -> None:
             raise KBError("BAD_BREAK", f"a break's kind is 'break' or 'exam': {b}")
     pause = profile.get("exam_pause")
     if pause is not None:
-        if not isinstance(pause, dict) or any(not 0 <= int(pause.get(k, 0)) <= 30 for k in ("before", "rest", "ramp")):
-            raise KBError("BAD_PAUSE", "exam_pause needs before, rest and ramp between 0 and 30 days")
+        if not isinstance(pause, dict) or any(not 0 <= int(pause.get(k, 0)) <= top for k, top in PAUSE_MAX.items()):
+            raise KBError("BAD_PAUSE", "exam_pause needs " + ", ".join(f"{k} between 0 and {top} days" for k, top in PAUSE_MAX.items()))
     seen: set[str] = set()
     for t in profile.get("extra_tasks") or []:
         tid = t.get("id")

@@ -22,7 +22,7 @@ import random
 from typing import Any
 
 from api.roadmap.build import covered_now, goal_items
-from api.roadmap.evidence import LOW, MIN_ANSWERS, bkt
+from api.roadmap.evidence import LOW, MIN_ANSWERS, bkt_soft, guess_slip
 from api.roadmap.state import State, build_state
 
 from api import answers, bank, engine
@@ -243,7 +243,9 @@ def answer(db: Conn, user_id: int, diag: dict[str, Any], question_id: str, optio
         r["asked"] += 1
         r["correct"] += int(graded["correct"])
         r["questions"].append(q.id)
-        r["p"] = round(bkt(r["p"], graded["correct"]), 4)
+        # the item's own guess and slip, as mastery uses them (B22: one guess rate of 0.25 for every item)
+        g, sl = guess_slip(q.kind, q.level, q.cognitive_action)
+        r["p"] = round(bkt_soft(r["p"], 1.0 if graded["correct"] else 0.0, g, sl), 4)
         diag["asked"].append(q.id)
         if r["correct"] >= PER_TOPIC:
             r["outcome"] = "pass"

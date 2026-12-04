@@ -1,6 +1,7 @@
 /** The student's learning journey: onboarding, roadmap, practice, mastery and the buddy chat. */
 import type { ResourceCard } from "@/lib/resources";
 import { ApiError, type ExamPause, request } from "@/lib/api";
+import type { Fit } from "@/lib/tracks";
 
 const BASE_URL = import.meta.env.VITE_API_URL ?? "http://localhost:8080";
 
@@ -742,9 +743,16 @@ export interface Proposal {
 	tool?: string | null;
 	reject_reason?: RejectReason | null;
 	lock_id?: number;
+	/** Turned down as "I already know it", about one topic: the short check offered instead (B14) */
+	check_offer?: { topic_id: string; name: string } | null;
 	/** How much it moves the work planned for the next 14 days (handoff F-087) */
 	disruption?: { score: number; band: "minor" | "moderate" | "major" } | null;
-	alternatives: { fit_options?: { more_minutes_per_day: number | null; later_date: string | null }; compress?: PlanSummary & { dropped: number; shortened: number; note: string | null } } | null;
+	alternatives: {
+		fit_options?: { more_minutes_per_day: number | null; later_date: string | null };
+		compress?: PlanSummary & { dropped: number; shortened: number; note: string | null };
+		/** What the student can do when the checker refused the result (B15) */
+		fixes?: string[];
+	} | null;
 }
 
 export interface ChatMessage {
@@ -924,7 +932,9 @@ export const learnApi = {
 	renameChat: (id: number, title: string) => request<{ id: number; title: string | null }>(`/api/me/chat/sessions/${id}`, { method: "PATCH", body: { title } }),
 	openChat: (id: number) => request<{ session_id: number; messages: ChatMessage[] }>(`/api/me/chat/sessions/${id}/open`, { method: "POST" }),
 	decide: (id: number, accept: boolean, reject?: { reason?: RejectReason; rule_out?: boolean }) =>
-		request<{ status: string; reason?: RejectReason | null; lock?: { id: number; course_id: string } | null }>(`/api/me/proposals/${id}`, { method: "POST", body: { accept, ...reject } }),
+		request<{ status: string; reason?: RejectReason | null; lock?: { id: number; course_id: string } | null; check_offer?: Proposal["check_offer"] }>(`/api/me/proposals/${id}`, { method: "POST", body: { accept, ...reject } }),
+	/** A change that doesn't fit, with one of its own alternatives, as one new card (B15) */
+	withFit: (id: number, fit: Fit) => request<Proposal>(`/api/me/proposals/${id}/fit`, { method: "POST", body: fit }),
 	/** Let a course the student ruled out back into later previews */
 	releaseLock: (id: number) => request<void>(`/api/me/locks/${id}`, { method: "DELETE" }),
 };

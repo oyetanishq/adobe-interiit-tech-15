@@ -29,7 +29,6 @@ class State:
     exposure: dict[str, int] = field(default_factory=dict)  # topic -> level seen, never counted as shown
     started_at: dict[str, datetime] = field(default_factory=dict)
     finished_at: dict[str, datetime] = field(default_factory=dict)  # module, unit or extra task id
-    claimed: set[str] = field(default_factory=set)  # module ids the student says they know
     weak: dict[str, tuple[int, datetime]] = field(default_factory=dict)  # topic -> (level, when)
     recall: set[str] = field(default_factory=set)  # weak topics whose mark is a missed re-check, not a low estimate
     ratios: list[float] = field(default_factory=list)  # time spent / planned, in finish order
@@ -66,7 +65,6 @@ class State:
             "pace": self.pace / 1000,
             "spread": self.spread / 1000,
             "finished": sorted(self.finished_at),
-            "claimed": sorted(self.claimed),
             "topic_level": dict(sorted(self.topic_level.items())),
             "status": {t: ts.status for t, ts in sorted(self.topics.items())},
             "skip_first": dict(sorted(self.skip_first.items())),
@@ -171,8 +169,6 @@ def build_state(kb: KB, profile: dict, events: list[dict]) -> State:
                 if 1 / policy["idle_ratio"] <= ratio <= policy["idle_ratio"]:
                     st.ratios.append(ratio)
                     st.timed.append((module.level, ratio, _when(e)))
-        elif kind == "claim":
-            st.claimed.add(e["module_id"])
         elif kind == "answer":
             add_answer(
                 topic_state(e["topic_id"]), _when(e), bool(e["correct"]), e.get("kind", "mcq"), e.get("source", ""),

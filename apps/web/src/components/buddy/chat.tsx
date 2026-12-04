@@ -12,6 +12,8 @@ import { ANIMALS, buddySrc, COMPANIONS, type Pose } from "@/lib/buddy";
 import { CHAT_TITLE_MAX, learnApi, type Change, type ChatPage, type ChatSession, type Helpline, type Proposal, type RejectReason } from "@/lib/learn";
 import type { BuddyChat, Item, ReplyStatus } from "./use-chat";
 import { DECIDED } from "./mood";
+import { knowsApi } from "@/lib/knows";
+import type { Fit } from "@/lib/tracks";
 import { useDictation } from "./dictation";
 import { useMyBuddy } from "@/lib/use-my-buddy";
 import { resolveTheme, useTheme } from "@/lib/theme";
@@ -52,6 +54,18 @@ const REASONS: [RejectReason, string][] = [
 ];
 const SIZE = { minor: "Small", moderate: "Medium", major: "Large" } as const;
 
+/** A change that doesn't fit: the card's own alternatives as choices, each making one new card (B15) */
+function fixes(p: Proposal, day: (d: string | null) => string): { fit: Fit; title: string; detail: string }[] {
+	const fit = p.alternatives?.fit_options;
+	const trim = p.alternatives?.compress;
+	const time = (m: number) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ""}`);
+	const out: { fit: Fit; title: string; detail: string }[] = [];
+	if (fit?.more_minutes_per_day) out.push({ fit: { kind: "more_minutes", minutes: fit.more_minutes_per_day }, title: `Add ${time(fit.more_minutes_per_day)} a day`, detail: "Keeps your date and all the work." });
+	if (fit?.later_date) out.push({ fit: { kind: "later_date", date: fit.later_date }, title: `Move your date to ${day(fit.later_date)}`, detail: "The earliest date where everything fits." });
+	if (trim?.status === "fits") out.push({ fit: { kind: "compress" }, title: "Keep the date, trim optional work", detail: `Every must-have stays. ${trim.dropped} optional modules dropped and ${trim.shortened} shortened.` });
+	return out;
+}
+
 export function Decision({ proposal, applyOnly = false, onDecided }: { proposal: Proposal; applyOnly?: boolean; onDecided?: (accepted: boolean) => void }) {
 	const [p, setP] = useState(proposal);
 	const [busy, setBusy] = useState(false);
@@ -60,13 +74,15 @@ export function Decision({ proposal, applyOnly = false, onDecided }: { proposal:
 	const [asking, setAsking] = useState(false);
 	const [reason, setReason] = useState<RejectReason | null>(null);
 	const [ruleOut, setRuleOut] = useState(false);
+	// the card that follows this one: the short check after "I already know it" (B14), or this change with a fix (B15)
+	const [next, setNext] = useState<Proposal | null>(null);
 	const elective = p.tool === "choose_elective";
 	const decide = async (accept: boolean) => {
 		setBusy(true);
 		setError(null);
 		try {
 			const res = await learnApi.decide(p.id, accept, accept ? undefined : { reason: reason ?? undefined, rule_out: elective && ruleOut });
-			setP({ ...p, status: res.status as Proposal["status"], reject_reason: res.reason ?? p.reject_reason, lock_id: res.lock?.id ?? p.lock_id });
+			setP({ ...p, status: res.status as Proposal["status"], reject_reason: res.reason ?? p.reject_reason, lock_id: res.lock?.id ?? p.lock_id, check_offer: res.check_offer ?? p.check_offer });
 			setAsking(false);
 			onDecided?.(accept);
 			window.dispatchEvent(new CustomEvent(DECIDED, { detail: { accepted: accept } }));
@@ -74,6 +90,17 @@ export function Decision({ proposal, applyOnly = false, onDecided }: { proposal:
 		} catch (e) {
 			setError(e instanceof Error ? e.message : "Couldn’t save your decision");
 			if (e instanceof Error && /changed since|no longer passes/.test(e.message)) setP({ ...p, status: "stale" });
+		} finally {
+			setBusy(false);
+		}
+	};
+	const follow = async (make: () => Promise<Proposal>) => {
+		setBusy(true);
+		setError(null);
+		try {
+			setNext(await make());
+		} catch (e) {
+			setError(e instanceof Error ? e.message : "Couldn’t prepare that");
 		} finally {
 			setBusy(false);
 		}
@@ -168,6 +195,34 @@ export function Decision({ proposal, applyOnly = false, onDecided }: { proposal:
 					)}
 				</p>
 			)}
+			{p.status === "rejected" && p.check_offer && !next && (
+				<p className="buddy-reasons-done">
+					Show it in a 3-question check on {p.check_offer.name}, and the answers decide what you can skip.{" "}
+					<button type="button" className="buddy-link" disabled={busy} onClick={() => void follow(() => knowsApi.propose({ tool: "claim_known", args: { topic_id: p.check_offer!.topic_id } }))}>
+						Prepare the check
+					</button>
+				</p>
+			)}
+			{p.status === "impossible" && (p.alternatives?.fixes?.length ?? 0) > 0 && (
+				<ul className="buddy-fixes">
+					{p.alternatives!.fixes!.map((f) => (
+						<li key={f}>{f}</li>
+					))}
+				</ul>
+			)}
+			{p.status === "impossible" && !next && fixes(p, day).length > 0 && (
+				<div className="buddy-reasons">
+					<p>To make room, pick one. You’ll see the whole change before anything is saved.</p>
+					<div role="group" aria-label="How to make it fit">
+						{fixes(p, day).map((f) => (
+							<button key={f.fit.kind} type="button" disabled={busy} title={f.detail} onClick={() => void follow(() => learnApi.withFit(p.id, f.fit))}>
+								{f.title}
+							</button>
+						))}
+					</div>
+				</div>
+			)}
+			{next && <Decision proposal={next} />}
 			{p.status === "stale" && <p>Your roadmap changed since this preview. Ask again for an up-to-date one.</p>}
 			{error && <p role="alert">{error}</p>}
 		</section>

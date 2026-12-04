@@ -24,7 +24,7 @@ def missed(prev: dict, state: State, today: date) -> list[dict]:
             else:
                 ids = e.get("modules") or [e["module_id"]]
             for ident in ids:
-                if ident in state.finished_at or ident in state.claimed or ident in seen:
+                if ident in state.finished_at or ident in seen:
                     continue
                 seen[ident] = {"id": ident, "kind": e["kind"], "planned_for": day["date"]}
     return list(seen.values())
@@ -76,9 +76,7 @@ def diff(kb: KB, prev: dict, new: dict, state: State) -> list[dict]:
         if a is not None and b is None:
             if mid in state.finished_at:
                 continue  # finished work is not a change
-            if mid in state.claimed:
-                change, reason = "skipped", "the student says they already know it"
-            elif mid in cut:
+            if mid in cut:
                 c = cut[mid]
                 change, reason = "dropped", f"{c['class']} at weight {c['weight']:.2f}: least lost for the hours it frees"
             elif a["kind"] == "prerequisite":

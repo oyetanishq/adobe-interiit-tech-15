@@ -324,6 +324,7 @@ export function PreferenceDialog({ kind, state, onClose, onSave }: { kind: "lear
 
 const day = (d: string | null) => (d ? new Date(`${d}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "no finish date");
 
+/** Limits as the API and the engine have them (api/roadmap/daycap.py PAUSE_MAX, B9) */
 const PAUSE_FIELDS: { key: "before" | "rest" | "ramp"; label: string; hint: string; max: number }[] = [
 	{ key: "before", label: "Stop before an exam", hint: "No roadmap tasks in these days, so you can revise.", max: 30 },
 	{ key: "rest", label: "Rest after it", hint: "No study at all, to recover.", max: 14 },

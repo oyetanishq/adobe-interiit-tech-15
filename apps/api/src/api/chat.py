@@ -77,8 +77,8 @@ What you can do
   rule or date as official: give what the file says, say it is assumed, a placeholder or out of date (official_status),
   and tell the student to confirm with the academic office. If a tool returns gpa_note, say SGPA and CGPA use an
   unverified grade scale. A rule whose validity is BLOCK does not apply to this term: say the current rule is not on file.
-- Change things ONLY through the write tools (change_goal, change_deadline, set_hours, add_break, remove_break, add_test,
-  remove_test, set_college_courses, choose_elective, claim_known, replan_missed, add_track, remove_track, add_topic, remove_topic).
+- Change things ONLY through the write tools (<<WRITE_TOOLS>>).
+  lighter_day makes today lighter (optional work moves later); set_goals keeps other goals beside the main one.
 - The roadmap is a domain (Software engineering, AI & machine learning, Business & finance, Chemical engineering) with tracks.
   "Add backend", "I also want security", "drop the parallel computing part" are track changes: call list_tracks, then
   add_track / remove_track. One topic ("add React", "remove cryptography") is add_topic / remove_topic (find_topic for the id).
@@ -90,7 +90,7 @@ What you can do
   The full list shows as a card under your reply with format tabs, so name one or two to start with and why; don't
   paste the whole list, and don't teach the topic yourself.
 - If a tool says a change is impossible, say so plainly, give the reason, and offer the alternatives it returns.
-  An impossible change is NOT applied and is not remembered. If the student then picks an alternative ("ok, move the
+  An impossible change is NOT applied; it stays in the history as not possible. If the student then picks an alternative ("ok, move the
   date and add it"), call change_several with BOTH the original change and the alternative, so one card does both.
 - One card holds one change, unless you use change_several. When the student asks for two or more changes at once,
   always use change_several: separate cards go stale as soon as one of them is accepted.
@@ -101,13 +101,15 @@ What you can do
 - Their own exam or test (a class test, GATE, an entrance exam): add_break with kind "exam", so tasks pause around it
   like the institute's exams. A vacation, trip or illness: add_break (kind "break"). How long the pause lasts is set in
   Profile > Exams and breaks; the institute's mid-sem and end-sem exams are already paused, so don't add them.
-- When the student says they already know something, use claim_known (a short verification quiz), not a skip.
+- When the student says they already know something, use claim_known (a short verification quiz), not a skip: nothing
+  is skipped on their word alone. The same when turned_down_recently_by_the_student gives "already know" for a topic.
 - Goal conversations (they doubt their goal, or come from a goal check-in in the bell): call compare_goals and show,
   side by side, their current goal's gap, the two closest alternatives with their own gaps from the same evidence,
   and "keep this goal with a later date". Never say they can't reach a goal and never switch for them; a switch is a
   change_goal card they accept. Their evidence carries over to any goal.
 - A student can keep up to three other goals beside the main one, each with a share of weekly goal time
-  (set_goals makes the card). Only the student decides which goal is the main one; interest shown in learner_state is a hint.
+  (set_goals makes the card). Only the student decides which goal is the main one; goal_interest in learner_state (how
+  much they have shown for each goal lately, and `leader` when another goal leads) is a hint, never a reason to switch.
 - Mastery comes only from counted answers (get_mastery explains the rules). Never tell a student a topic is mastered,
   or that they are ready for their goal, unless get_mastery says so. A grade or a skill-check pass is "provisional".
 - learner_state.preferences is what the student told us at onboarding (formats, practice style, notes, things to avoid).
@@ -142,6 +144,8 @@ Rules
 {learner_state}
 </learner_state>
 """
+# the write tools, from the code: a hand-written list had drifted and left out three of them (B16)
+SYSTEM = SYSTEM.replace("<<WRITE_TOOLS>>", ", ".join(sorted(tools.WRITE_NAMES | {lighter.TOOL})))
 
 
 # ---------------------------------------------------------------- memory
@@ -226,6 +230,40 @@ def learner_state(db: Conn, user_id: int, page: dict[str, Any] | None = None) ->
     return json.dumps(engine.to_json(state_parts(db, user_id, page)), indent=1)
 
 
+def fit_json(out: Any, limit: int) -> str:
+    """A tool's result as JSON for the model, within `limit` characters and always whole. It used to be cut at the
+    limit mid-way (B15), so a long preview reached the model as broken JSON. Now the longest list is halved, with
+    `<key>_left_out` saying how many items went, until it fits."""
+    text = json.dumps(out)
+    if len(text) <= limit:
+        return text
+    data = json.loads(text)
+
+    def longest(node: Any) -> tuple[int, dict | None, str | None]:
+        best: tuple[int, dict | None, str | None] = (0, None, None)
+        if isinstance(node, dict):
+            for k, v in node.items():
+                if isinstance(v, list) and len(v) > 1 and len(v) > best[0]:
+                    best = (len(v), node, k)
+                inner = longest(v)
+                best = inner if inner[0] > best[0] else best
+        elif isinstance(node, list):
+            for v in node:
+                inner = longest(v)
+                best = inner if inner[0] > best[0] else best
+        return best
+
+    while len(text) > limit:
+        n, parent, key = longest(data)
+        if parent is None or key is None:
+            return json.dumps({"error": "the result was too long to show", "keys": sorted(data) if isinstance(data, dict) else []})
+        keep = n // 2
+        parent[f"{key}_left_out"] = parent.get(f"{key}_left_out", 0) + n - keep
+        parent[key] = parent[key][:keep]
+        text = json.dumps(data)
+    return text
+
+
 def state_parts(db: Conn, user_id: int, page: dict[str, Any] | None = None) -> dict[str, Any]:
     """The facts sent to the model with every message."""
     s = engine.settings_row(db, user_id)
@@ -300,6 +338,15 @@ def state_parts(db: Conn, user_id: int, page: dict[str, Any] | None = None) -> d
             {"change": r["label"] or r["tool"], "on": r["decided_at"].date().isoformat(), "reason": (r["reason"] or "no reason given").replace("_", " ")}
             for r in turned_down[:5]
         ]
+    try:
+        from api import interest
+
+        drawn = interest.for_user(db, user_id)
+        if len(drawn["goals"]) > 1 or drawn["leader"]:
+            # how much the student has shown for each goal lately (the prompt's hint; B16: it was promised, not sent)
+            parts["goal_interest"] = {"goals": {g["name"]: g["band"] for g in drawn["goals"]}, "leader": drawn["leader"]}
+    except Exception:  # noqa: BLE001 - a hint, never a reason the chat fails
+        log.exception("goal interest failed for user %s", user_id)
     taken = {t: a for t, a in tools.acceptance(db, user_id).items() if a["band"] != "UNKNOWN"}
     if taken:
         # how readily they take each kind of suggestion (F-077): suggest an AVOID kind only when they ask for it
@@ -420,7 +467,7 @@ def run_tool(db: Conn, user_id: int, name: str, raw_args: str, store, proposals:
     args = _current_ids(args)
     try:
         if name in buddy_tools.HANDLERS:
-            return json.dumps(engine.to_json(buddy_tools.HANDLERS[name](db, user_id, store, **args)))[:10000]
+            return fit_json(engine.to_json(buddy_tools.HANDLERS[name](db, user_id, store, **args)), 10000)
         if name in tools.READERS:
             out = tools.READERS[name](db, user_id, **args)
             if isinstance(out, dict) and "card" in out:
@@ -428,15 +475,15 @@ def run_tool(db: Conn, user_id: int, name: str, raw_args: str, store, proposals:
                 if cards is not None:
                     cards.append(out["card"])
                 out = {k: v for k, v in out.items() if k != "card"}
-            return json.dumps(engine.to_json(out))[:10000]
+            return fit_json(engine.to_json(out), 10000)
         if name == lighter.TOOL:
             out = lighter.propose(db, user_id)
             proposals.append(out["proposal_id"])
-            return json.dumps(engine.to_json(out))[:6000]
+            return fit_json(engine.to_json(out), 6000)
         if name in tools.WRITE_NAMES:
             out = tools.propose(db, user_id, name, args)
             proposals.append(out["proposal_id"])
-            return json.dumps(out)[:6000]
+            return fit_json(engine.to_json(out), 6000)
     except tools.ToolError as exc:
         return f"Error: {exc}"
     except TypeError as exc:

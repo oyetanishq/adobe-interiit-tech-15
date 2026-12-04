@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import math
 import re
 from datetime import date, datetime, timezone
@@ -23,6 +24,7 @@ from api.hours import week_problem
 from api.engine import Conn, kb
 from api.mastery import mastery, required_levels
 
+log = logging.getLogger(__name__)
 DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
 
 
@@ -1025,6 +1027,30 @@ def _hash(base_version: int, change: dict[str, Any], fingerprint: str) -> str:
     return hashlib.sha256(json.dumps([base_version, change, fingerprint], sort_keys=True, default=str).encode()).hexdigest()
 
 
+def checker_fixes(problems: list[str]) -> list[str]:
+    """One plain line per kind of problem the checker found, saying what the student can do. A problem that is not
+    theirs to fix (the planner broke one of its own rules) is logged and said once."""
+    out: list[str] = []
+
+    def add(line: str) -> None:
+        if line not in out:
+            out.append(line)
+
+    for x in problems:
+        if "ruled out" in x:
+            add("It picks a course you ruled out. Choose another, or undo the rule-out on the card where you made it.")
+        elif "over the limit of" in x:
+            add("It puts this term over the credit limit. Pick a course with fewer credits, or drop an overload.")
+        elif "under the minimum of" in x:
+            add("It leaves this term under the minimum credits. Keep an elective in, or add one.")
+        elif "buffer is" in x:
+            add("It leaves too little spare time before your date. A later date or more time a day makes room.")
+        else:
+            log.warning("checker refused a preview: %s", x)
+            add("The planner couldn't build this one correctly. That's on our side, not your change: try asking a different way.")
+    return out
+
+
 def store_proposal(
     db: Conn,
     uid: int,
@@ -1057,6 +1083,10 @@ def store_proposal(
     if problems:
         status = "impossible"
         note = "The engine's checker rejected the result: " + "; ".join(problems[:3])
+        # what the student can do about it (B15: a checker refusal came with no way out)
+        alternatives = {**(alternatives or {}), "fixes": checker_fixes(problems)}
+        if any("buffer is" in x for x in problems) and "fit_options" not in alternatives:
+            alternatives["fit_options"] = engine.fit_choices(db, uid, overrides)
     changes = plan.get("changes", [])
     preview = engine.to_json(
         {
@@ -1198,10 +1228,20 @@ def acceptance_bands(decisions: list[tuple[str, bool, float]]) -> dict[str, dict
     return out
 
 
+def check_offer(row: dict[str, Any]) -> dict[str, str] | None:
+    """A change turned down because the student "already knows it", about one topic: offer the short check that
+    lets the answers decide (claim_known), since nothing is skipped on the student's word (B14)."""
+    change = row.get("change") or {}
+    tid = (change.get("args") or {}).get("topic_id")
+    if row.get("status") != "rejected" or row.get("reject_reason") != "already_know" or change.get("tool") == "claim_known" or tid not in kb().topics:
+        return None
+    return {"topic_id": tid, "name": kb().topics[tid].name}
+
+
 def public_proposal(row: dict[str, Any]) -> dict[str, Any]:
     p = dict(row["preview"])
     p.pop("plan", None)
-    extra = {"tool": (row.get("change") or {}).get("tool"), "reject_reason": row.get("reject_reason")}
+    extra = {"tool": (row.get("change") or {}).get("tool"), "reject_reason": row.get("reject_reason"), "check_offer": check_offer(row)}
     return engine.to_json({"id": row["id"], "status": row["status"], "created_at": row["created_at"], "base_plan_version": row["base_plan_version"], **extra, **p})
 
 
@@ -1237,7 +1277,7 @@ def decide(
         lock = None
         if rule_out:
             lock = _rule_out(db, uid, row, reason)
-        return {"status": "rejected", "reason": reason, "lock": lock}
+        return {"status": "rejected", "reason": reason, "lock": lock, "check_offer": check_offer({**row, "status": "rejected", "reject_reason": reason})}
     cur = engine.current_plan(db, uid)
     plan = row["preview"].get("plan")
     if cur is None or cur["version"] != row["base_plan_version"] or plan is None:

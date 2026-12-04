@@ -82,7 +82,7 @@ number are in `docs/personalisation/README.md`.
 | Ten counted answers without mastery | The topic is stuck, until the student tries another way in (a `method` event) |
 | A mastered topic answered wrong when its re-check is due (7, 14, then 28 days) | Back to learning, with one review of the topic's last finished module |
 | Finished module | Exposure only. It never raises the level by itself |
-| Claim ("I already know this") | Removes the module, and is kept as a claim |
+| "I already know this" | Nothing is skipped on the student's word: the app books a short check before the topic's modules (`claim_known`), and its counted answers decide |
 | Time spent on finished modules | Sets the pace once five modules are done: the median of time spent over planned time for the last ten, kept between 0.7 and 1.5 |
 
 **3. Work out this term's courses.** The profile says semester 5, and 4 August falls in the odd
@@ -100,7 +100,7 @@ while it is undecided.
 
 **4. Pick the goal modules still needed.** A module is needed when its topic belongs to a skill of
 the goal, its level is at or below the level the goal requires for that skill, and nothing already
-covers it. Covered means finished, claimed, shown at that level by the answers, or taught by one
+covers it. Covered means finished, shown at that level by the answers, or taught by one
 of this term's courses. The first module of a provisional or mastered topic is covered too, but
 only while a later module of the same topic stays in the roadmap to confirm it: a pass never
 removes a whole topic. Prerequisites that are not covered are then pulled in, even from outside
@@ -385,7 +385,6 @@ and every unfinished extra task is placed in full.
 | `answer` | `topic_id`, `question_id`, `kind` (`mcq`, `practical`, `written`), `correct`, `source`, `at`, `seq` | One counted answer: one update of the topic's estimate. `source: "diagnostic"` marks the skill check. `seq` keeps answers saved in the same second in order |
 | `method` | `topic_id`, `method`, `at` | The student tried another way in (a worked example). A stuck topic goes back to learning |
 | `score` | `topic_id`, `score`, `source`, `at` | Ignored. The app keeps one per sitting for its history pages |
-| `claim` | `module_id`, `at` | Removes the module, recorded as a claim |
 | `grade` | `course_id`, `grade`, `at` | As a grade in the profile: provisional (B- or better) or a flagged weak pass |
 
 ## Where things live

@@ -85,11 +85,25 @@ def b_of(q: bank.Question, known: dict[str, float]) -> float:
 
 
 def first_answers(db: Conn) -> list[dict[str, Any]]:
-    """Every student's first graded answer to every item, oldest first."""
-    return db.execute(
-        "SELECT * FROM (SELECT DISTINCT ON (user_id, question_id) user_id, question_id, topic_id, kind, correct, score, id FROM attempts "
-        "WHERE context <> 'run' AND status = 'graded' ORDER BY user_id, question_id, id) t ORDER BY id"
+    """Every student's first graded answer to every item, oldest first, when it counted: not a rapid guess and not
+    given after the item was shown as a worked example (B22: those trained the Elo too, so items looked easier than
+    they are). The same rules decide whether an answer counts for mastery (answers.judge)."""
+    from api import answers
+
+    rows = db.execute(
+        "SELECT * FROM (SELECT DISTINCT ON (user_id, question_id) user_id, question_id, topic_id, kind, correct, score, answer, response_ms, at, id "
+        "FROM attempts WHERE context <> 'run' AND status = 'graded' ORDER BY user_id, question_id, id) t ORDER BY id"
     ).fetchall()
+    medians = answers.item_medians(db)
+    shown = {r["user_id"]: r["e"] or {} for r in db.execute("SELECT user_id, data->'examples' AS e FROM dashboard_state").fetchall()}
+
+    def counted(r: dict[str, Any]) -> bool:
+        if r["kind"] == "mcq" and r["answer"] != answers.NOT_SURE and r["response_ms"] is not None and r["response_ms"] < answers.rapid_threshold(medians.get(r["question_id"])):
+            return False
+        example_at = shown.get(r["user_id"], {}).get(r["question_id"])
+        return not (example_at and r["at"] is not None and example_at <= r["at"].isoformat())
+
+    return [r for r in rows if counted(r)]
 
 
 def elo(rows: list[dict[str, Any]]) -> dict[str, tuple[float, int]]:
