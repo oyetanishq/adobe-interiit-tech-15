@@ -1,4 +1,4 @@
-"""Append hand-written or Claude-written MCQs to the question seed (data/seed/questions/<domain>.jsonl).
+"""Append hand-written MCQs to the question seed (data/seed/questions/<domain>.jsonl).
 
 Input: a JSON array, one object per question, as the writers produce it:
 
@@ -128,7 +128,7 @@ def main() -> None:
             "objective": q["objective"].strip(),
             "cognitive_action": q["cognitive_action"],
             "references": [],
-            "sources": ["claude-written from the topic and module titles"],
+            "sources": ["written from the topic and module titles"],
             "grading": None,
         }
         r["hash"] = content_hash(r)

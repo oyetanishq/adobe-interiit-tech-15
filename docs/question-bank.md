@@ -44,14 +44,14 @@ cover 137 topics (AI-ML 76, SDE 21, Chemical 20, CBF 20), about 16 each. Every o
 Questions turn on by themselves where they exist: module checks, quizzes, hands-on tasks and the onboarding skill
 check. Topics without questions keep "mark it done", and Mastery shows no Practise button for them.
 
-**Added 3 Dec 2026:** 1,082 AI-ML multiple-choice questions written by Claude from topic and module titles
+**Added 3 Dec 2026:** 1,082 AI-ML multiple-choice questions written from topic and module titles
 (`scripts/append_questions.py`), so every AI-ML topic has at least 8 per level (eigendecomposition level 3 has
 7). 485 carry a `module_id`. Each one was answered blind by a separate agent; disagreements were fixed or
 dropped. The seed now holds 3,516 items, 2,720 of them MCQs.
 
-**Added 3 Dec 2026:** 120 AI-ML hands-on tasks (70 code, 50 notebook, no manual or written ones) written by Claude from topic names and descriptions (`scripts/append_practicals.py`), so every AI-ML topic has at least one practical at each level 1–3. Every reference solution scores 100 in the grader, and a separate agent solved each task from its statement, data and samples alone, also scoring 100; statements were clarified where it hit a gap. The seed now holds 3,636 items, 722 of them practicals.
+**Added 3 Dec 2026:** 120 AI-ML hands-on tasks (70 code, 50 notebook, no manual or written ones) written from topic names and descriptions (`scripts/append_practicals.py`), so every AI-ML topic has at least one practical at each level 1–3. Every reference solution scores 100 in the grader, and a separate agent solved each task from its statement, data and samples alone, also scoring 100; statements were clarified where it hit a gap. The seed now holds 3,636 items, 722 of them practicals.
 
-**Added 3 Dec 2026:** 485 AI-ML written items (`scripts/append_written.py`), written by Claude from topic names, descriptions and module titles. Each topic gets one per module, at the top of that module's level band, plus three level-3 re-checks; 205 carry a `module_id` (the rest are re-checks, or modules whose title names no concept). Every item has 2–4 criteria with 2 checks each and three example answers (strong, middle, weak) with the checks each earns. A separate agent marked the examples blind, without labels or found lists; 39 items where it disagreed were reworded and marked blind again until they agreed. AI-ML now has 589 written items, at least 3 at level 3 in every topic. The seed now holds 4,121 items.
+**Added 3 Dec 2026:** 485 AI-ML written items (`scripts/append_written.py`), written from topic names, descriptions and module titles. Each topic gets one per module, at the top of that module's level band, plus three level-3 re-checks; 205 carry a `module_id` (the rest are re-checks, or modules whose title names no concept). Every item has 2–4 criteria with 2 checks each and three example answers (strong, middle, weak) with the checks each earns. A separate agent marked the examples blind, without labels or found lists; 39 items where it disagreed were reworded and marked blind again until they agreed. AI-ML now has 589 written items, at least 3 at level 3 in every topic. The seed now holds 4,121 items.
 
 **Changed 4 Dec 2026 (docs/shared-skills.md):** 84 questions moved to two shared topics in a new file,
 `data/seed/questions/core.jsonl`: `core_programming.python_basics` and `core_data.sql_querying` (50 MCQs, 24
@@ -79,7 +79,7 @@ Edit the seed through the converter, not by hand: each record's hash and version
 appends MCQs written from a topic's name, description and module titles (no lesson content) straight to
 `data/seed/questions/<domain>.jsonl`. It checks each one (4 distinct options, one answer, level 1–3, a
 `module_id` of that topic, no repeated title), spreads the answers over A–D, gives the next free id and writes
-the hash. These records carry `module_id` (or null) and `sources: ["claude-written …"]`. **Caution:** running
+the hash. These records carry `module_id` (or null) and `sources: ["written …"]`. **Caution:** running
 `questions_to_seed.py` rebuilds `<domain>.jsonl` from the generator's bank, so it drops them; re-append after it.
 
 `apps/api/scripts/append_practicals.py TASK_DIR…` does the same for hands-on tasks in the generator's bank layout (`question.yaml`, `challenge.yaml`, statement, cases or data, reference). It checks ids, topic and module, difficulty, that rubric marks sum to 100, that every tolerance check has a tolerance, and that no file has CRLF line endings; `--remove ID…` takes tasks out again. Restart the grader afterwards so it picks them up.

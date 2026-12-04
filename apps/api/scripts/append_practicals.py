@@ -83,7 +83,7 @@ def build(folder: Path) -> dict[str, Any]:
         "metadata": f"{qid}/question.yaml",
     }
     meta = {"objective": q.get("objective"), "cognitive_action": q["cognitive_action"],
-            "sources": ["claude-written from the topic name and description"]}
+            "sources": ["written from the topic name and description"]}
     r = record(folder.parent, entry, meta)
     assert r is not None
     r["module_id"] = module_id

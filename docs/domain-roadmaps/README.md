@@ -153,7 +153,7 @@ track per area. I will draft them for review in phase 0.
 
 **Your answers:** old goals and old question bank removed (the archive was deleted on 2 Dec 2026; the tests keep a trimmed copy in `apps/api/tests/fixtures/`);
 questions hidden for now; college courses kept but no longer part of the roadmap; one domain per student;
-tracks drafted by Claude for all four domains, for you to review.
+draft tracks for all four domains, for review.
 
 **The goal id holds everything.** No new columns were needed. A student's goal is stored as
 `sde:foundations+backend;add=topic1;drop=topic2` in `learner_settings.goal_variant_id`. The engine builds that goal

@@ -1,4 +1,4 @@
-"""Append Claude-written written-answer items to the question seed (data/seed/questions/<domain>.jsonl).
+"""Append written-answer items to the question seed (data/seed/questions/<domain>.jsonl).
 
 The input is a JSON list of items:
 
@@ -37,7 +37,7 @@ ROOT = Path(__file__).resolve().parents[3]
 SEED = ROOT / "data" / "seed"
 ACTIONS = {"remember", "understand", "apply", "analyze", "evaluate", "create"}
 SNAKE = re.compile(r"^[a-z0-9_]+$")
-NOTE = "Written by Claude from the topic name, description and module title. A second agent marked the examples blind."
+NOTE = "Written from the topic name, description and module title. A second agent marked the examples blind."
 
 
 def _roadmap(domain: str) -> tuple[dict[str, dict[str, str]], dict[str, str]]:
@@ -135,7 +135,7 @@ def record(it: dict[str, Any], topic: dict[str, str], qid: str) -> dict[str, Any
         "objective": it["objective"].strip(),
         "cognitive_action": it["cognitive_action"],
         "references": [],
-        "sources": ["claude-written from the topic name, description and module titles"],
+        "sources": ["written from the topic name, description and module titles"],
         "grading": None,
     }
     r["hash"] = content_hash(r)
