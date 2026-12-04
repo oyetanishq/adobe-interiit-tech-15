@@ -187,6 +187,36 @@ export interface Question {
 	languages?: string[];
 	statement_md: string;
 	options: { id: string; text: string }[];
+	/** A chapter (or a written debrief) of a SQL story case (docs/sql-story-questions.md) */
+	story?: StoryPlace | null;
+}
+
+export interface StoryPlace {
+	case_id: string;
+	case_title: string;
+	/** A chapter: its number and the case's length */
+	chapter?: number;
+	chapters?: number;
+	/** A written debrief: the chapter it follows */
+	after_chapter?: number;
+}
+
+export interface StoryCase {
+	case_id: string;
+	title: string;
+	topic_id: string;
+	chapters: { id: string; chapter: number; title: string; level: number | null; state: "new" | "tried" | "solved"; clue: string | null }[];
+	debriefs: { id: string; after_chapter: number | null; title: string; level: number | null; state: "new" | "done" }[];
+	solved: number;
+	/** The first chapter not solved yet */
+	next: string | null;
+	closed: boolean;
+}
+
+/** After a story chapter's run or submit that didn't match: what differs on the sample, and the next hint */
+export interface StoryHelp {
+	diagnosis: string | null;
+	hint: { text: string; step: number; of: number } | null;
 }
 
 export type Language = "cpp" | "python";
@@ -535,7 +565,7 @@ export interface TopicPractice {
 	name: string;
 	skill: string;
 	mcq_count: number;
-	items: { id: string; kind: string; software: string; languages?: string[]; title: string; difficulty: string | null; last: { score: number | null; status: string } | null }[];
+	items: { id: string; kind: string; software: string; languages?: string[]; title: string; difficulty: string | null; last: { score: number | null; status: string } | null; story?: StoryPlace | null }[];
 }
 
 export interface Quiz {
@@ -576,6 +606,8 @@ export interface AttemptView {
 	/** Only the first full submit of a task is evidence */
 	counted?: boolean;
 	why?: string | null;
+	/** A story chapter that didn't match yet */
+	story_help?: StoryHelp | null;
 }
 
 export interface GraderResult {
@@ -920,6 +952,8 @@ export const learnApi = {
 	finishSet: (id: number) => request<SetView>(`/api/me/sets/${id}/finish`, { method: "POST" }),
 
 	practiceTopic: (id: string) => request<TopicPractice>(`/api/me/practice/topics/${encodeURIComponent(id)}`),
+	/** The SQL story cases, each chapter with this student's state and the clues of solved ones */
+	cases: () => request<StoryCase[]>("/api/me/practice/cases"),
 	/** Without `count`, the student's session length (onboarding's practice settings) decides */
 	startQuiz: (topic_id: string, count?: number, task_id?: string) => request<Quiz>("/api/me/quiz", { method: "POST", body: { topic_id, count, task_id } }),
 	answerQuiz: (quiz_id: string, question_id: string, option_id: string, response_ms: number) =>

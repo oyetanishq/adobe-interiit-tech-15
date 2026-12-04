@@ -10,3 +10,5 @@ __pycache__/
 # Seed data and question bank: stored outside git (S3 or Hugging Face)
 /data/
 template
+# SQL story task folders, built from scripts/sql_stories/cases (docs/sql-story-questions.md)
+apps/api/scripts/sql_stories/out/

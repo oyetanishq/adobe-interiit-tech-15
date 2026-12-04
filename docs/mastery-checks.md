@@ -40,7 +40,7 @@ We already own three graders:
 | **Written** | The language model goes through the marking guide and, for each check, says "found" or "not found". For each "found" it must copy the exact words from the student's answer. Our code then makes sure those words really are in the answer and counts the points. **The model never gives the score itself.** | `api/llm.py: grade_written`, `score_checks` |
 | **Practical** | Runs the student's code in a locked-down sandbox with no network, against hidden tests, and marks it with a fixed rubric. | `apps/grader`, called from `api/grader.py` |
 
-The bank has 4,121 items: 2,720 MCQs, 679 written items and 722 practicals. 135 of the 150 topics with
+The bank has 4,132 items: 2,720 MCQs, 679 written items and 733 practicals (5 Dec 2026). 135 of the 150 topics with
 questions have all three kinds; all 83 AI-ML topics do.
 
 ### 1.2 What goes wrong
@@ -253,7 +253,7 @@ description and module titles (`apps/api/scripts/append_questions.py`). AI-ML is
 (3 Dec 2026): all 83 topics have 8 MCQs per level (eigendecomposition level 3 has 7) (1,082 new questions, 485 tagged to a module). Each was answered
 blind by a second agent without the key; disagreements were fixed or dropped. Other domains follow.
 
-Rung 3 needs a hands-on task at the topic's level. AI-ML now has one at every level of all 83 topics (3 Dec 2026: 120 new code and notebook tasks, `apps/api/scripts/append_practicals.py`). Each was written from the topic's name and description, its reference solution scores 100 in the grader, and a second agent solved it from the statement alone and also scored 100.
+Rung 3 needs a hands-on task at the topic's level. AI-ML now has one at every level of all 83 topics (3 Dec 2026: 120 new code and notebook tasks, `apps/api/scripts/append_practicals.py`). Each was written from the topic's name and description, its reference solution scores 100 in the grader, and a second agent solved it from the statement alone and also scored 100. The shared SQL topic (`core_data.sql_querying`) has 6 per level since 5 Dec 2026: chapters of two SQL story cases, each a real query graded on sample and hidden data (docs/sql-story-questions.md).
 
 Rung 2 needs a written item in the band. AI-ML has one for every module, at the top of its band, and three level-3 re-check items per topic (3 Dec 2026: 485 new, 589 in all, `apps/api/scripts/append_written.py`). A second agent marked each item's example answers blind and every disagreement was fixed. Lower levels in topics with few modules still have none (47 topic-levels): there rung 2 is skipped, and the proof comes from a practical or from the next module's written item (§2.1, step 4).
 

@@ -1,0 +1,38 @@
+id: sql-core-sql-querying-l1-05
+chapter: 2
+level: 1
+module_id: aiml_python_data.sql_databases.course_intro_to_sql_part_1_of_2
+objective: Count distinct values with COUNT(DISTINCT ...) over rows chosen by an IN subquery
+cognitive_action: apply
+concepts: [count_distinct, subquery]
+title: "Case file 2: How many could be hurt?"
+tables: [companies, applications]
+columns: [applicants]
+recap_md: |
+  A **Zentro Labs** (C-07, 32 LPA) offer leaked before the 10:00 results release on 14 December 2026. Zentro
+  is one of the companies offering more than 20 LPA.
+story_md: |
+  If results leaked for one big company, they might have leaked for others. The dean asks how many students
+  applied to at least one of the big-package companies.
+task_md: |
+  Return one column, `applicants`: the number of **different students** who have at least one row in
+  `applications` for a company offering **more than 20 LPA**.
+reference: |
+  SELECT COUNT(DISTINCT student_id) AS applicants
+  FROM applications
+  WHERE company_id IN (SELECT company_id FROM companies WHERE ctc_lpa > 20)
+traps:
+  - why: "COUNT(*) counts rows, not students"
+    explain: "A student has a row for each round and each company, and a portal glitch recorded some rows twice."
+    sql: SELECT COUNT(*) AS applicants FROM applications WHERE company_id IN (SELECT company_id FROM companies WHERE ctc_lpa > 20)
+  - why: ">= 20 includes Northwind Analytics' exactly-20 package"
+    sql: SELECT COUNT(DISTINCT student_id) AS applicants FROM applications WHERE company_id IN (SELECT company_id FROM companies WHERE ctc_lpa >= 20)
+  - why: "COUNT(student_id) still counts repeated students"
+    sql: SELECT COUNT(student_id) AS applicants FROM applications WHERE company_id IN (SELECT company_id FROM companies WHERE ctc_lpa > 20)
+hints:
+  - "First find the big-package companies, then the applications to them. `WHERE company_id IN (SELECT ...)` does both in one query."
+  - "Your number is too big? Each student has several rows. COUNT(DISTINCT student_id) counts each student once."
+editorial_md: |
+  The subquery picks the companies; the outer query counts each student once. `COUNT(*)` would count every
+  round of every application, and the rows the portal recorded twice.
+clue: "Hundreds of students applied to the big-package companies. Whoever leaked Zentro's results didn't hurt just one person."

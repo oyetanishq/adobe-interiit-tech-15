@@ -1,0 +1,57 @@
+id: sql-core-sql-querying-l3-04
+chapter: 7
+level: 3
+module_id: aiml_python_data.sql_databases.course_advanced_sql_part_1_of_2
+objective: Pick each group's latest row with ROW_NUMBER() OVER (PARTITION BY ... ORDER BY ...) and filter on it
+cognitive_action: apply
+concepts: [cte, row_number]
+title: "Case file 7: Who really holds an offer?"
+tables: [applications]
+columns: [student_id, round]
+planted: ["C-07"]
+recap_md: |
+  **Varun Pillai**, a student coordinator, opened `results.pdf` from hostel H4's network two hours before the
+  release on 14 December 2026. **Sahil Verma** (R-2210) opened it at 09:58 from the same network, and Varun's
+  panels had interviewed Sahil again and again.
+story_md: |
+  Zentro Labs (C-07) wants a clean list of who holds its offers now. The applications table keeps every
+  status ever recorded, so a student's current status is their latest row, and the portal had a glitch on
+  results day that recorded some old round-1 rows again.
+task_md: |
+  For each student with rows for company **C-07**, their current status is the row with the **highest
+  `round`**; when that round has several rows, the one with the **latest `recorded_at`**. Return `student_id`
+  and `round` for the students whose current status at C-07 is `offer`.
+reference: |
+  WITH latest AS (
+    SELECT student_id, round, status,
+           ROW_NUMBER() OVER (PARTITION BY student_id ORDER BY round DESC, recorded_at DESC) AS rn
+    FROM applications
+    WHERE company_id = 'C-07'
+  )
+  SELECT student_id, round
+  FROM latest
+  WHERE rn = 1 AND status = 'offer'
+traps:
+  - why: "Ordering by recorded_at alone"
+    explain: "The glitch recorded old round-1 rows again after some offers, so the newest row isn't always the furthest round."
+    sql: |
+      WITH latest AS (SELECT student_id, round, status, ROW_NUMBER() OVER (PARTITION BY student_id ORDER BY recorded_at DESC) AS rn
+        FROM applications WHERE company_id = 'C-07')
+      SELECT student_id, round FROM latest WHERE rn = 1 AND status = 'offer'
+  - why: "Any row with status 'offer'"
+    explain: "One offer was revoked later that day; its latest row says 'revoked'."
+    sql: SELECT DISTINCT student_id, round FROM applications WHERE company_id = 'C-07' AND status = 'offer'
+  - why: "No PARTITION BY numbers all rows together"
+    sql: |
+      WITH latest AS (SELECT student_id, round, status, ROW_NUMBER() OVER (ORDER BY round DESC, recorded_at DESC) AS rn
+        FROM applications WHERE company_id = 'C-07')
+      SELECT student_id, round FROM latest WHERE rn = 1 AND status = 'offer'
+hints:
+  - "Number each student's rows, best first, with ROW_NUMBER() OVER (PARTITION BY student_id ORDER BY ...). Row 1 is the current status."
+  - "'Best first' has two keys: the round, highest first, then recorded_at, latest first."
+  - "Filter on the row number in an outer query: a window function can't be used in the WHERE of the same SELECT."
+editorial_md: |
+  ROW_NUMBER numbers each student's rows from the current one down; the outer query keeps row 1 where it
+  says `offer`. Both sort keys matter: round first, so the glitch's late round-1 rows don't count as current,
+  then time, so a later revocation in the same round wins.
+clue: "Every current Zentro offer comes from round 3, the final interview, except three: an intern's pre-placement offer from round 1, a fast-track offer recorded on 10 December, and Sahil Verma's, recorded on his round-2 row on results day."

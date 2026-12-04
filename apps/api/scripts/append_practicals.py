@@ -87,6 +87,9 @@ def build(folder: Path) -> dict[str, Any]:
     r = record(folder.parent, entry, meta)
     assert r is not None
     r["module_id"] = module_id
+    r["domain"] = domain  # questions_to_seed only knows the generator's four domains; "core" is ours
+    if q.get("story"):  # a chapter of a SQL story case (docs/sql-story-questions.md); its hints stay on the server
+        r["story"] = q["story"]
     r["version"] = 1
     r["grading"]["challenge"]["version"] = 1
     r["hash"] = content_hash(r)
@@ -107,12 +110,18 @@ def main() -> None:
     a = ap.parse_args()
 
     if a.remove:
-        for domain in {i.split("-")[1] for i in a.remove}:
-            seed_file = KB / "questions" / f"{domain}.jsonl"
+        # look in every seed file: an id names the domain the item was written for, which may not be the file it
+        # lives in now (shared topics moved e.g. code-aiml-sql-* into core.jsonl)
+        left = set(a.remove)
+        for seed_file in sorted((KB / "questions").glob("*.jsonl")):
             rows = [json.loads(x) for x in seed_file.read_text(encoding="utf-8").splitlines() if x.strip()]
             kept = [r for r in rows if r["id"] not in a.remove]
-            print(f"removed {len(rows) - len(kept)} from {domain}")
-            _write(seed_file, kept)
+            if len(kept) != len(rows):
+                left -= {r["id"] for r in rows}
+                print(f"removed {len(rows) - len(kept)} from {seed_file.stem}")
+                _write(seed_file, kept)
+        if left:
+            print(f"not in the seed: {', '.join(sorted(left))}")
         return
 
     new = [build(f.resolve()) for f in a.folders]

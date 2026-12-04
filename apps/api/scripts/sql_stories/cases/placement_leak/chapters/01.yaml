@@ -1,0 +1,40 @@
+id: sql-core-sql-querying-l1-04
+chapter: 1
+level: 1
+module_id: aiml_python_data.sql_databases.course_intro_to_sql_part_1_of_2
+objective: Filter on a numeric threshold with WHERE and sort the result with ORDER BY
+cognitive_action: apply
+concepts: [where, order_by]
+title: "Case file 1: The big packages"
+tables: [companies]
+columns: [company_id, name, ctc_lpa]
+ordered_rows: true
+recap_md: |
+  Placement results were due at **10:00 on 14 December 2026**, but a **Zentro Labs** offer screenshot was
+  going round a hostel group by 09:30. You're the placement cell's new analyst.
+story_md: |
+  The placement officer wants to know how much is at stake. A leak matters most for the big packages, so
+  start with the companies offering them.
+task_md: |
+  Return `company_id`, `name` and `ctc_lpa` for every company offering **more than 20 LPA** (a package of
+  exactly 20 does not count). Sort by `ctc_lpa`, highest first; when two packages are equal, the smaller
+  `company_id` comes first.
+reference: |
+  SELECT company_id, name, ctc_lpa
+  FROM companies
+  WHERE ctc_lpa > 20
+  ORDER BY ctc_lpa DESC, company_id
+traps:
+  - why: ">= 20 includes a package of exactly 20"
+    explain: "Northwind Analytics offers exactly 20 LPA."
+    sql: SELECT company_id, name, ctc_lpa FROM companies WHERE ctc_lpa >= 20 ORDER BY ctc_lpa DESC, company_id
+  - why: "Ascending order"
+    sql: SELECT company_id, name, ctc_lpa FROM companies WHERE ctc_lpa > 20 ORDER BY ctc_lpa, company_id
+hints:
+  - "WHERE keeps the rows you want; ORDER BY sorts them."
+  - "'More than 20' and 'at least 20' are different conditions. Which operator says 'more than'?"
+editorial_md: |
+  `WHERE ctc_lpa > 20` keeps the big packages; companies that didn't disclose one have a NULL `ctc_lpa`, and
+  a comparison with NULL is never true, so they drop out by themselves. `ORDER BY ctc_lpa DESC, company_id`
+  gives one fixed order even when two packages are equal.
+clue: "Zentro Labs, C-07, offers 32 LPA: one of the biggest packages of the drive."

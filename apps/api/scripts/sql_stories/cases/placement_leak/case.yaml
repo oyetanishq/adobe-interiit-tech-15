@@ -1,0 +1,67 @@
+id: placement_leak
+title: The Placement Leak
+topic_id: core_data.sql_querying
+intro_md: |
+  Placement results for the December drive were due at **10:00 on 14 December 2026**, when the placement
+  cell would publish `results.pdf`. By 09:30 a screenshot of a **Zentro Labs** offer was already going round
+  a hostel group. You're the placement cell's new analyst, and its database is yours to query.
+tables:
+  students:
+    about: one row per student in the drive
+    columns:
+      student_id: the student's roll id, such as R-2210
+      name: their name
+      branch: their branch
+      cgpa: their CGPA
+      hostel: their hostel, H1 to H8
+  companies:
+    about: one row per company that came for the drive
+    columns:
+      company_id: the company's id, such as C-07
+      name: the company's name
+      sector: its sector
+      ctc_lpa: the offered package in lakhs per annum; empty when the company didn't disclose it
+  applications:
+    about: one row each time a student's status for a company was recorded
+    columns:
+      app_id: the row's id
+      student_id: the student
+      company_id: the company
+      round: the selection round, 1 (test), 2 (interview) or 3 (final interview)
+      status: cleared, rejected, offer or revoked
+      recorded_at: when the status was recorded
+  interviews:
+    about: one row per interview held
+    columns:
+      interview_id: the interview's id
+      student_id: the student interviewed
+      company_id: the company the interview was for
+      round: the round, 2 or 3
+      panel_id: the panel that took it
+      slot_at: when it was held
+  panels:
+    about: the interview panels
+    columns:
+      panel_id: the panel's id, such as P-09
+      staff_id: the staff member who sat on the panel
+      room: where it sat
+  staff:
+    about: the placement cell's staff and coordinators
+    columns:
+      staff_id: the staff id, such as ST-31
+      name: their name
+      role: placement officer, faculty coordinator, student coordinator or clerk
+      dept: their department; empty for clerks
+  access_log:
+    about: every time someone opened a file on the placement portal
+    columns:
+      user_id: a student_id (R-...) or a staff_id (ST-...)
+      resource: the file opened
+      accessed_at: when
+      ip: the IP address it was opened from
+  networks:
+    about: the campus networks
+    columns:
+      ip_prefix: the first three parts of the network's IP addresses, such as 10.45.4
+      place: where the network is
+      kind: hostel, office or lab

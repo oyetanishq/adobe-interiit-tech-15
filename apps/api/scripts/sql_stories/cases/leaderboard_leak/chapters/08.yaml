@@ -1,0 +1,76 @@
+id: sql-core-sql-querying-l3-02
+chapter: 8
+level: 3
+module_id: aiml_python_data.sql_databases.course_advanced_sql_part_1_of_2
+objective: Compare each row with the previous row of the same person using LAG() OVER (PARTITION BY ... ORDER BY ...)
+cognitive_action: apply
+concepts: [cte, lag]
+title: "Case file 8: Ninety-five seconds"
+tables: [access_log]
+columns: [student_id, accessed_at, seconds_since_previous]
+planted: ["F-07"]
+recap_md: |
+  **Kabir Menon** of team T-117 opened the restricted private labels file, and T-117 jumped more than ten
+  places overnight to win the Monsoon Cup. A few other competitors opened the file too.
+story_md: |
+  Kabir now says he opened the labels file by accident, "while browsing the drive". Someone browsing opens
+  files in a long, slow trail; someone who knows what they want goes straight to it. Measure how each
+  competitor arrived at the file.
+task_md: |
+  For every time a competitor opened the private labels file (`file_id` **F-07**), find how long it had been
+  since **that same student's** previous access to any file (an earlier open of F-07 counts too; every one
+  of these opens has an earlier access by the same student). Return `student_id`, `accessed_at` and
+  `seconds_since_previous` (whole seconds).
+
+  Organiser accounts (their `student_id` starts with `ORG-`) are not competitors: leave their opens out. The
+  log's `log_id` values come from two servers and are not in time order, so order by `accessed_at`.
+reference: |
+  WITH ordered AS (
+    SELECT student_id, file_id, accessed_at,
+           LAG(accessed_at) OVER (PARTITION BY student_id ORDER BY accessed_at) AS prev_at
+    FROM access_log
+  )
+  SELECT student_id, accessed_at,
+         CAST(EXTRACT(EPOCH FROM accessed_at - prev_at) AS BIGINT) AS seconds_since_previous
+  FROM ordered
+  WHERE file_id = 'F-07' AND student_id NOT LIKE 'ORG-%'
+traps:
+  - why: "LAG without PARTITION BY takes the previous row of anyone"
+    explain: "Someone else's access landed between Kabir's two clicks."
+    sql: |
+      WITH ordered AS (SELECT student_id, file_id, accessed_at, LAG(accessed_at) OVER (ORDER BY accessed_at) AS prev_at FROM access_log)
+      SELECT student_id, accessed_at, CAST(EXTRACT(EPOCH FROM accessed_at - prev_at) AS BIGINT) AS seconds_since_previous
+      FROM ordered WHERE file_id = 'F-07' AND student_id NOT LIKE 'ORG-%'
+  - why: "Ordering by log_id"
+    explain: "The ids come from two servers, so the 'previous' id is often not the previous moment."
+    sql: |
+      WITH ordered AS (SELECT student_id, file_id, accessed_at, LAG(accessed_at) OVER (PARTITION BY student_id ORDER BY log_id) AS prev_at FROM access_log)
+      SELECT student_id, accessed_at, CAST(EXTRACT(EPOCH FROM accessed_at - prev_at) AS BIGINT) AS seconds_since_previous
+      FROM ordered WHERE file_id = 'F-07' AND student_id NOT LIKE 'ORG-%'
+  - why: "Filtering F-07 before the window"
+    explain: "WHERE runs before window functions, so LAG would only see the labels-file opens."
+    sql: |
+      WITH ordered AS (SELECT student_id, file_id, accessed_at, LAG(accessed_at) OVER (PARTITION BY student_id ORDER BY accessed_at) AS prev_at
+        FROM access_log WHERE file_id = 'F-07')
+      SELECT student_id, accessed_at, CAST(EXTRACT(EPOCH FROM accessed_at - prev_at) AS BIGINT) AS seconds_since_previous
+      FROM ordered WHERE student_id NOT LIKE 'ORG-%'
+hints:
+  - "LAG(accessed_at) gives you the previous row's time. Previous by what order, and among whose rows?"
+  - "Compute LAG over the whole log first (in a WITH), then keep only the F-07 rows. WHERE runs before window functions."
+  - "Subtracting two timestamps gives an interval; EXTRACT(EPOCH FROM interval) turns it into seconds."
+editorial_md: |
+  The window has to see every access, so LAG runs in a CTE over the whole log, partitioned by student and
+  ordered by time; only then are the labels-file rows kept. Filtering first would make each open's
+  "previous" the previous open of the same file.
+clue: "Kabir opened the private labels 95 seconds after looking at the leaderboard snapshot: no browsing trail, straight to the file."
+alternates:
+  - why: "date_diff for the seconds"
+    sql: |
+      WITH o AS (SELECT student_id, file_id, accessed_at, LAG(accessed_at) OVER (PARTITION BY student_id ORDER BY accessed_at) AS prev_at FROM access_log)
+      SELECT student_id, accessed_at, date_diff('second', prev_at, accessed_at) AS seconds_since_previous
+      FROM o WHERE file_id = 'F-07' AND student_id NOT LIKE 'ORG-%'
+  - why: "opens with no earlier access dropped"
+    sql: |
+      WITH o AS (SELECT student_id, file_id, accessed_at, LAG(accessed_at) OVER (PARTITION BY student_id ORDER BY accessed_at) AS prev_at FROM access_log)
+      SELECT student_id, accessed_at, date_diff('second', prev_at, accessed_at) AS seconds_since_previous
+      FROM o WHERE file_id = 'F-07' AND student_id NOT LIKE 'ORG-%' AND prev_at IS NOT NULL

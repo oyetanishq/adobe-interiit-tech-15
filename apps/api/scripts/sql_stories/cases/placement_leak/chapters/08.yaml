@@ -1,0 +1,79 @@
+id: sql-core-sql-querying-l3-05
+chapter: 8
+level: 3
+module_id: aiml_python_data.sql_databases.course_advanced_sql_part_2_of_2
+objective: Rank rows within groups with RANK() and use the rank to check a rule
+cognitive_action: analyze
+concepts: [cte, rank]
+title: "Case file 8: Top three per branch"
+tables: [students, interviews, applications]
+columns: [student_id, name, branch, cgpa, branch_rank]
+planted: ["C-07"]
+recap_md: |
+  **Varun Pillai** opened `results.pdf` from hostel H4 two hours before the release. **Sahil Verma** (R-2210)
+  opened it at 09:58 from the same network, after facing Varun's panels again and again. Sahil's Zentro offer
+  sits on his round-2 row, recorded on results day; nearly every other offer came from round 3.
+story_md: |
+  Zentro's recruiter says the company follows one rule: among the students it interviews, it makes offers
+  only to the **top three CGPAs of each branch**. Anyone else holding an offer didn't get it from Zentro.
+task_md: |
+  Take the students Zentro (**C-07**) interviewed: everyone with at least one row in `interviews` for C-07.
+  Rank them **within their branch** by `cgpa`, highest first, using `RANK()` (equal CGPAs share a rank).
+
+  Return `student_id`, `name`, `branch`, `cgpa` and `branch_rank` for the interviewed students who have a row
+  in `applications` for C-07 with status `offer` but whose `branch_rank` is **worse than 3**.
+reference: |
+  WITH interviewed AS (
+    SELECT DISTINCT s.student_id, s.name, s.branch, s.cgpa
+    FROM students s
+    JOIN interviews i ON i.student_id = s.student_id
+    WHERE i.company_id = 'C-07'
+  ),
+  ranked AS (
+    SELECT *, RANK() OVER (PARTITION BY branch ORDER BY cgpa DESC) AS branch_rank
+    FROM interviewed
+  )
+  SELECT student_id, name, branch, cgpa, branch_rank
+  FROM ranked r
+  WHERE branch_rank > 3
+    AND EXISTS (SELECT 1 FROM applications a WHERE a.student_id = r.student_id AND a.company_id = 'C-07' AND a.status = 'offer')
+traps:
+  - why: "ROW_NUMBER() splits a tie"
+    explain: "Two EE students tie for third; ROW_NUMBER() pushes one of them to fourth."
+    sql: |
+      WITH interviewed AS (SELECT DISTINCT s.student_id, s.name, s.branch, s.cgpa FROM students s JOIN interviews i ON i.student_id = s.student_id WHERE i.company_id = 'C-07'),
+      ranked AS (SELECT *, ROW_NUMBER() OVER (PARTITION BY branch ORDER BY cgpa DESC) AS branch_rank FROM interviewed)
+      SELECT student_id, name, branch, cgpa, branch_rank FROM ranked r WHERE branch_rank > 3
+        AND EXISTS (SELECT 1 FROM applications a WHERE a.student_id = r.student_id AND a.company_id = 'C-07' AND a.status = 'offer')
+  - why: "Ranking across all branches"
+    sql: |
+      WITH interviewed AS (SELECT DISTINCT s.student_id, s.name, s.branch, s.cgpa FROM students s JOIN interviews i ON i.student_id = s.student_id WHERE i.company_id = 'C-07'),
+      ranked AS (SELECT *, RANK() OVER (ORDER BY cgpa DESC) AS branch_rank FROM interviewed)
+      SELECT student_id, name, branch, cgpa, branch_rank FROM ranked r WHERE branch_rank > 3
+        AND EXISTS (SELECT 1 FROM applications a WHERE a.student_id = r.student_id AND a.company_id = 'C-07' AND a.status = 'offer')
+  - why: "Ranking every student, not only those Zentro interviewed"
+    sql: |
+      WITH ranked AS (SELECT student_id, name, branch, cgpa, RANK() OVER (PARTITION BY branch ORDER BY cgpa DESC) AS branch_rank FROM students)
+      SELECT student_id, name, branch, cgpa, branch_rank FROM ranked r WHERE branch_rank > 3
+        AND EXISTS (SELECT 1 FROM applications a WHERE a.student_id = r.student_id AND a.company_id = 'C-07' AND a.status = 'offer')
+hints:
+  - "Step 1 (a WITH): the students Zentro interviewed, once each. Step 2: RANK() OVER (PARTITION BY branch ORDER BY cgpa DESC)."
+  - "Rank only the interviewed students: ranking the whole college changes everyone's place."
+  - "RANK() and ROW_NUMBER() differ on ties. The rule says equal CGPAs share a place."
+editorial_md: |
+  The first CTE fixes who is ranked, the second ranks them per branch, and the outer query checks the rule.
+  Ranking the right set matters as much as the window: the rule is about Zentro's interviewees, not the
+  college.
+clue: "Exactly one offer breaks Zentro's rule: Sahil Verma's. His CGPA of 7.12 puts him far below the top three in EE."
+alternates:
+  - why: "only students whose current C-07 status is offer"
+    sql: |
+      WITH interviewed AS (
+        SELECT DISTINCT s.student_id, s.name, s.branch, s.cgpa FROM students s JOIN interviews i ON i.student_id = s.student_id WHERE i.company_id = 'C-07'),
+      ranked AS (SELECT *, RANK() OVER (PARTITION BY branch ORDER BY cgpa DESC) AS branch_rank FROM interviewed),
+      latest AS (
+        SELECT student_id, status, ROW_NUMBER() OVER (PARTITION BY student_id ORDER BY round DESC, recorded_at DESC) AS k
+        FROM applications WHERE company_id = 'C-07')
+      SELECT r.student_id, r.name, r.branch, r.cgpa, r.branch_rank
+      FROM ranked r JOIN latest l ON l.student_id = r.student_id AND l.k = 1 AND l.status = 'offer'
+      WHERE r.branch_rank > 3

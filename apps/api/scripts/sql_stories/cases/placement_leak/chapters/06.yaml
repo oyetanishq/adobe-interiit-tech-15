@@ -1,0 +1,61 @@
+id: sql-core-sql-querying-l2-06
+chapter: 6
+level: 2
+module_id: aiml_python_data.sql_databases.course_advanced_sql_part_1_of_2
+objective: Chain several joins, group, and filter the groups with HAVING
+cognitive_action: apply
+concepts: [join3, group_by, having]
+title: "Case file 6: Familiar faces"
+tables: [interviews, panels, staff, students]
+columns: [student_id, name, interviews]
+planted: ["Varun Pillai"]
+recap_md: |
+  The Zentro Labs offer leaked before the 10:00 release on 14 December 2026. Student coordinator **Varun
+  Pillai** opened `results.pdf` at 08:12 that morning from hostel H4's network. A student, R-2210, also
+  opened it early.
+story_md: |
+  Student coordinators sit on screening panels. If Varun leaked results to someone, it's likely someone he
+  knew, perhaps a student he had interviewed again and again.
+task_md: |
+  Return `student_id`, `name` and `interviews` for every student who was interviewed **three or more times**
+  by panels on which **Varun Pillai** sat (each panel in `panels` has one staff member). `interviews` is how many such interviews they had.
+reference: |
+  SELECT st.student_id, st.name, COUNT(*) AS interviews
+  FROM interviews i
+  JOIN panels p ON p.panel_id = i.panel_id
+  JOIN staff s ON s.staff_id = p.staff_id
+  JOIN students st ON st.student_id = i.student_id
+  WHERE s.name = 'Varun Pillai'
+  GROUP BY st.student_id, st.name
+  HAVING COUNT(*) >= 3
+traps:
+  - why: "> 3 instead of >= 3"
+    sql: |
+      SELECT st.student_id, st.name, COUNT(*) AS interviews FROM interviews i JOIN panels p ON p.panel_id = i.panel_id
+      JOIN staff s ON s.staff_id = p.staff_id JOIN students st ON st.student_id = i.student_id
+      WHERE s.name = 'Varun Pillai' GROUP BY st.student_id, st.name HAVING COUNT(*) > 3
+  - why: "Counting only one of Varun's panels"
+    explain: "Varun sat on two panels; go through panels and staff instead of guessing a panel id."
+    sql: |
+      SELECT st.student_id, st.name, COUNT(*) AS interviews FROM interviews i JOIN students st ON st.student_id = i.student_id
+      WHERE i.panel_id = 'P-09' GROUP BY st.student_id, st.name HAVING COUNT(*) >= 3
+  - why: "Forgetting to keep only Varun's panels"
+    sql: |
+      SELECT st.student_id, st.name, COUNT(*) AS interviews FROM interviews i JOIN students st ON st.student_id = i.student_id
+      GROUP BY st.student_id, st.name HAVING COUNT(*) >= 3
+hints:
+  - "interviews has the panel; panels has the staff_id; staff has the name. Follow that chain."
+  - "Group by student, count the interviews, and keep the groups with HAVING COUNT(*) >= 3."
+  - "Got nobody? Check whether you're matching only one of Varun's panels."
+editorial_md: |
+  Three joins walk from an interview to the staff member on its panel; the WHERE keeps Varun's, the GROUP BY
+  counts per student, and HAVING keeps those with three or more. Joining through `panels` matters because
+  Varun sat on more than one.
+clue: "One student faced Varun's panels again and again: Sahil Verma, R-2210, who also opened results.pdf before ten, from the same hostel network as Varun."
+alternates:
+  - why: "panel ids picked in a subquery"
+    sql: |
+      SELECT st.student_id, st.name, COUNT(*) AS interviews
+      FROM interviews i JOIN students st ON st.student_id = i.student_id
+      WHERE i.panel_id IN (SELECT p.panel_id FROM panels p JOIN staff s ON s.staff_id = p.staff_id WHERE s.name = 'Varun Pillai')
+      GROUP BY st.student_id, st.name HAVING COUNT(*) >= 3

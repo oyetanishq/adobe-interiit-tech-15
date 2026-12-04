@@ -1,0 +1,73 @@
+id: sql-core-sql-querying-l3-01
+chapter: 7
+level: 3
+module_id: aiml_python_data.sql_databases.course_advanced_sql_part_1_of_2
+objective: Rank rows within groups with RANK() OVER (PARTITION BY ... ORDER BY ...) and compare two rankings
+cognitive_action: apply
+concepts: [cte, rank]
+title: "Case file 7: The overnight jump"
+tables: [submissions]
+columns: [team_id, rank_14, rank_15]
+planted: ["2026-03-14", "2026-03-15"]
+recap_md: |
+  Team **T-117, "Gradient Descent"**, won the Monsoon Cup with a private score far above its public one.
+  **Kabir Menon** of T-117 opened the restricted private labels file; only he and Riya Desai ever uploaded for
+  the team.
+story_md: |
+  Kabir's defence: "We'd been climbing all week; the last day was just our best model." The daily boards will
+  show whether T-117 climbed, or jumped.
+task_md: |
+  Build the daily leaderboard for **2026-03-14** and **2026-03-15**. On each day, a team's score is its best
+  `private_score` among the submissions it made that day. Rank the teams that submitted that day by that
+  score, best first, using `RANK()`: tied teams share a rank, and the next rank skips (1, 2, 2, 4).
+
+  Return `team_id`, `rank_14` and `rank_15` for the teams whose rank on 15 March is **at least 10 places
+  better** (smaller) than their rank on 14 March. Teams that didn't submit on both days aren't compared.
+reference: |
+  WITH daily AS (
+    SELECT team_id, CAST(submitted_at AS DATE) AS day, MAX(private_score) AS best
+    FROM submissions
+    WHERE submitted_at >= '2026-03-14' AND submitted_at < '2026-03-16'
+    GROUP BY team_id, CAST(submitted_at AS DATE)
+  ),
+  ranked AS (
+    SELECT team_id, day, RANK() OVER (PARTITION BY day ORDER BY best DESC) AS rnk
+    FROM daily
+  )
+  SELECT a.team_id, a.rnk AS rank_14, b.rnk AS rank_15
+  FROM ranked a
+  JOIN ranked b ON b.team_id = a.team_id
+  WHERE a.day = DATE '2026-03-14' AND b.day = DATE '2026-03-15' AND a.rnk - b.rnk >= 10
+traps:
+  - why: "ROW_NUMBER() gives tied teams different ranks"
+    explain: "T-117 and T-205 tied on 14 March; RANK() gives them the same place, ROW_NUMBER() doesn't."
+    sql: |
+      WITH daily AS (SELECT team_id, CAST(submitted_at AS DATE) AS day, MAX(private_score) AS best FROM submissions
+        WHERE submitted_at >= '2026-03-14' AND submitted_at < '2026-03-16' GROUP BY team_id, CAST(submitted_at AS DATE)),
+      ranked AS (SELECT team_id, day, ROW_NUMBER() OVER (PARTITION BY day ORDER BY best DESC) AS rnk FROM daily)
+      SELECT a.team_id, a.rnk AS rank_14, b.rnk AS rank_15 FROM ranked a JOIN ranked b ON b.team_id = a.team_id
+      WHERE a.day = DATE '2026-03-14' AND b.day = DATE '2026-03-15' AND a.rnk - b.rnk >= 10
+  - why: "DENSE_RANK() doesn't skip after a tie"
+    explain: "Two teams tie higher up the 14 March board, so every rank below them is one smaller with DENSE_RANK()."
+    sql: |
+      WITH daily AS (SELECT team_id, CAST(submitted_at AS DATE) AS day, MAX(private_score) AS best FROM submissions
+        WHERE submitted_at >= '2026-03-14' AND submitted_at < '2026-03-16' GROUP BY team_id, CAST(submitted_at AS DATE)),
+      ranked AS (SELECT team_id, day, DENSE_RANK() OVER (PARTITION BY day ORDER BY best DESC) AS rnk FROM daily)
+      SELECT a.team_id, a.rnk AS rank_14, b.rnk AS rank_15 FROM ranked a JOIN ranked b ON b.team_id = a.team_id
+      WHERE a.day = DATE '2026-03-14' AND b.day = DATE '2026-03-15' AND a.rnk - b.rnk >= 10
+  - why: "No PARTITION BY ranks both days on one board"
+    sql: |
+      WITH daily AS (SELECT team_id, CAST(submitted_at AS DATE) AS day, MAX(private_score) AS best FROM submissions
+        WHERE submitted_at >= '2026-03-14' AND submitted_at < '2026-03-16' GROUP BY team_id, CAST(submitted_at AS DATE)),
+      ranked AS (SELECT team_id, day, RANK() OVER (ORDER BY best DESC) AS rnk FROM daily)
+      SELECT a.team_id, a.rnk AS rank_14, b.rnk AS rank_15 FROM ranked a JOIN ranked b ON b.team_id = a.team_id
+      WHERE a.day = DATE '2026-03-14' AND b.day = DATE '2026-03-15' AND a.rnk - b.rnk >= 10
+hints:
+  - "Work in steps with WITH: first each team's best score per day, then the rank per day, then compare the two days."
+  - "A separate ranking for each day is what PARTITION BY day gives you."
+  - "To put a team's two ranks side by side, join the ranked rows to themselves on team_id: one side for 14 March, the other for 15 March."
+editorial_md: |
+  Three steps: the best score per team and day (GROUP BY), the rank within each day (a window function
+  partitioned by day), and a self-join that puts each team's two ranks on one row. RANK() is what the task
+  asks for: with ROW_NUMBER() one of two tied teams would get a worse place than it earned.
+clue: "Two teams jumped more than ten places overnight: T-117 and T-205. T-205's public and private scores agree; T-117's don't."

@@ -1,0 +1,40 @@
+id: sql-core-sql-querying-l1-03
+chapter: 3
+level: 1
+module_id: aiml_python_data.sql_databases.course_intro_to_sql_part_1_of_2
+objective: Count rows per group with GROUP BY, including the NULL group
+cognitive_action: apply
+concepts: [group_by]
+title: "Case file 3: What were they running?"
+tables: [submissions]
+columns: [model_type, submissions]
+nulls_ok: true
+recap_md: |
+  Team **T-117, "Gradient Descent"**, registered at the start of the Monsoon Cup's final week and holds the
+  top private scores, far ahead of the rest.
+story_md: |
+  A score that high usually needs a heavy model. The organisers want to know what everyone was using, and
+  how many uploads didn't say.
+task_md: |
+  Return `model_type` and `submissions`: how many submissions used each model type. Some submissions were
+  uploaded without a model type; they must appear as their own group, with an empty (NULL) `model_type` and
+  their real count.
+reference: |
+  SELECT model_type, COUNT(*) AS submissions
+  FROM submissions
+  GROUP BY model_type
+traps:
+  - why: "COUNT(model_type) counts only non-NULL values"
+    explain: "For the group whose model_type is NULL it returns 0, though the group has rows."
+    sql: SELECT model_type, COUNT(model_type) AS submissions FROM submissions GROUP BY model_type
+  - why: "Filtering out the NULL group"
+    sql: SELECT model_type, COUNT(*) AS submissions FROM submissions WHERE model_type IS NOT NULL GROUP BY model_type
+  - why: "Counting teams instead of submissions"
+    sql: SELECT model_type, COUNT(DISTINCT team_id) AS submissions FROM submissions GROUP BY model_type
+hints:
+  - "GROUP BY makes one row per model type; COUNT tells you how many rows each group has."
+  - "Your NULL group shows 0? Look at what you count: COUNT(column) skips NULLs, COUNT(*) counts rows."
+editorial_md: |
+  `GROUP BY model_type` puts all the NULLs in one group. `COUNT(*)` counts that group's rows;
+  `COUNT(model_type)` counts only non-NULL values, so it reports 0 for the NULL group.
+clue: "Gradient boosting dominates, and plenty of uploads named no model at all. Nothing here explains a jump to 0.99."

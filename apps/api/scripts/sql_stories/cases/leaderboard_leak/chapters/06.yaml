@@ -1,0 +1,49 @@
+id: sql-core-sql-querying-l2-03
+chapter: 6
+level: 2
+module_id: aiml_python_data.sql_databases.course_advanced_sql_part_1_of_2
+objective: Find rows with no match in another table (an anti-join) with LEFT JOIN ... IS NULL or NOT EXISTS
+cognitive_action: apply
+concepts: [anti_join]
+title: "Case file 6: The silent members"
+tables: [members, submissions]
+columns: [student_id, name]
+planted: ["T-117"]
+recap_md: |
+  Team **T-117, "Gradient Descent"**, won the Monsoon Cup with a private score far above its public one. The
+  drive's log shows that **Kabir Menon**, of T-117, opened the restricted private labels file.
+story_md: |
+  Before the disciplinary committee meets, it wants to know who on the team actually did the work. Members who
+  never uploaded anything may not have known what was going on.
+task_md: |
+  Return `student_id` and `name` of every member of team **T-117** who never made a submission: there is no row
+  in `submissions` with their `student_id`.
+reference: |
+  SELECT m.student_id, m.name
+  FROM members m
+  LEFT JOIN submissions s ON s.student_id = m.student_id
+  WHERE m.team_id = 'T-117' AND s.sub_id IS NULL
+traps:
+  - why: "An INNER JOIN can't find what's missing"
+    explain: "It keeps only members who have submissions, the opposite of what's asked."
+    sql: |
+      SELECT DISTINCT m.student_id, m.name FROM members m
+      JOIN submissions s ON s.student_id = m.student_id WHERE m.team_id = 'T-117'
+  - why: "NOT IN with a NULL in the subquery returns nothing"
+    explain: "Submissions made with the team's API key have no student_id. x NOT IN (..., NULL) is never true."
+    sql: |
+      SELECT student_id, name FROM members
+      WHERE team_id = 'T-117' AND student_id NOT IN (SELECT student_id FROM submissions)
+  - why: "Matching on team_id instead of student_id"
+    sql: |
+      SELECT m.student_id, m.name FROM members m
+      LEFT JOIN submissions s ON s.team_id = m.team_id
+      WHERE m.team_id = 'T-117' AND s.sub_id IS NULL
+hints:
+  - "You're looking for members who have no match in submissions. Which join keeps a row when nothing matches?"
+  - "After a LEFT JOIN, a member with no submission has NULL in every submissions column."
+  - "Tried NOT IN and got nothing? Some submissions have an empty student_id, and NOT IN with a NULL in the list is never true. Use LEFT JOIN ... IS NULL or NOT EXISTS."
+editorial_md: |
+  The LEFT JOIN keeps every member; those with no submission get NULLs, and `s.sub_id IS NULL` keeps exactly
+  them. `NOT EXISTS (SELECT 1 FROM submissions s WHERE s.student_id = m.student_id)` is the other safe way.
+clue: "Only Kabir Menon and Riya Desai ever uploaded for T-117. The others never submitted a thing."

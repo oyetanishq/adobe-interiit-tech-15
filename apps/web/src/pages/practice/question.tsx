@@ -10,7 +10,7 @@ import { Download, FolderOpen, Play, RotateCcw, Send, Upload } from "lucide-reac
 import { Markdown } from "@/components/markdown";
 import { NotebookCells } from "@/components/notebook-cells";
 import { Box, Note, Tag, type Tone } from "@/components/work-ui";
-import { learnApi, passMark, type AttemptView, type Language, type QuestionDetail, type SqlDataset, type SqlTable, type WrittenGrade } from "@/lib/learn";
+import { learnApi, passMark, type AttemptView, type Language, type QuestionDetail, type SqlDataset, type SqlTable, type StoryCase, type StoryHelp, type WrittenGrade } from "@/lib/learn";
 import { fromIpynb, toIpynb } from "@/lib/notebook";
 import { useTypingSignals } from "@/lib/typing";
 
@@ -65,10 +65,19 @@ export default function QuestionPage() {
 	const check = params.get("check") ? Number(params.get("check")) : null; // opened from a check (its "do" rung)
 	const [q, setQ] = useState<QuestionDetail | null>(null);
 	const [error, setError] = useState<string | null>(null);
+	const [loadedCase, setLoadedCase] = useState<StoryCase | null>(null);
 
 	useEffect(() => {
 		learnApi.question(questionId).then(setQ).catch((e: Error) => setError(e.message));
 	}, [questionId]);
+
+	// a chapter of a SQL story case: its place in the case, reloaded after each graded submit
+	const caseId = q?.story?.case_id;
+	const loadCase = useCallback(() => {
+		if (caseId) learnApi.cases().then((cs) => setLoadedCase(cs.find((c) => c.case_id === caseId) ?? null), () => undefined);
+	}, [caseId]);
+	useEffect(loadCase, [loadCase]);
+	const storyCase = loadedCase && loadedCase.case_id === caseId ? loadedCase : null;
 
 	const editorTask = q ? EDITOR_TASKS.has(q.software) : false;
 	const eyebrow = q ? (EYEBROW[q.software] ?? q.software.toUpperCase()) : "Hands-on task";
@@ -95,13 +104,15 @@ export default function QuestionPage() {
 							</p>
 						)}
 					</div>
-					<Link to={check ? `/check/${check}` : set ? `/practice/set/${encodeURIComponent(set)}` : "/journey"} className="btn ghost sm">
-						{check ? "Back to the check" : set ? "Back to the timed set" : "Back to My Journey"} <span className="arrow">↗</span>
+					<Link to={check ? `/check/${check}` : set ? `/practice/set/${encodeURIComponent(set)}` : caseId ? `/practice/cases/${encodeURIComponent(caseId)}` : "/journey"} className="btn ghost sm">
+						{check ? "Back to the check" : set ? "Back to the timed set" : caseId ? "Back to the case board" : "Back to My Journey"} <span className="arrow">↗</span>
 					</Link>
 				</div>
 				{error && <Note alert>{error}</Note>}
 				{check && <Note>Part of a check: your next full submit is its answer. Run it in the editor as often as you like first.</Note>}
+				{q?.story && <StoryStrip q={q} storyCase={storyCase} />}
 				{q && (
+					<StoryContext.Provider value={loadCase}>
 					<CheckContext.Provider value={check}>
 					<div className={`work-grid ${editorTask ? "is-editor" : ""}`}>
 						<Box title="Task" className="work-task">
@@ -112,8 +123,87 @@ export default function QuestionPage() {
 						<div className="work-side">{q.kind === "written" ? <WrittenBox q={q} /> : q.software === "notebook" ? <NotebookBox q={q} /> : editorTask ? <CodeBox q={q} /> : <SubmitBox q={q} />}</div>
 					</div>
 					</CheckContext.Provider>
+					</StoryContext.Provider>
 				)}
 			</div>
+		</div>
+	);
+}
+
+/** Reloads the story case after a graded submit, so a solved chapter shows its clue and the way on. */
+const StoryContext = createContext<() => void>(() => undefined);
+
+/** A story chapter's place in its case: the chapters as dots, and, once solved, the clue and the next chapter. */
+function StoryStrip({ q, storyCase }: { q: QuestionDetail; storyCase: StoryCase | null }) {
+	const story = q.story!;
+	const board = `/practice/cases/${encodeURIComponent(story.case_id)}`;
+	if (!story.chapter) {
+		return (
+			<Note>
+				A debrief from <Link to={board} className="link">{story.case_title}</Link>
+				{story.after_chapter ? `, after case file ${story.after_chapter}` : ""}: explain in your own words what the queries showed.
+			</Note>
+		);
+	}
+	const me = storyCase?.chapters.find((c) => c.id === q.id);
+	const next = storyCase?.next && storyCase.next !== q.id ? storyCase.next : null;
+	return (
+		<section className="card story-strip">
+			<div className="spaced">
+				<div>
+					<span className="pill">CASE FILE {String(story.chapter).padStart(2, "0")} OF {String(story.chapters ?? 0).padStart(2, "0")}</span>{" "}
+					<Link to={board} className="link">
+						{story.case_title}
+					</Link>
+				</div>
+				{storyCase && (
+					<ol className="story-dots" aria-label="Chapters">
+						{storyCase.chapters.map((c) => (
+							<li key={c.id} className={`is-${c.state}${c.id === q.id ? " is-here" : ""}`}>
+								<Link to={`/practice/q/${encodeURIComponent(c.id)}`} title={`Case file ${c.chapter}: ${c.state === "solved" ? "solved" : c.state === "tried" ? "tried" : "not started"}`}>
+									{c.chapter}
+								</Link>
+							</li>
+						))}
+					</ol>
+				)}
+			</div>
+			{me?.state === "solved" && (
+				<div className="story-solved">
+					<p>
+						<b>Solved.</b> {me.clue}
+					</p>
+					{storyCase?.closed ? (
+						<Link to={board} className="btn sm">
+							Case closed: see the board <span className="arrow">↗</span>
+						</Link>
+					) : (
+						next && (
+							<Link to={`/practice/q/${encodeURIComponent(next)}`} className="btn sm">
+								Next case file <span className="arrow">↗</span>
+							</Link>
+						)
+					)}
+				</div>
+			)}
+		</section>
+	);
+}
+
+/** After a story chapter's run or submit that didn't match: what differs on the sample, and one more hint. */
+function StoryHelpView({ help }: { help: StoryHelp }) {
+	if (!help.diagnosis && !help.hint) return null;
+	return (
+		<div className="story-help">
+			{help.diagnosis && <p>{help.diagnosis}</p>}
+			{help.hint && (
+				<p>
+					<b>
+						Hint {help.hint.step} of {help.hint.of}:
+					</b>{" "}
+					{help.hint.text}
+				</p>
+			)}
 		</div>
 	);
 }
@@ -135,6 +225,7 @@ const CheckContext = createContext<number | null>(null);
 /** Sends work to the grader and follows it until it is graded. */
 function useAttempt() {
 	const check = useContext(CheckContext);
+	const refreshStory = useContext(StoryContext);
 	const [attempt, setAttempt] = useState<AttemptView | null>(null);
 	const [error, setError] = useState<string | null>(null);
 	const timer = useRef<number | null>(null);
@@ -153,12 +244,16 @@ function useAttempt() {
 		try {
 			const { attempt_id } = await send();
 			if (check && !run) await learnApi.submitCheck(check, attempt_id).catch(() => undefined); // the task page still shows the result
-			pollAttempt(attempt_id, timer, setAttempt, setError);
+			const update = (a: AttemptView) => {
+				setAttempt(a);
+				if (!run && a.status === "graded") refreshStory(); // a solved story chapter reveals its clue
+			};
+			pollAttempt(attempt_id, timer, update, setError);
 		} catch (e) {
 			setAttempt(null);
 			setError(e instanceof Error ? e.message : "Could not send it to the grader");
 		}
-	}, [check]);
+	}, [check, refreshStory]);
 
 	return { attempt, error, start, busy: attempt?.status === "pending" };
 }
@@ -593,6 +688,7 @@ function ResultPanel({ attempt }: { attempt: AttemptView }) {
 					)
 				)}
 				{res?.feedback?.overall && <p>{res.feedback.overall}</p>}
+				{attempt.story_help && <StoryHelpView help={attempt.story_help} />}
 				<p className="muted tiny">
 					{attempt.run ? "Not counted. Submit when it’s ready." : attempt.counted === false ? `${attempt.why ?? "Saved as practice"}.` : "Saved as evidence for this topic: the first full submit of a task is the one that counts."}
 				</p>

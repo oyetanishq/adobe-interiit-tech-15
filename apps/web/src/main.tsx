@@ -50,6 +50,7 @@ import WhatKiboKnows from "@/pages/profile/knows";
 import Register from "@/pages/register";
 import Sessions from "@/pages/sessions";
 import SetPage from "@/pages/practice/set";
+import CasesPage from "@/pages/practice/cases";
 import TopicTasks from "@/pages/practice/tasks";
 import SkillCheck from "@/pages/skill-check";
 import { useAuthStore } from "@/store/auth";
@@ -108,6 +109,9 @@ createRoot(document.getElementById("root")!).render(
 							<Route path="/practice/set/:setId" element={<SetPage />} />
 							{/* A topic's hands-on and written tasks, as a list */}
 							<Route path="/practice/tasks/:topicId" element={<TopicTasks />} />
+							{/* SQL story cases: chapters of one investigation (docs/sql-story-questions.md) */}
+							<Route path="/practice/cases" element={<CasesPage />} />
+							<Route path="/practice/cases/:caseId" element={<CasesPage />} />
 							<Route path="/practice" element={<Navigate to="/journey" replace />} />
 							<Route path="/practice/:topicId" element={<TopicQuiz />} />
 							<Route path="/playground" element={<PlaygroundPage />} />

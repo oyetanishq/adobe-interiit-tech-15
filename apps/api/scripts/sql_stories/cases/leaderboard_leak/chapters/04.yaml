@@ -1,0 +1,68 @@
+id: sql-core-sql-querying-l2-01
+chapter: 4
+level: 2
+module_id: aiml_python_data.sql_databases.course_intro_to_sql_part_2_of_2
+objective: Filter groups on an aggregate with HAVING, after filtering rows with WHERE
+cognitive_action: apply
+concepts: [where, group_by, having]
+title: "Case file 4: Too good to be private"
+tables: [submissions]
+columns: [team_id, best_private, best_public]
+abs_tol: 0.0005
+planted: ["2026-03-15"]
+recap_md: |
+  Team **T-117, "Gradient Descent"**, registered at the start of the Monsoon Cup's final week and holds the
+  top private scores. Its model type is nothing unusual.
+story_md: |
+  An honest model scores about the same on the public and the private parts of the test set: they come from
+  the same data. A team whose private score is far above its public score that same day either got very lucky
+  or knew the private answers.
+task_md: |
+  Look only at submissions made on the last day, **2026-03-15**. For each team, take its best `private_score`
+  and its best `public_score` among those submissions. Return `team_id`, `best_private` and `best_public` for
+  the teams whose best private score that day is **more than 0.15** above their best public score that day.
+reference: |
+  SELECT team_id, MAX(private_score) AS best_private, MAX(public_score) AS best_public
+  FROM submissions
+  WHERE submitted_at >= '2026-03-15' AND submitted_at < '2026-03-16'
+  GROUP BY team_id
+  HAVING MAX(private_score) - MAX(public_score) > 0.15
+traps:
+  - why: "Comparing single submissions in WHERE instead of the team's best scores in HAVING"
+    explain: "T-133 has one submission whose private score is 0.17 above its public one, but its best scores that day are 0.01 apart."
+    sql: |
+      SELECT team_id, MAX(private_score) AS best_private, MAX(public_score) AS best_public
+      FROM submissions
+      WHERE submitted_at >= '2026-03-15' AND submitted_at < '2026-03-16' AND private_score - public_score > 0.15
+      GROUP BY team_id
+  - why: "submitted_at = '2026-03-15' matches only midnight"
+    explain: "submitted_at is a timestamp; comparing it with a date string means 2026-03-15 00:00:00 exactly."
+    sql: |
+      SELECT team_id, MAX(private_score) AS best_private, MAX(public_score) AS best_public
+      FROM submissions WHERE submitted_at = '2026-03-15'
+      GROUP BY team_id HAVING MAX(private_score) - MAX(public_score) > 0.15
+  - why: "Grouping by team and day without keeping only the last day"
+    explain: "T-162 had a big gap on 12 March, not on the last day."
+    sql: |
+      SELECT team_id, MAX(private_score) AS best_private, MAX(public_score) AS best_public
+      FROM submissions GROUP BY team_id, CAST(submitted_at AS DATE)
+      HAVING MAX(private_score) - MAX(public_score) > 0.15
+hints:
+  - "Two filters: one on rows (which day), one on groups (the gap between the team's best scores)."
+  - "WHERE runs before grouping, so it can't see MAX(...). Conditions on aggregates go in HAVING."
+  - "submitted_at has a time of day. Keep the whole of 15 March: from 2026-03-15 up to, but not including, 2026-03-16."
+editorial_md: |
+  WHERE keeps the last day's rows; GROUP BY makes one row per team; HAVING compares the team's two maxima.
+  A condition on one submission (in WHERE) asks a different question: did any single upload have a big gap?
+clue: "One team stands out: T-117's best private score on the last day is almost 0.19 above its best public score. Honest models don't do that."
+alternates:
+  - why: "the gap as private > public + 0.15"
+    sql: |
+      SELECT team_id, MAX(private_score) AS best_private, MAX(public_score) AS best_public
+      FROM submissions WHERE CAST(submitted_at AS DATE) = DATE '2026-03-15'
+      GROUP BY team_id HAVING MAX(private_score) > MAX(public_score) + 0.15
+  - why: "the gap rounded before comparing"
+    sql: |
+      SELECT team_id, MAX(private_score) AS best_private, MAX(public_score) AS best_public
+      FROM submissions WHERE submitted_at >= '2026-03-15' AND submitted_at < '2026-03-16'
+      GROUP BY team_id HAVING ROUND(MAX(private_score) - MAX(public_score), 6) > 0.15

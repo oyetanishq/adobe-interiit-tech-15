@@ -1,0 +1,57 @@
+id: sql-core-sql-querying-l2-05
+chapter: 5
+level: 2
+module_id: aiml_python_data.sql_databases.course_advanced_sql_part_1_of_2
+objective: Join on a pattern (LIKE with a concatenated prefix) rather than on equal keys
+cognitive_action: apply
+concepts: [join3, where]
+title: "Case file 5: Opened from the hostel"
+tables: [access_log, staff, networks]
+columns: [name, role, place, accessed_at]
+planted: ["results.pdf"]
+recap_md: |
+  A **Zentro Labs** (C-07) offer leaked before the 10:00 release of `results.pdf` on 14 December 2026. On
+  results day six people opened the file before 10:00: five staff members and a student, R-2210.
+story_md: |
+  Staff look at results from their offices. Opening them from a hostel room, before the release, is what
+  needs explaining.
+task_md: |
+  Return `name`, `role`, `place` and `accessed_at` for every time a **staff member** opened `results.pdf` on
+  **14 December 2026 before 10:00:00** from a **hostel** network: a row of `networks` whose `kind` is `hostel`
+  and whose `ip_prefix`, followed by a dot, starts the `ip` (`10.45.1.20` is on the `10.45.1` network;
+  `10.45.12.40` is not).
+reference: |
+  SELECT s.name, s.role, n.place, a.accessed_at
+  FROM access_log a
+  JOIN staff s ON s.staff_id = a.user_id
+  JOIN networks n ON a.ip LIKE n.ip_prefix || '.%'
+  WHERE a.resource = 'results.pdf'
+    AND a.accessed_at >= '2026-12-14'
+    AND a.accessed_at < '2026-12-14 10:00:00'
+    AND n.kind = 'hostel'
+traps:
+  - why: "Matching the prefix without the dot"
+    explain: "'10.45.12.40' starts with '10.45.1', hostel H1's prefix, though it's the admin block's guest Wi-Fi."
+    sql: |
+      SELECT s.name, s.role, n.place, a.accessed_at FROM access_log a JOIN staff s ON s.staff_id = a.user_id
+      JOIN networks n ON a.ip LIKE n.ip_prefix || '%'
+      WHERE a.resource = 'results.pdf' AND a.accessed_at >= '2026-12-14' AND a.accessed_at < '2026-12-14 10:00:00' AND n.kind = 'hostel'
+  - why: "kind <> 'office' lets labs in"
+    sql: |
+      SELECT s.name, s.role, n.place, a.accessed_at FROM access_log a JOIN staff s ON s.staff_id = a.user_id
+      JOIN networks n ON a.ip LIKE n.ip_prefix || '.%'
+      WHERE a.resource = 'results.pdf' AND a.accessed_at >= '2026-12-14' AND a.accessed_at < '2026-12-14 10:00:00' AND n.kind <> 'office'
+  - why: "Dropping the time window"
+    explain: "Opening it from the hostel after the release is fine."
+    sql: |
+      SELECT s.name, s.role, n.place, a.accessed_at FROM access_log a JOIN staff s ON s.staff_id = a.user_id
+      JOIN networks n ON a.ip LIKE n.ip_prefix || '.%'
+      WHERE a.resource = 'results.pdf' AND n.kind = 'hostel'
+hints:
+  - "There's no column to join access_log to networks with equals. A join condition can be any test, such as a LIKE."
+  - "Build the pattern from the prefix: n.ip_prefix || '.%' turns '10.45.4' into '10.45.4.%'."
+  - "Why the dot? Without it, '10.45.1' would also match an IP that starts with '10.45.12'."
+editorial_md: |
+  `JOIN networks n ON a.ip LIKE n.ip_prefix || '.%'` matches each IP to the network it belongs to. The dot
+  matters: without it a prefix also matches longer prefixes that begin with the same digits.
+clue: "Student coordinator Varun Pillai opened results.pdf at 08:12 from hostel H4's network, two hours before the release."

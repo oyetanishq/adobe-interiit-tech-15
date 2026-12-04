@@ -1,0 +1,278 @@
+[
+ {
+  "topic_id": "core_data.sql_querying",
+  "level": 1,
+  "module_id": "aiml_python_data.sql_databases.course_intro_to_sql_part_1_of_2",
+  "title": "Case file 4's score gap: why the test goes in HAVING",
+  "objective": "Explain when WHERE and HAVING filter and apply them to the Monsoon Cup's score-gap query",
+  "cognitive_action": "apply",
+  "task_md": "In the Monsoon Cup, an honest model scores about the same on the public and the private parts of the test set.\nCase file 4 looks for teams whose best private score on the last day is more than 0.15 above their best public\nscore that day. Here are seven rows of `submissions`:\n\n| sub_id | team_id | submitted_at | public_score | private_score |\n|---|---|---|---|---|\n| 5240 | T-162 | 2026-03-12 18:20 | 0.452 | 0.662 |\n| 6012 | T-117 | 2026-03-15 01:42 | 0.802 | 0.991 |\n| 6020 | T-133 | 2026-03-15 09:00 | 0.640 | 0.601 |\n| 6031 | T-205 | 2026-03-15 10:05 | 0.861 | 0.858 |\n| 6044 | T-117 | 2026-03-15 10:42 | 0.790 | 0.962 |\n| 6058 | T-133 | 2026-03-15 13:10 | 0.450 | 0.620 |\n| 6070 | T-205 | 2026-03-15 16:40 | 0.897 | 0.905 |\n\n```sql\nSELECT team_id, MAX(private_score) AS best_private, MAX(public_score) AS best_public\nFROM submissions\nWHERE submitted_at >= '2026-03-15' AND submitted_at < '2026-03-16'\nGROUP BY team_id\nHAVING MAX(private_score) - MAX(public_score) > 0.15;\n```\n\n1. In your own words, say what WHERE does and what HAVING does in this query, and at which point of the query each one is applied.\n2. Write out the result for these seven rows. Explain why T-133 is or is not in it.\n3. A teammate wants the gap test in WHERE and drops the HAVING line. First they add `AND MAX(private_score) - MAX(public_score) > 0.15` to the WHERE. Then they try `AND private_score - public_score > 0.15` instead. What happens each time, and why?\n\nIn 150–300 words, your answer must cover what each filter does and when, the result with the reason for T-133, and what each of the two rewrites does.",
+  "criteria": [
+   {
+    "id": "order",
+    "rubric": "Explains when each filter is applied.",
+    "checks": [
+     {
+      "id": "order.where_rows",
+      "earns": "States that WHERE filters single rows (submissions) before they are grouped by team.",
+      "not_enough": "Says WHERE 'filters the data' or 'picks the day' without saying it acts on single rows before grouping."
+     },
+     {
+      "id": "order.having_groups",
+      "earns": "States that HAVING filters whole teams (groups) after MAX has been computed for each team.",
+      "not_enough": "Says only that HAVING 'goes with GROUP BY' or is 'a second filter', without saying it acts on groups after the aggregates are computed."
+     }
+    ]
+   },
+   {
+    "id": "result",
+    "rubric": "Computes the result and explains T-133.",
+    "checks": [
+     {
+      "id": "result.rows",
+      "earns": "Gives exactly one row: T-117 with best_private 0.991 and best_public 0.802.",
+      "not_enough": "Includes T-133, T-162 or T-205, or gives T-117 other values."
+     },
+     {
+      "id": "result.t133",
+      "earns": "Explains that T-133's best private score that day (0.620) is below its best public score (0.640), so its team gap is negative and fails HAVING.",
+      "not_enough": "Says T-133 is out because its scores are 'too close' or 'too low', without comparing its two best scores."
+     }
+    ]
+   },
+   {
+    "id": "rewrite",
+    "rubric": "Judges both rewrites.",
+    "checks": [
+     {
+      "id": "rewrite.aggregate_error",
+      "earns": "States that the first rewrite is rejected with an error, because WHERE is applied before grouping, so no per-team MAX exists yet at that point.",
+      "not_enough": "Says it returns the same rows, or says only that 'MAX is not allowed in WHERE' as a rule, with no mention of the order of evaluation."
+     },
+     {
+      "id": "rewrite.per_row",
+      "earns": "States that the second rewrite runs but also returns T-133, because WHERE now tests each submission on its own and T-133's upload 6058 (0.450 public, 0.620 private) passes.",
+      "not_enough": "Says the second rewrite gives the same result as the original, or that it errors, or calls the result 'different' without naming T-133."
+     }
+    ]
+   }
+  ],
+  "examples": [
+   {
+    "label": "strong",
+    "answer": "WHERE works on single rows. Before any grouping, the database checks each submission against the date condition and throws away the rows that fail, so row 5240 from 12 March goes. HAVING works one step later. After GROUP BY has put the remaining rows into one group per team and MAX has been computed for each team, HAVING keeps or drops whole teams by comparing those two maxima.\n\nOn 15 March, T-117's best private score is 0.991 and its best public score is 0.802, a gap of 0.189. T-205's are 0.905 and 0.897, a gap of 0.008. T-133's best private score is 0.620 but its best public score is 0.640, so its gap is minus 0.02 and it fails HAVING. The result is one row: T-117, 0.991, 0.802.\n\nThe first rewrite does not run. The database raises an error, because WHERE is applied before the rows are grouped, so there is no per-team MAX to compare at that point. That is exactly why the condition belongs in HAVING.\n\nThe second rewrite runs, but it answers a different question: did any single upload have a big gap? WHERE now tests each submission on its own. Both T-117 rows pass, and so does T-133's upload 6058 (0.450 public, 0.620 private, a gap of 0.17). MAX then sees only the surviving rows, so the result has T-117 and also T-133, shown as 0.620 and 0.450. T-133 looks like a cheat when its best scores say it is not.",
+    "found": [
+     "order.where_rows",
+     "order.having_groups",
+     "result.rows",
+     "result.t133",
+     "rewrite.aggregate_error",
+     "rewrite.per_row"
+    ]
+   },
+   {
+    "label": "middle",
+    "answer": "WHERE filters individual rows before they are grouped, so the submission from 12 March is removed straight away and only the last day's rows are left. HAVING is the filter that goes with GROUP BY and is written at the end of the query.\n\nThe result is one row: T-117 with best_private 0.991 and best_public 0.802. T-205 is not there because its scores are almost equal. T-133 is not there either, because its scores are too close together to pass the 0.15 test.\n\nThe first rewrite gives an error, because SQL does not let you write MAX inside WHERE. That is just a rule of the language, so the condition has to stay in HAVING.\n\nThe second rewrite does run. It checks each submission on its own, so T-133's upload at 13:10, with 0.450 public and 0.620 private, passes the test, and T-133 appears in the result next to T-117. I would still keep the original query, because it is the one the case file asks for.",
+    "found": [
+     "order.where_rows",
+     "result.rows",
+     "rewrite.per_row"
+    ]
+   },
+   {
+    "label": "weak",
+    "answer": "WHERE and HAVING do the same job. HAVING is just written after GROUP BY, so you can usually move a condition from one to the other. The query returns T-117, T-133 and T-162, because each of them has a submission whose private score is more than 0.15 above its public score. T-205 is left out because its scores are always close. Both of the teammate's rewrites are fine. They return the same teams as the original query, and putting all the conditions in WHERE makes the query shorter and easier to read.",
+    "found": []
+   }
+  ],
+  "story": {
+   "case_id": "leaderboard_leak",
+   "case_title": "The Leaderboard Leak",
+   "after_chapter": 4
+  }
+ },
+ {
+  "topic_id": "core_data.sql_querying",
+  "level": 3,
+  "module_id": null,
+  "title": "Critique the club's score-lookup script built with an f-string",
+  "objective": "Critique how Python code queries a database, covering injection, quoting and where the computation runs",
+  "cognitive_action": "evaluate",
+  "task_md": "The ML club wants teams to look up their own best Monsoon Cup score. A volunteer writes this script, which will\nrun behind a web form. The club's database now keeps every season's uploads, so `submissions` has 20 million rows.\n\n```python\nimport sqlite3, pandas as pd\nconn = sqlite3.connect(\"ml_club.db\")\nname = form[\"team_name\"]  # typed by the user\ndf = pd.read_sql(\n    f\"SELECT * FROM submissions s JOIN teams t ON t.team_id = s.team_id \"\n    f\"WHERE t.team_name = '{name}'\", conn)\nprint(df[\"private_score\"].max())\n```\n\nIt works for the volunteer's own team, Kernel Panic. Next season a team registers as **Bayes' Bunch**.\n\n1. What can go wrong when an outside user types the name? Give an example input, what it does, and the fix.\n2. What happens when Bayes' Bunch uses the form, and does your fix from part 1 handle it?\n3. Where should the best score be computed, and what should the query return instead of `SELECT *`?\n\nIn 150–300 words, your answer must cover the security risk with its fix, what the apostrophe does, and where the work should run.",
+  "criteria": [
+   {
+    "id": "injection",
+    "rubric": "Identifies and fixes the injection risk.",
+    "checks": [
+     {
+      "id": "injection.example",
+      "earns": "Names SQL injection and gives a concrete malicious input, such as x' OR '1'='1, and what it does (the WHERE becomes always true, so every team's scores come back).",
+      "not_enough": "Says user input is 'unsafe' or 'should be validated' without naming injection or giving an input."
+     },
+     {
+      "id": "injection.parameters",
+      "earns": "Fixes it with a parameterised query: a placeholder such as ? in the SQL, with the name passed separately (for example params=(name,)).",
+      "not_enough": "Proposes escaping quotes by hand, stripping characters or a regex check as the main fix."
+     }
+    ]
+   },
+   {
+    "id": "apostrophe",
+    "rubric": "Explains what the apostrophe in a real team name does.",
+    "checks": [
+     {
+      "id": "apostrophe.breaks",
+      "earns": "Explains that the apostrophe in Bayes' Bunch closes the string literal early, so the SQL is invalid and the query fails with an error: that honest team cannot see its score.",
+      "not_enough": "Says the name 'might cause problems' without saying the quote ends the string and breaks the query."
+     },
+     {
+      "id": "apostrophe.params_fix",
+      "earns": "States that the parameterised query also handles Bayes' Bunch, because the name is sent as data and never parsed as SQL.",
+      "not_enough": "Proposes removing the apostrophe or rejecting names with quotes, which changes or blocks a legitimate name, or doubling quotes by hand, which works here but fails the first time a call site forgets it."
+     }
+    ]
+   },
+   {
+    "id": "pushdown",
+    "rubric": "Moves the work into the database.",
+    "checks": [
+     {
+      "id": "pushdown.max_in_sql",
+      "earns": "Computes the best score in SQL (SELECT MAX(s.private_score) ... WHERE t.team_name = ?) so only one number reaches Python.",
+      "not_enough": "Keeps pandas max() but suggests reading in chunks or selecting fewer columns."
+     },
+     {
+      "id": "pushdown.why",
+      "earns": "Explains that SELECT * copies every column of every matching submission (and the team columns) into a pandas DataFrame, which is the slow, memory-heavy part as a team's uploads pile up.",
+      "not_enough": "Says SELECT * is 'bad practice' without saying what data it moves."
+     }
+    ]
+   }
+  ],
+  "examples": [
+   {
+    "label": "strong",
+    "answer": "The f-string pastes whatever the user types into the SQL text, which is SQL injection. If someone types x' OR '1'='1, the filter becomes t.team_name = 'x' OR '1'='1', which is always true, so the script reads every team's submissions and prints the best private score of the whole competition. The fix is a parameterised query: pd.read_sql(\"... WHERE t.team_name = ?\", conn, params=(name,)). The driver sends the name separately, so it is never read as SQL.\n\nBayes' Bunch breaks the current script without any attack. The apostrophe closes the string literal after Bayes, so the SQL ends with a stray Bunch' and the database rejects it with a syntax error. That honest team can never see its score. The parameterised query fixes this as well, because the name travels as data and the apostrophe is just one of its characters. Stripping quotes instead would turn the name into Bayes Bunch, which matches no team.\n\nThe work is also in the wrong place. SELECT * copies every column of every matching submission, plus the team columns, into a DataFrame. A team that has entered every season may have thousands of rows, all moved into Python memory to find one number. The database can do it itself: SELECT MAX(s.private_score) FROM submissions s JOIN teams t ON t.team_id = s.team_id WHERE t.team_name = ? returns a single value, and Python only prints it.",
+    "found": [
+     "injection.example",
+     "injection.parameters",
+     "apostrophe.breaks",
+     "apostrophe.params_fix",
+     "pushdown.max_in_sql",
+     "pushdown.why"
+    ]
+   },
+   {
+    "label": "middle",
+    "answer": "The risk is SQL injection, because the text from the form goes straight into the query. For example, typing x' OR '1'='1 makes the condition always true, so the script returns every team's submissions and prints the best score of anyone. To fix it I would check the input with a regular expression that allows only letters, digits and spaces.\n\nBayes' Bunch will get an error: the apostrophe ends the quoted string after Bayes, so the rest of the name is left over and the SQL is invalid. My regex would reject that name too, so instead I would escape the apostrophe by doubling it before building the query.\n\nThe script is also slow, because SELECT * copies every column of every matching submission, and the team columns, into a pandas DataFrame, which takes time and memory once a team has many uploads. I would select only private_score and keep the pandas max(), since pandas is fast at that.",
+    "found": [
+     "injection.example",
+     "apostrophe.breaks",
+     "pushdown.why"
+    ]
+   },
+   {
+    "label": "weak",
+    "answer": "The script is fine for a club project. Users might type extra spaces or the wrong case, so I would call name.strip().title() first so that 'kernel panic ' still matches. Bayes' Bunch should simply choose a name without punctuation. The script may get slow as the data grows, so we could switch from pandas to polars, which is faster, and keep SELECT * in case we need other columns later.",
+    "found": []
+   }
+  ],
+  "story": {
+   "case_id": "leaderboard_leak",
+   "case_title": "The Leaderboard Leak",
+   "after_chapter": 2
+  }
+ },
+ {
+  "topic_id": "core_data.sql_querying",
+  "level": 3,
+  "module_id": null,
+  "title": "Predict three Monsoon Cup counts when model_type and student_id hold NULLs",
+  "objective": "Predict and explain query results under SQL three-valued logic with NULLs",
+  "cognitive_action": "analyze",
+  "task_md": "In one season's copy of the club's database, `submissions` has 2,000 rows: 620 have `model_type = 'xgboost'`,\n1,240 have some other model type, and 140 have `model_type` NULL (the team didn't say). Separately, 240\nsubmissions came in through a team's API key, so their `student_id` is NULL. `members` has 180 students, and 70\nof them never uploaded anything: no row of `submissions` has their `student_id`.\n\n```sql\n-- (a)\nSELECT COUNT(*) FROM submissions WHERE model_type <> 'xgboost';\n-- (b)\nSELECT COUNT(model_type) FROM submissions;\n-- (c)\nSELECT COUNT(*) FROM members\nWHERE student_id NOT IN (SELECT student_id FROM submissions);\n```\n\nA club organiser expects (a) = 1,380, (b) = 2,000 and (c) = 70.\n\n1. Predict the actual result of each query, and explain each difference from the organiser's expectation.\n2. Rewrite (c) so that it returns the 70 members who never uploaded.\n\nIn 150–300 words, your answer must give and explain all three results and a working rewrite of (c).",
+  "criteria": [
+   {
+    "id": "compare",
+    "rubric": "Predicts (a) with a reason.",
+    "checks": [
+     {
+      "id": "compare.a_1240",
+      "earns": "Predicts (a) = 1,240.",
+      "not_enough": "Agrees with 1,380, or gives another number."
+     },
+     {
+      "id": "compare.unknown",
+      "earns": "Explains that NULL <> 'xgboost' evaluates to unknown, not true, so WHERE drops the 140 rows with no model type.",
+      "not_enough": "Says the NULL rows are dropped 'because they are empty' without the unknown versus true distinction."
+     }
+    ]
+   },
+   {
+    "id": "count",
+    "rubric": "Predicts (b) with a reason.",
+    "checks": [
+     {
+      "id": "count.b_1860",
+      "earns": "Predicts (b) = 1,860.",
+      "not_enough": "Agrees with 2,000, or says 140."
+     },
+     {
+      "id": "count.skips_null",
+      "earns": "Explains that COUNT(model_type) counts only non-NULL values, unlike COUNT(*), which counts rows.",
+      "not_enough": "Says COUNT 'ignores some rows' without naming non-NULL values."
+     }
+    ]
+   },
+   {
+    "id": "not_in",
+    "rubric": "Predicts (c) and fixes it.",
+    "checks": [
+     {
+      "id": "not_in.c_zero",
+      "earns": "Predicts (c) = 0 and explains that with a NULL among the subquery's student_ids, student_id NOT IN (...) is never true: it is unknown for members who never uploaded.",
+      "not_enough": "Predicts 0 without a reason, or says the NULLs are simply ignored and the answer is 70."
+     },
+     {
+      "id": "not_in.fix",
+      "earns": "Rewrites (c) with NOT EXISTS correlated on s.student_id = m.student_id, a LEFT JOIN with an IS NULL test on a submissions column, or WHERE student_id IS NOT NULL inside the subquery.",
+      "not_enough": "Suggests COALESCE on members.student_id, or a LEFT JOIN without the IS NULL filter."
+     }
+    ]
+   }
+  ],
+  "examples": [
+   {
+    "label": "strong",
+    "answer": "(a) returns 1,240, not 1,380. SQL uses three-valued logic. For the 140 rows with no model type, NULL <> 'xgboost' is neither true nor false but unknown, and WHERE keeps only rows where the condition is true. So only the 1,240 rows with another named model survive. The organiser assumed a missing model counts as 'not xgboost'.\n\n(b) returns 1,860. COUNT(model_type) counts only the non-NULL values in that column, whereas COUNT(*) counts rows. The 140 NULLs are skipped, giving 620 + 1,240.\n\n(c) returns 0, which is the surprising one. NOT IN (list) means student_id <> v1 AND student_id <> v2 and so on, for every value the subquery returns. The API-key uploads put NULL in that list, so one of the terms is student_id <> NULL, which is unknown. For a member who never uploaded, every other term is true, but the whole AND is unknown, not true. For a member who did upload, one term is false. No row is ever true, so the count is 0.\n\nTo get the 70 silent members I would write: SELECT COUNT(*) FROM members m WHERE NOT EXISTS (SELECT 1 FROM submissions s WHERE s.student_id = m.student_id). NOT EXISTS only asks whether a matching row exists, and a NULL student_id never matches, so it does no harm. Adding WHERE student_id IS NOT NULL inside the original subquery also works.",
+    "found": [
+     "compare.a_1240",
+     "compare.unknown",
+     "count.b_1860",
+     "count.skips_null",
+     "not_in.c_zero",
+     "not_in.fix"
+    ]
+   },
+   {
+    "label": "middle",
+    "answer": "For (a) I expect 1,240, because the 140 rows with no model type are removed. NULL means the value is empty, so the database cannot compare it and leaves those rows out. For (b), COUNT(model_type) gives 1,860, because counting a column only counts values that are not NULL, while COUNT(*) would give 2,000 since it counts every row. For (c), I think the organiser is right and it returns 70. The subquery lists every student_id that uploaded, and the NULLs from the API-key uploads don't match any real student, so they are simply ignored and the 70 members who never uploaded are counted. To be safe anyway, we could wrap members.student_id in COALESCE(student_id, '') so the comparison never involves a NULL. In general NULLs make results confusing, so the club should make teams fill in the model type.",
+    "found": [
+     "compare.a_1240",
+     "count.b_1860",
+     "count.skips_null"
+    ]
+   },
+   {
+    "label": "weak",
+    "answer": "The organiser's numbers are right. (a) gives 1,380, because NULL is not equal to 'xgboost', so the 140 NULL rows count along with the other 1,240. (b) gives 2,000, because COUNT counts all the rows in the table. (c) gives 70, because those are the members whose student_id is not in submissions. NULLs only cause trouble in arithmetic, for example adding a NULL score to a number gives NULL.",
+    "found": []
+   }
+  ],
+  "story": {
+   "case_id": "leaderboard_leak",
+   "case_title": "The Leaderboard Leak",
+   "after_chapter": 6
+  }
+ }
+]

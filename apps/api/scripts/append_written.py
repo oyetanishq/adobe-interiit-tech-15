@@ -138,6 +138,8 @@ def record(it: dict[str, Any], topic: dict[str, str], qid: str) -> dict[str, Any
         "sources": ["written from the topic name, description and module titles"],
         "grading": None,
     }
+    if it.get("story"):  # set in a SQL story case (docs/sql-story-questions.md): {case_id, case_title, after_chapter}
+        r["story"] = it["story"]
     r["hash"] = content_hash(r)
     return r
 
@@ -160,12 +162,17 @@ def main() -> None:
     a = ap.parse_args()
 
     if a.remove:
-        for domain in sorted({i.split("-")[1] for i in a.remove}):
-            seed_file = KB / "questions" / f"{domain}.jsonl"
+        # every seed file: an id names the domain an item was written for, not always the file it lives in now
+        left = set(a.remove)
+        for seed_file in sorted((KB / "questions").glob("*.jsonl")):
             rows = _load(seed_file)
             kept = [r for r in rows if r["id"] not in a.remove]
-            print(f"removed {len(rows) - len(kept)} from {domain}")
-            _write(seed_file, kept)
+            if len(kept) != len(rows):
+                left -= {r["id"] for r in rows}
+                print(f"removed {len(rows) - len(kept)} from {seed_file.stem}")
+                _write(seed_file, kept)
+        if left:
+            print(f"not in the seed: {', '.join(sorted(left))}")
         return
 
     items = [it for f in a.files for it in json.loads(f.read_text(encoding="utf-8"))]

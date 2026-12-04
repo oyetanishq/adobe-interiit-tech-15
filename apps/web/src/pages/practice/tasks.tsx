@@ -44,6 +44,11 @@ export default function TopicTasks() {
 					<div className="card practice-card">
 						<div className="spaced">
 							<span className="pill">{`${two(topic.items.length)} TASKS`}</span>
+							{topic.items.some((i) => i.story) && (
+								<Link to={`/practice/cases/${encodeURIComponent(topic.items.find((i) => i.story)!.story!.case_id)}`} className="link">
+									Open the SQL case board ↗
+								</Link>
+							)}
 							{topic.mcq_count > 0 && (
 								<Link to={`/practice/quiz/${encodeURIComponent(topicId)}`} className="link">
 									Take this topic’s quiz ↗
@@ -57,6 +62,7 @@ export default function TopicTasks() {
 								<div>
 									<b>{item.title}</b>
 									<div className="tiny muted">
+										{item.story ? `${item.story.case_title}${item.story.chapter ? `, case file ${item.story.chapter}` : " · debrief"} · ` : ""}
 										{KIND[item.software] ?? item.software}
 										{item.difficulty ? ` · ${item.difficulty}` : ""}
 										{item.languages?.length ? ` · ${item.languages.join(", ")}` : ""}

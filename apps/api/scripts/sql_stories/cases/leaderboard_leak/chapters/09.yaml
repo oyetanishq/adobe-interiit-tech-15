@@ -1,0 +1,94 @@
+id: sql-core-sql-querying-l3-03
+chapter: 9
+level: 3
+module_id: aiml_python_data.sql_databases.course_advanced_sql_part_2_of_2
+objective: Combine CTEs, a NOT EXISTS pattern match and a time-window join to answer one multi-step question
+cognitive_action: analyze
+concepts: [cte, exists, join3]
+title: "Case file 9: Thirty minutes"
+tables: [access_log, files, lab_ips, members, teams, submissions]
+columns: [name, team_name, accessed_at, submitted_at, private_score]
+abs_tol: 0.0005
+planted: ["labels_private.csv"]
+recap_md: |
+  **Kabir Menon** of team T-117 opened the restricted private labels file 95 seconds after checking the
+  leaderboard, and T-117 jumped more than ten places overnight with a private score far above its public one.
+  A few other competitors opened the file as well.
+story_md: |
+  The committee needs one airtight finding. Opening the file from a campus lab could be a TA checking the
+  setup. Opening it from outside every lab, and then uploading a submission within half an hour, can't be.
+task_md: |
+  Find every time a competitor (a student in `members`) opened `labels_private.csv` from **outside every lab**,
+  meaning the `ip` does not start with the `ip_prefix` of any row of `lab_ips` followed by a dot (`10.52.4.31` is in the
+  `10.52.4` lab; `10.52.40.2` is not), and then made a submission **themselves** (the same `student_id`)
+  **no more than 30 minutes** after that open (exactly 30 minutes counts).
+
+  Return `name`, `team_name`, `accessed_at` (the open), `submitted_at` and `private_score` (the submission).
+reference: |
+  WITH opens AS (
+    SELECT a.student_id, a.accessed_at
+    FROM access_log a
+    JOIN files f ON f.file_id = a.file_id
+    WHERE f.path = 'labels_private.csv'
+      AND NOT EXISTS (SELECT 1 FROM lab_ips l WHERE a.ip LIKE l.ip_prefix || '.%')
+  )
+  SELECT m.name, t.team_name, o.accessed_at, s.submitted_at, s.private_score
+  FROM opens o
+  JOIN members m ON m.student_id = o.student_id
+  JOIN teams t ON t.team_id = m.team_id
+  JOIN submissions s ON s.student_id = o.student_id
+   AND s.submitted_at >= o.accessed_at
+   AND s.submitted_at <= o.accessed_at + INTERVAL '30 minutes'
+traps:
+  - why: "Less than 30 minutes instead of at most 30"
+    explain: "The winning submission came exactly 30 minutes after the open."
+    sql: |
+      WITH opens AS (SELECT a.student_id, a.accessed_at FROM access_log a JOIN files f ON f.file_id = a.file_id
+        WHERE f.path = 'labels_private.csv' AND NOT EXISTS (SELECT 1 FROM lab_ips l WHERE a.ip LIKE l.ip_prefix || '.%'))
+      SELECT m.name, t.team_name, o.accessed_at, s.submitted_at, s.private_score FROM opens o
+      JOIN members m ON m.student_id = o.student_id JOIN teams t ON t.team_id = m.team_id
+      JOIN submissions s ON s.student_id = o.student_id AND s.submitted_at >= o.accessed_at AND s.submitted_at < o.accessed_at + INTERVAL '30 minutes'
+  - why: "Checking only one lab's prefix"
+    explain: "There are three labs; an open from the Data Lab is still on campus."
+    sql: |
+      WITH opens AS (SELECT a.student_id, a.accessed_at FROM access_log a JOIN files f ON f.file_id = a.file_id
+        WHERE f.path = 'labels_private.csv' AND a.ip NOT LIKE '10.52.4.%')
+      SELECT m.name, t.team_name, o.accessed_at, s.submitted_at, s.private_score FROM opens o
+      JOIN members m ON m.student_id = o.student_id JOIN teams t ON t.team_id = m.team_id
+      JOIN submissions s ON s.student_id = o.student_id AND s.submitted_at >= o.accessed_at AND s.submitted_at <= o.accessed_at + INTERVAL '30 minutes'
+  - why: "Forgetting the lab check"
+    sql: |
+      WITH opens AS (SELECT a.student_id, a.accessed_at FROM access_log a JOIN files f ON f.file_id = a.file_id
+        WHERE f.path = 'labels_private.csv')
+      SELECT m.name, t.team_name, o.accessed_at, s.submitted_at, s.private_score FROM opens o
+      JOIN members m ON m.student_id = o.student_id JOIN teams t ON t.team_id = m.team_id
+      JOIN submissions s ON s.student_id = o.student_id AND s.submitted_at >= o.accessed_at AND s.submitted_at <= o.accessed_at + INTERVAL '30 minutes'
+hints:
+  - "Break it up with WITH: first the opens of the labels file from outside every lab, then join them to people, teams and submissions."
+  - "'Outside every lab' means no row of lab_ips matches the IP: NOT EXISTS (SELECT 1 FROM lab_ips l WHERE a.ip LIKE l.ip_prefix || '.%')."
+  - "A join condition can compare times: s.submitted_at BETWEEN o.accessed_at AND o.accessed_at + INTERVAL '30 minutes'. Is 30 minutes exactly inside?"
+editorial_md: |
+  The CTE finds the off-campus opens: NOT EXISTS checks every lab's prefix at once, and adding the dot stops
+  `10.52.4` from matching `10.52.40`. The final join then needs a range condition, not just equal keys.
+clue: "Case closed. Kabir Menon opened the private labels from his home connection and uploaded T-117's winning submission exactly thirty minutes later."
+alternates:
+  - why: "a submission strictly after the open"
+    sql: |
+      WITH opens AS (
+        SELECT a.student_id, a.accessed_at FROM access_log a JOIN files f ON f.file_id = a.file_id
+        WHERE f.path = 'labels_private.csv' AND NOT EXISTS (SELECT 1 FROM lab_ips l WHERE a.ip LIKE l.ip_prefix || '.%'))
+      SELECT m.name, t.team_name, o.accessed_at, s.submitted_at, s.private_score
+      FROM opens o JOIN members m ON m.student_id = o.student_id JOIN teams t ON t.team_id = m.team_id
+      JOIN submissions s ON s.student_id = o.student_id AND s.submitted_at > o.accessed_at AND s.submitted_at <= o.accessed_at + INTERVAL '30 minutes'
+  - why: "only the first submission after each open"
+    sql: |
+      WITH opens AS (
+        SELECT a.student_id, a.accessed_at FROM access_log a JOIN files f ON f.file_id = a.file_id
+        WHERE f.path = 'labels_private.csv' AND NOT EXISTS (SELECT 1 FROM lab_ips l WHERE a.ip LIKE l.ip_prefix || '.%')),
+      pairs AS (
+        SELECT o.student_id, o.accessed_at, s.submitted_at, s.private_score,
+               ROW_NUMBER() OVER (PARTITION BY o.student_id, o.accessed_at ORDER BY s.submitted_at) AS k
+        FROM opens o JOIN submissions s ON s.student_id = o.student_id
+         AND s.submitted_at >= o.accessed_at AND s.submitted_at <= o.accessed_at + INTERVAL '30 minutes')
+      SELECT m.name, t.team_name, p.accessed_at, p.submitted_at, p.private_score
+      FROM pairs p JOIN members m ON m.student_id = p.student_id JOIN teams t ON t.team_id = m.team_id WHERE p.k = 1

@@ -1,0 +1,43 @@
+id: sql-core-sql-querying-l1-02
+chapter: 2
+level: 1
+module_id: aiml_python_data.sql_databases.course_intro_to_sql_part_2_of_2
+objective: Sort rows with ORDER BY on two keys and keep the first ones with LIMIT
+cognitive_action: apply
+concepts: [order_by, limit]
+title: "Case file 2: The top of the board"
+tables: [submissions]
+columns: [sub_id, team_id, private_score]
+ordered_rows: true
+abs_tol: 0.0005
+recap_md: |
+  Team **T-117, "Gradient Descent"**, registered at the first second of the Monsoon Cup's final week and
+  finished first on the private leaderboard.
+story_md: |
+  Before accusing anyone, look at the board the way the judges saw it: the best individual submissions by
+  private score.
+task_md: |
+  Return `sub_id`, `team_id` and `private_score` for the **10 submissions with the highest `private_score`**,
+  highest first. When two submissions have the same private score, the one with the smaller `sub_id` comes
+  first.
+reference: |
+  SELECT sub_id, team_id, private_score
+  FROM submissions
+  ORDER BY private_score DESC, sub_id
+  LIMIT 10
+traps:
+  - why: "Sorting by public_score"
+    explain: "The final ranking uses the private score; the public one is what teams saw during the contest."
+    sql: SELECT sub_id, team_id, private_score FROM submissions ORDER BY public_score DESC, sub_id LIMIT 10
+  - why: "Ascending order"
+    explain: "ORDER BY sorts smallest first unless you write DESC."
+    sql: SELECT sub_id, team_id, private_score FROM submissions ORDER BY private_score, sub_id LIMIT 10
+  - why: "No LIMIT"
+    sql: SELECT sub_id, team_id, private_score FROM submissions ORDER BY private_score DESC, sub_id
+hints:
+  - "You need ORDER BY with two keys, and a LIMIT."
+  - "Which direction puts the highest score first? Which column breaks ties?"
+editorial_md: |
+  `ORDER BY private_score DESC, sub_id` sorts by score, highest first, and breaks ties by id; `LIMIT 10` keeps
+  the first ten rows of that order. Without the second key, tied rows could come out in any order.
+clue: "Two of the top submissions belong to T-117, and its best is far ahead of everyone else's."

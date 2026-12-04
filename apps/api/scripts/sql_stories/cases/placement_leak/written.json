@@ -1,0 +1,462 @@
+[
+ {
+  "topic_id": "core_data.sql_querying",
+  "level": 2,
+  "module_id": "aiml_python_data.sql_databases.course_intro_to_sql_part_2_of_2",
+  "title": "Offer packages double after joining interviews",
+  "objective": "Diagnose join fan-out in a per-student SUM and choose a correct fix",
+  "cognitive_action": "analyze",
+  "task_md": "The placement cell wants a per-student summary of offers: the total package of the offers each student holds,\nand how many interviews those offers took. An analyst writes:\n\n```sql\nSELECT a.student_id,\n       SUM(c.ctc_lpa)        AS offer_lpa,\n       COUNT(i.interview_id) AS interviews\nFROM applications a\nJOIN companies c  ON c.company_id = a.company_id\nJOIN interviews i ON i.student_id = a.student_id AND i.company_id = a.company_id\nWHERE a.status = 'offer'\nGROUP BY a.student_id;\n```\n\nEach offer is one row of `applications`. `interviews` has one row per interview held, and most offers came\nafter two interviews (rounds 2 and 3).\n\nStudent R-2305 holds two offers: Zentro Labs (C-07, 32 LPA), after a round-2 and a round-3 interview, and\nNorthwind Analytics (C-12, 20 LPA), after one round-2 interview.\n\n1. The placement officer says `offer_lpa` looks about twice too high. Explain why, and give the `offer_lpa` the query reports for R-2305 and the correct value.\n2. A colleague suggests `SUM(DISTINCT c.ctc_lpa)`. Is that a safe fix? Propose a fix you would use instead that still reports the interview count.\n3. Student R-2088 holds one offer, a pre-placement offer of 24 LPA, and was never interviewed. She is missing from the output entirely. Why, and how would you keep her?\n\nIn 150–300 words, your answer must cover the cause of the inflation with R-2305's numbers, a verdict on DISTINCT with a fix that works, and why R-2088 disappears and how to keep her.",
+  "criteria": [
+   {
+    "id": "diagnosis",
+    "rubric": "Explains the inflation and quantifies it.",
+    "checks": [
+     {
+      "id": "diagnosis.fan_out",
+      "earns": "Explains that the join repeats each offer row once per matching interview, so that offer's ctc_lpa is added once per interview.",
+      "not_enough": "Says the join 'creates duplicates' without saying each offer is repeated once per interview."
+     },
+     {
+      "id": "diagnosis.r2305",
+      "earns": "Computes 84 (32 × 2 + 20) reported versus 52 (32 + 20) correct for R-2305.",
+      "not_enough": "Gives only the correct 52, or a wrong reported figure such as 104 or 64."
+     }
+    ]
+   },
+   {
+    "id": "fix",
+    "rubric": "Judges the DISTINCT idea and gives a correct fix.",
+    "checks": [
+     {
+      "id": "fix.rejects_distinct",
+      "earns": "Rejects SUM(DISTINCT c.ctc_lpa) because two different offers with the same package (for example two offers of 18 LPA) would be counted only once.",
+      "not_enough": "Calls DISTINCT 'slow' or 'messy', or accepts it, without naming the equal-packages problem."
+     },
+     {
+      "id": "fix.valid_fix",
+      "earns": "Proposes a fix that adds each offer's package once and keeps the count: count interviews per student and company in a CTE or subquery before joining, or compute the package total and the interview count separately and join them on student_id.",
+      "not_enough": "Suggests adding company_id to GROUP BY or DISTINCT on the whole row while still summing ctc_lpa over the joined rows, or drops the interview count without saying how to get it back."
+     }
+    ]
+   },
+   {
+    "id": "missing",
+    "rubric": "Explains the missing student.",
+    "checks": [
+     {
+      "id": "missing.inner_drops",
+      "earns": "States that the inner JOIN to interviews keeps only offer rows that have at least one matching interview, so R-2088's offer row is dropped before grouping.",
+      "not_enough": "Says she is missing because of 'NULL values' or 'a bug', without naming the inner join's matching rule."
+     },
+     {
+      "id": "missing.keeps",
+      "earns": "Keeps R-2088 with a LEFT JOIN from applications to interviews (or to the pre-counted interviews), so she appears with 24 LPA and 0 or NULL interviews.",
+      "not_enough": "Suggests a RIGHT JOIN, or an 'outer join' without saying which side is kept."
+     }
+    ]
+   }
+  ],
+  "examples": [
+   {
+    "label": "strong",
+    "answer": "The join pairs every offer row with each interview the student had for that company. R-2305's Zentro offer matches two interviews, so it appears in two joined rows, each carrying ctc_lpa 32. SUM then adds a package once per interview instead of once per offer. The query reports 32 + 32 + 20 = 84 for R-2305, while the real total is 32 + 20 = 52. Most offers took two interviews, so most totals are about doubled.\n\nSUM(DISTINCT c.ctc_lpa) is not safe. It removes repeated values, not repeated offers. A student with two different offers of 18 LPA would be counted as 18, so the total would be too low.\n\nI would count interviews per student and company first, so each offer meets exactly one row: WITH iv AS (SELECT student_id, company_id, COUNT(*) AS n FROM interviews GROUP BY student_id, company_id). Then I join applications and companies to iv on student_id and company_id, and report SUM(c.ctc_lpa) and SUM(iv.n). Each offer is now added once, and the interview count stays right.\n\nR-2088 vanishes because an inner JOIN keeps only offer rows that have at least one matching interview. Her pre-placement offer has none, so the row is dropped before grouping. Making the join to iv a LEFT JOIN from applications keeps her offer with a NULL count, and COALESCE(SUM(iv.n), 0) turns it into 0. She then shows 24 LPA and 0 interviews.",
+    "found": [
+     "diagnosis.fan_out",
+     "diagnosis.r2305",
+     "fix.rejects_distinct",
+     "fix.valid_fix",
+     "missing.inner_drops",
+     "missing.keeps"
+    ]
+   },
+   {
+    "label": "middle",
+    "answer": "The join creates repeated rows: each offer row is repeated once for every interview the student had for that company, so SUM adds the same package several times. For R-2305 the correct total is 32 + 20 = 52, but the query reports a bigger number because of these repeats.\n\nSUM(DISTINCT c.ctc_lpa) would remove the repeated packages and looks like a quick fix, but I don't like DISTINCT because it is slow on big tables.\n\nA better fix is to count the interviews per student and company in a subquery first and join that, so every offer matches only one row and its package is added once. The interview count then comes from that subquery.\n\nR-2088 is missing because the inner join only keeps offer rows that have a matching row in interviews. She was never interviewed, so her offer row is dropped. I would change it to an outer join so that students like her show up too.",
+    "found": [
+     "diagnosis.fan_out",
+     "fix.valid_fix",
+     "missing.inner_drops"
+    ]
+   },
+   {
+    "label": "weak",
+    "answer": "The totals are too high because some students accepted the same offer twice, so there are duplicate offer rows in applications. For R-2305 the query should give 52. SUM(DISTINCT c.ctc_lpa) is a good fix because it removes the duplicate packages, so the officer gets the right numbers. R-2088 is missing because her pre-placement offer has a NULL package, and SUM ignores NULLs, so we should use COALESCE(c.ctc_lpa, 0).",
+    "found": []
+   }
+  ],
+  "story": {
+   "case_id": "placement_leak",
+   "case_title": "The Placement Leak",
+   "after_chapter": 6
+  }
+ },
+ {
+  "topic_id": "core_data.sql_querying",
+  "level": 3,
+  "module_id": null,
+  "title": "Justify the LEFT JOIN in the before-ten report on results.pdf",
+  "objective": "Choose the join type for a report that must keep unmatched rows, and handle the NULLs and the cost it brings",
+  "cognitive_action": "evaluate",
+  "task_md": "The placement officer wants a report of every time `results.pdf` was opened on 14 December 2026 before the\n10:00 release, with the opener's `role` from `staff`. The portal's `access_log(user_id, resource, accessed_at, ip)`\nhas 12 million rows; `staff(staff_id, name, role, dept)` has 60. `user_id` is a staff_id (ST-...) for staff and a\nstudent_id (R-...) for students.\n\nSix opens fall in the window:\n\n| user_id | accessed_at |\n|---|---|\n| ST-31 | 08:12 |\n| ST-01 | 09:05 |\n| ST-52 | 09:10 |\n| ST-44 | 09:20 |\n| ST-08 | 09:40 |\n| R-2210 | 09:58 |\n\nA colleague's draft joins `access_log` to `staff` with an INNER JOIN on `s.staff_id = a.user_id`. You want a\nLEFT JOIN from `access_log` instead.\n\n1. Why must the report keep opens that have no match in `staff`? What does the inner join version silently hide here?\n2. How will R-2210's row look in your result, and how would you present it in the report? The colleague then adds `AND s.role <> 'placement officer'` to the WHERE clause to hide the placement officer's (ST-01's) routine open. What happens to R-2210's row, and how would you write that filter instead?\n3. What does the join cost on this table, and what keeps it cheap?\n\nIn 150–300 words, your answer must justify the LEFT JOIN, explain how the missing role shows up and what the extra filter does to it, and comment on the cost.",
+  "criteria": [
+   {
+    "id": "preserve_rows",
+    "rubric": "Explains why unmatched opens must be kept.",
+    "checks": [
+     {
+      "id": "preserve_rows.need",
+      "earns": "States that the report must list every early open whoever made it, because opens by people not on the staff, such as student R-2210 at 09:58, are exactly what it is looking for.",
+      "not_enough": "Says the report should be 'complete' without linking it to opens by people who are not in staff."
+     },
+     {
+      "id": "preserve_rows.join_choice",
+      "earns": "Contrasts the joins: the LEFT JOIN keeps every access_log row, while the INNER JOIN drops R-2210's open with no error or warning.",
+      "not_enough": "Says a LEFT JOIN is used, or that the inner join 'loses rows', without saying which row disappears and that it does so silently."
+     }
+    ]
+   },
+   {
+    "id": "nulls",
+    "rubric": "Handles the missing role.",
+    "checks": [
+     {
+      "id": "nulls.null_role",
+      "earns": "States that R-2210's row has role NULL (no staff row matched) and shows it in the report with COALESCE or a label such as 'not staff'.",
+      "not_enough": "Says the row appears but not that role is NULL, or says it shows 'student' without explaining how."
+     },
+     {
+      "id": "nulls.where_filter",
+      "earns": "Explains that s.role <> 'placement officer' is unknown for R-2210's NULL role, so WHERE drops the row and the LEFT JOIN behaves like an inner join; fixes it with (s.role IS NULL OR s.role <> 'placement officer') or a filter on a.user_id.",
+      "not_enough": "Says the filter is fine, or that it 'might affect NULLs' without saying R-2210's row is dropped, or gives no rewrite that keeps it."
+     }
+    ]
+   },
+   {
+    "id": "performance",
+    "rubric": "Considers the cost of the query.",
+    "checks": [
+     {
+      "id": "performance.join_key",
+      "earns": "Notes that the join itself is cheap: staff has 60 rows and staff_id is its key, so each lookup is fast, and the LEFT JOIN does about the same work as the inner join.",
+      "not_enough": "Says the LEFT JOIN is 'slower' or 'heavier' with no reason, or names no property of staff."
+     },
+     {
+      "id": "performance.filter_first",
+      "earns": "Says the expensive part is finding the opens among 12 million log rows, and keeps it cheap by filtering access_log on resource and the time window before (or as part of) the join, ideally with an index on access_log(resource, accessed_at).",
+      "not_enough": "Mentions performance but gives no concrete step, or suggests indexing staff only."
+     }
+    ]
+   }
+  ],
+  "examples": [
+   {
+    "label": "strong",
+    "answer": "The report exists to find who saw the results early, so every open in the window must be listed, whoever made it. Student R-2210's open at 09:58 is the one that matters most, and R-2210 has no row in staff. With an INNER JOIN, a log row survives only if a staff row matches, so that open disappears. Nothing warns you: the query just returns five tidy staff rows. A LEFT JOIN from access_log keeps all six opens and fills in staff details where they exist.\n\nR-2210's row comes back with role NULL, because no staff row matched. In the report I would show COALESCE(s.role, 'not staff'), so the reader sees a label, not a blank.\n\nThe colleague's extra filter breaks this. For R-2210, NULL <> 'placement officer' is unknown, not true, and WHERE keeps only true rows. His open is dropped again and the LEFT JOIN quietly behaves like an inner join. I would write AND a.user_id <> 'ST-01', or (s.role IS NULL OR s.role <> 'placement officer').\n\nThe join itself is cheap. staff has 60 rows and staff_id is its key, so each lookup is fast, and a LEFT JOIN does about the same work as the inner one. The expensive part is finding the opens among 12 million log rows. I would filter access_log on resource = 'results.pdf' and the time window before the join, backed by an index on access_log(resource, accessed_at), so only a handful of rows ever reach the join.",
+    "found": [
+     "preserve_rows.need",
+     "preserve_rows.join_choice",
+     "nulls.null_role",
+     "nulls.where_filter",
+     "performance.join_key",
+     "performance.filter_first"
+    ]
+   },
+   {
+    "label": "middle",
+    "answer": "The report has to show every early open, whoever made it, because the point is to find anyone who saw the results before 10:00. R-2210 is a student, so he has no row in staff, and his open is exactly the kind the report is looking for. An INNER JOIN keeps only log rows with a matching staff row, so his 09:58 open would simply be missing, and the query would not give any error. A LEFT JOIN keeps all six opens.\n\nIn the LEFT JOIN result, R-2210's role is NULL because nothing matched. For the report I would use COALESCE(s.role, 'not staff') so it reads clearly.\n\nThe colleague's filter is fine. It removes the placement officer's routine open, and the other five rows stay, including R-2210's, because he is not a placement officer.\n\nA LEFT JOIN is usually slower than an INNER JOIN because it has to keep the extra rows, so on 12 million rows the query may take longer. We could add more indexes to make it quicker.",
+    "found": [
+     "preserve_rows.need",
+     "preserve_rows.join_choice",
+     "nulls.null_role"
+    ]
+   },
+   {
+    "label": "weak",
+    "answer": "We should use a LEFT JOIN because it is the safer join and returns more rows. The role column will show 'student' for R-2210. The extra filter on role is fine because it only removes the placement officer. To make the query fast we can go back to an INNER JOIN, since inner joins are faster.",
+    "found": []
+   }
+  ],
+  "story": {
+   "case_id": "placement_leak",
+   "case_title": "The Placement Leak",
+   "after_chapter": 4
+  }
+ },
+ {
+  "topic_id": "core_data.sql_querying",
+  "level": 3,
+  "module_id": "aiml_python_data.sql_databases.course_advanced_sql_part_2_of_2",
+  "title": "Current status on 50 million application rows: correlated MAX or ROW_NUMBER",
+  "objective": "Evaluate two ways to pick one row per group, including the ordering keys, ties and cost on a large table",
+  "cognitive_action": "evaluate",
+  "task_md": "The placement portal's archive keeps every status ever recorded, for every drive since 2012, in\n`applications(app_id, student_id, company_id, round, status, recorded_at)`. It has 50 million rows for 6 million\nstudent-company pairs. The placement cell's rule: a pair's current status is the row with the **highest\n`round`**; within that round, the one with the **latest `recorded_at`**. The report needs exactly one row per pair.\n\nTwo things make this hard. On results day a portal glitch re-recorded some old round-1 rows, and it saved a few\nrows twice with the same `recorded_at`. For example, student R-2417 at C-07:\n\n| app_id | round | status | recorded_at |\n|---|---|---|---|\n| 88101 | 1 | cleared | 2026-12-02 17:00 |\n| 88954 | 2 | cleared | 2026-12-08 18:30 |\n| 89410 | 3 | offer | 2026-12-14 10:00 |\n| 89533 | 1 | cleared | 2026-12-14 11:34 |\n\nOption A:\n```sql\nSELECT a.* FROM applications a\nWHERE a.recorded_at = (SELECT MAX(x.recorded_at) FROM applications x\n                       WHERE x.student_id = a.student_id AND x.company_id = a.company_id);\n```\n\nOption B:\n```sql\nSELECT * FROM (\n  SELECT a.*, ROW_NUMBER() OVER (PARTITION BY student_id, company_id\n                                 ORDER BY recorded_at DESC) AS rn\n  FROM applications a) t\nWHERE rn = 1;\n```\n\n1. Which row does each option return for R-2417? What does each return for a pair whose latest row was saved twice with the same `recorded_at`? Fix the logic so the result follows the rule and is deterministic.\n2. Compare how much work each option asks the database to do on this table, and say what would help.\n3. Which option do you recommend? Would `RANK()` be a good replacement for `ROW_NUMBER()`?\n\nIn 150–300 words, your answer must cover the rows each option returns, a corrected ordering, the work each option does with what would help, and a justified choice.",
+  "criteria": [
+   {
+    "id": "correctness",
+    "rubric": "Analyses both options on the glitch rows and fixes the ordering.",
+    "checks": [
+     {
+      "id": "correctness.glitch_row",
+      "earns": "States that both options return R-2417's re-recorded round-1 row 89533, and that this is wrong because the rule wants the round-3 offer 89410; the cause is ordering by recorded_at alone.",
+      "not_enough": "Says the glitch 'may cause problems' without naming the row returned, thinks the 11:34 row is correct, or thinks only one option is affected."
+     },
+     {
+      "id": "correctness.fixed_order",
+      "earns": "Gives a corrected order that follows the rule and is deterministic: round DESC, recorded_at DESC, then a unique last key such as app_id DESC.",
+      "not_enough": "Orders by round DESC, recorded_at DESC with no unique tiebreaker, or keeps recorded_at as the first key."
+     }
+    ]
+   },
+   {
+    "id": "cost",
+    "rubric": "Compares the work each option does.",
+    "checks": [
+     {
+      "id": "cost.passes",
+      "earns": "Explains that Option A runs the MAX subquery once per outer row (or per pair) unless the optimiser rewrites it into a join, while Option B reads and sorts the table in a single pass.",
+      "not_enough": "Says one option is 'faster' or 'more efficient' without saying what work is repeated or done once."
+     },
+     {
+      "id": "cost.index",
+      "earns": "Proposes an index that starts with (student_id, company_id) followed by the ordering columns (round, recorded_at, possibly app_id), and says it serves A's per-pair lookup or lets B read rows already in partition order.",
+      "not_enough": "Suggests 'adding an index' without naming the columns, or an index on recorded_at alone."
+     }
+    ]
+   },
+   {
+    "id": "choice",
+    "rubric": "Makes and justifies a recommendation.",
+    "checks": [
+     {
+      "id": "choice.recommends_b",
+      "earns": "Recommends Option B (with the corrected order) and gives as the reason that ROW_NUMBER returns exactly one row per pair, while Option A returns both rows when the latest recorded_at is tied.",
+      "not_enough": "Recommends Option A, or recommends B only for style reasons such as 'modern' or 'more readable', without the one-row-per-pair point."
+     },
+     {
+      "id": "choice.rank",
+      "earns": "Rejects RANK() because rows tied on the ordering keys share rank 1, so the twice-saved row would come back twice, like Option A.",
+      "not_enough": "Says RANK() and ROW_NUMBER() are 'basically the same' or that RANK is 'slower'."
+     }
+    ]
+   }
+  ],
+  "examples": [
+   {
+    "label": "strong",
+    "answer": "Both options order by recorded_at alone, so both get R-2417 wrong. The glitch re-recorded round 1 at 11:34, after the round-3 offer at 10:00, so A's MAX matches row 89533 and B numbers 89533 first. Both report round 1 'cleared' instead of the offer in row 89410. For a pair whose latest row was saved twice, A returns both copies, because each equals the MAX. B returns one, but which copy gets rn = 1 is arbitrary and can change between runs. The fix is to number rows with ORDER BY round DESC, recorded_at DESC, app_id DESC. Round comes first because that is the rule, and app_id is a unique last key, so the result is deterministic.\n\nOn cost, A is a correlated subquery. Unless the optimiser rewrites it as a join, it computes MAX once per outer row, which is 50 million repeated lookups. Following the two-key rule would need a second nested MAX, which is worse. B scans the table once, sorts within each pair and keeps rn = 1. An index on (student_id, company_id, round, recorded_at, app_id) helps both: each lookup in A becomes a short seek, and B can read rows already in partition order instead of sorting 50 million rows.\n\nI recommend B with the corrected order, because it is guaranteed to return exactly one row per pair, while A returns two rows whenever the latest recorded_at is tied. RANK() would be a poor swap. Rows tied on the ordering keys share rank 1, so the twice-saved row would come back twice, just like Option A.",
+    "found": [
+     "correctness.glitch_row",
+     "correctness.fixed_order",
+     "cost.passes",
+     "cost.index",
+     "choice.recommends_b",
+     "choice.rank"
+    ]
+   },
+   {
+    "label": "middle",
+    "answer": "For R-2417, both options look at recorded_at only, so they pick row 89533, the round-1 row the glitch re-recorded at 11:34, instead of the round-3 offer in row 89410, which is what the rule asks for. To follow the rule I would change Option B to ORDER BY round DESC, recorded_at DESC, which puts the round-3 row first. Option B handles ties, because ROW_NUMBER always gives different numbers, so a row saved twice is not a problem.\n\nOption A is a correlated subquery, so unless the optimiser rewrites it, the MAX is worked out again for every row of the outer query, which means millions of repeated lookups. Option B goes through the table once and numbers the rows in each partition. To speed things up I would also add an index to applications.\n\nI recommend Option B, because ROW_NUMBER returns exactly one row per student and company, while Option A returns two rows when the latest recorded_at is tied. RANK() could also work here, since for the row ranked first it gives much the same answer.",
+    "found": [
+     "correctness.glitch_row",
+     "cost.passes",
+     "choice.recommends_b"
+    ]
+   },
+   {
+    "label": "weak",
+    "answer": "Both options return the latest row for each student and company, because MAX and ORDER BY DESC both find the newest timestamp. For R-2417 that is the 11:34 row, which is the most recent status, so it is correct. Rows saved twice are rare, so they don't matter. Option A is plain SQL and easier to read, so I would use it, and on 50 million rows we could give the server more memory. RANK() and ROW_NUMBER() do the same job, so either is fine.",
+    "found": []
+   }
+  ],
+  "story": {
+   "case_id": "placement_leak",
+   "case_title": "The Placement Leak",
+   "after_chapter": 7
+  }
+ },
+ {
+  "topic_id": "core_data.sql_querying",
+  "level": 3,
+  "module_id": null,
+  "title": "Fix a 40-second results.pdf dashboard query on a 300M-row access log",
+  "objective": "Design an index for a slow query on a busy log table and weigh it against write cost",
+  "cognitive_action": "create",
+  "task_md": "The placement portal's `access_log(user_id, resource, accessed_at, ip)` now holds 300 million rows from every\ndrive since 2019. On results day it takes about 3,000 inserts per second, as every student refreshes the portal.\nThe placement cell's dashboard runs:\n\n```sql\nSELECT user_id, COUNT(*) AS opens\nFROM access_log\nWHERE resource = ? AND DATE(accessed_at) >= '2026-12-14'\nGROUP BY user_id;\n```\n\nIt takes about 40 seconds. The table has no index at all. A teammate proposes \"add a separate index on every\ncolumn\".\n\n1. Design the index you would add, with its column order, and explain the order.\n2. Is there anything in the query itself that would stop an index on `accessed_at` from being used? Rewrite it if so.\n3. Critique the teammate's proposal for this table.\n\nIn 150–300 words, your answer must cover the index and its column order, the problem in the WHERE clause with a rewrite, and the trade-offs of indexing every column.",
+  "criteria": [
+   {
+    "id": "design",
+    "rubric": "Designs a fitting index.",
+    "checks": [
+     {
+      "id": "design.composite",
+      "earns": "Proposes one composite index on (resource, accessed_at), optionally with user_id added so the index covers the query.",
+      "not_enough": "Proposes separate single-column indexes on resource and accessed_at."
+     },
+     {
+      "id": "design.order",
+      "earns": "Explains the order: the equality column resource first, then the range column accessed_at, so the matching rows sit in one contiguous range of the index.",
+      "not_enough": "Says 'resource first because it is more important' without the equality-then-range reason."
+     }
+    ]
+   },
+   {
+    "id": "sargable",
+    "rubric": "Spots the function on the column.",
+    "checks": [
+     {
+      "id": "sargable.function",
+      "earns": "States that wrapping accessed_at in DATE() stops the database from using an index on accessed_at for the range.",
+      "not_enough": "Says DATE() is 'slow to compute' without linking it to index use."
+     },
+     {
+      "id": "sargable.rewrite",
+      "earns": "Rewrites the filter as a plain range on the column, e.g. accessed_at >= '2026-12-14'.",
+      "not_enough": "Moves DATE() elsewhere but still applies a function to accessed_at in WHERE."
+     }
+    ]
+   },
+   {
+    "id": "tradeoff",
+    "rubric": "Critiques the index-every-column idea.",
+    "checks": [
+     {
+      "id": "tradeoff.write_cost",
+      "earns": "Explains that every insert must update every index, which at 3,000 inserts per second on results day adds a large write load.",
+      "not_enough": "Says many indexes 'use space' only."
+     },
+     {
+      "id": "tradeoff.not_useful",
+      "earns": "Points out that separate single-column indexes do not serve this query well: the database usually uses one of them, and some, such as the one on ip, are never used by it.",
+      "not_enough": "Says the proposal is 'overkill' without saying why the indexes would not help this query."
+     }
+    ]
+   }
+  ],
+  "examples": [
+   {
+    "label": "strong",
+    "answer": "I would add one composite index, made covering by appending user_id: CREATE INDEX ix_log_res_time ON access_log(resource, accessed_at, user_id). The order matters. resource is compared with equality and accessed_at with a range. With resource first, all opens of one file are stored together, sorted by time, so the matching rows form one contiguous slice of the index that starts at 14 December. With accessed_at first, the engine would read every file's opens since that date and throw most away. Adding user_id lets the GROUP BY be answered from the index alone, without touching the 300-million-row table.\n\nThe query also needs a change. DATE(accessed_at) >= '2026-12-14' applies a function to the column, so the database cannot use an index on accessed_at for the range and must compute DATE() for every candidate row. Writing accessed_at >= '2026-12-14' gives the same result and is index-friendly.\n\nThe teammate's idea is a poor fit here. Every insert has to update every index, so four indexes mean four extra index updates per row, at 3,000 inserts per second on the one day the portal is busiest. That slows logging exactly when it matters. Separate single-column indexes also don't serve this query well. The database usually picks one of them, say resource, and still reads millions of results.pdf rows, and the index on ip is never used by this query at all, so we pay the write cost for nothing.",
+    "found": [
+     "design.composite",
+     "design.order",
+     "sargable.function",
+     "sargable.rewrite",
+     "tradeoff.write_cost",
+     "tradeoff.not_useful"
+    ]
+   },
+   {
+    "label": "middle",
+    "answer": "I would add an index on resource and another index on accessed_at, since those are the two columns in the WHERE clause, so the database can find the rows quickly instead of scanning 300 million rows. The DATE(accessed_at) part is a problem: because DATE() is applied to the column, the database cannot use the index on accessed_at and has to look at every row. I would rewrite the condition as accessed_at >= '2026-12-14', which gives the same answer for timestamps. Indexing every column is overkill. Each index has to be updated on every insert, and at 3,000 inserts per second on results day that is a lot of extra writing, so I would keep the number of indexes small. Together the two indexes and the new date condition should bring the dashboard down from 40 seconds to well under a second.",
+    "found": [
+     "sargable.function",
+     "sargable.rewrite",
+     "tradeoff.write_cost"
+    ]
+   },
+   {
+    "label": "weak",
+    "answer": "The query is slow because COUNT(*) has to count a lot of rows and GROUP BY is expensive. The teammate is right: an index on every column will speed everything up, because indexes make lookups fast and the database will pick the best one automatically. DATE() is fine since it just takes the date part of the timestamp. We could also cache the dashboard for a few minutes so it does not run every time.",
+    "found": []
+   }
+  ],
+  "story": {
+   "case_id": "placement_leak",
+   "case_title": "The Placement Leak",
+   "after_chapter": 4
+  }
+ },
+ {
+  "topic_id": "sde_systems_and_databases.databases_and_sql",
+  "level": 3,
+  "module_id": null,
+  "title": "Justify an index on (resource, accessed_at) for the placement portal's access log",
+  "objective": "Justify a composite index for a known query by weighing read speed, selectivity, column order and write cost",
+  "cognitive_action": "evaluate",
+  "task_md": "The placement portal logs every file open in `access_log(user_id, resource, accessed_at, ip)`. The table holds\n120 million rows from five years of drives, stored in insert order, with no index. There are only 35 distinct\n`resource` values; `results.pdf` alone has about 9 million rows. On a normal day the portal inserts about 150\nrows per second; for an hour on results day, about 3,000.\n\nThe investigation into the Zentro Labs leak runs this query a few dozen times a day:\n\n```sql\nSELECT a.user_id, a.accessed_at, s.role\nFROM access_log a\nLEFT JOIN staff s ON s.staff_id = a.user_id\nWHERE a.resource = 'results.pdf'\n  AND a.accessed_at >= '2026-12-14' AND a.accessed_at < '2026-12-14 10:00:00';\n```\n\nIt returns 6 rows and takes over a minute. The DBA asks whether `access_log` should get a B+ tree index on\n`(resource, accessed_at)`.\n\n1. How would the index change the work this query does? Would an index on `resource` alone be enough?\n2. Why this column order rather than `(accessed_at, resource)`? Which other queries could, and could not, use the index?\n3. What does the index cost on inserts, and is it worth it for this workload?\n\nIn 150–300 words, your answer must cover the read benefit with selectivity, the column order, and the write cost with a recommendation.",
+  "criteria": [
+   {
+    "id": "benefit",
+    "rubric": "Explains the read benefit and why the pair of columns is needed.",
+    "checks": [
+     {
+      "id": "benefit.seek",
+      "earns": "Explains that the B+ tree lets the engine descend to the first ('results.pdf', 2026-12-14 00:00) entry in a few page reads (O(log n)) and read only the matching entries, instead of scanning all 120 million rows.",
+      "not_enough": "Says the index 'makes the query faster' without describing the lookup or the full scan it replaces."
+     },
+     {
+      "id": "benefit.selectivity",
+      "earns": "Notes that resource alone is not selective (35 values; results.pdf matches about 9 million rows), while resource plus the time range narrows it to the handful of rows the query returns.",
+      "not_enough": "Says resource 'is filtered with =' or 'has repeated values' without linking that to how many rows each index would leave."
+     }
+    ]
+   },
+   {
+    "id": "order",
+    "rubric": "Justifies the column order and what the index can serve.",
+    "checks": [
+     {
+      "id": "order.equality_first",
+      "earns": "Explains the order: resource (equality) first and accessed_at (range) second, so the matching entries form one contiguous slice of the index.",
+      "not_enough": "Says the order 'matters' or that resource is 'more important', without the equality-then-range reason."
+     },
+     {
+      "id": "order.prefix",
+      "earns": "States that the index also serves queries on resource alone (its leftmost column) but not queries on accessed_at alone, such as every open on results day.",
+      "not_enough": "Claims the index helps any query that filters on either column."
+     }
+    ]
+   },
+   {
+    "id": "cost",
+    "rubric": "Weighs the insert cost and recommends.",
+    "checks": [
+     {
+      "id": "cost.insert_overhead",
+      "earns": "Describes the insert cost concretely: every insert must also add an entry to the B+ tree (extra page writes, occasional node splits).",
+      "not_enough": "Says inserts are 'affected' or 'slower' with no description of the extra work."
+     },
+     {
+      "id": "cost.verdict",
+      "earns": "Weighs both sides and recommends the index: one extra index adds a small cost per insert even at the peak, while each investigation query drops from a full scan of 120 million rows to a few page reads.",
+      "not_enough": "Recommends the index, or rejects it, without weighing the read saving against the insert cost."
+     }
+    ]
+   }
+  ],
+  "examples": [
+   {
+    "label": "strong",
+    "answer": "Without an index, the engine must read all 120 million rows to find six. A B+ tree on (resource, accessed_at) lets it descend from the root to the first entry for ('results.pdf', 2026-12-14 00:00) in a few page reads, O(log n), then read along the leaves until 10:00. It touches only the matching entries. An index on resource alone would not be enough. There are only 35 resources and results.pdf has about 9 million rows, so that index still leaves 9 million rows to check. The pair is what makes it selective: one file inside a ten-hour window is a handful of rows.\n\nThe order matters. resource is tested with equality and accessed_at with a range, so with resource first all entries for results.pdf sit together, sorted by time, and the answer is one contiguous slice. With accessed_at first, the engine would read every file's opens in that window and discard most of them. The index also serves queries on resource alone, its leftmost column, but not a query on accessed_at alone, such as every open on results day.\n\nThe cost is on writes. Every insert must also add an entry to the B+ tree, which means extra page writes, occasional node splits and more disk. At 150 inserts per second that is small, and even in the 3,000-per-second hour one extra index is manageable. Weighing it up, a modest cost per insert buys a drop from a minute-long full scan to a few page reads on every investigation query, so I would create it.",
+    "found": [
+     "benefit.seek",
+     "benefit.selectivity",
+     "order.equality_first",
+     "order.prefix",
+     "cost.insert_overhead",
+     "cost.verdict"
+    ]
+   },
+   {
+    "label": "middle",
+    "answer": "With the index, the database no longer scans all 120 million rows. It goes down the B+ tree to the first results.pdf entry on 14 December in a few steps, which is O(log n), and reads only the entries up to 10:00. An index on resource alone would also be fine, because the query filters on resource with =.\n\nResource should come first and accessed_at second, because resource is compared with equality and accessed_at with a range, so all the results.pdf entries for that morning sit next to each other in the index. With this index, any query that filters on resource or on accessed_at will also become faster.\n\nEach insert has to add an entry to the index as well, so there are extra page writes and sometimes a node split. I would create the index, because indexes are what you add when a query is slow.",
+    "found": [
+     "benefit.seek",
+     "order.equality_first",
+     "cost.insert_overhead"
+    ]
+   },
+   {
+    "label": "weak",
+    "answer": "We should add the index because indexes always make queries faster, and the investigation is important. The order of the columns does not matter, since the database can use the index either way. Inserts are not affected by indexes, only reads, so there is no downside.",
+    "found": []
+   }
+  ],
+  "story": {
+   "case_id": "placement_leak",
+   "case_title": "The Placement Leak",
+   "after_chapter": 4
+  }
+ }
+]

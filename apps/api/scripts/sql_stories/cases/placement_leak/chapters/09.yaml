@@ -1,0 +1,87 @@
+id: sql-core-sql-querying-l3-06
+chapter: 9
+level: 3
+module_id: aiml_python_data.sql_databases.course_advanced_sql_part_2_of_2
+objective: Combine a CTE, an anti-join (NOT EXISTS) and a chain of joins to answer one multi-step question
+cognitive_action: analyze
+concepts: [cte, anti_join, join3]
+title: "Case file 9: The missing round"
+tables: [applications, interviews, panels, staff, students]
+columns: [student, offer_recorded_at, interviewer]
+planted: ["C-07"]
+recap_md: |
+  **Varun Pillai**, a student coordinator, opened `results.pdf` from hostel H4 two hours before the release
+  on 14 December 2026. **Sahil Verma** opened it at 09:58 from the same network, had faced Varun's panels again
+  and again, and holds a Zentro offer that breaks Zentro's top-three-per-branch rule.
+story_md: |
+  The disciplinary committee meets at five. It needs one finding it can't argue with: an offer that appeared
+  on results day for a student Zentro never took to the final round, and who interviewed that student.
+task_md: |
+  Find every row of `applications` for **C-07** with status `offer` recorded **on 14 December 2026** (any time
+  that day) for a student who **never had a round-3 interview** for C-07. For each, return `student` (the
+  student's name), `offer_recorded_at` (when the offer was recorded) and `interviewer`: the name of the staff
+  member on the panel of that student's **round-2** interview for C-07 (each such student had exactly one).
+reference: |
+  WITH offers AS (
+    SELECT student_id, recorded_at
+    FROM applications
+    WHERE company_id = 'C-07' AND status = 'offer'
+      AND recorded_at >= '2026-12-14' AND recorded_at < '2026-12-15'
+  )
+  SELECT st.name AS student, o.recorded_at AS offer_recorded_at, s.name AS interviewer
+  FROM offers o
+  JOIN students st ON st.student_id = o.student_id
+  JOIN interviews i ON i.student_id = o.student_id AND i.company_id = 'C-07' AND i.round = 2
+  JOIN panels p ON p.panel_id = i.panel_id
+  JOIN staff s ON s.staff_id = p.staff_id
+  WHERE NOT EXISTS (
+    SELECT 1 FROM interviews i3
+    WHERE i3.student_id = o.student_id AND i3.company_id = 'C-07' AND i3.round = 3
+  )
+traps:
+  - why: "No results-day filter"
+    explain: "A fast-tracked student got an announced offer on 10 December without a round 3. That one is legitimate."
+    sql: |
+      WITH offers AS (SELECT student_id, recorded_at FROM applications WHERE company_id = 'C-07' AND status = 'offer')
+      SELECT st.name AS student, o.recorded_at AS offer_recorded_at, s.name AS interviewer FROM offers o
+      JOIN students st ON st.student_id = o.student_id
+      JOIN interviews i ON i.student_id = o.student_id AND i.company_id = 'C-07' AND i.round = 2
+      JOIN panels p ON p.panel_id = i.panel_id JOIN staff s ON s.staff_id = p.staff_id
+      WHERE NOT EXISTS (SELECT 1 FROM interviews i3 WHERE i3.student_id = o.student_id AND i3.company_id = 'C-07' AND i3.round = 3)
+  - why: "recorded_at = '2026-12-14' matches only midnight"
+    sql: |
+      WITH offers AS (SELECT student_id, recorded_at FROM applications WHERE company_id = 'C-07' AND status = 'offer' AND recorded_at = '2026-12-14')
+      SELECT st.name AS student, o.recorded_at AS offer_recorded_at, s.name AS interviewer FROM offers o
+      JOIN students st ON st.student_id = o.student_id
+      JOIN interviews i ON i.student_id = o.student_id AND i.company_id = 'C-07' AND i.round = 2
+      JOIN panels p ON p.panel_id = i.panel_id JOIN staff s ON s.staff_id = p.staff_id
+      WHERE NOT EXISTS (SELECT 1 FROM interviews i3 WHERE i3.student_id = o.student_id AND i3.company_id = 'C-07' AND i3.round = 3)
+  - why: "Joining to the round-3 interview instead of checking it's missing"
+    sql: |
+      WITH offers AS (SELECT student_id, recorded_at FROM applications WHERE company_id = 'C-07' AND status = 'offer'
+        AND recorded_at >= '2026-12-14' AND recorded_at < '2026-12-15')
+      SELECT st.name AS student, o.recorded_at AS offer_recorded_at, s.name AS interviewer FROM offers o
+      JOIN students st ON st.student_id = o.student_id
+      JOIN interviews i ON i.student_id = o.student_id AND i.company_id = 'C-07' AND i.round = 3
+      JOIN panels p ON p.panel_id = i.panel_id JOIN staff s ON s.staff_id = p.staff_id
+hints:
+  - "Step 1 (a WITH): Zentro offer rows recorded on 14 December. Step 2: keep those whose student has no round-3 interview for C-07."
+  - "'Has no matching row' is NOT EXISTS (SELECT 1 FROM interviews ... round = 3), or a LEFT JOIN ... IS NULL."
+  - "For the interviewer, follow the round-2 interview to its panel, and the panel to its staff member."
+editorial_md: |
+  The CTE narrows the offers to results day; NOT EXISTS keeps those without a final round; three joins then
+  walk from the round-2 interview to the person on its panel. Each part removes a different innocent: the
+  date removes the announced fast-track offer, the anti-join removes everyone who went through round 3.
+clue: "Case closed. Sahil Verma's Zentro offer was entered at three minutes past ten on results day, with no final round. The only person who ever interviewed him for Zentro was Varun Pillai."
+alternates:
+  - why: "LEFT JOINs to the round-2 interviewer"
+    sql: |
+      WITH offers AS (
+        SELECT student_id, recorded_at FROM applications
+        WHERE company_id = 'C-07' AND status = 'offer' AND CAST(recorded_at AS DATE) = DATE '2026-12-14')
+      SELECT st.name AS student, o.recorded_at AS offer_recorded_at, s.name AS interviewer
+      FROM offers o JOIN students st ON st.student_id = o.student_id
+      LEFT JOIN interviews i ON i.student_id = o.student_id AND i.company_id = 'C-07' AND i.round = 2
+      LEFT JOIN panels p ON p.panel_id = i.panel_id
+      LEFT JOIN staff s ON s.staff_id = p.staff_id
+      WHERE o.student_id NOT IN (SELECT student_id FROM interviews WHERE company_id = 'C-07' AND round = 3)

@@ -60,6 +60,18 @@ AI-ML's P4E topic, and SDE's query-writing SQL items. Each moved record has a ne
 grader. `scripts/apply_shared_topics.py` does the move and is idempotent; `questions_to_seed.py` runs it after a
 rebuild, so the generator's per-domain tags don't bring the old topics back.
 
+**Changed 5 Dec 2026 (docs/sql-story-questions.md):** `core_data.sql_querying`'s practicals are now 18 SQL
+story chapters, two cases of nine ("The Leaderboard Leak", "The Placement Leak"), 6 per level, each a
+`software: sql` practical graded by the SQL runner on a sample and a hidden dataset. They replace 7 items that
+didn't run SQL or couldn't pass (3 Python programs, 1 notebook, CS50's 3 `favorites` queries including an INSERT
+the SELECT-only runner always refused). The 8 written SQL items (7 core, 1 SDE `databases_and_sql`) were rewritten
+as debriefs set in the same cases, same concepts and levels. Chapter records carry a `story` object (case,
+chapter, clue, hints) that the case board and hints use; students never receive the clue or hints before
+solving. Sources are in `apps/api/scripts/sql_stories/` (in git); rebuild and re-append with the commands in
+that doc's section 0. Every reference gets full marks through the grader's own loader, runner and facts, every
+trap query loses the rows marks, a blind agent solved all 18 from the statements alone, and a blind marker
+agreed with the written items' example marks. The seed now holds 4,132 items, 733 of them practicals.
+
 **Gap:** AI-ML is nearly complete (Foundations 9 of 12 topics). The other domains' Foundations tracks are thin:
 SDE 3 of 14, CBF 2 of 9, Chemical 2 of 15. Generating for those next would make the skill check and the module
 checks cover the start of every roadmap.

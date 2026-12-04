@@ -1,12 +1,88 @@
 # SQL story questions: replacing the SQL items that aren't graded as SQL
 
-Status: **plan** (3 Dec 2026). Nothing in this document is built yet.
+Status: **built** (5 Dec 2026). Planned 3 Dec; section 0 says what was built and where it differs from the plan,
+which is kept below as written.
 
 > **Update, 4 Dec 2026 (docs/shared-skills.md):** the two SQL topics are now one shared topic,
 > `core_data.sql_querying`, for every domain. AI-ML's SQL questions and SDE's query-writing questions moved to it;
-> SDE keeps "Database systems and internals" (CS186) for indexes, transactions and storage. So write **one** case
-> (section 3.1 or 3.2, not both) on `core_data.sql_querying`, and give SDE's internals topic written items, which
-> a SELECT can't test.
+> SDE keeps "Database systems and internals" (CS186) for indexes, transactions and storage. Both cases were built
+> anyway, on `core_data.sql_querying`: 18 chapters, three per level from each case.
+
+## 0. As built
+
+**Content.** Two cases on `core_data.sql_querying`, 9 chapters each, all `software: sql` practicals graded by
+the existing SQL runner and `sql.result` rubric:
+
+| Case | Ids | Story |
+|---|---|---|
+| The Leaderboard Leak | `sql-core-sql-querying-l{1,2,3}-01..03` | the Monsoon Cup: T-117 "Gradient Descent" jumps to first; Kabir Menon opened `labels_private.csv` from home and submitted 30 minutes later |
+| The Placement Leak | `sql-core-sql-querying-l{1,2,3}-04..06` | `results.pdf` opened before 10:00 on results day; student coordinator Varun Pillai, and Sahil Verma's Zentro offer without a round 3 |
+
+Each chapter maps to one of the topic's four course modules (Intro to SQL 1/2, 2/2, Advanced SQL 1/2, 2/2) by
+level. Written debriefs set in the same worlds replace the old `manual-*` SQL items (`cases/*/written.json`,
+each with `story.after_chapter`).
+
+Removed: `code-aiml-sql-databases-l1-01`, `-l2-01`, `-l3-01`, `notebook-aiml-sql-databases-l2-01`,
+`sql-sde-databases-and-sql-l1-01`, `-l2-01` (the INSERT that couldn't pass), `-l2-02`, and the 8 `manual-*`
+items listed in 3.3.
+
+**Layout** (`apps/api/scripts/sql_stories/`):
+
+```
+stories.py                  check | build | show CASE N | sql CASE VARIANT "SELECT…" | dump | grade DIR | e2e
+lib/world.py                Table, a seeded Rng (fictional names, moments, IPs)
+lib/validate.py             the checks in 5.2, plus alternates (below) and a date-sniffing guard
+lib/build.py                statement.md (case so far, story, task, columns, tables with types and 3 rows),
+                            question.yaml (with `story`), challenge.yaml, datasets/, expected/, starter/
+lib/e2e.py                  the built folders through the grader's own loader, the executor's sql_kernel.py
+                            and sql_facts, without Docker
+cases/<case>/case.yaml      title, intro, table and column meanings
+cases/<case>/world.py       build(variant): the planted facts (same in both) and the noise (different)
+cases/<case>/chapters/NN.yaml
+cases/<case>/written.json   the debriefs, in append_written.py's format
+out/                        built task folders (gitignored)
+```
+
+**Where it differs from the plan:**
+
+- **No migration.** The `questions` table keeps the whole record (minus grading) as JSON, so `story` rides
+  along. `bank.public()` sends only `case_id`, `case_title`, `chapter`, `chapters` and `after_chapter`: never
+  the hints or the clue.
+- **API:** `GET /api/me/practice/cases` (`api/stories.py`): each case's chapters in order with the student's
+  state (new, tried, solved = a graded attempt at full marks), the clue of each solved chapter, the debriefs
+  and the next chapter. The topic's task list also carries each item's `story`.
+- **Hints (phase 5) are code only.** After a graded run or submit of a chapter that isn't full marks, the
+  attempt response carries `story_help`: a diagnosis worked out from the *sample* comparison the student
+  already sees (missing or extra columns, too many rows with repeats, too few, none, NULLs) and the chapter's
+  next hint (`hints[k]`, k = failed attempts so far). No model, no reference, no hidden data.
+- **Alternates.** The blind solve (5.4.4) reached full marks on all 18, but listed places a different fair
+  reading could have failed on hidden data (an upper date bound, `a - b > 0.15` vs `a > b + 0.15`, the first
+  vs every submission in a window, an offer later revoked, LEFT vs INNER where no row is lost). Each chapter
+  can list `alternates`: other fair readings that must score full marks on both variants. Where they didn't,
+  the task text was tightened.
+- **DuckDB's CSV sniffer reads `10.5.4` as a date.** Network prefixes in the worlds have a middle part over 31,
+  and the validator rejects any DATE/TIME column whose values aren't ISO dates.
+- **Grader check without Docker.** 5.4.2–3 run through `stories.py e2e`: the grader's `load_challenge` on each
+  built folder, the executor's `sql_kernel.py` in a fresh process per dataset, and `sql_facts`. Every reference
+  gets every fact, every trap loses `sql.rows`, every alternate gets full marks. Only the queue and the
+  container are skipped.
+
+**Web.** `/practice/cases` and `/practice/cases/:caseId` (`pages/practice/cases.tsx`): the case board.
+`pages/practice/question.tsx`: a "Case file N of 9" strip with the chapters as dots; after a full-marks submit,
+the clue and a **Next case file** button; after a miss, the diagnosis and hint under the result. The topic's
+task list links to the board.
+
+**Rebuild and re-append** (after `questions_to_seed.py`, as for every append):
+
+```
+cd apps/api
+uv run python scripts/sql_stories/stories.py check            # validator, both cases
+uv run python scripts/sql_stories/stories.py build            # writes out/
+uv run python scripts/sql_stories/stories.py e2e              # grader code path
+uv run python scripts/append_practicals.py scripts/sql_stories/out/sql-core-*
+uv run python scripts/append_written.py scripts/sql_stories/cases/leaderboard_leak/written.json
+uv run python scripts/append_written.py scripts/sql_stories/cases/placement_leak/written.json
+```
 
 ## In short
 

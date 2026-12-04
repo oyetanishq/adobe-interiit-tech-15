@@ -1,0 +1,50 @@
+id: sql-core-sql-querying-l1-06
+chapter: 3
+level: 1
+module_id: aiml_python_data.sql_databases.course_intro_to_sql_part_2_of_2
+objective: Join two tables, count per group and sort the groups
+cognitive_action: apply
+concepts: [join, group_by, count_distinct, order_by]
+title: "Case file 3: Zentro's applicants"
+tables: [students, applications]
+columns: [branch, applicants]
+ordered_rows: true
+planted: ["C-07"]
+recap_md: |
+  A **Zentro Labs** (C-07, 32 LPA) offer leaked before the 10:00 results release on 14 December 2026, and
+  hundreds of students applied to the drive's big-package companies.
+story_md: |
+  The leaked screenshot was shared in a hostel group whose members are mostly from a few branches. The
+  officer wants Zentro's applicant pool broken down by branch.
+task_md: |
+  Return `branch` and `applicants`: for each branch, the number of different students with at least one row
+  in `applications` for company **C-07**. Sort by `applicants`, largest first; when two branches have the same
+  number, sort them by `branch` alphabetically.
+reference: |
+  SELECT s.branch, COUNT(DISTINCT a.student_id) AS applicants
+  FROM applications a
+  JOIN students s ON s.student_id = a.student_id
+  WHERE a.company_id = 'C-07'
+  GROUP BY s.branch
+  ORDER BY applicants DESC, s.branch
+traps:
+  - why: "COUNT(*) counts every round's row"
+    sql: |
+      SELECT s.branch, COUNT(*) AS applicants FROM applications a JOIN students s ON s.student_id = a.student_id
+      WHERE a.company_id = 'C-07' GROUP BY s.branch ORDER BY applicants DESC, s.branch
+  - why: "Sorting by branch instead of by the count"
+    sql: |
+      SELECT s.branch, COUNT(DISTINCT a.student_id) AS applicants FROM applications a JOIN students s ON s.student_id = a.student_id
+      WHERE a.company_id = 'C-07' GROUP BY s.branch ORDER BY s.branch
+  - why: "Forgetting the company filter"
+    sql: |
+      SELECT s.branch, COUNT(DISTINCT a.student_id) AS applicants FROM applications a JOIN students s ON s.student_id = a.student_id
+      GROUP BY s.branch ORDER BY applicants DESC, s.branch
+hints:
+  - "The branch is in `students`; the applications are in `applications`. Join them on student_id."
+  - "Group by branch and count students, each once: a student has a row for every round."
+  - "ORDER BY can use the alias of a computed column, and a second key breaks ties."
+editorial_md: |
+  Join to get each application's branch, keep Zentro's rows, group by branch and count distinct students.
+  The second sort key makes the order unique when two branches tie.
+clue: "Zentro's applicants come from every branch, EE among them. The hostel group can't be narrowed down by branch alone."

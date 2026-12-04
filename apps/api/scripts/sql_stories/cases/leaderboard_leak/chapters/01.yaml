@@ -1,0 +1,50 @@
+id: sql-core-sql-querying-l1-01
+chapter: 1
+level: 1
+module_id: aiml_python_data.sql_databases.course_intro_to_sql_part_1_of_2
+objective: Filter rows with WHERE on a timestamp, including the boundary values
+cognitive_action: apply
+concepts: [where]
+title: "Case file 1: Who joined late?"
+tables: [teams]
+columns: [team_id, team_name, created_at]
+planted: ["2026-03-09"]
+recap_md: |
+  The ML club's **Monsoon Cup** ran from 2 to 15 March 2026. On the last day, team **T-117, "Gradient
+  Descent"**, leapt to first place on the private leaderboard. The club has handed you its database.
+story_md: |
+  The club's secretary has a hunch: a team that registered in the last week had no time to build a real
+  model, so a late team at the top of the board is suspicious. Start with the list of late teams.
+task_md: |
+  Return `team_id`, `team_name` and `created_at` for every team created during the final week: at or after
+  **2026-03-09 00:00:00** and before **2026-03-16 00:00:00**. The competition closed at the end of 15 March,
+  so a team created on 15 March still counts.
+reference: |
+  SELECT team_id, team_name, created_at
+  FROM teams
+  WHERE created_at >= '2026-03-09'
+traps:
+  - why: "> instead of >= drops a team created at exactly midnight"
+    explain: "T-117 itself registered at 00:00:00 on 9 March, the first second of the week."
+    sql: SELECT team_id, team_name, created_at FROM teams WHERE created_at > '2026-03-09'
+  - why: "BETWEEN '2026-03-09' AND '2026-03-15' stops at midnight at the start of 15 March"
+    explain: "A timestamp later on 15 March is after '2026-03-15 00:00:00', so BETWEEN leaves it out."
+    sql: SELECT team_id, team_name, created_at FROM teams WHERE created_at BETWEEN '2026-03-09' AND '2026-03-15'
+  - why: "Starting the week on 8 March"
+    explain: "T-150 registered one second before the week began."
+    sql: SELECT team_id, team_name, created_at FROM teams WHERE created_at >= '2026-03-08'
+hints:
+  - "One table is enough: everything you need is in `teams`."
+  - "Compare `created_at` with the start of the week. A team created at exactly 00:00:00 on 9 March: should it be in?"
+  - "Teams created later on 15 March are in too, so don't stop at '2026-03-15'."
+editorial_md: |
+  A single filter does it. `>=` keeps the boundary second, and no upper limit is needed: no team can register
+  after the competition ends.
+clue: "T-117 registered at the very first second of the final week, along with a handful of other late teams. Late, but not proof of anything."
+alternates:
+  - why: "an upper bound at the end of 15 March"
+    sql: |
+      SELECT team_id, team_name, created_at FROM teams WHERE created_at >= '2026-03-09' AND created_at < '2026-03-16'
+  - why: "BETWEEN up to the last second of 15 March"
+    sql: |
+      SELECT team_id, team_name, created_at FROM teams WHERE created_at BETWEEN '2026-03-09 00:00:00' AND '2026-03-15 23:59:59'

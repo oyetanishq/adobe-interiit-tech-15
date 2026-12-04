@@ -45,6 +45,9 @@ class Question:
     marking: dict[str, Any] | None = None
     # the roadmap module a question was written for, when its title named a concept (None: the whole topic)
     module_id: str | None = None
+    # a chapter of a SQL story case (docs/sql-story-questions.md): case_id, case_title, chapter, chapters, clue and
+    # hints for a practical; case_id, case_title and after_chapter for a written debrief. Clue and hints stay here.
+    story: dict[str, Any] | None = None
 
     @property
     def kind(self) -> str:
@@ -81,6 +84,7 @@ def from_record(r: dict[str, Any]) -> Question:
         languages=[str(x) for x in r.get("languages") or []],
         marking=r.get("marking"),
         module_id=r.get("module_id"),
+        story=r.get("story"),
     )
 
 
@@ -146,7 +150,16 @@ def public(q: Question) -> dict[str, Any]:
         "languages": q.languages,
         "statement_md": statement(q),
         "options": q.options,
+        "story": public_story(q),
     }
+
+
+STORY_PUBLIC = ("case_id", "case_title", "chapter", "chapters", "after_chapter")
+
+
+def public_story(q: Question) -> dict[str, Any] | None:
+    """What a student may see of a story question's place in its case: never its hints or the clue it reveals."""
+    return {k: q.story[k] for k in STORY_PUBLIC if k in q.story} if q.story else None
 
 
 def grade_mcq(q: Question, option_id: str) -> dict[str, Any]:

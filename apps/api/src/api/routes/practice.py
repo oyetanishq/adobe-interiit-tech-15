@@ -13,7 +13,7 @@ from fastapi import APIRouter, HTTPException, Response, UploadFile, status
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel, Field
 
-from api import answers, bank, engine, grader, llm, question_levels
+from api import answers, bank, engine, grader, llm, question_levels, stories
 from api.db import Db, redis_client
 from api.engine import kb
 from api.mastery import required_levels, student_state
@@ -76,7 +76,7 @@ def topic(topic_id: str, user: CurrentStudent, db: Db) -> dict[str, Any]:
         if q.kind == "mcq":
             continue  # MCQs are served as quizzes
         a = done.get(q.id)
-        items.append({"id": q.id, "kind": q.kind, "software": q.software, "languages": q.languages, "title": q.title, "difficulty": q.difficulty, "last": a and {"score": a["score"], "status": a["status"]}})
+        items.append({"id": q.id, "kind": q.kind, "software": q.software, "languages": q.languages, "title": q.title, "difficulty": q.difficulty, "last": a and {"score": a["score"], "status": a["status"]}, "story": bank.public_story(q)})
     return {
         "topic_id": topic_id,
         "name": t.name,
@@ -288,14 +288,34 @@ def attempt(attempt_id: int, user: CurrentStudent, db: Db) -> dict[str, Any]:
     a = resolve_attempt(db, uid, a)
     if a["status"] == "pending":
         return {"id": a["id"], "status": "pending", "stage": a.get("stage"), **({"detail": a["detail"]} if a.get("detail") else {})}
+    help_ = _story_help(db, uid, a)
     if a["context"] == "run":
-        return engine.to_json({"id": a["id"], "status": a["status"], "run": True, "score": None, "result": _samples_only(a["result"])})
-    out = {"id": a["id"], "status": a["status"], "run": False, "score": a["score"], "result": a["result"]}
+        return engine.to_json({"id": a["id"], "status": a["status"], "run": True, "score": None, "result": _samples_only(a["result"]), "story_help": help_})
+    out = {"id": a["id"], "status": a["status"], "run": False, "score": a["score"], "result": a["result"], "story_help": help_}
     if a["status"] == "graded":
         # a task counts at its first full submit, and again a day later up to three times (answers.practical_retry)
         mine = next((x for x in answers.all_answers(db, uid) if x["id"] == a["id"]), None)
         out |= {"counted": bool(mine and mine["counted"]), "why": answers.WHY.get((mine or {}).get("why") or "")}
     return engine.to_json(out)
+
+
+def _story_help(db: Db, uid: int, a: dict[str, Any]) -> dict[str, Any] | None:
+    """A story chapter's run or submit that missed: what differs on the sample, and the next hint (api/stories.py).
+    The hint steps up with each miss so far, runs included."""
+    q = bank.get(a["question_id"])
+    if q is None or not q.story or not stories.missed(a):
+        return None
+    tries = db.execute(
+        "SELECT context, status, score, result FROM attempts WHERE user_id = %s AND question_id = %s AND status = 'graded' AND id <= %s",
+        (uid, q.id, a["id"]),
+    ).fetchall()
+    return stories.story_help(q, a["result"], sum(1 for t in tries if stories.missed(t)))
+
+
+@router.get("/practice/cases")
+def cases(user: CurrentStudent, db: Db) -> list[dict[str, Any]]:
+    """The SQL story cases (docs/sql-story-questions.md): chapters in order, each with this student's state."""
+    return stories.board(_attempted(db, user["id"]))
 
 
 def _samples_only(result: dict[str, Any] | None) -> dict[str, Any] | None:

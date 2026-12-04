@@ -1,0 +1,53 @@
+id: leaderboard_leak
+title: The Leaderboard Leak
+topic_id: core_data.sql_querying
+intro_md: |
+  The ML club's **Monsoon Cup** ran from 2 to 15 March 2026. Teams uploaded predictions; the public
+  leaderboard scored them on part of the test set, and the final **private** leaderboard on the rest, using
+  labels kept in a restricted file. On the last day, team **T-117, "Gradient Descent"**, leapt to first place
+  with a private score nobody believed. The club has handed you its database. Find out what happened.
+tables:
+  teams:
+    about: one row per team
+    columns:
+      team_id: the team's id, such as T-117
+      team_name: the team's name
+      created_at: when the team registered
+  members:
+    about: one row per competitor
+    columns:
+      student_id: the student's id, such as S-2041
+      team_id: their team
+      name: their name
+      branch: their branch
+      year: their year of study
+  submissions:
+    about: one row per uploaded prediction file
+    columns:
+      sub_id: the submission's id
+      team_id: the team that submitted
+      student_id: the member who uploaded it; empty when it came in through the team's API key
+      submitted_at: when it was uploaded
+      public_score: its score on the public part of the test set (0 to 1)
+      private_score: its score on the private part (0 to 1); the final ranking uses this
+      model_type: the model the team said it used; empty when they didn't say
+  files:
+    about: the competition's shared drive
+    columns:
+      file_id: the file's id, such as F-07
+      path: the file's path
+      owner_id: who uploaded it (a student_id, or ORG-1 for the organisers)
+      kind: data, template, report, doc, code, notebook or restricted
+  access_log:
+    about: every time someone opened a file on the drive
+    columns:
+      log_id: the log entry's id (from two servers, so not in time order)
+      student_id: who opened it (organiser accounts start with ORG-)
+      file_id: the file opened
+      accessed_at: when
+      ip: the IP address it was opened from
+  lab_ips:
+    about: the campus networks
+    columns:
+      ip_prefix: the first three parts of the lab's IP addresses, such as 10.52.4
+      lab_name: the lab's name

@@ -1,0 +1,57 @@
+id: sql-core-sql-querying-l2-04
+chapter: 4
+level: 2
+module_id: aiml_python_data.sql_databases.course_intro_to_sql_part_2_of_2
+objective: Keep every row of one table with LEFT JOIN while filtering on a time window
+cognitive_action: apply
+concepts: [left_join, where]
+title: "Case file 4: Before ten"
+tables: [access_log, staff]
+columns: [user_id, accessed_at, role]
+nulls_ok: true
+planted: ["results.pdf"]
+recap_md: |
+  A **Zentro Labs** (C-07, 32 LPA) offer leaked before the results release at 10:00 on 14 December 2026.
+  Hundreds of students applied to the big-package companies, from every branch.
+story_md: |
+  The results file sat on the placement portal from the evening before, and the portal logs every open. Some
+  staff had good reason to look early. A student, or a staff member with no reason, would not.
+task_md: |
+  Return `user_id`, `accessed_at` and `role` for every time `results.pdf` was opened **on 14 December 2026
+  before 10:00:00** (the official release at exactly 10:00:00 doesn't count). `role` comes from `staff`; when
+  the person who opened it is not on the staff (a student), `role` is empty (NULL), but the row must still be
+  there.
+reference: |
+  SELECT a.user_id, a.accessed_at, s.role
+  FROM access_log a
+  LEFT JOIN staff s ON s.staff_id = a.user_id
+  WHERE a.resource = 'results.pdf'
+    AND a.accessed_at >= '2026-12-14'
+    AND a.accessed_at < '2026-12-14 10:00:00'
+traps:
+  - why: "An INNER JOIN drops the people who aren't staff"
+    explain: "A student opened the file early; with an inner join to staff that row disappears."
+    sql: |
+      SELECT a.user_id, a.accessed_at, s.role FROM access_log a JOIN staff s ON s.staff_id = a.user_id
+      WHERE a.resource = 'results.pdf' AND a.accessed_at >= '2026-12-14' AND a.accessed_at < '2026-12-14 10:00:00'
+  - why: "<= 10:00:00 counts the official release"
+    sql: |
+      SELECT a.user_id, a.accessed_at, s.role FROM access_log a LEFT JOIN staff s ON s.staff_id = a.user_id
+      WHERE a.resource = 'results.pdf' AND a.accessed_at >= '2026-12-14' AND a.accessed_at <= '2026-12-14 10:00:00'
+  - why: "No start of the day"
+    explain: "The officer also opened the file the evening before; that isn't results day."
+    sql: |
+      SELECT a.user_id, a.accessed_at, s.role FROM access_log a LEFT JOIN staff s ON s.staff_id = a.user_id
+      WHERE a.resource = 'results.pdf' AND a.accessed_at < '2026-12-14 10:00:00'
+  - why: "resource LIKE 'results%' also matches results_draft.xlsx"
+    sql: |
+      SELECT a.user_id, a.accessed_at, s.role FROM access_log a LEFT JOIN staff s ON s.staff_id = a.user_id
+      WHERE a.resource LIKE 'results%' AND a.accessed_at >= '2026-12-14' AND a.accessed_at < '2026-12-14 10:00:00'
+hints:
+  - "Start from access_log, because every open matters, and bring in the role from staff."
+  - "An inner join keeps only rows that match on both sides. Which join keeps the students, whose user_id isn't in staff?"
+  - "The window is from 2026-12-14 00:00:00 up to, but not including, 2026-12-14 10:00:00."
+editorial_md: |
+  The LEFT JOIN keeps every open and adds a role where there is one; the student's row keeps a NULL role. The
+  time window has two ends: the start of results day and the release, which is excluded.
+clue: "Six people opened results.pdf early: four staff from offices or labs, one student coordinator, and one student, R-2210, with no staff role at all."

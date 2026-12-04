@@ -226,3 +226,19 @@
 .fork-app .check-card-foot { margin-top: 23px; gap: 16px; }
 .fork-app .check-card-foot .btn { flex: none; min-width: 170px; justify-content: center; }
 .fork-app .check-wait { margin-top: 8px; }
+
+/* SQL story cases (pages/practice/cases.tsx, the chapter strip on a task) */
+.fork-app .fork-page .story-strip { display: flex; flex-direction: column; gap: 12px; margin-bottom: 14px; padding: 14px 18px; }
+.fork-app .fork-page .story-dots { display: flex; flex-wrap: wrap; gap: 5px; margin: 0; padding: 0; list-style: none; }
+.fork-app .fork-page .story-dots a { display: grid; place-items: center; width: 24px; height: 24px; border: 1px solid var(--line); border-radius: 50%; background: light-dark(white, #161616); color: var(--muted); font-size: 10.5px; font-weight: 650; }
+.fork-app .fork-page .story-dots .is-tried a { border-color: light-dark(#f0d3cc, #3e2b27); color: light-dark(#a4442f, #e07a63); }
+.fork-app .fork-page .story-dots .is-solved a { border-color: light-dark(#c9e0d1, #26362c); background: light-dark(#eef6f0, #1b1f1c); color: light-dark(#2f6b4b, #76b390); }
+.fork-app .fork-page .story-dots .is-here a { outline: 2px solid var(--ink); outline-offset: 1px; }
+.fork-app .fork-page .story-solved { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 12.5px; line-height: 1.6; }
+.fork-app .fork-page .story-solved p { flex: 1 1 20rem; margin: 0; }
+.fork-app .fork-page .story-help { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: light-dark(#fbfaf5, #1a1916); }
+.fork-app .fork-page .story-case { margin-bottom: 14px; }
+.fork-app .fork-page .story-board { margin: 8px 0 0; padding: 0; list-style: none; }
+.fork-app .fork-page .story-board > li.is-next > .listline b { text-decoration: underline; text-underline-offset: 3px; }
+.fork-app .fork-page .story-clue { margin: 6px 0 0; padding-left: 10px; border-left: 2px solid light-dark(#c9e0d1, #26362c); font-size: 12px; line-height: 1.6; }
+.fork-app .fork-page .story-debrief { padding-left: 28px; }

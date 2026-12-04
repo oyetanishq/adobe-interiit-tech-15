@@ -1,0 +1,57 @@
+id: sql-core-sql-querying-l2-02
+chapter: 5
+level: 2
+module_id: aiml_python_data.sql_databases.course_intro_to_sql_part_2_of_2
+objective: Join three tables on the right keys and remove repeated rows with DISTINCT
+cognitive_action: apply
+concepts: [join3]
+title: "Case file 5: Who opened the vault?"
+tables: [access_log, files, members]
+columns: [name, team_id]
+planted: ["labels_private.csv"]
+recap_md: |
+  Team **T-117, "Gradient Descent"**, finished first in the Monsoon Cup. On the last day its best private
+  score was almost 0.19 above its best public score, a gap an honest model doesn't produce.
+story_md: |
+  The private labels were kept in one restricted file on the competition drive. Only the organisers were
+  meant to open it, and the drive logs every open.
+task_md: |
+  The private labels are in the file whose `path` is `labels_private.csv`. Return `name` and `team_id` of every
+  competitor (a student in `members`) who opened that file at least once. List each person once.
+reference: |
+  SELECT DISTINCT m.name, m.team_id
+  FROM access_log a
+  JOIN files f ON f.file_id = a.file_id
+  JOIN members m ON m.student_id = a.student_id
+  WHERE f.path = 'labels_private.csv'
+traps:
+  - why: "No DISTINCT"
+    explain: "Someone opened the file twice, so they appear twice."
+    sql: |
+      SELECT m.name, m.team_id FROM access_log a
+      JOIN files f ON f.file_id = a.file_id JOIN members m ON m.student_id = a.student_id
+      WHERE f.path = 'labels_private.csv'
+  - why: "Joining files on owner_id"
+    explain: "owner_id is who uploaded the file (the organisers); the file that was opened is file_id."
+    sql: |
+      SELECT DISTINCT m.name, m.team_id FROM access_log a
+      JOIN files f ON f.owner_id = a.student_id JOIN members m ON m.student_id = a.student_id
+      WHERE f.path = 'labels_private.csv'
+  - why: "path LIKE '%labels%' also matches labels_public.csv"
+    sql: |
+      SELECT DISTINCT m.name, m.team_id FROM access_log a
+      JOIN files f ON f.file_id = a.file_id JOIN members m ON m.student_id = a.student_id
+      WHERE f.path LIKE '%labels%'
+hints:
+  - "access_log says who opened which file_id; files turns a file_id into a path; members turns a student_id into a name."
+  - "Join each pair on the column they share: access_log.file_id = files.file_id, access_log.student_id = members.student_id."
+  - "Getting the same person twice? They opened it more than once."
+editorial_md: |
+  Two joins link the log to the file's path and to the person's name. The organisers' own opens drop out on
+  their own, because their ORG- accounts are not in `members`.
+clue: "A few competitors opened the private labels. One of them is Kabir Menon, of team T-117."
+alternates:
+  - why: "IN with a subquery instead of a join"
+    sql: |
+      SELECT name, team_id FROM members
+      WHERE student_id IN (SELECT a.student_id FROM access_log a JOIN files f ON f.file_id = a.file_id WHERE f.path = 'labels_private.csv')
