@@ -9,8 +9,9 @@ from typing import Any
 
 import pytest
 
-from api import engine, seedfiles
+from api import engine
 from api.config import get_settings
+from tests.seeded import plain_students
 
 BANDS = {"HIGH", "MEDIUM", "LOW", "INSUFFICIENT_DATA"}
 
@@ -23,7 +24,7 @@ def students(api_client: Any) -> list[Any]:
     from api.main import app
 
     out = []
-    for i, p in enumerate(seedfiles.student_profiles()):
+    for i, p in enumerate(plain_students()):
         goal = "chemical_core_graduate_trainee" if i % 2 == 0 else "sde_entry_level"
         with connect() as db:
             uid = db.execute("SELECT id FROM users WHERE email = %s", (p["email"],)).fetchone()["id"]

@@ -8,8 +8,9 @@ from typing import Any
 
 import pytest
 
-from api import engine, seedfiles
+from api import engine
 from api.config import get_settings
+from tests.seeded import plain_students
 
 
 def _client(email: str) -> Any:
@@ -28,7 +29,7 @@ def students(api_client: Any) -> list[Any]:
     from api.db import connect
 
     out = []
-    for p in seedfiles.student_profiles():
+    for p in plain_students():
         with connect() as db:
             uid = db.execute("SELECT id FROM users WHERE email = %s", (p["email"],)).fetchone()["id"]
             hard = engine.today_for(db, uid) + timedelta(days=300)

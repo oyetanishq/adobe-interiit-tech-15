@@ -11,19 +11,19 @@ from pathlib import Path
 
 import pytest
 
-from api import seedfiles
 from api.engine import kb
 from api.roadmap.build import build_plan, covered_now, goal_items
 from api.roadmap.daycap import day_info
 from api.roadmap.replan import fit_options, replan
 from api.roadmap.state import build_state
+from tests.seeded import record_courses
 
 TODAY = date(2025, 8, 4)
 README = Path(__file__).resolve().parents[1] / "src" / "api" / "roadmap" / "README.md"
 
 
 def s001(hard: str = "2026-03-31") -> dict:
-    rows = sorted((r for r in seedfiles.student_courses() if r["roll_no"] == "S1001"), key=lambda r: (r["attempt"], r["semester"]))
+    rows = sorted((r for r in record_courses() if r["roll_no"] == "S1001"), key=lambda r: (r["attempt"], r["semester"]))
     if not rows:
         pytest.skip("no student seed (data/ is not in git)")
     k = kb()

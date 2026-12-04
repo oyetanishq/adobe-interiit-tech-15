@@ -15,8 +15,9 @@ from typing import Any
 
 import pytest
 
-from api import engine, seedfiles
+from api import engine
 from api.config import get_settings
+from tests.seeded import plain_students
 
 _students = itertools.count()
 
@@ -41,7 +42,7 @@ def _db() -> Any:
 @pytest.fixture
 def student(api_client: Any) -> Iterator[dict[str, Any]]:
     """A seeded student with a goal, a target date and a first roadmap (as onboarding's finish makes it)."""
-    profiles = seedfiles.student_profiles()
+    profiles = plain_students()
     p = profiles[next(_students) % len(profiles)]
     with _db() as db:
         uid = db.execute("SELECT id FROM users WHERE email = %s", (p["email"],)).fetchone()["id"]
@@ -49,10 +50,11 @@ def student(api_client: Any) -> Iterator[dict[str, Any]]:
         db.execute("DELETE FROM learner_events WHERE user_id = %s", (uid,))
         db.execute("DELETE FROM proposals WHERE user_id = %s", (uid,))
         db.execute("DELETE FROM dashboard_state WHERE user_id = %s", (uid,))
+        db.execute("DELETE FROM attempts WHERE user_id = %s", (uid,))  # quiz evidence another test left
         hard = engine.today_for(db, uid) + timedelta(days=300)
         # the seeded students are shared by many tests: reset what a test may leave behind (the exam pause, a focus)
         engine.update_settings(db, uid, goal_variant_id="sde_entry_level", hard_date=hard, mode="full", weekday_minutes=[180, 180, 180, 180, 180, 300, 300], include_semester=False,
-                               exam_pause={"on": True, "before": 7, "rest": 2, "ramp": 5}, focus=None)
+                               exam_pause={"on": True, "before": 7, "rest": 2, "ramp": 5}, focus=None, goals=[])
         engine.save_plan(db, uid, engine.build(db, uid), "First roadmap (test)")
         db.execute("UPDATE users SET onboarded_at = now() WHERE id = %s", (uid,))
     yield {"id": uid, "email": p["email"], "client": _login(p["email"], get_settings().seed_student_password)}
@@ -172,7 +174,7 @@ def test_foreign_or_other_kind_proposal_is_refused(route: str, student: dict[str
 
 
 def _other_students(s: dict[str, Any]) -> Iterator[Any]:
-    for p in seedfiles.student_profiles():
+    for p in plain_students():
         if p["email"] != s["email"]:
             yield _login(p["email"], get_settings().seed_student_password)
 

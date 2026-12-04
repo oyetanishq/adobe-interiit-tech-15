@@ -11,10 +11,11 @@ from typing import Any
 
 import pytest
 
-from api import engine, seedfiles
+from api import engine
 from api.config import get_settings
 from api.engine import kb
 from tests.test_plan_consent import _db, _login
+from tests.seeded import plain_students
 
 _students = itertools.count(3)
 
@@ -22,7 +23,7 @@ _students = itertools.count(3)
 @pytest.fixture
 def sde_student(api_client: Any) -> Iterator[dict[str, Any]]:
     """A seeded student on Software engineering's Foundations, with a first roadmap."""
-    profiles = seedfiles.student_profiles()
+    profiles = plain_students()
     p = profiles[next(_students) % len(profiles)]
     with _db() as db:
         uid = db.execute("SELECT id FROM users WHERE email = %s", (p["email"],)).fetchone()["id"]
@@ -119,7 +120,7 @@ def test_the_buddy_finds_where_to_learn_and_the_card_keeps_the_full_list(sde_stu
 
 def test_a_student_on_an_old_goal_goes_back_to_choosing_a_domain(api_client: Any) -> None:
     """What migration 0030 does, run again on one student put on an old goal."""
-    p = seedfiles.student_profiles()[0]
+    p = plain_students()[0]
     with _db() as db:
         uid = db.execute("SELECT id FROM users WHERE email = %s", (p["email"],)).fetchone()["id"]
         engine.update_settings(db, uid, goal_variant_id="sde_entry_level")

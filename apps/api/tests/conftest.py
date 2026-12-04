@@ -1,4 +1,5 @@
-"""Shared test data: the seed files themselves, read the way the seed migrations read them. No database needed.
+"""Shared test data: the knowledge base's catalogue, and the hand-written student records in fixtures/students
+(tests/seeded.py). No database needed.
 
 Tests that need Postgres and Redis use the `api_client` fixture, and are skipped unless TEST_DATABASE_URL and
 TEST_REDIS_URL point at throwaway servers (never the dev database: the migrations run and accounts are made):
@@ -51,11 +52,14 @@ def scale() -> dict[str, dict[str, Any]]:
 
 @pytest.fixture(scope="session")
 def seeded(catalogue: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
-    """Each seeded student by roll number: {"student": ..., "rows": ...}, shaped as build_record takes them."""
+    """Each hand-written test record (tests/seeded.py) by roll number: {"student": ..., "rows": ...}, shaped as
+    build_record takes them."""
+    from tests.seeded import programmes, record_courses, record_students
+
     courses = {c["id"]: c for c in catalogue}
-    semesters = {p["id"]: p["semesters"] for p in seedfiles.programmes()}
-    out = {p["roll_no"]: {"student": {**p, "semesters": semesters[p["programme_id"]]}, "rows": []} for p in seedfiles.student_profiles()}
-    for row_id, row in enumerate(seedfiles.student_courses(), start=1):
+    semesters = programmes()
+    out = {p["roll_no"]: {"student": {**p, "semesters": semesters[p["programme_id"]]}, "rows": []} for p in record_students()}
+    for row_id, row in enumerate(record_courses(), start=1):
         course = courses[row["course_id"]]
         out[row["roll_no"]]["rows"].append({**row, "id": row_id, "source": "institute", "name": course["name"], "credits": course["credits"], "kind": course["kind"]})
     return out
@@ -63,7 +67,8 @@ def seeded(catalogue: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
 
 @pytest.fixture(scope="session")
 def api_client() -> Any:
-    """The whole app against the throwaway database (migrated and seeded on start). Skipped without one."""
+    """The whole app against the throwaway database (migrated, and the seed in data/seed loaded, on start). Skipped
+    without one."""
     if not TEST_DB:
         pytest.skip("set TEST_DATABASE_URL and TEST_REDIS_URL to run the database tests")
     from fastapi.testclient import TestClient

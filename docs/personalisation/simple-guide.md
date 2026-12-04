@@ -102,7 +102,7 @@ The app keeps two things apart, which the brief asks for:
 
 ### Bug 4: A grade of C- counted the same as A*
 
-- **Why:** the file `data/seed/roadmap/policy.json` had grade points in it (A* = 10, C- = 5) where the engine wanted small levels. Grade D was missing.
+- **Why:** the file `data/kb/policy.json` had grade points in it (A* = 10, C- = 5) where the engine wanted small levels. Grade D was missing.
 - **Fixed:** the file now says: B- or better is a strong pass (2), C to D is a weak pass (1). A strong pass makes the topic Provisional. A weak pass skips nothing and is shown as "weak grade" on My Growth.
 - **Why it matters:** the brief has this case: "the student wants data science but has a weak grade in linear algebra". Now we can see a weak grade.
 

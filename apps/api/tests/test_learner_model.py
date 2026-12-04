@@ -12,6 +12,7 @@ from api import engine
 from api.memory.base import create_store
 from api.memory.store import Note
 from tests.test_plan_consent import _db, student  # noqa: F401 - the fixture
+from tests.seeded import plain_students
 
 
 def _seed_memory(uid: int) -> None:
@@ -143,10 +144,9 @@ def test_another_students_ids_are_404(student: dict[str, Any]) -> None:
     note = next(n for n in _facts(student["client"])["memory"]["notes"] if n["note_id"] == "study-time")
     fact_id = note["facts"][0]["id"]
     from tests.test_plan_consent import _login
-    from api import seedfiles
     from api.config import get_settings
 
-    other = next(p for p in seedfiles.student_profiles() if p["email"] != student["email"])
+    other = next(p for p in plain_students() if p["email"] != student["email"])
     oc = _login(other["email"], get_settings().seed_student_password)
     assert oc.put(f"/api/me/knows/memory/facts/{fact_id}", json={"text": "hacked"}).status_code == 404
     assert oc.delete(f"/api/me/knows/memory/facts/{fact_id}").status_code == 404

@@ -25,7 +25,7 @@ New to this part of the code? Read [the simple guide](simple-guide.md) first: th
 | 1 The skill check is the same for everyone | Fixed. The starting topic comes from the rating, a pass moves deeper and a miss moves back, and the questions come from a shuffle seeded per student | `api/diagnostic.py` |
 | 2 The lowest ratings switch the check off | Fixed. Every rating is checked; a low one starts at the first topic | `api/diagnostic.py` |
 | 3 Scores recorded at the level the goal requires | Fixed. There is no level on a score any more: the level comes from the topic's state | `api/roadmap/state.py` |
-| 4 A C- counts like an A*, a D counts for nothing | Fixed. B- or better is provisional, C to D is a flagged weak pass | `data/seed/roadmap/policy.json`, `state.py` |
+| 4 A C- counts like an A*, a D counts for nothing | Fixed. B- or better is provisional, C to D is a flagged weak pass | `data/kb/policy.json`, `state.py` |
 | 5 Pace is not measured | Fixed by not pretending: no time is sent, so pace stays 1.00 until real timing exists | `routes/plan.py`, `routes/dashboard.py` |
 | 6 A quick "I'm not sure yet" is thrown away | Fixed. It always counts, as a wrong answer | `api/answers.py` |
 | 7 "Do this later" has no later | Fixed. Home offers the check until it is taken, and another round any time | `/skill-check`, `routes/dashboard.py` |
@@ -145,7 +145,7 @@ All verified in code at `10c6c20`; the measured ones were reproduced by simulati
 | 1 | The skill check is the same whatever level the student picks | No MCQ carries a difficulty or level. Topics are always the first of each skill; the question is a fixed function of its position (`diagnostic.py:103`). Overall level is never read | *Measured:* "with a guide", "on my own" and "can teach others" give the identical 12 topics. Two students with the same goal get the identical 24 questions. A retake repeats them |
 | 2 | The lowest ratings switch the check off | "Not explored" and "Just starting" skip the skill entirely | A student who rates every skill low is asked nothing; the results screen says "Pending" |
 | 3 | Scores are recorded at the level the goal requires, not the level tested | `routes/practice.py:25` and `diagnostic.py:172` write the goal's required level on every score | *Measured:* 3 of 3 on the check of the first graphs module skips all four graph modules (9 hours). Two weekly-check answers do the same |
-| 4 | A C- counts the same as an A*, and a D counts for nothing | `data/seed/roadmap/policy.json` holds grade points (10, 9, 8…) where the engine expects levels (2, 1) | The brief's "weak grade in linear algebra" case is invisible to us |
+| 4 | A C- counts the same as an A*, and a D counts for nothing | `data/kb/policy.json` holds grade points (10, 9, 8…) where the engine expects levels (2, 1) | The brief's "weak grade in linear algebra" case is invisible to us |
 | 5 | Pace is not measured | "Time spent" is filled in with the planned minutes of the first roadmap entry (`routes/plan.py:453`, `routes/dashboard.py:406`). For a module split across days that is a fraction of the module | *Measured:* after ten modules the engine believes pace is 0.875 and shrinks the remaining plan from 197.5 to 173.1 hours |
 | 6 | A quick "I'm not sure yet" is thrown away | Any answer under 2 seconds is treated as a guess (`diagnostic.py:129`), including the honest one | The student is asked the same topic again |
 | 7 | "Do this later" has no later | The check can only be opened from onboarding | A student who skips it never gets it back |

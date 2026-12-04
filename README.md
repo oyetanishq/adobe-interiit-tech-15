@@ -33,7 +33,7 @@ cp .env.example .env         # the only env file; set LLM_MODEL, LLM_API_KEY, LL
 docker compose up --build    # web on :5173, api on :8080, Adminer on :8088
 ```
 
-The stack: Postgres, Redis, the api and web, the grader (its api, coordinator, Redis and one executor each for C++, Python (which also runs SQL and notebooks), DWSIM, FreeCAD and OpenFOAM; the questions come from `data/seed/questions`: the api loads them into Postgres, the grader reads the same files and unpacks its practicals at startup),
+The stack: Postgres, Redis, the api and web, the grader (its api, coordinator, Redis and one executor each for C++, Python (which also runs SQL and notebooks), DWSIM, FreeCAD and OpenFOAM; the questions come from `data/kb/questions`: the api loads them into Postgres, the grader reads the same files and unpacks its practicals at startup),
 and Adminer on http://localhost:8088 (server `db`, user, password and database `buddy`). The first build is slow: the FreeCAD and
 OpenFOAM executors download large toolchains while building (the finished images are about 1.6 GB for the grader
 and 1.4 GB for the api). Add `-d` to run it in the background; `docker compose down` stops it.
@@ -61,30 +61,30 @@ all containers. Don't run `make dev` while the full Docker stack is up: both use
 Either way, open **http://localhost:5173** (use `localhost`, not `127.0.0.1`: the API only accepts that origin, and the
 login cookie is tied to the hostname):
 
-The database starts with these seeded accounts (synthetic people; change them in `.env` and
-`data/seed/students.csv`):
+The database starts with these seeded accounts (synthetic people). The api loads them from `data/seed` into a new,
+empty database (`api/seed.py`); `make seed` empties the dev database and loads them again.
 
 | Role | Email | Password |
 |---|---|---|
-| Admin | `admin@mycollege.edu` | `admin12345` |
-| Students | the 6 in `data/seed/students.csv`, e.g. `aarav.mehta@mycollege.edu` | `student123` |
+| Admin | `admin@mycollege.edu` (from `.env`: `SEED_ADMIN_*`) | `admin12345` |
+| Students | the 200 in `data/seed/public/users.csv`, e.g. `nikhil.kulkarni@mycollege.edu` | `student123` (`SEED_STUDENT_PASSWORD`) |
 
 Admins can also create more admins at `/register` (open to anyone for now) and add or delete students on the
 Students page (`/admin`). A student's name there opens their profile and academic record, where the admin edits
 the profile and records courses, grades, elective choices and retakes. Students log in at `/login` and see
 their own record, read-only, at `/profile`.
 
-The six seeded students are all B.Tech Chemical (the only programme in the catalogue so far) and cover the
-cases a record has to handle:
-
-| Roll no. | Student | Case |
-|---|---|---|
-| S1001 | Aarav Mehta | On track, semester 5. The same record as the roadmap engine's sample student `S001`. |
-| S1002 | Diya Raghavan | Honours, high CGPA |
-| S1003 | Kabir Singh | Semester 3 with one active backlog |
-| S1004 | Meera Iyer | A backlog failed in semester 1 and cleared in semester 3 |
-| S1005 | Rohan Das | 2023 batch, repeated a year: four backlogs in all, one still active, two semesters behind the batch |
-| S1006 | Sana Qureshi | First year, nothing graded yet |
+The 200 students are B.Tech Chemical (the only programme in the catalogue so far), in the three batches with a
+finished semester behind them (semesters 3, 5 and 7, roll numbers S1001 to S1200). Each has the record of every
+semester they finished (failed courses taken again the next semester) and this semester's electives, and has
+reviewed at least three courses they passed (Semester Planning's course details are worked out from these). The
+first 20 (S1001 to S1020) also have six weeks of use: a goal across the four domains, a roadmap, quizzes and
+checks with their mastery, check-ins, buddy conversations and what the buddy remembers about them, calendar items,
+and five Study Circles with posts, shared links, and a past video call (transcript and summary) and a coming one each.
+For example `nikhil.kulkarni@mycollege.edu` (AI-ML), `tanvi.deshpande@mycollege.edu` (placements DSA),
+`harsh.agarwal@mycollege.edu` (finance), `kavya.reddy@mycollege.edu` (chemical design). The four who joined three
+days ago (`ayesha.siddiqui`, `dev.menon`, `yash.tiwari`, `rahul.mishra`) show a newcomer; the other 180 have not
+onboarded yet.
 
 ### The student journey
 
@@ -119,13 +119,13 @@ A student's **first login** goes to onboarding (`/onboarding`), then into the ap
 
 | Data | Where |
 |---|---|
-| Accounts (admins and students) | Postgres, table `users`. Schema and seed accounts are Alembic migrations in `apps/api/src/api/migrations/versions/`; seed files live in `data/seed/`. |
-| Course catalogue | Postgres: `departments`, `programmes`, `courses`, `grade_scale`. Seeded from `data/seed/departments.csv` and `programmes.csv`, and from the roadmap engine's `courses.csv` and `rules.json` in `apps/recommendation-model-v1/seed/`, so there is one copy of the catalogue. |
-| Student profiles | Postgres: `students` (roll number, programme, admission year, current semester, honours) and `student_courses` (one row per attempt at a course: semester taken, elective slot filled, grade). Seeded from `data/seed/students.csv` and `student_courses.csv`. |
+| Accounts (admins and students) | Postgres, table `users`. The schema is Alembic migrations in `apps/api/src/api/migrations/versions/`; the seed is one CSV per table in `data/seed/<schema>/` (`public`, `memory`), loaded by `api/seed.py`. |
+| Course catalogue | Postgres: `departments`, `programmes`, `courses`, `grade_scale`. Seeded from `data/seed/public/departments.csv` and `programmes.csv`, and from the knowledge base's `courses.csv`, `open_electives.json` and `rules.json` in `data/kb/`, so there is one copy of the catalogue. |
+| Student profiles | Postgres: `students` (roll number, programme, admission year, current semester, honours) and `student_courses` (one row per attempt at a course: semester taken, elective slot filled, grade). Seeded from `data/seed/public/students.csv` and `student_courses.csv`. |
 | CGPA, SGPA, credits, backlogs | Not stored. The API works them out from `student_courses` on every read, so an edit shows straight away. |
 | Login sessions | Redis: `session:<sid>` (user id, login time, browser, IP) and `user_sessions:<user id>` (that user's sids), expiring after 7 days. `sid` is the SHA-256 of the cookie token. Kept in memory only, so restarting Redis logs everyone out. |
-| Knowledge base (skills, topics, modules, prerequisites, goals, calendar) | Files in `data/seed/roadmap/`, loaded by the api at startup |
-| Question bank | JSON in `data/seed/questions/`, loaded into the `questions` table; the grader gets folders made from it (docs/question-bank.md). MCQ answers never leave the api. |
+| Knowledge base (domains: skills, topics, modules, prerequisites, tracks; the course catalogue, calendar, timetable, rules) | Files in `data/kb/`, read by the api at startup; never stored in the database |
+| Question bank | JSON in `data/kb/questions/`, loaded into the `questions` table; the grader gets folders made from it (docs/question-bank.md). MCQ answers never leave the api. |
 | Onboarding answers and study settings | Postgres `learner_settings`: goal, target date, mode, weekday minutes, breaks, added tests, college courses on or off, elective picks |
 | Evidence | Postgres `learner_events` (append-only scores, finished work, claims) and `attempts` (every answer and submission, with grader results copied in). Mastery and the engine's state are recomputed from them on every read. |
 | Roadmaps | Postgres `plans`: every accepted version with its reason and change list. An admin edit to a student's record rebuilds it straight away. |

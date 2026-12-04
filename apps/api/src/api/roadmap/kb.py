@@ -105,7 +105,7 @@ class Track:
 
 @dataclass(frozen=True)
 class Domain:
-    """A big area a student picks (data/seed/roadmap/domains/<id>/): its tracks, in the file's order."""
+    """A big area a student picks (data/kb/domains/<id>/): its tracks, in the file's order."""
 
     domain_id: str
     name: str

@@ -1,16 +1,12 @@
-"""Read the seed files that the seed migrations load into Postgres.
-
-Accounts and student records are in SEED_DIR (data/seed). The course catalogue and the grade scale are
-the roadmap engine's seed files in CATALOGUE_DIR, so there is one copy of each.
-Every reader returns rows shaped like the table they go into.
+"""Read the knowledge base files that also fill database tables (api.seed): the course catalogue and the grade scale
+are the roadmap engine's files in CATALOGUE_DIR (data/kb), so there is one copy of each. Every reader returns rows
+shaped like the table they go into. Everything else in the database seed is one CSV per table in data/seed.
 """
 
 import csv
 import json
 from pathlib import Path
 from typing import Any
-
-from pydantic.networks import validate_email
 
 from api.config import get_settings
 
@@ -23,27 +19,12 @@ def read_csv(path: Path) -> list[dict[str, str]]:
         return [dict(zip(header, (cell.strip() for cell in row))) for row in reader if any(cell.strip() for cell in row)]
 
 
-def _seed(name: str) -> Path:
-    return Path(get_settings().seed_dir) / name
-
-
 def _catalogue(name: str) -> Path:
     return Path(get_settings().catalogue_dir) / name
 
 
 def _list(value: str) -> list[str]:
     return [item.strip() for item in value.split(";") if item.strip()]
-
-
-def departments() -> list[dict[str, Any]]:
-    return [{"id": r["department_id"], "name": r["name"]} for r in read_csv(_seed("departments.csv"))]
-
-
-def programmes() -> list[dict[str, Any]]:
-    return [
-        {"id": r["programme_id"], "name": r["name"], "degree": r["degree"], "department_id": r["department_id"], "semesters": int(r["semesters"])}
-        for r in read_csv(_seed("programmes.csv"))
-    ]
 
 
 def courses() -> list[dict[str, Any]]:
@@ -71,33 +52,18 @@ def grade_scale() -> list[dict[str, Any]]:
     return [{**row, "position": position} for position, row in enumerate(rows, start=1)]
 
 
-def student_profiles() -> list[dict[str, Any]]:
-    """The academic profile of each seeded student; rows of students.csv without a roll number have none."""
-    return [
-        {
-            # the same normalisation as the API and migration 0002, so the row finds its account
-            "email": validate_email(r["email"])[1].lower(),
-            "roll_no": r["roll_no"].upper(),
-            "programme_id": r["programme"],
-            "admission_year": int(r["admission_year"]),
-            "current_semester": int(r["semester"]),
-            "honours": r.get("honours", "").lower() == "true",
-        }
-        for r in read_csv(_seed("students.csv"))
-        if r.get("roll_no")
-    ]
-
-
-def student_courses() -> list[dict[str, Any]]:
-    """One row per attempt at a course. An empty grade means the course is still in progress."""
-    return [
-        {
-            "roll_no": r["roll_no"].upper(),
-            "course_id": r["course_id"],
-            "semester": int(r["semester"]),
-            "attempt": int(r.get("attempt") or 1),
-            "slot_id": r.get("slot") or None,
-            "grade": r.get("grade") or None,
-        }
-        for r in read_csv(_seed("student_courses.csv"))
-    ]
+def open_elective_courses() -> list[dict[str, Any]]:
+    """The open electives (open_electives.json) as rows of the courses table: the roadmap engine counts each as an
+    option of the programme of its first slot (roadmap/kb.py), offered from the earliest of its slots' semesters."""
+    oe = json.loads(_catalogue("open_electives.json").read_text(encoding="utf-8"))
+    slots = {c["id"]: c for c in courses() if c["kind"] == "slot"}
+    out = []
+    for c in oe.get("courses", []):
+        known = [slots[s] for s in c.get("slots", []) if s in slots]
+        if not known:
+            continue
+        out.append({
+            "id": c["course_id"], "programme_id": known[0]["programme_id"], "semester": min(s["semester"] for s in known),
+            "name": c["name"], "ltp": c.get("ltp", ""), "credits": int(c["credits"]), "kind": "option", "slots": [s["id"] for s in known], "streams": [],
+        })
+    return out

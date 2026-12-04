@@ -1,0 +1,12 @@
+name,email,roll_no,programme,admission_year,semester,honours
+Aarav Mehta,aarav.mehta@mycollege.edu,S1001,btech_chemical,2024,5,false
+Diya Raghavan,diya.raghavan@mycollege.edu,S1002,btech_chemical,2024,5,true
+Kabir Singh,kabir.singh@mycollege.edu,S1003,btech_chemical,2025,3,false
+Meera Iyer,meera.iyer@mycollege.edu,S1004,btech_chemical,2024,5,false
+Rohan Das,rohan.das@mycollege.edu,S1005,btech_chemical,2023,5,false
+Sana Qureshi,sana.qureshi@mycollege.edu,S1006,btech_chemical,2026,1,false
+Ananya Krishnan,ananya.krishnan@mycollege.edu,S1007,btech_chemical,2023,7,true
+Vikram Patel,vikram.patel@mycollege.edu,S1008,btech_chemical,2024,5,false
+Ishita Banerjee,ishita.banerjee@mycollege.edu,S1009,btech_chemical,2025,3,false
+Arjun Nair,arjun.nair@mycollege.edu,S1010,btech_chemical,2026,1,false
+Zoya Khan,zoya.khan@mycollege.edu,S1011,btech_chemical,2023,7,false

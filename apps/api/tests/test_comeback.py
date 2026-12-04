@@ -8,6 +8,7 @@ import math
 import pytest
 
 from api import comeback as cb
+from tests.seeded import plain_students
 
 # ---------------------------------------------------------------- F-057, the reason
 
@@ -89,9 +90,9 @@ def _db():
 def returning(api_client):
     from datetime import timedelta
 
-    from api import engine, seedfiles
+    from api import engine
 
-    profiles = seedfiles.student_profiles()
+    profiles = plain_students()
     p = profiles[5 % len(profiles)]
     with _db() as db:
         uid = db.execute("SELECT id FROM users WHERE email = %s", (p["email"],)).fetchone()["id"]

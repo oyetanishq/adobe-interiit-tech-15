@@ -70,8 +70,10 @@ export function academicTerms(view: AcadsView, student?: StudentProfile): Term[]
 			}
 			available.set(id, course.sessions);
 		}
-		const code = slot.chosen?.course_id;
-		groups.push({ id: slot.slot_id, name: slot.name, options: available, initial: code && available.has(code) ? [code] : undefined });
+		// the slot's first choice: the top of the ranking saved to the account, else the course the plan picked
+		// (the ranking pop-up's own starting order, lib/semester/sections.ts startingOrder)
+		const code = [...(slot.preference ?? []), slot.chosen?.course_id].find((id) => id && available.has(id));
+		groups.push({ id: slot.slot_id, name: slot.name, options: available, initial: code ? [code] : undefined });
 	}
 	const overloads = new Map(groups.flatMap((group) => [...group.options]).map(([id, sessions]) => [id, options.get(id)?.sessions ?? sessions]));
 	if (overloads.size) groups.push({ id: "overload", name: "Overload", optional: true, options: overloads });

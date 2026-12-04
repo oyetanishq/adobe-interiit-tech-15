@@ -1,4 +1,4 @@
-"""Append hand-written MCQs to the question seed (data/seed/questions/<domain>.jsonl).
+"""Append hand-written MCQs to the question seed (data/kb/questions/<domain>.jsonl).
 
 Input: a JSON array, one object per question, as the writers produce it:
 
@@ -32,13 +32,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from questions_to_seed import content_hash  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[3]
-SEED = ROOT / "data" / "seed"
+KB = ROOT / "data" / "kb"
 ACTIONS = {"remember", "understand", "apply", "analyze", "evaluate", "create"}
 LETTERS = "ABCD"
 
 
 def _topic(topic_id: str) -> tuple[str, dict[str, str], list[str]]:
-    for dom in sorted((SEED / "roadmap" / "domains").iterdir()):
+    for dom in sorted((KB / "domains").iterdir()):
         topics = {r["topic_id"]: r for r in csv.DictReader((dom / "topics.csv").open())}
         if topic_id in topics:
             mods = [r["module_id"] for r in csv.DictReader((dom / "modules.csv").open()) if r["topic_id"] == topic_id]
@@ -81,7 +81,7 @@ def main() -> None:
     a = ap.parse_args()
 
     domain, topic, modules = _topic(a.topic)
-    seed_file = SEED / "questions" / f"{domain}.jsonl"
+    seed_file = KB / "questions" / f"{domain}.jsonl"
     rows = [json.loads(line) for line in seed_file.read_text(encoding="utf-8").splitlines() if line.strip()]
     ids = {r["id"] for r in rows}
     titles = {r["title"].strip().lower() for r in rows if r["topic_id"] == a.topic}

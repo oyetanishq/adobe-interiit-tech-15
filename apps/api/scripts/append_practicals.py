@@ -1,4 +1,4 @@
-"""Append hands-on tasks (code, notebook, sql) to the question seed (data/seed/questions/<domain>.jsonl).
+"""Append hands-on tasks (code, notebook, sql) to the question seed (data/kb/questions/<domain>.jsonl).
 
 Each argument is a task folder in the question generator's bank layout (question.yaml, challenge.yaml,
 statement.md, editorial.md and the grader's files: cases/, data/, starter/, expected/, reference/), as
@@ -30,14 +30,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from questions_to_seed import content_hash, record  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[3]
-SEED = ROOT / "data" / "seed"
+KB = ROOT / "data" / "kb"
 SOFTWARE = {"code", "notebook", "sql"}
 DIFFICULTY = {"beginner", "beginner-intermediate", "intermediate"}
 ACTIONS = {"remember", "understand", "apply", "analyze", "evaluate", "create"}
 
 
 def _roadmap(domain: str) -> tuple[dict[str, dict[str, str]], dict[str, str]]:
-    dom = SEED / "roadmap" / "domains" / domain
+    dom = KB / "domains" / domain
     topics = {r["topic_id"]: r for r in csv.DictReader((dom / "topics.csv").open())}
     modules = {r["module_id"]: r["topic_id"] for r in csv.DictReader((dom / "modules.csv").open())}
     return topics, modules
@@ -108,7 +108,7 @@ def main() -> None:
 
     if a.remove:
         for domain in {i.split("-")[1] for i in a.remove}:
-            seed_file = SEED / "questions" / f"{domain}.jsonl"
+            seed_file = KB / "questions" / f"{domain}.jsonl"
             rows = [json.loads(x) for x in seed_file.read_text(encoding="utf-8").splitlines() if x.strip()]
             kept = [r for r in rows if r["id"] not in a.remove]
             print(f"removed {len(rows) - len(kept)} from {domain}")
@@ -117,7 +117,7 @@ def main() -> None:
 
     new = [build(f.resolve()) for f in a.folders]
     for domain in sorted({r["domain"] for r in new}):
-        seed_file = SEED / "questions" / f"{domain}.jsonl"
+        seed_file = KB / "questions" / f"{domain}.jsonl"
         rows = [json.loads(x) for x in seed_file.read_text(encoding="utf-8").splitlines() if x.strip()]
         ids = {r["id"] for r in rows}
         mine = [r for r in new if r["domain"] == domain]

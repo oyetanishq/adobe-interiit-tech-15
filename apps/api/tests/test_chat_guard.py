@@ -10,7 +10,8 @@ from typing import Any
 
 import pytest
 
-from api import chat, intent, seedfiles
+from api import chat, intent
+from tests.seeded import plain_students
 
 
 def _db() -> Any:
@@ -30,7 +31,7 @@ def _events(stream: Any) -> list[tuple[str, Any]]:
 
 @pytest.fixture
 def uid(api_client: Any) -> int:
-    p = seedfiles.student_profiles()[6 % len(seedfiles.student_profiles())]
+    p = plain_students()[6 % len(plain_students())]
     with _db() as db:
         u = db.execute("SELECT id FROM users WHERE email = %s", (p["email"],)).fetchone()["id"]
         db.execute("DELETE FROM chat_sessions WHERE user_id = %s", (u,))

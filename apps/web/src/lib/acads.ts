@@ -92,6 +92,50 @@ export interface ElectiveOption {
 	chosen_for: string | null;
 	placeholder: boolean;
 	sessions: ClassSession[];
+	/** What past students found (api/course_insights.py summaries); a value is null below the minimum number of students */
+	stats?: OptionStats | null;
+}
+
+export interface OptionStats {
+	reviews: number;
+	rating: number | null;
+	/** median independent study hours a week */
+	hours: number | null;
+	/** share of reviewers who said attendance isn't taken */
+	no_attendance: number | null;
+	grade_points: number | null;
+	graded: number;
+}
+
+export interface Share {
+	key: string;
+	label: string;
+	count: number;
+	share: number;
+}
+
+/** GET /api/me/acads/courses/{id}/insights: worked out from the records and reviews in the database */
+export interface CourseInsights {
+	course_id: string;
+	min_students: number;
+	grades: { n: number; mean_points: number | null; bins: { grade: string; count: number; share: number }[] };
+	reviews: {
+		n: number;
+		enough: boolean;
+		rating?: { mean: number; bins: { stars: number; count: number; share: number }[] };
+		hours?: { bins: { label: string; count: number; share: number }[]; most: string; median: number };
+		reasons?: Share[];
+		attendance?: Share[];
+		quizzes?: Share[];
+		comments: { text: string; rating: number; hours: number; year: number }[];
+		comments_total?: number;
+	};
+	pathways: {
+		prerequisites: { course_id: string; name: string; status: "passed" | "taking" | "failed" | "missing" }[];
+		unlocks: { course_id: string; name: string }[];
+		similar: { course_id: string; name: string; shared_topics: number }[];
+		source: string;
+	};
 }
 
 export interface ElectiveSlot {
@@ -231,6 +275,8 @@ export const acadsApi = {
 	/** Save a slot's ranking: every course on offer, first choice first. Only while planning is open. */
 	saveRanking: (slot_id: string, ranking: string[]) =>
 		request<{ slot_id: string; term_id: string; ranking: string[]; updated_at: string }>(`/api/me/acads/planning/preferences/${encodeURIComponent(slot_id)}`, { method: "PUT", body: { ranking } }),
+	/** What past students found in a course: grades, reviews, workload, pathways */
+	insights: (course_id: string) => request<CourseInsights>(`/api/me/acads/courses/${encodeURIComponent(course_id)}/insights`),
 	/** Check a draft: clashes between the chosen sections, and the overloads added. Nothing is saved. */
 	check: (sections: { course_id: string; slot_id?: string | null }[], overloads: string[]) =>
 		request<PlanCheck>("/api/me/acads/planning/check", { method: "POST", body: { sections, overloads } }),

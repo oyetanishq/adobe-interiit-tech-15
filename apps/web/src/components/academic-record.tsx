@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { MessageSquarePlus, MessageSquareText } from "lucide-react";
 import { Chip } from "@/components/fork/ui";
 import type { AcademicRecord as RecordData, Catalogue, Course, CourseLine, CourseStatus, NewCourseRow, SemesterRecord, StudentProfile } from "@/lib/api";
 
@@ -24,10 +25,19 @@ const S = {
 	select: "max-w-full cursor-pointer rounded-[9px] border border-fork-line bg-white px-2 py-1.5 text-[12px] text-fork-ink outline-none focus:border-fork-deep disabled:cursor-default disabled:opacity-60",
 	remove: "cursor-pointer rounded-full border border-[color:light-dark(#f0d3cc,#3e2b27)] px-3 py-1 text-[11px] font-semibold text-[color:light-dark(#a4442f,#e07a63)] hover:bg-[color:light-dark(#fbeee9,#251e1b)] focus-visible:outline-2 focus-visible:outline-fork-deep disabled:pointer-events-none disabled:opacity-50",
 	addRow: "flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-fork-line px-5 py-3 text-[12px] font-semibold text-fork-muted",
+	review: "inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-full border border-fork-line bg-fork-paper text-fork-muted hover:border-fork-deep hover:text-fork-ink focus-visible:outline-2 focus-visible:outline-fork-deep",
+	reviewed: "inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-full border border-fork-deep bg-fork-deep text-white hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fork-deep",
 	addSelect: "w-full max-w-sm cursor-pointer rounded-[9px] border border-fork-line bg-white px-2 py-1.5 text-[12px] font-normal text-fork-ink outline-none focus:border-fork-deep disabled:opacity-60",
 };
 
 type Profile = NonNullable<StudentProfile["profile"]>;
+
+/** The student's course reviews (pages/profile/reviews.tsx): a button beside each passed course's status */
+export interface RecordReviews {
+	/** course id → whether the student has reviewed it, for every course they may review */
+	reviewable: Map<string, boolean>;
+	open: (courseId: string) => void;
+}
 
 /** The admin page's controls. Each call saves straight away and the page re-renders with the numbers worked out afresh. */
 export interface RecordEditor {
@@ -76,7 +86,7 @@ function Note({ mark, children }: { mark: string; children: ReactNode }) {
  * A student's academic record: CGPA, credits and backlogs, then every semester with its courses, newest first.
  * Read-only for the student; with `edit`, the admin records courses and grades in place.
  */
-export default function AcademicRecord({ profile, record, edit }: { profile: Profile; record: RecordData; edit?: RecordEditor }) {
+export default function AcademicRecord({ profile, record, edit, reviews }: { profile: Profile; record: RecordData; edit?: RecordEditor; reviews?: RecordReviews }) {
 	const active = record.active_backlogs;
 	const cleared = record.total_backlogs.filter((b) => !active.some((a) => a.course_id === b.course_id));
 	const batch = `the ${profile.admission_year} batch, which is in semester ${record.expected_semester}`;
@@ -125,13 +135,13 @@ export default function AcademicRecord({ profile, record, edit }: { profile: Pro
 			)}
 
 			{[...record.semesters].reverse().map((semester) => (
-				<Semester key={semester.semester} semester={semester} profile={profile} latestAttempt={latestAttempt} edit={edit} />
+				<Semester key={semester.semester} semester={semester} profile={profile} latestAttempt={latestAttempt} edit={edit} reviews={reviews} />
 			))}
 		</>
 	);
 }
 
-function Semester({ semester, profile, latestAttempt, edit }: { semester: SemesterRecord; profile: Profile; latestAttempt: Map<string, number>; edit?: RecordEditor }) {
+function Semester({ semester, profile, latestAttempt, edit, reviews }: { semester: SemesterRecord; profile: Profile; latestAttempt: Map<string, number>; edit?: RecordEditor; reviews?: RecordReviews }) {
 	const n = semester.semester;
 	const when = n < profile.current_semester ? "done" : n === profile.current_semester ? "here" : "upcoming";
 	const mine = edit?.catalogue.courses.filter((c) => c.programme_id === profile.programme.id) ?? [];
@@ -169,7 +179,7 @@ function Semester({ semester, profile, latestAttempt, edit }: { semester: Semest
 							<th className={S.th}>Course</th>
 							<th className={`${S.th} w-20 text-right ${edit ? "" : NARROW_HIDDEN}`}>Credits</th>
 							<th className={`${S.th} ${edit ? "w-24" : "w-16 sm:w-24"}`}>Grade</th>
-							<th className={`${S.th} w-32`}>Status</th>
+							<th className={`${S.th} ${reviews ? "w-40" : "w-32"}`}>Status</th>
 							{edit && <th className={`${S.th} w-28`} />}
 						</tr>
 					</thead>
@@ -183,6 +193,7 @@ function Semester({ semester, profile, latestAttempt, edit }: { semester: Semest
 								options={mine.filter((c) => line.slot_id !== null && c.slots.includes(line.slot_id) && !latestAttempt.has(c.id))}
 								removable={line.course_id !== null && latestAttempt.get(line.course_id) === line.attempt}
 								edit={edit}
+								reviews={reviews}
 							/>
 						))}
 					</tbody>
@@ -194,8 +205,9 @@ function Semester({ semester, profile, latestAttempt, edit }: { semester: Semest
 	);
 }
 
-function Line({ line, semester, options, removable, edit }: { line: CourseLine; semester: number; options: Course[]; removable: boolean; edit?: RecordEditor }) {
+function Line({ line, semester, options, removable, edit, reviews }: { line: CourseLine; semester: number; options: Course[]; removable: boolean; edit?: RecordEditor; reviews?: RecordReviews }) {
 	const status = STATUS[line.status];
+	const reviewed = line.status === "passed" && line.course_id !== null ? reviews?.reviewable.get(line.course_id) : undefined;
 	const unfilledSlot = line.course_id === null; // an elective slot waiting for a course
 
 	const setGrade = (grade: string) => {
@@ -263,7 +275,20 @@ function Line({ line, semester, options, removable, edit }: { line: CourseLine; 
 				)}
 			</td>
 			<td className="px-4 py-2">
-				<Chip tone={status.tone}>{status.label}</Chip>
+				<span className="flex items-center gap-2">
+					<Chip tone={status.tone}>{status.label}</Chip>
+					{reviewed !== undefined && line.course_id !== null && (
+						<button
+							type="button"
+							className={reviewed ? S.reviewed : S.review}
+							aria-label={`${reviewed ? "Edit your review of" : "Review"} ${line.name}`}
+							title={reviewed ? "Edit your review" : "Write a review"}
+							onClick={() => line.course_id && reviews?.open(line.course_id)}
+						>
+							{reviewed ? <MessageSquareText size={14} aria-hidden /> : <MessageSquarePlus size={14} aria-hidden />}
+						</button>
+					)}
+				</span>
 			</td>
 			{edit && (
 				<td className="px-4 py-2 text-right">

@@ -74,17 +74,15 @@ Leaving a circle hands it to the longest-standing member. The last member to lea
 
 ## Sample data (dev only)
 
-A separate script, `apps/api/scripts/seed_circles.py`, **not a migration**, so it never runs anywhere else:
-- It puts the 6 seeded students into 4 sample circles (3 Open, 1 Private), with feed messages, doubts with replies, and links. Diya is in one of them and has an invite to the private one, so logging in as Diya shows every part.
-- It adds a few "can help with" items for the seeded students, because nobody has mastered a topic yet.
-- It can be run again safely, and `--remove` removes exactly what it added.
+The sample circles are part of the database seed (`data/seed/public/`, one CSV per table, loaded by `api/seed.py`
+into a new database, or again with `make seed`): `circles.csv`, `circle_members.csv`, `circle_invites.csv`,
+`circle_posts.csv` (posts, doubts and replies), `circle_links.csv`, `circle_skill_overrides.csv` ("can help with"
+items), and the video calls in `circle_sessions.csv`, `circle_session_people.csv`, `circle_session_segments.csv`
+(the transcript), `circle_session_messages.csv` and `circle_session_summaries.csv` (summary, decisions, action items).
 
-For a fuller demo, `apps/api/scripts/seed_journeys.py` (also dev only, not a migration) resets all 11 seeded
-students and gives each two weeks of use: a goal, a roadmap, done and skipped activities, module checks with
-written and hands-on answers, weekly checks, check-ins, calendar items and buddy chats. It also adds four
-goal-matched circles with doubts, links, "can help with" items, one past video call (transcript and summary) and
-one coming up. Each student leaves the `seed_circles.py` circles when reset, so use one script or the other.
-`--remove` resets the students and removes its circles. See the script's docstring for the details.
+There are 5 circles (4 Open, 1 Private) among the first 20 seeded students: DSA before placements, ML from scratch,
+Markets and money, Winter break sprint (private, with an invitation waiting) and Chemical core, together. Each has a
+past call with its transcript and summary, and one coming up. The dates move with today when the seed is loaded.
 
 ## Decisions I made (overturn any)
 

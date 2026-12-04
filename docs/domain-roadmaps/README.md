@@ -38,7 +38,7 @@ Problems with this data:
   (see Decisions).
 
 **The engine** (`apps/api/src/api/roadmap/`) is already right for this job:
-- It reads its catalogue from `data/seed/roadmap/` (skills, topics, modules, prerequisites and goals). The
+- It reads its catalogue from `data/kb/` (skills, topics, modules, prerequisites and goals). The
   catalogue lives in files, not in the database.
 - `build_plan` takes a goal's skills, pulls in the modules that aren't done yet, sorts them so prerequisites
   come first, and fits them into the student's days.
@@ -46,7 +46,7 @@ Problems with this data:
   button.
 
 **What's missing:**
-- AI-ML was already converted to the engine's format (`data/seed/roadmap/ai-ml/`, including a `resources.csv`),
+- AI-ML was already converted to the engine's format (`data/kb/ai-ml/`, including a `resources.csv`),
   but **nothing loads it**. The script that made it is gone; only a `.pyc` is left.
 - **There is no way to add or remove part of a roadmap.** We can only change the goal, the date, the hours,
   breaks or tests.
@@ -104,7 +104,7 @@ needs it. Finished work stays finished, and the history is kept.
 | # | What | Done when |
 |---|---|---|
 | 0 | **You decide** the open questions below, and sign off the track lists | Track list agreed per domain |
-| 1 | **Converter script** `apps/api/scripts/skill_graph_to_seed.py`: domain folder → `data/seed/roadmap/<domain>/` with skills, topics, modules, prerequisites, resources and `tracks.json`. Re-run AI-ML through it so all four domains match. It prints a report: hours per track, topics with no resource, and links it dropped | 4 folders generated; the KB loads with no cycles; tests check counts against the source CSVs |
+| 1 | **Converter script** `apps/api/scripts/skill_graph_to_seed.py`: domain folder → `data/kb/<domain>/` with skills, topics, modules, prerequisites, resources and `tracks.json`. Re-run AI-ML through it so all four domains match. It prints a report: hours per track, topics with no resource, and links it dropped | 4 folders generated; the KB loads with no cycles; tests check counts against the source CSVs |
 | 2 | **Engine**: `load_kb` also loads the domain subfolders. Add `tracks_to_goal(kb, domain, tracks, extra_add, extra_remove)` with prerequisite closure. `build_plan` uses it when `profile.domain` is set | Tests: Foundations alone; Foundations + Backend adds only what is missing; removing a track keeps topics another track needs; `verify` passes |
 | 3 | **Settings + proposals**: a migration adds `domain`, `tracks text[]`, `topic_adds text[]` and `topic_removes text[]` to `learner_settings`. Endpoints: `GET /api/me/tracks` (what's on, what's off, hours each) and `POST /api/me/tracks/preview` (makes a proposal) | Previewing "add Backend" shows the new modules, extra hours, new finish date and whether it still fits |
 | 4 | **Buddy tools** `add_track`, `remove_track`, `add_topic` and `remove_topic` in `tools.py`, using the same proposal cards. Removing a topic that another topic needs is refused, with the reason | Saying "add backend" in chat gives a preview card, and accepting it updates the roadmap |
@@ -161,7 +161,7 @@ when asked for it. Foundations always comes first, then the tracks in the order 
 
 | Part | Where |
 |---|---|
-| Converter: graph folder → seed files, with a report per domain | `apps/api/scripts/skill_graph_to_seed.py`, output in `data/seed/roadmap/domains/<d>/` |
+| Converter: graph folder → seed files, with a report per domain | `apps/api/scripts/skill_graph_to_seed.py`, output in `data/kb/domains/<d>/` |
 | Track lists (drafts, **please review**) | `apps/api/scripts/domain_tracks/<d>.json` |
 | Goal ids, prerequisite closure, ordering | `apps/api/src/api/roadmap/tracks.py` |
 | Add/remove a track or topic, with refusals | `apps/api/src/api/domain_goal.py`, buddy tools in `tools.py` |

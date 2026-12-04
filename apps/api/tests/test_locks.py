@@ -13,12 +13,18 @@ from tests.test_plan_consent import _db, student  # noqa: F401 - the fixture is 
 
 
 def _elective_proposal(uid: int) -> tuple[int, str, str]:
+    """A proposal to choose an elective: the first one on offer the student can take (a course already chosen for
+    another slot of their record can't count in this one too)."""
     with _db() as db:
         db.execute("DELETE FROM plan_locks WHERE user_id = %s", (uid,))
-        slot = tools.list_electives(db, uid)[0]
-        course = slot["options"][0]["course_id"]
-        out = tools.propose(db, uid, "choose_elective", {"slot_id": slot["slot_id"], "course_id": course})
-    return out["proposal_id"], slot["slot_id"], course
+        for slot in tools.list_electives(db, uid):
+            for option in slot["options"]:
+                try:
+                    out = tools.propose(db, uid, "choose_elective", {"slot_id": slot["slot_id"], "course_id": option["course_id"]})
+                except tools.ToolError:
+                    continue
+                return out["proposal_id"], slot["slot_id"], option["course_id"]
+    raise AssertionError("no elective the student can choose")
 
 
 def test_rejection_keeps_its_reason(student: dict[str, Any]) -> None:

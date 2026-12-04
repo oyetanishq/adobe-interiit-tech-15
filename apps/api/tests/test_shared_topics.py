@@ -140,7 +140,7 @@ def test_every_question_on_a_merged_topic_moved_to_the_shared_one() -> None:
     from api import questions
     from tests.conftest import API
 
-    rows = questions.records(API.parents[1] / "data" / "seed" / "questions")  # the real seed, not the test bank
+    rows = questions.records(API.parents[1] / "data" / "kb" / "questions")  # the real bank, not the test bank
     assert not [r["id"] for r in rows if r["topic_id"] in kb().aliases]
     on_sql = [r for r in rows if r["topic_id"] == SQL]
     assert {r["kind"] for r in on_sql} >= {"mcq", "written", "practical"}

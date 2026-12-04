@@ -107,3 +107,23 @@
 .exam-pause-tag { padding: 2px 7px; border-radius: 999px; background: light-dark(#eef1ed, #262a25); color: var(--cw-muted); font-size: 10.5px; font-weight: 700; }
 .exam-pause-tag.exam { background: light-dark(#fbeee4, #3a2a1e); color: light-dark(#a4572a, #e3a274); }
 @media (max-width: 520px) { .exam-pause-row { flex-direction: column; align-items: flex-start; } }
+
+/* Course reviews (pages/profile/reviews.tsx): laid out like the Exams and breaks dialog above */
+.review-form { display: grid; gap: 16px; }
+.review-form small { display: block; color: var(--cw-muted); font-size: 11.5px; line-height: 1.4; }
+.review-form strong { color: var(--cw-forest); font-size: 13px; font-weight: 650; }
+.review-group { display: grid; border: 1px solid var(--cw-line); border-radius: 12px; background: var(--cw-white); }
+.review-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 14px; }
+.review-row + .review-row { border-top: 1px solid var(--cw-line); }
+.review-stars { display: inline-flex; flex: none; gap: 2px; }
+.review-stars button { display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: light-dark(#c4cbc5, #4a504b); cursor: pointer; }
+.review-stars button:hover { background: var(--cw-water); }
+.review-stars button.is-on { color: var(--cw-forest); }
+.review-stars button.is-on svg { fill: currentColor; }
+.review-stars button:focus-visible, .review-chips button:focus-visible, .review-form textarea:focus-visible { outline: 2px solid light-dark(#7b9a88, #5a7866); outline-offset: 2px; }
+.review-block { display: grid; gap: 6px; }
+.review-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+.review-chips button { padding: 7px 12px; border: 1px solid var(--cw-line); border-radius: 999px; background: var(--cw-white); color: var(--cw-forest); font: inherit; font-size: 12.5px; cursor: pointer; transition: background 160ms var(--cw-ease), border-color 160ms var(--cw-ease); }
+.review-chips button:hover { background: var(--cw-water); }
+.review-chips button[aria-pressed="true"] { border-color: light-dark(#779686, #5d7b6c); background: light-dark(#e9f0e8, #1f241f); font-weight: 650; }
+.review-form textarea { width: 100%; box-sizing: border-box; margin-top: 2px; padding: 10px 12px; border: 1px solid var(--cw-line); border-radius: 12px; background: var(--cw-white); color: inherit; font: inherit; font-size: 13px; resize: vertical; }

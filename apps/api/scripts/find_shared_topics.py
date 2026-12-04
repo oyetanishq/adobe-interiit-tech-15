@@ -1,6 +1,6 @@
 """List topics in different domains that look like the same skill (docs/shared-skills.md, section 4).
 
-Reads every domain folder in data/seed/roadmap/domains (except `core`) and compares each topic with every topic of
+Reads every domain folder in data/kb/domains (except `core`) and compares each topic with every topic of
 the *other* domains. A pair is scored on three things:
 
 - text: TF-IDF cosine similarity of the topic's name, description and module titles;
@@ -25,7 +25,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
-DOMAINS = ROOT / "data" / "seed" / "roadmap" / "domains"
+DOMAINS = ROOT / "data" / "kb" / "domains"
 
 STOP = set(
     """a an and are as at be by for from in into is it its of on or that the this to with using use via vs

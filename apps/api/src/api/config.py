@@ -26,19 +26,22 @@ class Settings(BaseSettings):
     session_ttl_seconds: int = 7 * 24 * 3600
     cookie_secure: bool = False  # true once served over https
 
-    # Seed accounts and student records, created by migrations 0002 and 0005
+    # What goes into the database: one CSV per table, data/seed/<schema>/<table>.csv, loaded by api.seed
     seed_dir: str = str(DATA / "seed")
+    # What the app reads as files and never stores: the knowledge base (domains, the course catalogue, rules,
+    # calendar, timetable), the question bank, opportunities and the studio
+    kb_dir: str = str(DATA / "kb")
     seed_admin_name: str = "Admin"
     seed_admin_email: str = "admin@mycollege.edu"
     seed_admin_password: str = "admin12345"
     seed_student_password: str = "student123"
 
-    # The course catalogue (courses.csv) and institute rules (rules.json), loaded by migration 0004.
-    # They are the roadmap engine's own seed files, so there is one copy of each.
-    catalogue_dir: str = str(DATA / "seed" / "roadmap")
+    # The course catalogue (courses.csv) and institute rules (rules.json), loaded into courses and grade_scale by
+    # api.seed. They are the roadmap engine's own knowledge base files, so there is one copy of each.
+    catalogue_dir: str = str(DATA / "kb")
 
     # The roadmap engine reads its whole seed folder (skills, topics, modules, goals, calendar, policy).
-    engine_seed_dir: str = str(DATA / "seed" / "roadmap")
+    engine_seed_dir: str = str(DATA / "kb")
     # The engine's "today". The seed calendar covers 2025-26 only, so the demo runs on a date inside it.
     # Empty means the real date.
     app_today: str = ""  # empty: the real date. The tests pin it (tests/conftest.py); nothing else sets it
@@ -46,8 +49,8 @@ class Settings(BaseSettings):
     # UTC; the students are in India.
     app_tz: str = "Asia/Kolkata"
 
-    # The question bank's seed (data/seed/questions/*.jsonl): loaded into the questions table at startup (api.questions)
-    questions_dir: str = str(DATA / "seed" / "questions")
+    # The question bank (data/kb/questions/*.jsonl): synced into the questions table at startup (api.questions)
+    questions_dir: str = str(DATA / "kb" / "questions")
     # where api.bank reads questions: "db" (the questions table, always in the app) or "seed" (the files directly,
     # for tests and scripts that run without a database)
     questions_source: str = "db"

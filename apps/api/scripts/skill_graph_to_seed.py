@@ -1,7 +1,7 @@
 """Turn a skill-graph domain folder into the roadmap engine's seed files.
 
 Source: one folder per domain from adobe-final-boss/question-generation/skills-requirement/<domain>/
-(skills.csv, skill_prerequisites.csv, resource_skill_map.csv). Output: data/seed/roadmap/domains/<domain>/
+(skills.csv, skill_prerequisites.csv, resource_skill_map.csv). Output: data/kb/domains/<domain>/
 (skills.csv, topics.csv, modules.csv, prerequisites.csv, order_links.csv, resources.csv, domain.json,
 tracks.json, report.md). The tracks are hand-written in scripts/domain_tracks/<domain>.json (in git, so they can be
 reviewed); the script checks every target against the graph, then copies the file.
@@ -36,7 +36,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 SRC = ROOT.parent / "adobe-final-boss" / "question-generation" / "skills-requirement"
-OUT = ROOT / "data" / "seed" / "roadmap" / "domains"
+OUT = ROOT / "data" / "kb" / "domains"
 TRACKS = Path(__file__).resolve().parent / "domain_tracks"
 TITLES = OUT / "titles.csv"  # kind (module | section), id (module id | unit id), title
 MINUTES = OUT / "minutes.csv"  # module_id, minutes, basis

@@ -14,6 +14,7 @@ import pytest
 
 from api import answers, bank, checks, difficulty, llm
 from api.roadmap.evidence import P0
+from tests.seeded import plain_students
 
 GRAPHS = "dsa.graphs"
 WRITTEN = "interview_communication.explaining_work"
@@ -145,12 +146,12 @@ def student(api_client: Any) -> Iterator[dict[str, Any]]:
 
     from fastapi.testclient import TestClient
 
-    from api import engine, seedfiles
+    from api import engine
     from api.config import get_settings
     from api.db import connect
     from api.main import app
 
-    profiles = seedfiles.student_profiles()
+    profiles = plain_students()
     p = profiles[next(_n) % len(profiles)]
     with connect() as db:
         uid = db.execute("SELECT id FROM users WHERE email = %s", (p["email"],)).fetchone()["id"]

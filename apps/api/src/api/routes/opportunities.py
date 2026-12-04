@@ -1,11 +1,11 @@
 """Opportunities catalogue (docs/fork-redesign): programmes, competitions, projects and virtual labs a student
 can do beyond their courses.
 
-The list comes from `data/seed/opportunities.json`. The only thing stored per student is which items they saved:
+The list comes from `data/kb/opportunities.json`. The only thing stored per student is which items they saved:
 bookmarks live in saved_opportunities (migration 0025). Each item gets its domain's display name and its saved flag.
 
 For the Window timeline the response also carries the student's goal domain (matched from their roadmap goal, e.g.
-sde_backend is "sde") and the exam periods from the academic calendar (seed/roadmap/calendar.json).
+sde_backend is "sde") and the exam periods from the academic calendar (kb/calendar.json).
 
 Each item also carries `match`: how well it fits this student (api/opportunity_fit.py), or null when the student has
 no goal or academic record yet. The seed's `required`, `exercises` and `effort` feed it.
@@ -32,7 +32,7 @@ router = APIRouter(prefix="/api/me/opportunities", tags=["opportunities"])
 @cache
 def _catalogue() -> dict[str, Any]:
     """The seed file, read once per process (restart the API after changing it)."""
-    path = Path(get_settings().seed_dir) / "opportunities.json"
+    path = Path(get_settings().kb_dir) / "opportunities.json"
     if not path.exists():
         return {"domains": {}, "opportunities": []}
     return json.loads(path.read_text())

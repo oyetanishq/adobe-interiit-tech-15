@@ -14,11 +14,12 @@ from typing import Any
 import pytest
 from psycopg.types.json import Jsonb
 
-from api import answers, capacity, engine, seedfiles
+from api import answers, capacity, engine
 from api.engine import kb
 from api.roadmap.build import build_plan
 from api.roadmap.state import build_state, clamp_minutes, shrunk_duration
 from api.roadmap.verify import verify
+from tests.seeded import plain_students
 
 T0 = datetime(2025, 8, 4, 10, 0)
 TODAY = date(2025, 8, 20)
@@ -169,7 +170,7 @@ def student(api_client: Any) -> Iterator[dict[str, Any]]:
     from api.config import get_settings
     from api.main import app
 
-    profiles = seedfiles.student_profiles()
+    profiles = plain_students()
     p = profiles[next(_students) % len(profiles)]
     with _db() as db:
         uid = db.execute("SELECT id FROM users WHERE email = %s", (p["email"],)).fetchone()["id"]

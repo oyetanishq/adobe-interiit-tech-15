@@ -3,10 +3,14 @@
 Kibo backend (FastAPI, managed with uv) — :8080
 
 Needs Postgres and Redis: run `make up` at the repo root first (or just `make dev`, which does it for you).
-On startup the API runs `alembic upgrade head` (`src/api/migrate.py`), which creates the tables and loads the
-seed data. Migrations are hand-written raw SQL in `src/api/migrations/versions/` (there are no ORM models, so no
-autogenerate). The seed files are read by `src/api/seedfiles.py`: accounts, profiles and course records from
-`data/seed/` at the repo root, the course catalogue and grade scale from the roadmap knowledge base in `data/seed/roadmap/` (`CATALOGUE_DIR`). The CLI
+On startup the API runs `alembic upgrade head` (`src/api/migrate.py`), which creates the tables, then loads the
+seed into a database with no accounts yet (`src/api/seed.py`). Migrations are hand-written raw SQL in
+`src/api/migrations/versions/` (there are no ORM models, so no autogenerate). `data/` at the repo root has two
+folders: `data/seed/<schema>/<table>.csv`, one CSV per table of what the database starts with (`public` and the
+buddy's `memory`), and `data/kb/`, what the app reads as files and never stores (the domains, the course catalogue,
+calendar, timetable and rules, the question bank, opportunities). The courses and grade scale tables are filled from
+`data/kb` (`src/api/seedfiles.py`), so there is one copy. `uv run python -m api.seed --reset` (`make seed`) empties
+every seeded table and loads the seed again. The CLI
 uses `alembic.ini`, e.g. `uv run alembic history`.
 
 ```bash
@@ -33,12 +37,13 @@ Read from the environment, then the repo-root `.env` (see the root `.env.example
 | `REDIS_URL` | `redis://127.0.0.1:6379/0` | Redis (sessions) |
 | `SESSION_TTL_SECONDS` | `604800` | How long a login lasts (7 days, not extended by activity) |
 | `COOKIE_SECURE` | `false` | Set `true` once served over https |
-| `SEED_ADMIN_NAME` / `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` | `Admin` / `admin@mycollege.edu` / `admin12345` | The admin created by migration 0002 |
-| `SEED_STUDENT_PASSWORD` | `student123` | Password of every student in `data/seed/students.csv` |
-| `SEED_DIR` | `data/seed` | Folder with the seed files (defaults are resolved from the repo root, so any working directory works) |
-| `QUESTIONS_DIR` | `data/seed/questions` | The question bank seed (docs/question-bank.md) |
-| `CATALOGUE_DIR` | `data/seed/roadmap` | Folder with `courses.csv` and `rules.json` (the grade scale): the roadmap engine's knowledge base, one copy |
-| `ENGINE_SEED_DIR` | `data/seed/roadmap` | The roadmap engine's knowledge base (skills, topics, modules, goals, calendar, policy) |
+| `SEED_ADMIN_NAME` / `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` | `Admin` / `admin@mycollege.edu` / `admin12345` | The admin the seed creates (`api/seed.py`) |
+| `SEED_STUDENT_PASSWORD` | `student123` | Password of every seeded student (`data/seed/public/users.csv`) |
+| `SEED_DIR` | `data/seed` | What the database starts with, one CSV per table (defaults are resolved from the repo root, so any working directory works) |
+| `KB_DIR` | `data/kb` | The knowledge base and other files the app reads and never stores (opportunities, studio) |
+| `QUESTIONS_DIR` | `data/kb/questions` | The question bank (docs/question-bank.md) |
+| `CATALOGUE_DIR` | `data/kb` | Folder with `courses.csv` and `rules.json` (the grade scale): the roadmap engine's knowledge base, one copy |
+| `ENGINE_SEED_DIR` | `data/kb` | The roadmap engine's knowledge base (skills, topics, modules, goals, calendar, policy) |
 
 ## Endpoints
 

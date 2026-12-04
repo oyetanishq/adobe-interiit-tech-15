@@ -10,8 +10,9 @@ from typing import Any
 import pytest
 from psycopg.types.json import Jsonb
 
-from api import answers, bank, engine, proactive, seedfiles, stuck
+from api import answers, bank, engine, proactive, stuck
 from api.config import get_settings
+from tests.seeded import plain_students
 
 _n = itertools.count(3)  # a different seeded student from test_plan_consent's first ones
 
@@ -35,7 +36,7 @@ def _login(email: str) -> Any:
 
 @pytest.fixture
 def student(api_client: Any) -> Iterator[dict[str, Any]]:
-    profiles = seedfiles.student_profiles()
+    profiles = plain_students()
     p = profiles[next(_n) % len(profiles)]
     with _db() as db:
         uid = db.execute("SELECT id FROM users WHERE email = %s", (p["email"],)).fetchone()["id"]

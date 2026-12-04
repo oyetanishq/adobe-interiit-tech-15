@@ -1,7 +1,7 @@
 # A multiple-choice question. Three files: this one, answer.yaml and statement.md.
 #
 # - id: the folder name under questions/mcq/, and the id in index.json. Use mcq-<skill>-<topic>-<number>.
-# - skill and topic: ids from data/seed/roadmap/skills.csv and topics.csv (the topic without its "skill." prefix).
+# - skill and topic: ids from data/kb/skills.csv and topics.csv (the topic without its "skill." prefix).
 # - options: exactly four, with ids A to D. The app shows them in this order, so do not always put the right
 #   one first. Keep the four texts the same as the lines in statement.md.
 # - Every topic should keep at least 3 questions: the skill check and a quiz need 3, and a student only gets

@@ -5,7 +5,7 @@
  * are not ported yet.
  */
 import type { ClassSession, GoalFit } from "../acads";
-import { overlapMinutes } from "./sections";
+import { overlapMinutes } from "./sections.ts";
 
 export type CourseCategory = "open" | "department" | "other";
 export type Course = {
@@ -73,9 +73,13 @@ export function conflicts(course: Course, others: Course[]) {
 	return others.filter((other) => other.code !== course.code && course.sessions.some((a) => other.sessions.some((b) => overlapMinutes(a, b) > 0)));
 }
 
+/** A slot's first choice. The account's (the plan's pick or the saved ranking, lib/semester/academic.ts) comes before
+ * this device's order, which nothing edits since the ranking moved to the account */
+export const firstChoice = (group: Group, draft: Draft): string | undefined => group.initial?.[0] ?? draft.order[group.id]?.[0];
+
 export function firstChoices(term: Term, draft: Draft): Course[] {
 	return term.groups.flatMap((group) => {
-		const course = byCode(term, draft.order[group.id]?.[0]);
+		const course = byCode(term, firstChoice(group, draft));
 		return course && group.options.has(course.code) ? [forSlot(course, group)] : [];
 	});
 }

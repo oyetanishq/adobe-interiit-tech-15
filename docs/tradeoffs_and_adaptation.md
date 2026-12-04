@@ -20,7 +20,7 @@ This document describes how the Learning Buddy balances **learning effectiveness
 **Path conventions**
 - `api/…` means `apps/api/src/api/…`.
 - `web/…` means `apps/web/src/…`.
-- `seed/…` means `data/seed/…`. That folder is gitignored; it ships with the submission.
+- `seed/…` means `data/seed/…` and `kb/…` means `data/kb/…` (the knowledge base moved there after this was written). Both folders are gitignored; they ship with the submission.
 
 ---
 
@@ -113,7 +113,7 @@ A 4×4 matrix of the axes. Each cell names the mechanism that handles that pair.
 **Who can change it:** S = system, St = student, A = admin.
 - "Admin" means editing seed files. The admin panel edits catalogue data and courses; the policy numbers are seed files.
 
-### 3.1 Roadmap engine (`seed/roadmap/policy.json`, defaults in `api/roadmap/policy.py:8-37`)
+### 3.1 Roadmap engine (`kb/policy.json`, defaults in `api/roadmap/policy.py:8-37`)
 
 | Lever | Axes | Value | Defined | Used | Who | Status |
 |---|---|---|---|---|---|---|
@@ -136,7 +136,7 @@ A 4×4 matrix of the axes. Each cell names the mechanism that handles that pair.
 | Weekday minutes | Time | DB default 180×5 + 300×2 (25 h/week); onboarding presets 5/7/10 h | migration 0007:32; `web/pages/onboarding/week.tsx:7-8` | `daycap.py:103-108` | St | [VERIFIED] |
 | `MAX_OTHER_GOALS`, `MAX_OTHER_SHARE`, `MIN_SHARE`, `DEFAULT_SHARES`, `BLOCK_MINUTES` | Time (multi-goal) | 3, 0.8, 0.05, (0.3, 0.2, 0.1), 60 | `goals.py:20-24` | `goals.py:45-120` | St (shares) | [VERIFIED] |
 | Disruption horizon and bands | Time ↔ stability | 14 days; minor ≤ 2, moderate ≤ 5 | `replan.py:84-110` | replan cards | — | [VERIFIED] |
-| Credit limit | Load | max 75, no min (`btech_chemical`) | `seed/roadmap/rules.json` | `enrol.py:79-104`, `verify.py:228-233` | A | [VERIFIED]; value marked "clause not recorded yet" |
+| Credit limit | Load | max 75, no min (`btech_chemical`) | `kb/rules.json` | `enrol.py:79-104`, `verify.py:228-233` | A | [VERIFIED]; value marked "clause not recorded yet" |
 
 ### 3.2 Evidence model (`api/roadmap/evidence.py`)
 
@@ -170,7 +170,7 @@ A 4×4 matrix of the axes. Each cell names the mechanism that handles that pair.
 | Comeback | Time | absence ≥ 4 days; first task 3/5/10/20 min | `comeback.py:41-55` | [TRACED] |
 | Proactive limits | Time | daily cap 1/3/5; ≥ 2 h apart; sleep 23:00–07:00; dismissed family rests 3 days | `proactive.py:35-46` | [TRACED] |
 | Observed capacity | Time | EWMA α 0.5; R < 0.60 under capacity, < 0.85 at risk | `capacity.py` | [TRACED]; **no UI uses it** |
-| Minors | Load | CGPA floors 7.0 / 6.5 / 6.0 / 8.5; backlog limits | `seed/roadmap/minors.json` (PLACEHOLDER) | [TRACED] |
+| Minors | Load | CGPA floors 7.0 / 6.5 / 6.0 / 8.5; backlog limits | `kb/minors.json` (PLACEHOLDER) | [TRACED] |
 
 ---
 
@@ -273,7 +273,7 @@ A 4×4 matrix of the axes. Each cell names the mechanism that handles that pair.
 ### 4.4 Time ↔ Academic load
 
 1. **Tension.** Career-prep hours against coursework, especially around exams. *Survey link:* 42.5% name insufficient time alongside academics as a roadblock.
-2. **Signals.** The institute calendar (`seed/roadmap/calendar.json`: teaching, mid-sem, end-sem, recess, holidays); the student's own exam breaks; enrolled courses (derived from programme, semester and electives).
+2. **Signals.** The institute calendar (`kb/calendar.json`: teaching, mid-sem, end-sem, recess, holidays); the student's own exam breaks; enrolled courses (derived from programme, semester and electives).
 3. **Decision logic (deterministic, `daycap.py:97-141`).**
 
    | Day kind | Semester share |
@@ -723,7 +723,7 @@ None of these are in `policy.json`.
 | # | Bug |
 |---|---|
 | B1 | **Fixed.** ~~All domain-goal modules are MUST (`tracks.py:126`)~~. Compress, the lighter day, "Keep the date, trim optional work", `REPLAN_LABEL["compress"]` and the MUST filter in `proactive.goal_triggers` were no-ops on shipped goals. Now each track in `tracks.json` can mark targets SHOULD or COULD (`importance`); unmarked targets and topics added by hand stay MUST, and a prerequisite is as necessary as the most necessary target that needs it, so must-haves keep their prerequisites. `Variant.necessity(topic)` feeds `build.goal_items` and the verifier's MUST check. 14 targets across the four domains are tagged. Tests: four in `test_domain_tracks.py`; the compress case of `test_domain_tracks_api.py` no longer skips (it adds DSA). |
-| B2 | **Fixed.** ~~No `course_topics.csv` in the shipped seed~~: grades never seeded estimates or flagged weak passes, `covered_now` was empty and the strong-grade prior (0.45) was unused. `data/seed/roadmap/course_topics.csv` now maps 44 courses to 95 topics, each at the topic's own level, every row `assumed` from the course name (no syllabus collected yet). Labs, projects, humanities, activities, physics and drawing map to nothing. The maths and programming courses also map to the AI-ML and shared Python topics. Across the 11 personas: 0–5 goal topics get a grade start each, S1005 and S1011 get weak-pass flags, S1006 leaves 5 topics to this term's courses (goal 252 → 213 h), S1010 1 (134 → 122 h); every plan still verifies. Tests: `test_course_topics_seed.py`. Replace a row's `assumed` once its syllabus is checked. |
+| B2 | **Fixed.** ~~No `course_topics.csv` in the shipped seed~~: grades never seeded estimates or flagged weak passes, `covered_now` was empty and the strong-grade prior (0.45) was unused. `data/kb/course_topics.csv` now maps 44 courses to 95 topics, each at the topic's own level, every row `assumed` from the course name (no syllabus collected yet). Labs, projects, humanities, activities, physics and drawing map to nothing. The maths and programming courses also map to the AI-ML and shared Python topics. Across the 11 personas: 0–5 goal topics get a grade start each, S1005 and S1011 get weak-pass flags, S1006 leaves 5 topics to this term's courses (goal 252 → 213 h), S1010 1 (134 → 122 h); every plan still verifies. Tests: `test_course_topics_seed.py`. Replace a row's `assumed` once its syllabus is checked. |
 | B3 | **Fixed.** ~~`api/roadmap/README.md` is stale~~. One claim made here was wrong: the 20 October example still reproduces (short by 90 h; compress fits at 114.5 h in 51 modules), since the README's `S001` has 3 h on a teaching day and 5 on a free day, not per-weekday minutes. What was stale: the pace line (the app does send `spent_minutes`), the 1 November merge (now 29 November), the JSON sample's numbers and `rule_checks` (limit 75), the step 1 counts, "four correct in a row" on graphs (multiple choice alone no longer masters a topic with hands-on items), and the draft-data and not-built sections, which described the old SDE catalogue as the shipped seed. The README now says its numbers come from the test catalogue, and `tests/test_roadmap_readme.py` checks every worked example, so the next change that moves one fails a test. |
 | B4 | **Fixed.** ~~Misleading change reason~~: modules a goal, track or topic change took out were listed as "skipped: No evidence yet" (`state.why`). `replan.diff` now checks whether the new roadmap's goals still need the module; if not, the change is `removed` with why: the student took the topic out, only a topic they took out needed it, a track was taken out, or it is not part of the new goal. `skipped` keeps the evidence reason for its real case. The UI labels `removed` (home panel, buddy chat card). Test: `test_a_goal_change_says_the_goal_changed_not_what_the_evidence_shows`. |
 | B5 | **Fixed.** ~~Low-hour weeks~~, and worse than first written: parts had to be at least 30 minutes with no exception, so at 25 minutes a day no goal work was ever placed, and at 40 a day `_take` deadlocked (a 90-minute module took 40, then no 40-minute day could hold the other 50), leaving every module unplaced with capacity to spare. Now (`build._place`): the floor is 30 minutes or the student's longest goal day if shorter; when the rest can't be split and no later day takes it whole, the last part is short; capacity and slack count only days a part fits in; the verifier uses the same floor. The week editors say which days are too short. Normal plans are unchanged (the README test). Tests: `test_short_days.py`. |

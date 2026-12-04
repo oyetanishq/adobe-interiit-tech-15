@@ -11,8 +11,9 @@ from typing import Any
 
 import pytest
 
-from api import consent, engine, seedfiles, tools
+from api import consent, engine, tools
 from tests.test_plan_consent import _db, student  # noqa: F401 - the fixture
+from tests.seeded import plain_students
 
 TODAY = date(2026, 12, 1)
 
@@ -47,7 +48,7 @@ def _reset(uid: int) -> None:
 
 def _other_student(uid: int) -> int:
     with _db() as db:
-        emails = [p["email"] for p in seedfiles.student_profiles()]
+        emails = [p["email"] for p in plain_students()]
         return db.execute("SELECT id FROM users WHERE email = ANY(%s) AND id <> %s ORDER BY id LIMIT 1", (emails, uid)).fetchone()["id"]
 
 

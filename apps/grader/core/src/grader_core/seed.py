@@ -1,4 +1,4 @@
-"""Challenges from the question seed (data/seed/questions/*.jsonl, docs/question-bank.md).
+"""Challenges from the question seed (data/kb/questions/*.jsonl, docs/question-bank.md).
 
 Each line is one question. A practical carries ``grading``: ``challenge`` (the challenge.yaml as data),
 ``files`` (text files by path) and ``binary_files`` (base64 by path). ``unpack`` writes them out as the

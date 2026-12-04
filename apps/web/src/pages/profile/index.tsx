@@ -9,7 +9,8 @@
  * re-plans the roadmap from tomorrow, with Undo. Added: choosing your buddy, where you're logged in, the academic
  * record, a profile photo (the avatar opens its dialog), and at the bottom a danger zone to clear what My Buddy
  * remembers or delete the profile (typed confirmation; Delete profile also asks for the password). An Account card
- * shows the login email and changes the password.
+ * shows the login email and changes the password. Each passed course in the record has a review button beside its
+ * status (./reviews.tsx), for the students choosing it next.
  */
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Camera } from "lucide-react";
@@ -28,6 +29,7 @@ import { useMyBuddy } from "@/lib/use-my-buddy";
 import { shortDayNote } from "@/lib/short-days";
 import { DayTargets } from "@/pages/onboarding/week";
 import { useAuthStore } from "@/store/auth";
+import { useCourseReviews } from "./use-course-reviews";
 
 const message = (err: unknown, fallback: string) => (err instanceof Error ? err.message : fallback);
 
@@ -102,6 +104,7 @@ function Body({ student, state, onSettings }: { student: StudentProfile; state: 
 	};
 	const [weekly, detail] = capacity(settings.weekday_minutes);
 	const profile = student.profile;
+	const { reviews, dialog: reviewDialog } = useCourseReviews();
 
 	return (
 		<>
@@ -154,9 +157,10 @@ function Body({ student, state, onSettings }: { student: StudentProfile; state: 
 			</div>
 			{profile && student.record && (
 				<div className="profile-record">
-					<AcademicRecord profile={profile} record={student.record} />
+					<AcademicRecord profile={profile} record={student.record} reviews={reviews} />
 				</div>
 			)}
+			{reviewDialog}
 			<DangerZone />
 		</>
 	);

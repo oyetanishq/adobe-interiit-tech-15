@@ -1,4 +1,4 @@
-"""Append written-answer items to the question seed (data/seed/questions/<domain>.jsonl).
+"""Append written-answer items to the question seed (data/kb/questions/<domain>.jsonl).
 
 The input is a JSON list of items:
 
@@ -34,14 +34,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from questions_to_seed import content_hash  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[3]
-SEED = ROOT / "data" / "seed"
+KB = ROOT / "data" / "kb"
 ACTIONS = {"remember", "understand", "apply", "analyze", "evaluate", "create"}
 SNAKE = re.compile(r"^[a-z0-9_]+$")
 NOTE = "Written from the topic name, description and module title. A second agent marked the examples blind."
 
 
 def _roadmap(domain: str) -> tuple[dict[str, dict[str, str]], dict[str, str]]:
-    dom = SEED / "roadmap" / "domains" / domain
+    dom = KB / "domains" / domain
     topics = {r["topic_id"]: r for r in csv.DictReader((dom / "topics.csv").open())}
     modules = {r["module_id"]: r["topic_id"] for r in csv.DictReader((dom / "modules.csv").open())}
     return topics, modules
@@ -161,7 +161,7 @@ def main() -> None:
 
     if a.remove:
         for domain in sorted({i.split("-")[1] for i in a.remove}):
-            seed_file = SEED / "questions" / f"{domain}.jsonl"
+            seed_file = KB / "questions" / f"{domain}.jsonl"
             rows = _load(seed_file)
             kept = [r for r in rows if r["id"] not in a.remove]
             print(f"removed {len(rows) - len(kept)} from {domain}")
@@ -175,7 +175,7 @@ def main() -> None:
     problems = []
     for domain, mine in sorted(by_domain.items()):
         topics, modules = _roadmap(domain)
-        seed_file = SEED / "questions" / f"{domain}.jsonl"
+        seed_file = KB / "questions" / f"{domain}.jsonl"
         rows = _load(seed_file)
         ids = {r["id"] for r in rows}
         titles = {(r["topic_id"], r["title"].strip().lower()) for r in rows}

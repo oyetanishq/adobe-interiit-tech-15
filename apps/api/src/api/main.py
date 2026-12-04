@@ -14,15 +14,18 @@ from api.db import connect, redis_client
 from api.migrate import run_migrations
 from api.bank import bank, reload as reload_bank
 from api.engine import kb
-from api import proactive, questions, shared_topics
-from api.routes import acads, admin, auth, calendar, chat, checks, circle_calls, circles, dashboard, health, learner_model, mastery, notifications, onboarding, opportunities, plan, playground, practice, profile, sessions, sets, studio, tracks
+from api import proactive, questions, seed, shared_topics
+from api.routes import acads, admin, auth, calendar, chat, checks, circle_calls, circles, dashboard, health, learner_model, mastery, notifications, onboarding, opportunities, plan, playground, practice, profile, reviews, sessions, sets, studio, tracks
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
-    # Fail fast if Postgres or Redis is down (run `make up`): apply migrations (schema + seed), then check Redis
+    # Fail fast if Postgres or Redis is down (run `make up`): apply migrations, load the seed into a new database
+    # (data/seed, api.seed), then check Redis
     run_migrations()
     with connect() as db:
+        if (added := seed.load_if_empty(db)) is not None:
+            log.info("loaded the seed: %d rows", sum(added.values()))
         questions.sync(db)  # the question seed into its table (only what changed)
         shared_topics.apply(db)  # rows saved before a topic merge get the current ids (docs/shared-skills.md)
     reload_bank()
@@ -88,6 +91,7 @@ def create_app() -> FastAPI:
     app.include_router(circle_calls.hooks)
     app.include_router(learner_model.router)
     app.include_router(tracks.router)
+    app.include_router(reviews.router)
 
     return app
 

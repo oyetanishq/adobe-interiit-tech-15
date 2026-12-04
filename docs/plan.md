@@ -63,7 +63,7 @@ Small, tested additions. Each keeps `verify` in step.
    `APP_TODAY` (env, default `2025-08-04`) to the engine as "today" for the demo. Without the 2026-27
    calendar there is no correct alternative. Confirmed.
 
-The engine is `api.roadmap`, with its knowledge base in `data/seed/roadmap/`.
+The engine is `api.roadmap`, with its knowledge base in `data/kb/`.
 `load_kb` runs once at startup.
 
 Engine tests: 117 pass. One already failed before these changes: `test_seed_catalogue_matches_the_published_credit_totals`,

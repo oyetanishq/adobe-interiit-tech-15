@@ -1,6 +1,6 @@
 """The question bank in the database (docs/question-bank.md).
 
-One row per question, filled from data/seed/questions/*.jsonl by api.questions.sync at startup (only rows whose
+One row per question, filled from data/kb/questions/*.jsonl by api.questions.sync at startup (only rows whose
 content changed are written). `record` is what the API uses (statement, options, the MCQ answer, the marking
 guide: answers never leave the server); `grading` holds the practical grader's rules and files, kept here so the
 database has the whole question, though the grader itself reads folders made from the same seed.

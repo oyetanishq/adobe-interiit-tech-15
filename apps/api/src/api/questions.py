@@ -1,4 +1,4 @@
-"""The question bank's seed (data/seed/questions/*.jsonl, docs/question-bank.md): one source, two readers.
+"""The question bank's seed (data/kb/questions/*.jsonl, docs/question-bank.md): one source, two readers.
 
 - `sync` writes it into the `questions` table at startup (only rows whose content hash changed, and it removes
   questions the seed no longer has). api.bank reads the table.

@@ -27,13 +27,15 @@ ENV PYTHONUNBUFFERED=1 PATH=/app/.venv/bin:$PATH
 COPY --from=build /app/.venv ./.venv
 COPY --from=build /app/src ./src
 COPY --from=build /app/README.md /app/alembic.ini ./
-# Seed files: an extra build context (`seed` = data/seed), set in docker-compose.yml
+# Data: extra build contexts (`seed` = data/seed, `kb` = data/kb), set in docker-compose.yml
 COPY --from=seed . ./data/seed
+COPY --from=kb . ./data/kb
 
-# data/seed/roadmap is the engine's knowledge base and also the course catalogue (one copy); data/seed/questions is
-# the question bank, synced into the questions table at startup.
-ENV SEED_DIR=/app/data/seed CATALOGUE_DIR=/app/data/seed/roadmap ENGINE_SEED_DIR=/app/data/seed/roadmap \
-    QUESTIONS_DIR=/app/data/seed/questions LITELLM_LOCAL_MODEL_COST_MAP=True
+# data/seed is what goes into the database, one CSV per table (api.seed loads it into an empty database). data/kb is
+# the engine's knowledge base and also the course catalogue (one copy); data/kb/questions is the question bank,
+# synced into the questions table at startup.
+ENV SEED_DIR=/app/data/seed KB_DIR=/app/data/kb CATALOGUE_DIR=/app/data/kb ENGINE_SEED_DIR=/app/data/kb \
+    QUESTIONS_DIR=/app/data/kb/questions LITELLM_LOCAL_MODEL_COST_MAP=True
 
 EXPOSE 8080
 CMD ["/app/.venv/bin/uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8080"]

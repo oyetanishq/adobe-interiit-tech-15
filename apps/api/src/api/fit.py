@@ -17,7 +17,7 @@ Goal fit (F-041, weighted by the remaining gap)
     uses that case (item_fit). Bands: HIGH >= 0.75, MEDIUM 0.45-0.75, LOW < 0.45.
 
     INSUFFICIENT_DATA (F-041): when the course has no syllabus mapping at all, or more than 20% of the goal's weight
-    is in skills no course in the catalogue maps (data/seed/roadmap/course_topics.csv). Otherwise the skills the
+    is in skills no course in the catalogue maps (data/kb/course_topics.csv). Otherwise the skills the
     catalogue never maps are left out of both sums and reported as `missing_weight`.
 
 Workload (F-042)
@@ -28,7 +28,8 @@ Workload (F-042)
 
     rho = (1 + 0.20) sum_j h_j / C. LOW LOAD rho <= 0.80, WATCH 0.80-1, OVER CAPACITY > 1; UNKNOWN when a course's
     L-T-P or C is missing; C = 0 is OVER CAPACITY with work and NONE without. Grade distributions are never used
-    or shown: a course-planning tool that exposed them led students to lower grades (Chaturapruek et al. 2018).
+    here. A course-planning tool that exposed them led students to lower grades (Chaturapruek et al. 2018); Semester
+    Planning's course details show them all the same, at the product owner's request (api/course_insights.py).
 """
 
 from __future__ import annotations

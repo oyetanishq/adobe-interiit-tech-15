@@ -43,7 +43,7 @@ class FakeDb:
 
 def test_seed_items_keep_only_the_catalogue_fields():
     items = opportunities._seed_items()
-    assert items, "data/seed/opportunities.json has no items"
+    assert items, "data/kb/opportunities.json has no items"
     ids = [item["id"] for item in items]
     assert len(ids) == len(set(ids))
     for item in items:
@@ -112,7 +112,7 @@ def test_goal_domain_comes_from_the_goal_id(goal, domain):
 
 def test_exams_come_from_the_academic_calendar():
     exams = opportunities.catalogue(USER, FakeDb())["exams"]
-    assert exams, "seed/roadmap/calendar.json has no terms"
+    assert exams, "kb/calendar.json has no terms"
     assert [e["start"] for e in exams] == sorted(e["start"] for e in exams)
     assert all(e["start"] <= e["end"] for e in exams)
     assert {e["name"] for e in exams} == {"Mid-semester exams", "End-semester exams"}

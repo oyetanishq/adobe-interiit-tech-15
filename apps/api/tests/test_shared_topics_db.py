@@ -11,6 +11,7 @@ from psycopg.types.json import Jsonb
 
 from api.engine import kb
 from api.roadmap import tracks as T
+from tests.seeded import plain_students
 
 OLD_SQL = "aiml_python_data.sql_databases"
 SQL = "core_data.sql_querying"
@@ -27,9 +28,9 @@ def db(api_client: Any) -> Any:
 
 
 def test_old_ids_in_stored_rows_move_once(db: Any) -> None:
-    from api import seedfiles, shared_topics
+    from api import shared_topics
 
-    p = seedfiles.student_profiles()[0]
+    p = plain_students()[0]
     uid = db.execute("SELECT id FROM users WHERE email = %s", (p["email"],)).fetchone()["id"]
     goal = f"aiml:foundations;add={OLD_SQL}"  # a goal id saved before the merge (not canonical any more)
     db.execute("DELETE FROM attempts WHERE user_id = %s", (uid,))

@@ -17,7 +17,7 @@ import { profileApi, type StudentProfile } from "@/lib/api";
 import { learnApi } from "@/lib/learn";
 import { dateLabel } from "@/lib/opportunity-view";
 import { academicTerms } from "@/lib/semester/academic";
-import { makeDraft, timetableCourses, toggleCourse, toggleOverload, type Course, type Draft, type Term } from "@/lib/semester/model";
+import { firstChoice, makeDraft, timetableCourses, toggleCourse, toggleOverload, type Course, type Draft, type Term } from "@/lib/semester/model";
 import { TABS, type Tab } from "@/lib/semester/sections";
 import { draftId, useSemesterStore } from "@/lib/semester/storage";
 import { toast } from "@/lib/toast";
@@ -98,7 +98,7 @@ function Workspace({ userId, name }: { userId: number; name: string }) {
 function draftSections(view: PlanningView["view"], term: Term, draft: Draft, overloads: Course[]) {
 	const slotOf = new Map<string, string | null>(view.courses.map((course) => [course.course_id, course.slot_id]));
 	for (const group of term.groups) {
-		const first = draft.order[group.id]?.[0];
+		const first = firstChoice(group, draft);
 		if (first && group.options.has(first) && group.id !== "overload") slotOf.set(first, group.id);
 	}
 	const { controls } = timetableCourses({ ...term, pinned: [...term.pinned, ...overloads] }, draft);

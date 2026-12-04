@@ -1,6 +1,6 @@
 """Move stored data to the current topic and module ids after a merge (docs/shared-skills.md, section 3.2).
 
-When topics from several domains become one shared topic (data/seed/roadmap/domains/core/aliases.csv), rows saved
+When topics from several domains become one shared topic (data/kb/domains/core/aliases.csv), rows saved
 before the merge still name the old ids. `apply` runs at startup and rewrites them, once per set of aliases (the
 set's hash goes into `shared_topic_runs`, migration 0038), so a restart with the same aliases does nothing.
 

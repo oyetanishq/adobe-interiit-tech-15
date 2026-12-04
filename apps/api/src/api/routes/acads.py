@@ -20,7 +20,7 @@ from typing import Any
 from fastapi import APIRouter, HTTPException, status
 from pydantic import BaseModel
 
-from api import eligibility, engine, fit, planning_window, semester, tools
+from api import course_insights, eligibility, engine, fit, planning_window, semester, tools
 from api.db import Db
 from api.engine import kb
 from api.profiles import load_profile
@@ -161,9 +161,12 @@ def _view(db: Db, uid: int, for_term: Term | None = None) -> dict[str, Any]:
             "chosen_for": next((slot for slot, course in {**planned, **registered}.items() if course == o.course_id), None),
             "placeholder": bool(kb().course_meta.get(o.course_id, {}).get("placeholder")),
             "sessions": _sessions(o.course_id, for_slot) if for_slot else [],
+            "stats": summary.get(o.course_id),
         }
 
     options = [c for c in kb().courses.values() if c.kind == "option" and c.programme == prog["id"]]
+    # what past students found (api/course_insights.py): the ranking pop-up sorts by it
+    summary = course_insights.summaries(db, [o.course_id for o in options])
     ranked = {
         r["slot_id"]: list(r["ranking"])
         for r in db.execute("SELECT slot_id, ranking FROM elective_preferences WHERE user_id = %s AND term_id = %s", (uid, term.term_id))
@@ -445,6 +448,14 @@ def ranking_problem(options: list[str], ranking: list[str]) -> str | None:
     if missing:
         return f"Rank every course on offer: {len(missing)} still missing."
     return None
+
+
+@router.get("/courses/{course_id}/insights")
+def course_details(course_id: str, user: CurrentStudent, db: Db) -> dict[str, Any]:
+    """What past students found in a course (api/course_insights.py): grades, reviews, workload, pathways."""
+    if course_id not in kb().courses:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "No such course")
+    return engine.to_json(course_insights.insights(db, user["id"], course_id))
 
 
 @router.put("/planning/preferences/{slot_id}")
