@@ -6,11 +6,13 @@
  * The roadmap reloads when it changes (a decision in the chat, a reschedule, the tab coming back), and keeps
  * the map as it is when nothing did. `/journey?module=<id>` opens that module's details.
  */
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
+import { Decision } from "@/components/buddy/chat";
 import JourneyMap from "@/components/journey-map";
 import { parsePlan, type Plan, type PlanModule } from "@/components/journey-map/plan";
-import { learnApi, type TopicPractice } from "@/lib/learn";
+import { knowsApi } from "@/lib/knows";
+import { learnApi, type Proposal, type TopicPractice } from "@/lib/learn";
 import { useMyBuddy } from "@/lib/use-my-buddy";
 import { TracksPanel } from "./tracks";
 
@@ -21,29 +23,36 @@ export default function Journey() {
 	const [tracks, setTracks] = useState(false);
 	const buddy = useMyBuddy();
 
-	useEffect(() => {
-		let live = true;
-		const load = () =>
+	const live = useRef(true);
+	const load = useCallback(
+		() =>
 			learnApi.planMap().then(
 				(raw) => {
-					if (!live) return;
+					if (!live.current) return;
 					const next = parsePlan(raw);
 					// the same roadmap keeps the same object, so the map doesn't redraw for nothing
 					setPlan((now) => (now && now.fingerprint && now.fingerprint === next.fingerprint ? now : next));
 					setError(null);
 				},
-				(err: unknown) => live && setError(err instanceof Error ? err.message : "Could not load your roadmap"),
-			);
+				(err: unknown) => live.current && setError(err instanceof Error ? err.message : "Could not load your roadmap"),
+			),
+		[],
+	);
+	useEffect(() => {
+		live.current = true;
 		void load();
+		const onPlan = () => void load();
 		const onVisible = () => document.visibilityState === "visible" && void load();
-		window.addEventListener("plan-changed", load);
+		window.addEventListener("plan-changed", onPlan);
 		document.addEventListener("visibilitychange", onVisible);
 		return () => {
-			live = false;
-			window.removeEventListener("plan-changed", load);
+			live.current = false;
+			window.removeEventListener("plan-changed", onPlan);
 			document.removeEventListener("visibilitychange", onVisible);
 		};
-	}, []);
+	}, [load]);
+	// "Stop" on the focus chip: its card opens in the panel corner, where there is room for it
+	const stop = useFocusCard(load);
 
 	// Which topic each module is in: the actions need the topic for its quiz and practicals
 	const topicOf = useMemo(() => {
@@ -71,13 +80,26 @@ export default function Journey() {
 				buddy={buddy}
 				focus={focus}
 				actions={(module) => <StopActions module={module} topic={topicOf.get(module.module_id) ?? ""} />}
+				topicActions={(topic) => <FocusAction key={topic} topic={topic} current={plan.focus?.topic_id ?? null} reload={load} />}
 				tools={
-					// a domain roadmap (docs/domain-roadmaps) has tracks to add or take out
-					plan.goal.goal_id.includes(":") && (
-						<button type="button" className="journey-text-action" aria-haspopup="dialog" onClick={() => setTracks(true)}>
-							Tracks
-						</button>
-					)
+					<>
+						{plan.focus && (
+							<span className="journey-focus">
+								<span>Studying {plan.focus.name} first</span>
+								<button type="button" className="journey-text-action" disabled={stop.busy} onClick={() => void stop.ask("")}>
+									Stop
+								</button>
+							</span>
+						)}
+						{
+							// a domain roadmap (docs/domain-roadmaps) has tracks to add or take out
+							plan.goal.goal_id.includes(":") && (
+								<button type="button" className="journey-text-action" aria-haspopup="dialog" onClick={() => setTracks(true)}>
+									Tracks
+								</button>
+							)
+						}
+					</>
 				}
 			/>
 			{tracks && (
@@ -85,7 +107,87 @@ export default function Journey() {
 					<TracksPanel onClose={() => setTracks(false)} />
 				</div>
 			)}
+			{!tracks && (stop.card || stop.error) && (
+				<div className="fork-map journey-tracks-dock">
+					<section className="journey-dialog journey-tracks" role="dialog" aria-label="Stop studying first">
+						<header>
+							<div>
+								<p className="journey-tracks-over">{plan.focus ? `Studying ${plan.focus.name} first` : "Your roadmap"}</p>
+								<h2>Back to the usual order</h2>
+							</div>
+							<button type="button" className="journey-dialog-close" aria-label="Close" onClick={stop.close}>
+								<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
+									<path d="M6 6l12 12M18 6 6 18" />
+								</svg>
+							</button>
+						</header>
+						<div className="journey-dialog-body">{stop.shown}</div>
+					</section>
+				</div>
+			)}
 		</div>
+	);
+}
+
+/** Make a focus card (tools.focus_topic): the topic and what it needs first move to the front of the roadmap.
+ * Nothing changes until the card is accepted; accepting it reloads the map here (not only through "plan-changed"). */
+function useFocusCard(reload: () => Promise<unknown>) {
+	const [card, setCard] = useState<Proposal | null>(null);
+	const [busy, setBusy] = useState(false);
+	const [error, setError] = useState<string | null>(null);
+	const ask = async (topic: string) => {
+		setBusy(true);
+		setError(null);
+		try {
+			setCard(await knowsApi.propose({ tool: "focus_topic", args: { topic_id: topic } }));
+		} catch (e) {
+			setError(e instanceof Error ? e.message : "Couldn’t prepare that change");
+		} finally {
+			setBusy(false);
+		}
+	};
+	const shown = (
+		<>
+			{error && (
+				<p className="journey-note" role="alert">
+					{error}
+				</p>
+			)}
+			{card && (
+				<div className="journey-focus-card">
+					<Decision
+						key={card.id}
+						proposal={card}
+						onDecided={(accepted) => {
+							setCard(null);
+							if (accepted) void reload();
+						}}
+					/>
+				</div>
+			)}
+		</>
+	);
+	const close = () => {
+		setCard(null);
+		setError(null);
+	};
+	return { ask, busy, card, error, shown, close };
+}
+
+/** "Study this first" in a topic's details; on the topic being studied first, the way back to the usual order */
+function FocusAction({ topic, current, reload }: { topic: string; current: string | null; reload: () => Promise<unknown> }) {
+	const { ask, busy, card, shown } = useFocusCard(reload);
+	const studying = topic === current;
+	return (
+		<>
+			{studying && <p className="journey-note">You’re studying this first. It goes back to the usual order once it’s done.</p>}
+			{!card && (
+				<button type="button" className="journey-cta is-quiet" disabled={busy} onClick={() => void ask(studying ? "" : topic)}>
+					{studying ? "Stop studying it first" : "Study this first"}
+				</button>
+			)}
+			{shown}
+		</>
 	);
 }
 

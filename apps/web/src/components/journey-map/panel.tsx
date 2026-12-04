@@ -135,7 +135,7 @@ export function SkillPanel({ world, island, onClose, onIsland, onTopic, onModule
 }
 
 /** A topic: one stop on the map. Its modules are listed here, not drawn. */
-export function TopicPanel({ world, topic, onClose, onIsland, onTopic, onModule }: Moves & { world: World; topic: Topic }) {
+export function TopicPanel({ world, topic, onClose, onIsland, onTopic, onModule, actions }: Moves & { world: World; topic: Topic; actions?: ReactNode }) {
 	const { island } = topic;
 	const previous = world.topics[topic.number - 2];
 	const next = world.topics[topic.number];
@@ -184,6 +184,7 @@ export function TopicPanel({ world, topic, onClose, onIsland, onTopic, onModule 
 				<p>Modules</p>
 				<ModuleRows modules={topic.modules} onModule={onModule} />
 			</div>
+			{actions && <div className="journey-panel-section journey-dialog-actions">{actions}</div>}
 		</Shell>
 	);
 }

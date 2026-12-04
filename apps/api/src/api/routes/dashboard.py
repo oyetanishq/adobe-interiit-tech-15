@@ -576,6 +576,12 @@ def dashboard(user: CurrentStudent, db: Db) -> dict[str, Any]:
         "skill_check": skill,
         # the exam pause (docs/exam-pause.md) when it changes today: why the plan is empty or light, and until when
         "pause": {"kind": paused[0], "share": round(paused[1], 2), "until": paused[2].isoformat()} if paused else None,
+        # a break of the student's own (a day off from Home, a trip, an illness) that today falls in
+        "break_today": next(
+            ({"to": b["to"], "reason": b.get("reason")} for b in profile.get("breaks") or []
+             if b.get("kind") != "exam" and b["from"] <= today.isoformat() <= b["to"]),
+            None,
+        ),
     })
 
 

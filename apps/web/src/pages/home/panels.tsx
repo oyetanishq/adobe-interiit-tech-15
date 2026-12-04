@@ -302,7 +302,7 @@ type Out = (tag: ReactNode, title: ReactNode, content: ReactNode, intro?: ReactN
 
 // ---------------------------------------------------------------- roadmap update: preview, then accept
 
-const CHANGE_LABEL: Record<string, string> = { skipped: "Skipped", removed: "Removed", added: "Added", dropped: "Dropped", shortened: "Shortened", restored: "Restored", retimed: "New length", moved: "Moved" };
+const CHANGE_LABEL: Record<string, string> = { skipped: "Skipped", removed: "Removed", added: "Added", dropped: "Dropped", shortened: "Shortened", restored: "Restored", retimed: "New length", moved: "Moved", focused: "Studied first" };
 
 /** What "Update my roadmap" would do: the plan now beside the plan after, and each module that changes with its
  * reason. The preview is stored on the server, and accepting applies exactly it (not a fresh rebuild); if the

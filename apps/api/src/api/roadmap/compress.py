@@ -42,8 +42,9 @@ def select(
     """Return module_id -> "full" | "one_shot" | "dropped", or None when MUST alone exceeds the budget.
     Modules in `forced_drop` are dropped whatever else happens. `keep` is the form each module has in the
     current plan; among equally good answers the one that changes fewest of them (by weight) wins."""
-    must = [it for it in items if it.cls == "MUST"]
-    free = [it for it in items if it.cls != "MUST"]
+    # the student's focus (and what it needs first) is kept in full like MUST: they asked to study it now
+    must = [it for it in items if it.cls == "MUST" or it.focus]
+    free = [it for it in items if not (it.cls == "MUST" or it.focus)]
     left = budget - sum(it.minutes for it in must)
     if left < 0:
         return None

@@ -135,7 +135,7 @@ def test_goal_change_is_only_a_preview_until_accepted(student: dict[str, Any]) -
     goal = {f["key"]: f for f in _facts(c)["goal"]}
     assert goal["hard_date"]["value"] == new and goal["hard_date"]["source"] == "you_accepted"
     # a tool that is not a goal change is refused
-    assert c.post("/api/me/knows/propose", json={"tool": "add_break", "args": {}}).status_code == 422
+    assert c.post("/api/me/knows/propose", json={"tool": "remove_track", "args": {}}).status_code == 422
 
 
 def test_another_students_ids_are_404(student: dict[str, Any]) -> None:

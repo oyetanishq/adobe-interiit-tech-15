@@ -34,6 +34,25 @@ class Item:
     reason: str
     one_shot_minutes: int  # 0 when the module cannot be shortened
     form: str = "full"  # full | one_shot | dropped
+    focus: bool = False  # the student's focus topic, or something it needs first: comes first, never cut
+
+
+def focus_set(kb: KB, focus: str | None, nodes, edges) -> set[str]:
+    """The focus topic's modules among `nodes`, and every module among them it needs first (all the way down).
+    The prerequisites have to come too: otherwise the focus would wait for them, and they would wait their turn."""
+    if not focus:
+        return set()
+    out = {mid for mid in nodes if kb.modules[mid].topic_id == focus}
+    parents: dict[str, list[str]] = {}
+    for p, d in edges:
+        parents.setdefault(d, []).append(p)
+    stack = list(out)
+    while stack:
+        for p in parents.get(stack.pop(), []):
+            if p not in out:
+                out.add(p)
+                stack.append(p)
+    return out
 
 
 def _grade(it: "Item", weight: int, policy: dict) -> None:
@@ -73,8 +92,9 @@ def covered_now(kb: KB, profile: dict, today: date) -> dict[str, int]:
     return covered
 
 
-def goal_items(kb: KB, variant: Variant, state: State, covered: dict[str, int]) -> tuple[list[Item], list[tuple[str, str]]]:
-    """The goal modules still to do, in study order, and the blocking edges among them."""
+def goal_items(kb: KB, variant: Variant, state: State, covered: dict[str, int], focus: str | None = None) -> tuple[list[Item], list[tuple[str, str]]]:
+    """The goal modules still to do, in study order, and the blocking edges among them. `focus`: the topic the
+    student chose to study now; it and what it needs first come right after a module already started."""
     policy = kb.policy
     required: dict[str, int] = {}
     necessity: dict[str, int] = {}
@@ -184,17 +204,20 @@ def goal_items(kb: KB, variant: Variant, state: State, covered: dict[str, int]) 
         done = state.finished_at.get(mid)
         return started is not None and (done is None or started > done)
 
+    focused = focus_set(kb, focus, needed, edges)
+
     def key(mid: str):
         m = kb.modules[mid]
         t = kb.topics[m.topic_id]
+        first = (0 if in_progress(mid) else 1, 0 if mid in focused else 1)
         if variant.stages is not None:  # a domain goal: the basics first, then each track in the order it was added
-            return (0 if in_progress(mid) else 1, variant.stages.get(t.topic_id, 99), -weight[mid], t.order, m.level, m.order, mid)
-        return (0 if in_progress(mid) else 1, -weight[mid], skill_rank.get(t.skill_id, 999), t.order, m.level, m.order, mid)
+            return (*first, variant.stages.get(t.topic_id, 99), -weight[mid], t.order, m.level, m.order, mid)
+        return (*first, -weight[mid], skill_rank.get(t.skill_id, 999), t.order, m.level, m.order, mid)
 
-    # the band a module's key starts with: started first, then stage (domain goals) or weight (fixed goals). A domain
-    # goal's band leaves weight out, so the order finishes the skill it is on before an optional topic of it is left
-    # for later; weight still decides which skill comes next, so the must-haves of a stage come first.
-    band_len = 2
+    # the band a module's key starts with: started first, then the focus, then stage (domain goals) or weight (fixed
+    # goals). A domain goal's band leaves weight out, so the order finishes the skill it is on before an optional
+    # topic of it is left for later; weight still decides which skill comes next, so the must-haves of a stage come first.
+    band_len = 3
     order = _study_order(sorted(needed), deps, dict(indeg), key, band_len, kb)
 
     items: list[Item] = []
@@ -205,18 +228,18 @@ def goal_items(kb: KB, variant: Variant, state: State, covered: dict[str, int]) 
             reason = "needed before " + min(deps[mid])
         # observed pace: this module level's own shrunk estimate (F-027) when it has enough data, else the overall one
         minutes = max(5, r5(m.minutes * state.pace_for(m.level) / 1000))
-        item = Item(mid, m.topic_id, m.title, m.level, minutes, own[mid], 0, "", kind, reason, 0)
+        item = Item(mid, m.topic_id, m.title, m.level, minutes, own[mid], 0, "", kind, reason, 0, focus=mid in focused)
         _grade(item, weight[mid], policy)
         items.append(item)
     return items, edges
 
 
-def merge_goal_items(kb: KB, lanes_: list[Lane], state: State, covered: dict[str, int]):
+def merge_goal_items(kb: KB, lanes_: list[Lane], state: State, covered: dict[str, int], focus: str | None = None):
     """Several goals' modules as one list (strategy B15). A module more than one goal needs is planned once, with
     the highest weight any goal gives it, in the lane of the earliest-due goal that needs it; a prerequisite is
     moved to its dependent's lane when that lane comes first, so prerequisites never wait for a later lane.
     Returns the items in study order (lane by lane), the edges, each module's lane index, and the goals needing it."""
-    per = [goal_items(kb, kb.variants[lane.variant_id], state, covered) for lane in lanes_]
+    per = [goal_items(kb, kb.variants[lane.variant_id], state, covered, focus) for lane in lanes_]
     first: dict[str, Item] = {}
     pos: dict[str, tuple[int, int]] = {}
     needed_by: dict[str, list[int]] = {}
@@ -229,6 +252,7 @@ def merge_goal_items(kb: KB, lanes_: list[Lane], state: State, covered: dict[str
                 pos[it.module_id] = (li, pi)
                 continue
             f.own = max(f.own, it.own)
+            f.focus = f.focus or it.focus
             if it.weight > f.weight:
                 _grade(f, it.weight, kb.policy)
     edges = sorted({e for _, es in per for e in es})
@@ -245,7 +269,8 @@ def merge_goal_items(kb: KB, lanes_: list[Lane], state: State, covered: dict[str
     for p, d in edges:
         deps[p].append(d)
         indeg[d] += 1
-    order = _topological(sorted(first), deps, indeg, key=lambda mid: (owner[mid], pos[mid], mid))
+    # the focus comes before the goals' order (lane by lane); a lane's own focus is already first within it
+    order = _topological(sorted(first), deps, indeg, key=lambda mid: (0 if first[mid].focus else 1, owner[mid], pos[mid], mid))
     goals_of = {mid: [lanes_[i].variant_id for i in sorted(set(lis))] for mid, lis in needed_by.items()}
     return [first[mid] for mid in order], edges, owner, goals_of
 
@@ -378,6 +403,9 @@ def check_profile(kb: KB, profile: dict) -> None:
             raise KBError("UNKNOWN_MODULE", f"extra task {tid} names module {t['after_module']}")
         if int(t.get("minutes", 0)) <= 0:
             raise KBError("BAD_MINUTES", f"extra task {tid} has {t.get('minutes')} minutes")
+    focus = profile.get("focus")
+    if focus is not None and focus not in kb.topics:
+        raise KBError("UNKNOWN_TOPIC", f"the focus names topic {focus}")
     check_goals(kb, profile)
 
 
@@ -819,9 +847,9 @@ def build_plan(
     # several goals (B15): only when the profile lists other goals, so a one-goal roadmap is built exactly as before
     lanes_ = lanes(profile, hard) if other_goals(profile) else None
     if lanes_ is None:
-        items, edges = goal_items(kb, variant, state, covered_now(kb, profile, today))
+        items, edges = goal_items(kb, variant, state, covered_now(kb, profile, today), profile.get("focus"))
     else:
-        items, edges, owner, goals_of = merge_goal_items(kb, lanes_, state, covered_now(kb, profile, today))
+        items, edges, owner, goals_of = merge_goal_items(kb, lanes_, state, covered_now(kb, profile, today), profile.get("focus"))
     tasks = [t for t in profile.get("extra_tasks") or [] if t["id"] not in state.finished_at]
     task_minutes = sum(int(t["minutes"]) for t in tasks)
 
@@ -858,7 +886,7 @@ def build_plan(
             forms = select(items, edges, budget, kb.policy, forced, keep)
             if forms is None:
                 # nothing is left to cut: only MUST remains
-                forms = {it.module_id: "full" if it.cls == "MUST" else "dropped" for it in items}
+                forms = {it.module_id: "full" if it.cls == "MUST" or it.focus else "dropped" for it in items}
             alive = {mid for mid, form in forms.items() if form != "dropped"}
             # a module that is only there as a prerequisite goes when nothing left needs it
             idle = {
@@ -872,7 +900,7 @@ def build_plan(
             for it in items:
                 it.form = forms[it.module_id]
             sched = run()
-            if all(it.form != "one_shot" and (it.cls == "MUST" or it.form == "dropped") for it in items):
+            if all(it.form != "one_shot" and (it.cls == "MUST" or it.focus or it.form == "dropped") for it in items):
                 if over(sched) > 0:
                     target = f"by {finish_by.isoformat()}" if finish_by is not None else "before the hard date"
                     note = f"MUST modules alone do not fit {target}"
@@ -924,6 +952,7 @@ def build_plan(
             "reason": it.reason,
             "first_day": first_last.get(it.module_id, [None, None])[0],
             "last_day": first_last.get(it.module_id, [None, None])[1],
+            **({"focus": True} if it.focus else {}),  # only when set, so older roadmaps keep their exact content
         }
         for it in items
         if it.form != "dropped"
@@ -951,6 +980,10 @@ def build_plan(
         plan["extra_tasks"] = extra_tasks
     if not profile.get("include_semester", True):
         plan["include_semester"] = False
+    if profile.get("focus"):
+        # the focus is over once none of its modules is still to do; the api then clears it
+        left = [it.module_id for it in items if it.focus and it.topic_id == profile["focus"]]
+        plan["focus"] = {"topic_id": profile["focus"], "modules": len(left), "done": not left}
     if lanes_ is not None:
         plan["goals"] = sorted(sched["goals"], key=lambda g: g["rank"])
         for mid, m in modules.items():

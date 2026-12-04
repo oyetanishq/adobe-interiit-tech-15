@@ -34,6 +34,8 @@ export type JourneyMapProps = {
 	buddy?: Animal;
 	/** Buttons for a module, shown in its details: a student's page puts "Check & complete" and "Practise" here */
 	actions?: (module: PlanModule) => ReactNode;
+	/** Buttons for a topic, shown in its details: a student's page puts "Study this first" here */
+	topicActions?: (topicId: string) => ReactNode;
 	/** A module to open once the map is drawn, e.g. from a link to /journey?module=… (each new value opens once) */
 	focus?: string | null;
 	/** More buttons beside "Whole roadmap": a student's page puts "Tracks" here */
@@ -46,7 +48,7 @@ const sentence = (word: string) => word.charAt(0) + word.slice(1).toLowerCase();
 /** A topic's stop: the topic with its place on its island. */
 const stopOf = (topic: Topic) => detailOf(topic.island).stops.find((item) => item.id === topic.id);
 
-export default function JourneyMap({ plan, title = "Your roadmap", back, backLabel = "Back", buddy, actions, focus: focusModule, tools }: JourneyMapProps) {
+export default function JourneyMap({ plan, title = "Your roadmap", back, backLabel = "Back", buddy, actions, topicActions, focus: focusModule, tools }: JourneyMapProps) {
 	// The map for this roadmap. When the roadmap changes, islands whose skill did not change are kept as they are.
 	const [held, setHeld] = useState(() => ({ plan, world: buildWorld(plan) }));
 	let world = held.world;
@@ -299,7 +301,7 @@ export default function JourneyMap({ plan, title = "Your roadmap", back, backLab
 				>
 					<div className="pointer-events-auto flex min-h-0 flex-col">
 						{selectedIsland && <SkillPanel world={world} island={selectedIsland} {...moves} />}
-						{selectedTopic && <TopicPanel world={world} topic={selectedTopic} {...moves} />}
+						{selectedTopic && <TopicPanel world={world} topic={selectedTopic} actions={topicActions?.(selectedTopic.topic.topic_id)} {...moves} />}
 						{selectedEntry && <ModulePanel world={world} entry={selectedEntry} actions={actions?.(selectedEntry.module)} {...moves} />}
 					</div>
 				</div>

@@ -76,6 +76,8 @@ export type Plan = {
 	today?: string;
 	finish_date?: string | null;
 	fingerprint?: string;
+	/** Live goal maps: the topic the student chose to study first, while some of it is still to do */
+	focus?: { topic_id: string; name: string } | null;
 	/** Live maps: which island this is, its chip label, and (on the goal island) the semester islands */
 	kind?: "goal" | "semester";
 	island_id?: string;

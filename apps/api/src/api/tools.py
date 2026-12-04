@@ -170,6 +170,15 @@ WRITE_TOOLS = [
         {"topic_id": {"type": "string"}},
         ["topic_id"],
     ),
+    _fn(
+        "focus_topic",
+        "Propose studying one topic NOW ('I just want to study graphs'): it and what it needs first move to the front of the "
+        "roadmap, the rest keeps its order behind it, and trimming to keep a date never cuts it. It ends on its own when the "
+        "topic is done. A topic not in a domain goal yet is added on the same card. An empty topic_id stops the focus. "
+        "Use this, not add_topic, when they want to study something first.",
+        {"topic_id": {"type": "string", "description": "the topic's id (find_topic), or empty to stop the focus"}},
+        ["topic_id"],
+    ),
     _fn("replan_missed", "Propose a replan after missed work: 'shift' keeps all work and moves the finish date, 'compress' keeps the date and trims optional work.", {"option": {"type": "string", "enum": ["shift", "compress"]}}, ["option"]),
     _fn(
         "set_goals",
@@ -854,6 +863,8 @@ def overrides_for(db: Conn, uid: int, name: str, args: dict[str, Any], earlier: 
         return {"goal_variant_id": v}, f"Switch goal to {kb().variants[v].name}", None
     if name == "set_goals":
         return _goals_overrides(s, args, today)
+    if name == "focus_topic":
+        return _focus_overrides(s, str(args.get("topic_id") or "").strip(), today)
     if name in ("add_track", "remove_track", "add_topic", "remove_topic"):
         from api import domain_goal
 
@@ -887,6 +898,10 @@ def overrides_for(db: Conn, uid: int, name: str, args: dict[str, Any], earlier: 
             raise ToolError("'to' is before 'from'")
         if b < today:
             raise ToolError("that break is already over")
+        for x in s["breaks"]:
+            if a <= date.fromisoformat(x["to"]) and date.fromisoformat(x["from"]) <= b:
+                same = x["from"] == x["to"] == a.isoformat() == b.isoformat()
+                raise ToolError("that day is already a day off" if same else f"it overlaps the break from {x['from']} to {x['to']}")
         brk = {"from": a.isoformat(), "to": b.isoformat()}
         if args.get("kind") == "exam":
             brk["kind"] = "exam"
@@ -1213,6 +1228,38 @@ def rejected_before(db: Conn, uid: int, name: str, args: dict[str, Any]) -> dict
     return next((r for r in recent_rejections(db, uid) if r["tool"] == name and r["args"] == (args or {})), None)
 
 
+def _focus_overrides(s: dict[str, Any], ref: str, today: date) -> tuple[dict[str, Any], str, None]:
+    """Study one topic now (api/roadmap/build.py focus_set): one focus at a time; a topic a domain goal doesn't have
+    yet is added on the same card, and a fixed goal's missing topic is refused with the reason."""
+    from api import domain_goal
+
+    k = kb()
+    current = (s.get("focus") or {}).get("topic_id")
+    if not ref:
+        if not current:
+            raise ToolError("there is no focus to stop")
+        return {"focus": None}, f"Stop focusing on {k.topics[current].name if current in k.topics else current}", None
+    ref = k.resolve(ref)
+    if ref not in k.topics:
+        raise ToolError(f"no topic {ref!r}: use find_topic for its id")
+    name = k.topics[ref].name
+    if ref == current:
+        raise ToolError(f"{name} is already the focus")
+    out: dict[str, Any] = {"focus": {"topic_id": ref, "since": today.isoformat()}}
+    label = f"Focus on {name} now" + (f" (instead of {k.topics[current].name})" if current in k.topics else "")
+    try:
+        in_goal = k.variants[s["goal_variant_id"]].required(k.topics[ref]) is not None
+    except KeyError:
+        in_goal = False
+    if not in_goal:
+        try:
+            out["goal_variant_id"], _ = domain_goal.edit(s["goal_variant_id"], "add_topic", ref)
+        except domain_goal.Refused as exc:
+            raise ToolError(f"{name} isn't part of your goal, so it can't be studied first: {exc}") from None
+        label = f"Add {name} and study it first"
+    return out, label, None
+
+
 def propose(db: Conn, uid: int, name: str, args: dict[str, Any]) -> dict[str, Any]:
     """Build and store a proposal. Returns what the model should tell the student."""
     cur = engine.current_plan(db, uid)
@@ -1223,6 +1270,8 @@ def propose(db: Conn, uid: int, name: str, args: dict[str, Any]) -> dict[str, An
         plan = ready[0] if ready else engine.build(db, uid, overrides=overrides)
     except (KBError, ValueError, LookupError) as exc:
         raise ToolError(str(exc)) from None
+    if (overrides.get("focus") or {}).get("topic_id") and (plan.get("focus") or {}).get("done"):
+        raise ToolError(f"{kb().topics[overrides['focus']['topic_id']].name} is already done: there is nothing left of it to move first")
     stored = store_proposal(db, uid, cur, {"tool": name, "args": args, "overrides": overrides}, label, plan)
     status = stored["status"]
     out = {k: v for k, v in stored.items() if k not in ("id", "changes", "changes_total")}

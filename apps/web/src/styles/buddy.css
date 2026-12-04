@@ -346,3 +346,9 @@
 
 /* maths in replies: KaTeX's display blocks scroll sideways rather than overflow the bubble */
 .fork-app .buddy-reply .katex-display { overflow-x: auto; overflow-y: hidden; padding: 2px 0; }
+
+/* The buddy's preview card wherever it shows (Home, My Journey, Profile, the bell): "Apply change" and "Keep current
+   plan" look like buttons there too. The buddy page's and the Tracks panel's own rules are more specific and win. */
+.buddy-decision .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 34px; padding: 9px 13px; border: 1px solid var(--ink, #161616); border-radius: 999px; background: var(--ink, #161616); color: light-dark(white, #161616); font-size: 11px; font-weight: 600; cursor: pointer; transition: .2s; }
+.buddy-decision .btn:hover { filter: brightness(1.15); }
+.buddy-decision .btn:disabled { opacity: .5; cursor: default; }

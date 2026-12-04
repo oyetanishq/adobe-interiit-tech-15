@@ -135,6 +135,12 @@ of equal weight would take turns, the first topic of each, then the second of ea
 topics would be scattered over the roadmap (and its island on My Journey). For `S001` the
 roadmap opens with the programming modules the grade left to confirm, then DSA.
 
+**Focus.** When the profile names a `focus` topic (the student chose to study it now), its modules still to do, and
+every module they need first all the way down, come right after a module already started, before everything else.
+The rest keeps its usual order behind them. With several goals the focus comes before the goals' lanes too. Each
+such module carries `"focus": true` in `modules`, and the roadmap carries `focus` with how many of the topic's own
+modules are left; once none is (`done`), the api clears the setting and the usual order comes back.
+
 **6. Work out each day's minutes.** The calendar decides what kind of day it is, and the kind
 decides how the self-study minutes split.
 
@@ -267,7 +273,7 @@ before the next:
 4. Keep as many weighted COULD minutes as possible.
 5. Among equal answers, cut the modules that come latest in the roadmap.
 
-Two rules hold throughout. MUST modules are never shortened or dropped. A module is never kept
+Two rules hold throughout. MUST modules, and the student's focus with what it needs first, are never shortened or dropped. A module is never kept
 when its prerequisite is dropped, and a module that is only in the roadmap as a prerequisite goes
 when nothing left needs it.
 
@@ -336,6 +342,7 @@ exposure one level below the module's level.
 | `days` | One entry per day that has work. An entry is `semester`, `goal` or `one_shot`; a split module carries `part` |
 | `modules` | Every goal module in the roadmap: its form (`full` or `one_shot`), class, weight and first and last day |
 | `cuts` | What compress shortened or dropped, with minutes before and after |
+| `focus` | Only with a focus topic: `{"topic_id", "modules", "done"}`, `modules` being how many of the topic's own modules are left |
 | `unplaced` | Goal entries that did not fit before the hard date |
 | `semester_shortfall` | Syllabus units that cannot be done before their exam |
 | `rule_checks` | Credits registered per term against the institute's limit |
@@ -369,6 +376,7 @@ term is the next semester. Optional fields: `honours: true` adds the honours pro
 | --- | --- | --- |
 | `hours.weekday_minutes` | 7 ints, Monday first | The day's minutes, in place of `teaching_day_minutes`/`free_day_minutes`. The kind of day still decides the semester/goal split. `extra_minutes` (fit options) adds to every weekday |
 | `breaks` | `[{"from": "YYYY-MM-DD", "to": "YYYY-MM-DD", "reason"?}]` | Those days have 0 minutes (day kind `off`); nothing is placed on them |
+| `focus` | a topic id, optional | Study this topic, and what it needs first, before the rest (step 5). Never cut by compress |
 | `include_semester` | bool, default `true` | `false`: no semester work at all, every minute goes to the goal. The roadmap carries `"include_semester": false` |
 | `extra_tasks` | `[{"id", "topic_id", "title", "minutes", "after_module"?}]` | Placed as goal work, never cut by compress: after `after_module` if it is in the roadmap, else after the last entry of its topic, else after the last entry of an earlier topic of the same skill, else first. Entry: `{"kind": "extra", "task_id", "topic_id", "title", "minutes"}`. The roadmap lists them in `extra_tasks` with first and last day. A `finished` event with `task_id` removes one. The planner adds its own "prove it" tasks (`prove:<topic>:<n>`, `build.prove_tasks`, docs/mastery-checks.md 9.2) to these before placing them, and `verify` adds the same ones |
 

@@ -230,6 +230,7 @@ export function Decision({ proposal, applyOnly = false, onDecided }: { proposal:
 }
 
 const GROUPS: [string, string[]][] = [
+	["Studied first", ["focused"]],
 	["Added", ["added", "restored"]],
 	["Removed", ["removed", "skipped", "dropped"]],
 	["Shortened", ["shortened"]],

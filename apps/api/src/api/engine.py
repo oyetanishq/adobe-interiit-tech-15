@@ -76,7 +76,7 @@ def update_settings(db: Conn, user_id: int, **fields: Any) -> None:
     vals: list[Any] = []
     for k, v in fields.items():
         cols.append(f"{k} = %s")
-        vals.append(Jsonb(v) if k in ("breaks", "extra_tasks", "self_rating", "onboarding_draft", "elective_choices", "skill_confidence", "practice_style", "preference_notes", "routine", "goals", "exam_pause") else v)
+        vals.append(Jsonb(v) if k in ("breaks", "extra_tasks", "self_rating", "onboarding_draft", "elective_choices", "skill_confidence", "practice_style", "preference_notes", "routine", "goals", "exam_pause", "focus") else v)
     db.execute(f"UPDATE learner_settings SET {', '.join(cols)}, updated_at = now() WHERE user_id = %s", (*vals, user_id))
 
 
@@ -145,6 +145,8 @@ def engine_profile(db: Conn, user_id: int, overrides: dict[str, Any] | None = No
     goals = [g for g in s.get("goals") or [] if g.get("variant_id") != s["goal_variant_id"]]
     if goals:
         prof["goals"] = goals
+    if (s.get("focus") or {}).get("topic_id"):
+        prof["focus"] = s["focus"]["topic_id"]  # only when set, so a profile without one is unchanged
     return prof
 
 
@@ -258,6 +260,9 @@ def save_plan(db: Conn, user_id: int, plan: dict[str, Any], reason: str) -> int:
             "INSERT INTO plans (user_id, version, plan, fingerprint, reason) VALUES (%s, %s, %s, %s, %s)",
             (user_id, version, Jsonb(plan), plan.get("fingerprint", ""), reason),
         )
+        if (plan.get("focus") or {}).get("done"):
+            # the focus topic is done: the roadmap goes back to its usual order from the next build
+            db.execute("UPDATE learner_settings SET focus = NULL, updated_at = now() WHERE user_id = %s", (user_id,))
     return version
 
 

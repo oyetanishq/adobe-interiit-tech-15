@@ -7,7 +7,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { CalmObject } from "@/components/calm";
-import { learnApi, type UpdatePreview } from "@/lib/learn";
+import { Decision } from "@/components/buddy/chat";
+import { knowsApi, type GoalChange } from "@/lib/knows";
+import { learnApi, type Proposal, type UpdatePreview } from "@/lib/learn";
 import { toast } from "@/lib/toast";
 import { useAuthStore } from "@/store/auth";
 import { dashboardApi, duration, formatDate, MILESTONES, STATUSES, type Activity, type DashboardView } from "@/lib/dashboard";
@@ -135,7 +137,7 @@ export default function Home() {
 			<Hero view={view} phase={phase} open={open} />
 
 			<div className="dash-grid">
-				<TodayPlan view={view} open={open} />
+				<TodayPlan view={view} open={open} reload={reload} />
 				<ThisWeek view={view} open={open} />
 			</div>
 
@@ -389,7 +391,65 @@ function TaskRow({ task, nextId, open }: { task: Activity; nextId?: string; open
 	);
 }
 
-function TodayPlan({ view, open }: { view: DashboardView; open: (m: Mode) => void }) {
+/** "Lighter today" and "Day off": the same previews as the chat's, made here in one tap. Nothing changes until the
+ * card is accepted; a lighter day that can't be made (nothing optional to move) says so and offers the day off. */
+function DayActions({ today, reload }: { today: string; reload: () => Promise<unknown> }) {
+	const [card, setCard] = useState<Proposal | null>(null);
+	const [busy, setBusy] = useState(false);
+	const [refused, setRefused] = useState<{ what: "lighter" | "off"; why: string } | null>(null);
+	const ask = async (what: "lighter" | "off") => {
+		const change: GoalChange = what === "lighter" ? { tool: "lighter_day", args: {} } : { tool: "add_break", args: { from: today, to: today, reason: "day off" } };
+		setBusy(true);
+		setRefused(null);
+		setCard(null);
+		try {
+			setCard(await knowsApi.propose(change));
+		} catch (e) {
+			setRefused({ what, why: message(e) });
+		} finally {
+			setBusy(false);
+		}
+	};
+	return (
+		<div className="dash-day-actions">
+			{!card && (
+				<div className="dash-day-buttons">
+					<DashButton kind="chip" disabled={busy} onClick={() => void ask("lighter")}>
+						Lighter today
+					</DashButton>
+					<DashButton kind="chip" disabled={busy} onClick={() => void ask("off")}>
+						Day off
+					</DashButton>
+				</div>
+			)}
+			{refused && (
+				<p className="dash-helper" role="status">
+					{refused.why}
+					{refused.what === "lighter" && (
+						<>
+							{" "}
+							<button type="button" className="dash-inline-link" disabled={busy} onClick={() => void ask("off")}>
+								Take the day off instead
+							</button>
+						</>
+					)}
+				</p>
+			)}
+			{card && (
+				<Decision
+					key={card.id}
+					proposal={card}
+					onDecided={(accepted) => {
+						setCard(null);
+						if (accepted) void reload().catch(() => undefined);
+					}}
+				/>
+			)}
+		</div>
+	);
+}
+
+function TodayPlan({ view, open, reload }: { view: DashboardView; open: (m: Mode) => void; reload: () => Promise<unknown> }) {
 	const all = view.activities;
 	const completed = all.filter((a) => a.status === "done" || a.status === "verified").length;
 	const remaining = all.filter((a) => a.status === "upcoming" || a.status === "partial");
@@ -417,6 +477,7 @@ function TodayPlan({ view, open }: { view: DashboardView; open: (m: Mode) => voi
 				</DashLink>
 			</header>
 			{all.length > 0 && view.pause?.kind === "ramp" && <p className="dash-pause-note">{pauseText(view.pause)}</p>}
+			{remaining.length > 0 && !view.pause && !view.break_today && <DayActions today={view.today} reload={reload} />}
 			{all.length ? (
 				<>
 					<Bar value={completed} max={all.length} label="Today’s progress" />
@@ -431,7 +492,13 @@ function TodayPlan({ view, open }: { view: DashboardView; open: (m: Mode) => voi
 			) : (
 				<div className="dash-empty">
 					<CalmObject name="notebook" />
-					<p>{view.pause ? pauseText(view.pause) : "Use a free moment for your next Journey activity, or look ahead on your roadmap."}</p>
+					<p>
+						{view.break_today
+							? breakText(view.break_today, view.today)
+							: view.pause
+								? pauseText(view.pause)
+								: "Use a free moment for your next Journey activity, or look ahead on your roadmap."}
+					</p>
 				</div>
 			)}
 			{view.summary.semester_behind && (
@@ -515,6 +582,13 @@ function PlanBand({ view, open }: { view: DashboardView; open: (m: Mode) => void
 			</div>
 		</section>
 	);
+}
+
+/** Why today is empty: a break of the student's own (a day off from Home, Profile → Exams and breaks, or the buddy) */
+function breakText(b: NonNullable<DashboardView["break_today"]>, today: string): string {
+	if (b.to === today) return b.reason === "day off" ? "Day off today. Enjoy it: your roadmap picks up tomorrow." : "A break today. Your roadmap picks up tomorrow.";
+	const until = new Date(`${b.to}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+	return `On a break until ${until}. Your roadmap picks up after that.`;
 }
 
 /** Why today is empty or light: the exam pause (Profile → Exams and breaks) */

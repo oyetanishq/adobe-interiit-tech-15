@@ -172,10 +172,17 @@ def verify(kb: KB, profile: dict, events: list[dict], plan: dict) -> list[str]:
             floor = -(-int(full * policy["one_shot_floor"]) // 5) * 5
             if info["class"] == "MUST":
                 problems.append(f"{mid}: a MUST module was shortened")
+            if m.topic_id == profile.get("focus"):
+                problems.append(f"{mid}: the student's focus topic was shortened")
             if info["minutes"] < floor or info["minutes"] >= full:
                 problems.append(f"{mid}: one-shot of {info['minutes']} min is outside {floor}..{full - 5}")
         elif info["minutes"] != full:
             problems.append(f"{mid}: planned {info['minutes']} min, module hours x pace gives {full}")
+
+    # the student's focus topic is never cut by compress (they asked to study it now)
+    for c in plan.get("cuts") or []:
+        if c["action"] == "dropped" and c["module_id"] in kb.modules and kb.modules[c["module_id"]].topic_id == profile.get("focus"):
+            problems.append(f"{c['module_id']}: the student's focus topic was dropped")
 
     def must_needed(v) -> list:
         """The MUST modules goal `v` still needs."""

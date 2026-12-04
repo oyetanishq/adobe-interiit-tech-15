@@ -36,7 +36,7 @@ from typing import Any, Literal
 from fastapi import APIRouter, HTTPException, Response, status
 from pydantic import BaseModel, Field
 
-from api import answers, clock, consent, engine, mastery, official, tools
+from api import answers, clock, consent, engine, lighter, mastery, official, tools
 from api.db import Db
 from api.engine import kb
 from api.memory import review
@@ -372,14 +372,15 @@ def what_kibo_knows(user: CurrentStudent, db: Db) -> dict[str, Any]:
 class ProposeIn(BaseModel):
     """A change that moves the roadmap: only ever a preview here, accepted on the card (POST /api/me/proposals/{id})."""
 
-    tool: Literal["change_goal", "change_deadline", "set_hours", "claim_known", "set_goals"]
+    tool: Literal["change_goal", "change_deadline", "set_hours", "claim_known", "set_goals", "add_break", "lighter_day", "focus_topic"]
     args: dict[str, Any] = Field(default_factory=dict)
 
 
 @router.post("/propose")
 def propose(body: ProposeIn, user: CurrentStudent, db: Db) -> dict[str, Any]:
     try:
-        out = tools.propose(db, user["id"], body.tool, body.args)
+        # Home's "Lighter today" and "Day off" come here too: the same previews as the chat's and the bell's
+        out = lighter.propose(db, user["id"]) if body.tool == lighter.TOOL else tools.propose(db, user["id"], body.tool, body.args)
     except tools.ToolError as exc:
         raise HTTPException(status.HTTP_409_CONFLICT, str(exc)) from None
     row = db.execute("SELECT * FROM proposals WHERE id = %s", (out["proposal_id"],)).fetchone()

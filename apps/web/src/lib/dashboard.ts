@@ -190,6 +190,8 @@ export interface DashboardView {
 	missed_count: number;
 	/** The exam pause when it changes today (Profile setting): no tasks before, during and just after exams, then a lighter ramp */
 	pause: { kind: "exam_prep" | "exam" | "exam_rest" | "ramp"; share: number; until: string } | null;
+	/** A break of the student's own that today falls in (a day off from Home, a trip, an illness) */
+	break_today: { to: string; reason: string | null } | null;
 	/** The skill check: "none" until it is taken (skipped at onboarding, it stays on offer on Home) */
 	skill_check: { status: "none" | "in_progress" | "done"; asked: number; attempt?: number; at?: string; hidden: boolean };
 }

@@ -403,6 +403,12 @@ def plan_map(user: CurrentStudent, db: Db) -> dict[str, Any]:
         "hard_date": plan.get("hard_date"),
         "finish_date": plan["summary"].get("finish_date"),
         "fingerprint": f"{cur['version']}:{len(evs)}",
+        # the topic the student chose to study first, while some of it is still to do
+        "focus": (
+            {"topic_id": plan["focus"]["topic_id"], "name": kb().topics[plan["focus"]["topic_id"]].name}
+            if (plan.get("focus") or {}).get("topic_id") in kb().topics and not plan["focus"].get("done")
+            else None
+        ),
         "kind": "goal",
         "island_id": "goal",
         "label": variant.name,

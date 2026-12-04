@@ -99,7 +99,12 @@ def diff(kb: KB, prev: dict, new: dict, state: State) -> list[dict]:
         elif a["minutes"] != b["minutes"]:
             change, reason = "retimed", f"pace is now {new['summary']['pace']:.2f}"
         elif (a["first_day"], a["last_day"]) != (b["first_day"], b["last_day"]):
-            change, reason = "moved", "the roadmap was rebuilt from today"
+            focus = (new.get("focus") or {}).get("topic_id")
+            if b.get("focus") and not a.get("focus") and focus:
+                # its own kind, so the card lists it (plain moves are only counted there)
+                change, reason = "focused", f"moved earlier: you chose to focus on {kb.topics[focus].name}"
+            else:
+                change, reason = "moved", "the roadmap was rebuilt from today"
         else:
             continue
         changes.append(
