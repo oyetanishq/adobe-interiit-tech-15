@@ -1009,7 +1009,7 @@ def _module_before_topic(db: Conn, uid: int, topic_id: str) -> str | None:
             mid = e.get("module_id")
             if mid is None or e["kind"] == "semester":
                 continue
-            if kb().modules[mid].topic_id == topic_id:
+            if mid in kb().modules and kb().modules[mid].topic_id == topic_id:
                 return prev
             prev = mid
     return None

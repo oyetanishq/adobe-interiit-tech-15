@@ -21,8 +21,11 @@ export type PlanModule = {
 	last_day: string;
 	/** Other topics this module also counts toward. It is drawn once, in its own topic. */
 	also_topics?: string[];
-	/** A student's live roadmap also has tests on the route; a semester island has self-study and practice stops */
-	kind?: "module" | "test" | "study" | "practice";
+	/**
+	 * A student's live roadmap also has tests on the route, and "known" modules: done, never scheduled, because
+	 * their answers already show them (Mastery). A semester island has self-study and practice stops.
+	 */
+	kind?: "module" | "test" | "study" | "practice" | "known";
 	/** Semester islands: rows for the detail panel in place of level and skill, and a line on why */
 	facts?: [string, string][];
 	note?: string | null;
@@ -124,6 +127,7 @@ const STATUS_LABEL: Record<ModuleStatus, string> = { done: "Done", current: "You
 
 /** A stop's status in words. Semester stops (practice, self-study) say it their own way. */
 export function statusLabel(kind: string | undefined, status: ModuleStatus): string {
+	if (kind === "known") return "Proved";
 	if (kind === "practice") return status === "done" ? "Ready" : status === "current" ? "Suggested first" : "Suggested";
 	if (kind === "study") return status === "done" ? "All done" : "Self-study";
 	return STATUS_LABEL[status];

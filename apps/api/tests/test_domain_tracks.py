@@ -6,8 +6,9 @@ import pytest
 
 from api.engine import kb
 from api.roadmap import tracks as T
-from api.roadmap.build import build_plan
+from api.roadmap.build import build_plan, covered_now, goal_items
 from api.roadmap.kb import KBError
+from api.roadmap.state import build_state
 from api.roadmap.verify import verify
 from tests.test_evidence import TODAY, profile
 
@@ -52,6 +53,30 @@ def test_every_module_of_a_domain_has_a_resource_with_a_format(domain: str) -> N
     assert missing == []
     assert all(r.format for m in mods for r in kb().resources.get(m, []))
 
+
+
+@pytest.mark.parametrize("gid", [*(f"{d}:foundations" for d in DOMAINS), BACKEND])
+def test_the_study_order_leaves_a_skill_only_when_nothing_of_it_is_ready(gid: str) -> None:
+    """Skills of equal weight used to take turns (the first topic of each, then the second of each), so one skill's
+    topics were scattered over the roadmap and its island on My Journey was numbered 1, 4, 10. The order now stays
+    on a skill while one of its modules of the same stage is ready, and moves on only when prerequisites say so."""
+    K = kb()
+    variant = K.variants[gid]
+    p = profile(gid)
+    items, edges = goal_items(K, variant, build_state(K, p, []), covered_now(K, p, TODAY))
+    needs: dict[str, set[str]] = {}
+    for a, b in edges:
+        needs.setdefault(b, set()).add(a)
+    skill = lambda mid: K.topics[K.modules[mid].topic_id].skill_id  # noqa: E731
+    stage = lambda mid: variant.stages.get(K.modules[mid].topic_id, 99)  # noqa: E731
+    order = [it.module_id for it in items]
+    placed: set[str] = set()
+    for prev, mid in zip(order, order[1:]):
+        placed.add(prev)
+        if skill(mid) == skill(prev):
+            continue
+        left = [m for m in order if m not in placed and m != mid and skill(m) == skill(prev) and stage(m) <= stage(mid) and needs.get(m, set()) <= placed]
+        assert left == [], f"{gid}: moved from {prev} to {mid} with {left} of the same skill ready"
 
 def test_adding_backend_pulls_in_what_it_needs_and_repeats_nothing() -> None:
     base = kb().variants["sde:foundations"].only_topics

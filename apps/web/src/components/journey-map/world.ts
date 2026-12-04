@@ -3,8 +3,8 @@
  * is worked out from its skills, topics and modules and the study order, and the same roadmap always
  * gives the same map. Any roadmap in the plan's shape works, whatever its goal or size.
  *
- *   1. put the skills in study order
- *   2. split a skill that has more topics than one island holds
+ *   1. cut the route into islands: unbroken stretches of one skill's topics, in study order
+ *   2. share a stretch with more topics than one island holds over several
  *   3. give each island a picture
  *   4. size each island by its topics and place them in one wavy line (or, switched back, in rows)
  *   5. place a stop for each topic on its island   (worked out only when an island is opened)
@@ -17,7 +17,7 @@
  * No React and no DOM in here, so it can be tested on its own.
  */
 import type { ModuleStatus, Plan, PlanModule, PlanSkill, PlanTopic } from "./plan";
-import { choosePictures, splitSkill, type Part } from "./islands.ts";
+import { choosePictures, islandParts, type Part } from "./islands.ts";
 import { atlasLayout, GRID, islandScales, lineLayout, type Spot } from "./placement.ts";
 import type { Terrain } from "./terrain.ts";
 import { layStops } from "./walks.ts";
@@ -43,6 +43,7 @@ export type Box = { x0: number; y0: number; x1: number; y1: number };
 type Progress = {
 	done: number;
 	total: number;
+	/** The roadmap's time for these modules; "known" ones take none */
 	minutes: number;
 	minutesDone: number;
 	/** done: every module is; current: some are, or the one being studied is here; upcoming: none yet */
@@ -66,7 +67,7 @@ export type Topic = Progress & {
 };
 
 export type Island = Progress & {
-	/** The skill's id, with "#2" and so on for the later parts of a split skill */
+	/** The skill's id, with "#2" and so on for its later parts: where the route comes back to it, or it fills more than one island */
 	id: string;
 	skill: PlanSkill;
 	part: number;
@@ -126,22 +127,24 @@ export type World = {
 	order: Entry[];
 	/** The module being studied now, if the roadmap marks one */
 	current: Entry | null;
+	/** The roadmap's work: "known" modules (shown by answers, never scheduled) are left out */
 	totals: { modules: number; done: number; minutes: number; minutesDone: number };
 	/** The last scheduled day */
 	finish: string;
 };
 
 const sum = (values: number[]) => values.reduce((total, value) => total + value, 0);
-const firstOrder = (modules: PlanModule[]) => Math.min(...modules.map((module) => module.order));
 
 function progress(modules: PlanModule[]): Progress {
 	const finished = modules.filter((module) => module.status === "done");
 	const started = finished.length > 0 || modules.some((module) => module.status === "current");
+	// time is the roadmap's: a "known" module counts as done but was never scheduled, so it takes none
+	const timed = (list: PlanModule[]) => sum(list.filter((module) => module.kind !== "known").map((module) => module.minutes));
 	return {
 		done: finished.length,
 		total: modules.length,
-		minutes: sum(modules.map((module) => module.minutes)),
-		minutesDone: sum(finished.map((module) => module.minutes)),
+		minutes: timed(modules),
+		minutesDone: timed(finished),
 		status: finished.length === modules.length ? "done" : started ? "current" : "upcoming",
 		firstDay: modules.reduce((first, module) => (module.first_day < first ? module.first_day : first), modules[0].first_day),
 		lastDay: modules.reduce((last, module) => (module.last_day > last ? module.last_day : last), modules[0].last_day),
@@ -178,14 +181,12 @@ function seaRoute(from: Island, to: Island): string {
  * did not change is handed over as it is, with the stops already worked out for it.
  */
 export function buildWorld(plan: Plan, previous?: World, layout: Layout = LAYOUT): World {
-	const variant = plan.goal.variant;
-	const parts: Part[] = variant.skills.flatMap((skill) => splitSkill(skill));
 	// Study order decides the order of the islands, whatever order the roadmap lists its skills in
-	parts.sort((a, b) => firstOrder(a.modules) - firstOrder(b.modules));
+	const parts: Part[] = islandParts(plan.goal.variant.skills);
 
-	// Topics are numbered along the whole roadmap, in the order they are first studied
-	const numbered = parts.flatMap((part) => part.topics).sort((a, b) => firstOrder(a.modules) - firstOrder(b.modules));
-	const numberOf = new Map(numbered.map((item, index) => [item.topic, index + 1]));
+	// Topics are numbered along the whole roadmap, in the order they are first studied: island by island,
+	// since an island is an unbroken stretch of the route
+	const numberOf = new Map(parts.flatMap((part) => part.topics).map((item, index) => [item.topic, index + 1]));
 
 	const pictures = choosePictures(parts, plan.goal.goal_id ?? "");
 	const scales = layout === "line" ? islandScales(parts.map((part) => part.topics.length)) : parts.map(() => 1);
@@ -239,7 +240,8 @@ export function buildWorld(plan: Plan, previous?: World, layout: Layout = LAYOUT
 
 	const topics = islands.flatMap((island) => island.topics).sort((a, b) => a.number - b.number);
 	const order = topics.flatMap((topic) => topic.modules.map((module): Entry => ({ module, topic, island: topic.island }))).sort((a, b) => a.module.order - b.module.order);
-	const finished = order.filter(({ module }) => module.status === "done");
+	const work = order.filter(({ module }) => module.kind !== "known");
+	const finished = work.filter(({ module }) => module.status === "done");
 	return {
 		plan,
 		width: grid.size[0] * UNIT,
@@ -250,9 +252,9 @@ export function buildWorld(plan: Plan, previous?: World, layout: Layout = LAYOUT
 		order,
 		current: order.find(({ module }) => module.status === "current") ?? null,
 		totals: {
-			modules: order.length,
+			modules: work.length,
 			done: finished.length,
-			minutes: sum(order.map(({ module }) => module.minutes)),
+			minutes: sum(work.map(({ module }) => module.minutes)),
 			minutesDone: sum(finished.map(({ module }) => module.minutes)),
 		},
 		finish: plan.finish_date ?? order.reduce((latest, { module }) => (module.last_day > latest ? module.last_day : latest), ""),

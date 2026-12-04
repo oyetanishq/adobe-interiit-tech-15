@@ -36,7 +36,9 @@ def diff(kb: KB, prev: dict, new: dict, state: State) -> list[dict]:
     changes = []
     for mid in sorted(set(before) | set(after) | set(cut)):
         a, b = before.get(mid), after.get(mid)
-        module = kb.modules[mid]
+        module = kb.modules.get(mid)
+        if module is None:
+            continue  # the catalogue has since replaced it: nothing to explain to the student
         if a is not None and b is None:
             if mid in state.finished_at:
                 continue  # finished work is not a change

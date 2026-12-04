@@ -1,8 +1,8 @@
 /**
  * Which islands a roadmap needs and which picture each one gets.
  *
- * Every skill is an island, and its topics are the island's stops. A skill with more topics than an
- * island holds continues on another one.
+ * Every skill is an island, and its topics are the island's stops. A skill the route leaves and comes
+ * back to, or with more topics than an island holds, continues on another one.
  * Pictures come from a short table of hand-picked matches; any other skill, in any roadmap, is given
  * one automatically, so nothing here has to be touched when the knowledge base grows.
  */
@@ -66,7 +66,7 @@ export function familiesFor(goalId: string): Family[] {
 	return GOAL_FAMILIES.find(([prefix]) => goalId.startsWith(prefix))?.[1] ?? [];
 }
 
-/** One island's share of a skill: all of it, or one part of a skill with too many topics for a single island. */
+/** One island's share of a skill: all of it, or one part of a skill the route leaves and comes back to, or that has too many topics for a single island. */
 export type Part = {
 	skill: PlanSkill;
 	/** 1 for a whole skill or its first part */
@@ -81,21 +81,44 @@ export type Part = {
 const firstOrder = (modules: PlanModule[]) => Math.min(...modules.map((module) => module.order));
 
 /**
- * A skill's topics in study order, cut into islands that each hold at most `capacity` of them. An
- * island's stops are its topics; a topic is never cut. A skill that needs several islands is shared
- * out evenly, so 30 topics become 15 and 15, not 28 and 2.
+ * A roadmap's islands, in study order. An island is a stretch of one skill's topics studied one after
+ * another (a topic is placed where it is first studied): when the route leaves a skill and comes back to
+ * it later, what it comes back for is another island, a later part of the skill. So the topic numbers on
+ * an island always run on without a gap. A stretch with more than `capacity` topics is shared out evenly
+ * over several islands, so 30 topics become 15 and 15, not 28 and 2. A topic is never cut.
  */
-export function splitSkill(skill: PlanSkill, capacity = MAX_ISLAND_STOPS): Part[] {
-	const topics = skill.topics
-		.map((topic) => ({ topic, modules: [...topic.modules].sort((a, b) => a.order - b.order) }))
+export function islandParts(skills: PlanSkill[], capacity = MAX_ISLAND_STOPS): Part[] {
+	const topics = skills
+		.flatMap((skill) => skill.topics.map((topic) => ({ skill, topic, modules: [...topic.modules].sort((a, b) => a.order - b.order) })))
 		.filter((item) => item.modules.length > 0)
 		.sort((a, b) => firstOrder(a.modules) - firstOrder(b.modules));
 
-	const parts = Math.max(1, Math.ceil(topics.length / capacity));
-	const share = Math.ceil(topics.length / parts);
-	return Array.from({ length: parts }, (_, index) => {
-		const group = topics.slice(index * share, (index + 1) * share);
-		return { skill, part: index + 1, parts, topics: group, modules: group.flatMap((item) => item.modules) };
+	// Unbroken stretches of one skill along the route
+	const stretches: { skill: PlanSkill; topics: typeof topics }[] = [];
+	for (const item of topics) {
+		const last = stretches[stretches.length - 1];
+		if (last?.skill === item.skill) last.topics.push(item);
+		else stretches.push({ skill: item.skill, topics: [item] });
+	}
+	const groups = stretches.flatMap(({ skill, topics: run }) => {
+		const count = Math.ceil(run.length / capacity);
+		const share = Math.ceil(run.length / count);
+		return Array.from({ length: count }, (_, index) => ({ skill, topics: run.slice(index * share, (index + 1) * share) }));
+	});
+
+	const total = new Map<PlanSkill, number>();
+	for (const { skill } of groups) total.set(skill, (total.get(skill) ?? 0) + 1);
+	const seen = new Map<PlanSkill, number>();
+	return groups.map(({ skill, topics: group }) => {
+		const part = (seen.get(skill) ?? 0) + 1;
+		seen.set(skill, part);
+		return {
+			skill,
+			part,
+			parts: total.get(skill)!,
+			topics: group.map(({ topic, modules }) => ({ topic, modules })),
+			modules: group.flatMap((item) => item.modules),
+		};
 	});
 }
 

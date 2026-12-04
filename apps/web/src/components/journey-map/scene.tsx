@@ -103,6 +103,8 @@ const Pin = memo(function Pin({ stop, selected, onStop }: { stop: Stop; selected
 	// The large pin is the topic being studied; a topic is ticked once every module in it is done
 	const state = stop.here ? "current" : stop.status === "done" ? "done" : "upcoming";
 	const progress = `${stop.done} of ${stop.total} ${stop.total === 1 ? "module" : "modules"}`;
+	// A topic the student's answers already show: on the map, never scheduled
+	const known = stop.modules.every((module) => module.kind === "known");
 	// Where the stop unfolds from when its island opens: the island's middle
 	const back = { "--dx": `${island.x - stop.x}px`, "--dy": `${island.y - stop.y}px` } as CSSProperties;
 	return (
@@ -111,7 +113,7 @@ const Pin = memo(function Pin({ stop, selected, onStop }: { stop: Stop; selected
 			className={`journey-step-pin map-${state}${selected ? " is-selected" : ""}`}
 			data-stop={stop.id}
 			aria-current={stop.here ? "step" : undefined}
-			aria-label={`Topic ${stop.number}: ${stop.topic.name}, ${progress} done`}
+			aria-label={`Topic ${stop.number}: ${stop.topic.name}, ${known ? "proved by your answers" : `${progress} done`}`}
 			style={{ left: stop.x, top: stop.y, ...back }}
 			onClick={() => onStop(stop)}
 		>
@@ -124,9 +126,7 @@ const Pin = memo(function Pin({ stop, selected, onStop }: { stop: Stop; selected
 				)}
 			</span>
 			<span className="journey-pin-label">
-				<small>
-					{progress} · {formatMinutes(stop.minutes)}
-				</small>
+				<small>{known ? "✓ Proved" : `${progress} · ${formatMinutes(stop.minutes)}`}</small>
 				<b>{stop.topic.name}</b>
 			</span>
 		</button>

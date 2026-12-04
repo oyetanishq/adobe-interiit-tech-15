@@ -192,7 +192,9 @@ def goal_items(kb: KB, variant: Variant, state: State, covered: dict[str, int]) 
             return (0 if in_progress(mid) else 1, variant.stages.get(t.topic_id, 99), -weight[mid], t.order, m.level, m.order, mid)
         return (0 if in_progress(mid) else 1, -weight[mid], skill_rank.get(t.skill_id, 999), t.order, m.level, m.order, mid)
 
-    order = _topological(sorted(needed), deps, dict(indeg), key=key)
+    # the band a module's key starts with: started first, then stage (domain goals) and weight
+    band_len = 3 if variant.stages is not None else 2
+    order = _study_order(sorted(needed), deps, dict(indeg), key, band_len, kb)
 
     items: list[Item] = []
     for mid in order:
@@ -258,6 +260,41 @@ def _topological(nodes: list[str], deps: dict[str, list[str]], indeg: dict[str, 
             indeg[d] -= 1
             if indeg[d] == 0:
                 heapq.heappush(heap, (key(d), d))
+    if len(out) != len(nodes):
+        raise ValueError("prerequisite cycle among the needed modules")
+    return out
+
+
+def _study_order(nodes: list[str], deps: dict[str, list[str]], indeg: dict[str, int], key, band_len: int, kb: KB) -> list[str]:
+    """A topological order that stays on what is being studied. Of the ready modules in the best one's band (the
+    first `band_len` parts of its key: started first, then stage and weight), one of the last module's topic comes
+    first, then one of its skill, then the best by key. Without this, skills of equal weight take turns (the first
+    topic of each, then the second of each), and a skill's topics end up scattered across the roadmap."""
+    keys = {n: key(n) for n in nodes}
+    ready = [n for n in nodes if indeg[n] == 0]
+    out: list[str] = []
+    last: str | None = None
+    while ready:
+        band = keys[min(ready, key=keys.__getitem__)][:band_len]
+
+        def rank(n: str):
+            stay = 2
+            if last is not None and keys[n][:band_len] == band:
+                m, prev = kb.modules[n], kb.modules[last]
+                if m.topic_id == prev.topic_id:
+                    stay = 0
+                elif kb.topics[m.topic_id].skill_id == kb.topics[prev.topic_id].skill_id:
+                    stay = 1
+            return (stay, keys[n])
+
+        n = min(ready, key=rank)
+        ready.remove(n)
+        out.append(n)
+        last = n
+        for d in deps[n]:
+            indeg[d] -= 1
+            if indeg[d] == 0:
+                ready.append(d)
     if len(out) != len(nodes):
         raise ValueError("prerequisite cycle among the needed modules")
     return out

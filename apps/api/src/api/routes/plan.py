@@ -49,7 +49,9 @@ def _decorate(day: dict[str, Any], done: set[str], blocks: dict[str, Any] | None
         ident = e.get("module_id") or e.get("task_id") or e.get("unit_id")
         members = e.get("modules") or ([ident] if ident else [])
         topic = e.get("topic_id") or (kb().modules[members[0]].topic_id if members and members[0] in kb().modules else None)
-        entries.append({**e, "done": bool(members) and all(m in done for m in members), "topic_id": topic, "skill_id": _skill_of(members[0] if members else None)})
+        # a module's title as the catalogue has it now: a saved roadmap keeps the title it was built with
+        title = {"title": kb().modules[e["module_id"]].title} if not e.get("modules") and e.get("module_id") in kb().modules else {}
+        entries.append({**e, **title, "done": bool(members) and all(m in done for m in members), "topic_id": topic, "skill_id": _skill_of(members[0] if members else None)})
     return {**day, "entries": entries}
 
 
@@ -266,6 +268,9 @@ def plan_map(user: CurrentStudent, db: Db) -> dict[str, Any]:
     modules and tests are done (in the order they were finished), the first unfinished stop is "you are
     here", and the rest follow in the roadmap's own order. Tests added to the roadmap are stops too.
 
+    What the student's evidence already covers, so the roadmap skips it, is drawn too, as "known" stops done when it
+    was shown: the goal's foundations stay on the map.
+
     Only the goal's skills are drawn (decided 2026-11-29): course-topic tests and the reviews a course-topic
     score adds from other skills stay in the daily plan (the dashboard) and are left off My Journey."""
     from api.roadmap.state import build_state
@@ -296,7 +301,9 @@ def plan_map(user: CurrentStudent, db: Db) -> dict[str, Any]:
 
     rows: list[dict[str, Any]] = []
     for mid, m in plan.get("modules", {}).items():
-        mod = kb().modules[mid]
+        mod = kb().modules.get(mid)
+        if mod is None:  # a saved roadmap can name a module the catalogue has since replaced: the next rebuild drops it
+            continue
         done_at = state.finished_at.get(mid)
         rows.append({"id": mid, "kind": "module", "topic_id": mod.topic_id, "title": mod.title, "level": mod.level, "minutes": m["minutes"],
                      "first_day": m.get("first_day"), "last_day": m.get("last_day"), "done_at": done_at.isoformat() if done_at else None})
@@ -317,8 +324,39 @@ def plan_map(user: CurrentStudent, db: Db) -> dict[str, Any]:
             rows.append({"id": tid, "kind": "test", "topic_id": t["topic_id"], "title": t["title"], "level": kb().topics[t["topic_id"]].level,
                          "minutes": t["minutes"], "first_day": at[:10], "last_day": at[:10], "done_at": at})
 
+    # what the student showed they know: the goal's modules their evidence covers, so the roadmap never scheduled
+    # them (a mastered topic, up to the level shown; the first module of one a passed skill check made provisional).
+    # They stay on the map as "known", done when it was shown, so the goal's foundations don't vanish from it.
+    for tid, req in req_levels.items():
+        ts = state.topics.get(tid)
+        shown = min(state.level(tid), req)
+        chain = kb().chain.get(tid, [])
+        known = [m for m in chain if m.level <= shown] or (chain[:1] if tid in state.skip_first else [])
+        if not known or ts is None:
+            continue
+        when = ts.mastered_at if shown else ts.last_at
+        if when is None:
+            continue
+        day = when.date().isoformat()
+        note = (
+            f"Not scheduled: your answers show level {state.level(tid)} on this topic (see Mastery)"
+            if shown
+            else f"Not scheduled: {state.skip_first[tid]}"
+        )
+        # they follow what the student finished of the topic that day: the module whose check showed it comes first
+        that_day = [t for m in chain if (t := state.finished_at.get(m.module_id)) is not None and t.date() == when.date()]
+        after = max([when, *that_day])
+        for mod in known:
+            if mod.module_id not in seen and mod.module_id not in state.finished_at:
+                rows.append({"id": mod.module_id, "kind": "known", "topic_id": tid, "title": mod.title, "level": mod.level, "minutes": mod.minutes,
+                             "first_day": day, "last_day": day, "done_at": after.isoformat(), "note": note})
+
     rows = [r for r in rows if r["topic_id"] in kb().topics and kb().topics[r["topic_id"]].skill_id in variant.skills]
-    rows.sort(key=lambda r: (0, r["done_at"], r["id"]) if r["done_at"] else (1, position.get(r["id"], 10**6), r["first_day"] or "", r["id"]))
+    def study(r: dict[str, Any]) -> tuple:  # the catalogue's order: what was done (or shown) at one moment, in study order
+        mod = kb().modules.get(r["id"])
+        return (kb().topics[r["topic_id"]].order, mod.order if mod else 0, r["id"])
+
+    rows.sort(key=lambda r: (0, r["done_at"], r["kind"] == "known", *study(r)) if r["done_at"] else (1, position.get(r["id"], 10**6), r["first_day"] or "", r["id"]))
     current_set = False
     skills: dict[str, dict[str, Any]] = {}
     for i, r in enumerate(rows, 1):
@@ -349,8 +387,9 @@ def plan_map(user: CurrentStudent, db: Db) -> dict[str, Any]:
                 "minutes": r["minutes"],
                 "first_day": r["first_day"],
                 "last_day": r["last_day"],
-                # where to learn it, the student's formats first (api/resources.py)
-                **({"resources": resources.for_module(r["id"], picks, avoid, resources.domain_of(s))} if r["kind"] == "module" else {}),
+                # where to learn it, the student's formats first (api/resources.py): to revise a known one too
+                **({"resources": resources.for_module(r["id"], picks, avoid, resources.domain_of(s))} if r["kind"] in ("module", "known") else {}),
+                **({"note": r["note"]} if r.get("note") else {}),
             }
         )
     out_skills = []
