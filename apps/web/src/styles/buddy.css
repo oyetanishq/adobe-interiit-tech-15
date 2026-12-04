@@ -210,9 +210,24 @@
 .fork-app .buddy-prompt:hover { background: var(--section-active); }
 .fork-app .buddy-compose { border-color: transparent; box-shadow: none; }
 .fork-app .buddy-compose:focus-within { outline: 2px solid var(--focus); }
-/* The floating buddy's message box shows no ring when focused: the caret marks it */
-.fork-app .buddy-drawer .buddy-compose:focus-within { outline: none; border-color: transparent; }
-.fork-app .buddy-drawer .buddy-compose input:focus-visible { outline: none; }
+/* The message box shows no ring when focused, on the page and in the floating buddy: the caret marks it */
+.fork-app .buddy-compose:focus-within { outline: none; border-color: transparent; }
+.fork-app .buddy-compose :is(input, textarea):focus-visible { outline: none; }
+/* The buddy's message box: one line to start, growing a line at a time (components/buddy/chat.tsx), buttons kept at the bottom */
+.fork-app .buddy-compose:has(textarea) { align-items: flex-end; }
+.fork-app .buddy-compose textarea { flex: 1 1 0; min-width: 0; min-height: 44px; max-height: 148px; padding: 12px; border: 0; border-radius: 22px; background: transparent; color: var(--ink); font: 400 14px/20px var(--sans); resize: none; overflow-y: hidden; scrollbar-width: thin; }
+.fork-app .buddy-compose textarea::placeholder { color: var(--buddy-muted); }
+/* Speaking a message (components/buddy/dictation.ts): a round button by Send; red with a pulse while it listens */
+.fork-app .buddy-mic { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 44px; height: 44px; padding: 0 10px; border: 0; border-radius: 999px; background: transparent; color: var(--buddy-muted); cursor: pointer; }
+.fork-app .buddy-mic:hover:not(:disabled, .is-listening) { background: var(--buddy-accent-quiet); color: var(--ink); }
+.fork-app .buddy-mic:disabled { opacity: .45; cursor: default; }
+.fork-app .buddy-mic small { font-size: 11px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.fork-app .buddy-mic.is-listening { background: light-dark(#fde8e6, #3a1f1c); color: light-dark(#c0392b, #f08a7e); animation: buddy-mic-pulse 1.6s ease-in-out infinite; }
+.fork-app .buddy-mic-spin { animation: buddy-mic-spin 0.9s linear infinite; }
+.fork-app .buddy-mic-problem { margin: 0 18px -4px; color: light-dark(#9a3f2c, #e5826c); font-size: 12px; }
+@keyframes buddy-mic-pulse { 0%, 100% { box-shadow: 0 0 0 0 light-dark(#c0392b33, #f08a7e33); } 50% { box-shadow: 0 0 0 6px light-dark(#c0392b00, #f08a7e00); } }
+@keyframes buddy-mic-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .fork-app .buddy-mic.is-listening, .fork-app .buddy-mic-spin { animation: none; } }
 .fork-app .buddy-msg-you, .fork-app .buddy-exercise, .fork-app .buddy-decision { background: var(--section-active); }
 .fork-app .buddy-heading { align-items:center; padding:0 0 6px; }
 .fork-app .buddy-heading h1 { font-size:clamp(26px,3vw,40px); }

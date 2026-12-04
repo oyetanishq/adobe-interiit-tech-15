@@ -2,8 +2,9 @@
  * My Buddy's conversation, shared by the page (pages/buddy) and the drawer (./drawer): the template's
  * buddy-room markup (template/fork-react/my-buddy.js body()), on our live chat. Styled by styles/buddy.css.
  */
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { ThinkingOrb } from "thinking-orbs";
+import { LoaderCircle, Mic, Square } from "lucide-react";
 import { Markdown } from "@/components/markdown";
 import { ResourceList } from "@/components/resource-list";
 import type { ResourceCard } from "@/lib/resources";
@@ -11,6 +12,7 @@ import { ANIMALS, buddySrc, COMPANIONS, type Pose } from "@/lib/buddy";
 import { CHAT_TITLE_MAX, learnApi, type Change, type ChatPage, type ChatSession, type Helpline, type Proposal, type RejectReason } from "@/lib/learn";
 import type { BuddyChat, Item, ReplyStatus } from "./use-chat";
 import { DECIDED } from "./mood";
+import { useDictation } from "./dictation";
 import { useMyBuddy } from "@/lib/use-my-buddy";
 import { resolveTheme, useTheme } from "@/lib/theme";
 
@@ -374,10 +376,36 @@ function ReplyIndicator({ status }: { status: ReplyStatus | null }) {
 	);
 }
 
+/** The tallest the message box grows (px) before it scrolls: about six lines */
+const COMPOSE_MAX = 148;
+
 /** The conversation: the template's buddy-room (log with intro and starter questions, compose). The starter
  * questions show only before the first message: there's no "Suggested questions" under a conversation. */
 export function Room({ chat, page, prompts, pose, inDrawer = false, name, onPoke }: { chat: BuddyChat; page?: ChatPage; prompts: string[]; pose: Pose; inDrawer?: boolean; name: string; onPoke?: () => void }) {
 	const [draft, setDraft] = useState("");
+	// the message box grows with what is written, a line at a time, up to COMPOSE_MAX; past that it scrolls
+	const box = useRef<HTMLTextAreaElement>(null);
+	useLayoutEffect(() => {
+		const el = box.current;
+		if (!el) return;
+		el.style.height = "auto";
+		el.style.height = `${Math.min(el.scrollHeight, COMPOSE_MAX)}px`;
+		el.style.overflowY = el.scrollHeight > COMPOSE_MAX ? "auto" : "hidden";
+	}, [draft]);
+	// speaking instead of typing (./dictation): the words go after whatever was already in the box
+	const before = useRef("");
+	const dictation = useDictation((spoken) => setDraft([before.current, spoken].filter((p) => p.trim()).join(" ")));
+	const toggleMic = () => {
+		if (dictation.on) {
+			dictation.stop();
+			chat.setTyping(draft.trim() !== "");
+			return;
+		}
+		before.current = draft.trim();
+		dictation.start();
+		chat.setTyping(true); // the buddy listens
+		box.current?.focus();
+	};
 	const log = useRef<HTMLDivElement>(null);
 	useEffect(() => {
 		log.current?.scrollTo({ top: log.current.scrollHeight });
@@ -386,6 +414,7 @@ export function Room({ chat, page, prompts, pose, inDrawer = false, name, onPoke
 		e.preventDefault();
 		const text = draft.trim();
 		if (!text) return;
+		if (dictation.on) dictation.stop(true);
 		setDraft("");
 		chat.setTyping(false);
 		void chat.send(text);
@@ -423,6 +452,16 @@ export function Room({ chat, page, prompts, pose, inDrawer = false, name, onPoke
 				)}
 			</div>
 			{!chat.enabled && <p className="buddy-room-subject">Your buddy is off: the assistant isn’t configured on this server.</p>}
+			{dictation.problem && (
+				<p className="buddy-mic-problem" role="alert">
+					{dictation.problem}
+				</p>
+			)}
+			{dictation.state === "listening" && (
+				<p className="buddy-sr-only" role="status">
+					Listening. Speak, then press stop.
+				</p>
+			)}
 			<form className="buddy-compose" id="chat-form" onSubmit={submit}>
 				<ToolsMenu
 					disabled={chat.busy || !chat.enabled}
@@ -430,19 +469,19 @@ export function Room({ chat, page, prompts, pose, inDrawer = false, name, onPoke
 					onFill={(text) => {
 						setDraft(text);
 						requestAnimationFrame(() => {
-							const input = document.getElementById(inDrawer ? "chat-input-drawer" : "chat-input") as HTMLInputElement | null;
-							input?.focus();
-							input?.setSelectionRange(text.length, text.length);
+							box.current?.focus();
+							box.current?.setSelectionRange(text.length, text.length);
 						});
 					}}
 				/>
 				<label className="buddy-sr-only" htmlFor={inDrawer ? "chat-input-drawer" : "chat-input"}>
 					Message your buddy
 				</label>
-				<input
+				<textarea
+					ref={box}
 					id={inDrawer ? "chat-input-drawer" : "chat-input"}
 					name="prompt"
-					type="text"
+					rows={1}
 					required
 					maxLength={4000}
 					autoComplete="off"
@@ -450,12 +489,42 @@ export function Room({ chat, page, prompts, pose, inDrawer = false, name, onPoke
 					value={draft}
 					disabled={!chat.enabled}
 					onChange={(e) => {
+						if (dictation.on) dictation.stop(); // typing takes over from speaking
 						setDraft(e.target.value);
 						chat.setTyping(e.target.value.trim() !== "");
 					}}
-					onFocus={(e) => chat.setTyping(e.target.value.trim() !== "")}
-					onBlur={() => chat.setTyping(false)}
+					onKeyDown={(e) => {
+						// Enter sends, Shift+Enter starts a new line; never while an IME is still composing a word
+						if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+							e.preventDefault();
+							e.currentTarget.form?.requestSubmit();
+						}
+					}}
+					onFocus={(e) => chat.setTyping(dictation.on || e.target.value.trim() !== "")}
+					onBlur={() => chat.setTyping(dictation.on)}
 				/>
+				{dictation.supported && (
+					<button
+						type="button"
+						className={`buddy-mic is-${dictation.state}`}
+						aria-pressed={dictation.on}
+						aria-label={dictation.on ? "Stop speaking" : "Speak your message"}
+						title={dictation.state === "loading" ? `Getting speech input ready… ${Math.round(dictation.progress * 100)}%` : dictation.on ? "Stop" : "Speak your message (English)"}
+						disabled={!chat.enabled}
+						onClick={toggleMic}
+					>
+						{dictation.state === "loading" ? (
+							<>
+								<LoaderCircle size={16} className="buddy-mic-spin" />
+								{dictation.progress > 0 && dictation.progress < 1 && <small>{Math.round(dictation.progress * 100)}%</small>}
+							</>
+						) : dictation.on ? (
+							<Square size={12} fill="currentColor" />
+						) : (
+							<Mic size={17} />
+						)}
+					</button>
+				)}
 				<button type="submit" className="btn buddy-send" disabled={chat.busy || !chat.enabled || !draft.trim()}>
 					<span>Send</span>
 					<span aria-hidden>↑</span>
