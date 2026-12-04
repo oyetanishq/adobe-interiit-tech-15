@@ -159,10 +159,12 @@ def _streak(db: Db, uid: int, today: date, data: dict[str, Any], reflected: set[
     day = lambda k, n: (date.fromisoformat(k) + timedelta(days=n)).isoformat()  # noqa: E731
 
     def count(days: set[str], covered=lambda k: False) -> int:
+        # a grace day or a repaired day keeps the run going and counts as one of its days: saving a
+        # streak should show the day it saved (the template's count skipped it, so a repair looked unused)
         k = t if t in days else day(t, -1)
         n = 0
         while k in days or covered(k):
-            n += k in days
+            n += 1
             k = day(k, -1)
         return n
 
