@@ -69,7 +69,7 @@ export function useDictation(onText: (spoken: string) => void) {
 		/** "loading" while the speech models download (the first time only), with `progress` 0..1 */
 		state: state === "error" ? "error" : on ? (state === "listening" || state === "slow" ? "listening" : "loading") : "off",
 		progress,
-		problem: problem ?? (state === "error" ? "Speech input couldn’t start in this browser." : null),
+		problem: problem ?? (state === "error" ? "Speech input couldn’t start: the speech model didn’t load. Try again in a moment." : null),
 		start() {
 			said.current = "";
 			dropLate.current = false;
