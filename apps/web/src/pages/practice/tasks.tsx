@@ -45,7 +45,7 @@ export default function TopicTasks() {
 						<div className="spaced">
 							<span className="pill">{`${two(topic.items.length)} TASKS`}</span>
 							{topic.items.some((i) => i.story) && (
-								<Link to={`/practice/cases/${encodeURIComponent(topic.items.find((i) => i.story)!.story!.case_id)}`} className="link">
+								<Link to="/practice/cases" className="link">
 									Open the SQL case board ↗
 								</Link>
 							)}
