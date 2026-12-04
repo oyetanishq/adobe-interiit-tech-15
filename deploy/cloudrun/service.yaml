@@ -103,7 +103,7 @@ spec:
             limits:
               cpu: "1"
               memory: 1Gi
-          startupProbe: # startup runs the migrations, which load the seed: give it up to 4 minutes
+          startupProbe: # startup runs the migrations, then loads the seed into the empty database: give it up to 4 minutes
             httpGet:
               path: /health
               port: 8080
