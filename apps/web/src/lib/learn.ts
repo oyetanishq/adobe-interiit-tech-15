@@ -404,6 +404,8 @@ export interface MasteryView {
 	/** Topics only the student's other goals need (strategy B15); shared topics appear once, under skills */
 	other_goal_topics?: (TopicMastery & { skill_name: string })[];
 	outside_goal_topics?: (TopicMastery & { skill_name: string })[];
+	/** Blocking links into the goal's topics: to start `to` you need `from` up to `level` */
+	prerequisites?: { from: string; to: string; level: number; name: string; in_goal: boolean }[];
 	ready: { ready: boolean; passed: number; total: number; checks: Rule[] };
 	counts: { counted: number; practice: number; rechecks_due: number; stuck: number; misconceptions: number };
 	/** How well the student judges what they know: answers marked "certain", and how many were right */

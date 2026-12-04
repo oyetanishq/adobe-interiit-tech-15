@@ -1,5 +1,5 @@
 /**
- * Mastery (it was My Growth), in the FORK look: a hero and three tabs.
+ * Mastery (it was My Growth), in the FORK look: a hero and its tabs.
  *
  * - Overview (overview.tsx): the old My Growth page, redesigned, with the same content.
  * - My skills (skills.tsx): the goal's skills as a web on two days, by default onboarding and today, with a growth bar
@@ -16,11 +16,13 @@ import { toast } from "@/lib/toast";
 import Overview from "./overview";
 import MyGoals from "./goals";
 import MySkills from "./skills";
+import SkillTree from "./tree";
 import "@/styles/mastery.css";
 
 const TABS = [
 	["overview", "Overview"],
 	["skills", "My skills"],
+	["tree", "Skill tree"],
 	["goals", "My goals"],
 	["achievements", "Achievements"],
 ] as const;
@@ -91,6 +93,14 @@ export default function Mastery() {
 					)
 				) : tab === "skills" ? (
 					<MySkills />
+				) : tab === "tree" ? (
+					view ? (
+						<SkillTree view={view} />
+					) : (
+						<p className="mst-note" role={error ? "alert" : undefined}>
+							{error ? (error === "no goal yet" ? "Set a goal on your roadmap first: mastery is measured against it." : error) : "Loading your mastery…"}
+						</p>
+					)
 				) : tab === "goals" ? (
 					<MyGoals />
 				) : (

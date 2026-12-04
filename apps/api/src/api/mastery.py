@@ -134,6 +134,16 @@ def skill_rules(skill_id: str, topics: list[dict[str, Any]], state: State, tasks
     return [coverage, prereq, retention, transfer]
 
 
+def _prerequisites(topics: set[str]) -> list[dict[str, Any]]:
+    """The blocking links into the goal's topics: to start `to` you need `from` up to `level`. A `from` outside the
+    goal comes with its name, so the page can say what it is."""
+    out = []
+    for e in sorted(kb().edges, key=lambda e: (e.dst, e.src)):
+        if e.dst in topics and e.src != e.dst and e.src in kb().topics:
+            out.append({"from": e.src, "to": e.dst, "level": e.level, "name": kb().topics[e.src].name, "in_goal": e.src in topics})
+    return out
+
+
 def mastery(db: Conn, user_id: int) -> dict[str, Any]:
     from api import sets  # imported here: sets reads mastery's helpers
 
@@ -320,6 +330,7 @@ def mastery(db: Conn, user_id: int) -> dict[str, Any]:
         "skills": skills,
         "other_goal_topics": other_rows,
         "outside_goal_topics": outside_rows,
+        "prerequisites": _prerequisites({r["topic_id"] for sk in skills for r in sk["topics"]}),
         "ready": {"ready": all(c["pass"] for c in checks), "passed": sum(1 for c in checks if c["pass"]), "total": len(checks), "checks": checks},
         "counts": {
             "counted": sum(1 for a in every if a["counted"]),
