@@ -2,12 +2,12 @@
 import type { ResourceCard } from "@/lib/resources";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Pose } from "@/lib/buddy";
-import { CHAT_TITLE_MAX, learnApi, streamChat, type ChatMessage, type ChatPage, type ChatSession, type Proposal } from "@/lib/learn";
+import { CHAT_TITLE_MAX, learnApi, streamChat, type ChatMessage, type ChatPage, type ChatSession, type Feeling, type Helpline, type Proposal } from "@/lib/learn";
 
 /** The intent guard's one short question (api/intent.py): its options are sent back as the student's answer */
 export type Clarify = { question: string; options: { intent: string; label: string }[] };
 type ClarifyEvent = { type: "clarify"; data: Clarify };
-export type Item = { key: string; role: "user" | "assistant"; content: string; proposals: Proposal[]; cards?: ResourceCard[]; streaming?: boolean; clarify?: Clarify };
+export type Item = { key: string; role: "user" | "assistant"; content: string; proposals: Proposal[]; cards?: ResourceCard[]; streaming?: boolean; clarify?: Clarify; support?: Helpline };
 /** What the buddy is doing between the question and its reply (./chat.tsx draws it as the orb + a line) */
 export type ReplyStatus = { phase: "working" | "composing" } | { phase: "searching" | "weaving"; detail: string };
 
@@ -30,6 +30,7 @@ const TOOL_LABEL: Record<string, string> = {
 	remember_this: "Saving that to memory…",
 	forget_this: "Forgetting that…",
 	find_resources: "Finding where to learn it…",
+	lighter_day: "Making today lighter…",
 };
 
 /** Sent on window when the buddy added something to the calendar, so an open Calendar page reloads */
@@ -67,6 +68,8 @@ export function useBuddyChat(page?: ChatPage) {
 	const [error, setError] = useState<string | null>(null);
 	/** The student is writing a message (the buddy listens) */
 	const [typing, setTyping] = useState(false);
+	/** How the student sounded in their last message (./mood shows it), until they send another; never stored */
+	const [feeling, setFeeling] = useState<Feeling | null>(null);
 	const seq = useRef(0);
 
 	const load = useCallback(async () => {
@@ -118,6 +121,7 @@ export function useBuddyChat(page?: ChatPage) {
 		setError(null);
 		setBusy(true);
 		setStatus(THINKING);
+		setFeeling(null);
 		const n = ++seq.current;
 		const reply: Item = { key: `a-new-${n}`, role: "assistant", content: "", proposals: [], streaming: true };
 		setItems((xs) => [...xs, { key: `u-new-${n}`, role: "user", content: message, proposals: [] }, reply]);
@@ -138,6 +142,8 @@ export function useBuddyChat(page?: ChatPage) {
 						setStatus(detail ? { phase: "searching", detail } : { phase: "weaving", detail: "Preparing a preview…" });
 					}
 					else if (ev.type === "resources") patch((r) => ({ ...r, cards: [...(r.cards ?? []), ev.data] }));
+					else if (ev.type === "mood") setFeeling(ev.data.feeling === "neutral" ? null : ev.data.feeling);
+					else if (ev.type === "support") patch((r) => ({ ...r, support: ev.data }));
 					else if (ev.type === "proposal") {
 						patch((r) => ({ ...r, proposals: [...r.proposals, ev.data] }));
 						setStatus(WRITING);
@@ -160,6 +166,7 @@ export function useBuddyChat(page?: ChatPage) {
 	/** Start a new conversation; the one left is saved to memory */
 	const fresh = async () => {
 		const r = await learnApi.newChat();
+		setFeeling(null);
 		setSessionId(r.session_id);
 		setItems([]);
 		void learnApi.chat().then((c) => setSessions(c.sessions), () => undefined);
@@ -168,6 +175,7 @@ export function useBuddyChat(page?: ChatPage) {
 	/** Reopen a past conversation and continue it */
 	const reopen = async (id: number) => {
 		const r = await learnApi.openChat(id);
+		setFeeling(null);
 		setSessionId(r.session_id);
 		setItems(fromMessages(r.messages));
 		void learnApi.chat().then((c) => setSessions(c.sessions), () => undefined);
@@ -187,7 +195,7 @@ export function useBuddyChat(page?: ChatPage) {
 		}
 	};
 
-	return { items, sessions, sessionId, enabled, loaded, busy, status, error, typing, setTyping, send, fresh, reopen, rename, load };
+	return { items, sessions, sessionId, enabled, loaded, busy, status, error, typing, setTyping, feeling, send, fresh, reopen, rename, load };
 }
 export type BuddyChat = ReturnType<typeof useBuddyChat>;
 
