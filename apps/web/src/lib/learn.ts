@@ -801,6 +801,8 @@ export type Feeling = "sad" | "stressed" | "frustrated" | "tired" | "confused" |
 export type Helpline = { name: string; phone: string; alt: string; note: string };
 export type ChatEvent =
 	| { type: "text"; data: string }
+	/** take back the text shown so far: it wrote a change out instead of making the card, and is asked again */
+	| { type: "replace"; data: string }
 	| { type: "tool"; data: string }
 	| { type: "proposal"; data: Proposal }
 	| { type: "resources"; data: ResourceCard }

@@ -80,3 +80,30 @@ def test_clarify_returns_chips_without_the_model(uid: int, monkeypatch: pytest.M
     assert "clarify" in [k for k, _ in ev]  # a fresh flow (the last message was an answer, not a question) may ask
     ev = _events(chat.turn(uid, "Test Student", "change my plan or compare goals"))
     assert "clarify" not in [k for k, _ in ev]  # but never twice in a row
+
+
+def test_a_tool_call_written_as_text_is_taken_back_and_asked_again(uid: int, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The reply showed "Tool: set_college_courses / Args: ..." and no card came. Now the text is taken back and the
+    model is asked once more, for the call itself."""
+    import api.memory.llm as mllm
+
+    seen: list[list[dict[str, Any]]] = []
+    replies = ['Preview change\nTool: set_college_courses\nArgs: { "include": true }', "Sorry, try again in a moment."]
+
+    def fake_turn(msgs: list[dict[str, Any]], *_a: Any, on_text: Any = None, **_k: Any) -> Any:
+        seen.append(list(msgs))
+        text = replies.pop(0)
+        on_text and on_text(text)
+        return SimpleNamespace(tool_calls=[], content=text, truncated=False, tools_dropped=False)
+
+    monkeypatch.setattr(mllm, "stream_turn", fake_turn)
+    monkeypatch.setattr(chat.llm, "settings", lambda: SimpleNamespace())
+    ev = _events(chat.turn(uid, "Test Student", "hello there"))
+    kinds = [k for k, _ in ev]
+    assert "replace" in kinds and kinds.index("replace") < len(kinds) - 1
+    assert len(seen) == 2 and seen[1][-1] == {"role": "system", "content": chat.FAKE_CALL_NOTE}
+    with _db() as db:
+        last = db.execute(
+            "SELECT m.content FROM chat_messages m JOIN chat_sessions s ON s.id = m.session_id WHERE s.user_id = %s ORDER BY m.id DESC LIMIT 1", (uid,)
+        ).fetchone()["content"]
+    assert last == "Sorry, try again in a moment."

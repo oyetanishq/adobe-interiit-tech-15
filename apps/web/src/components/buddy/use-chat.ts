@@ -136,6 +136,9 @@ export function useBuddyChat(page?: ChatPage) {
 					else if (ev.type === "text") {
 						if (ev.data.trim()) setStatus(WRITING);
 						patch((r) => ({ ...r, content: r.content + ev.data }));
+					} else if (ev.type === "replace") {
+						setStatus(THINKING);
+						patch((r) => ({ ...r, content: ev.data }));
 					} else if (ev.type === "tool") {
 						if (ev.data === "add_calendar_item") addedToCalendar = true;
 						const detail = TOOL_LABEL[ev.data];

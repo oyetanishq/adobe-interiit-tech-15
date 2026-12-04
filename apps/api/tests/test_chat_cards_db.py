@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import timedelta
 from typing import Any
 
+import pytest
 from psycopg.types.json import Jsonb
 
 from api import answers, bank, difficulty, engine, tools
@@ -57,3 +58,39 @@ def test_item_difficulty_learns_only_from_answers_that_count(student: dict[str, 
         mine = {r["question_id"] for r in difficulty.first_answers(db) if r["user_id"] == uid}
     assert mine == {fine.id}
     assert answers.MIN_RESPONSE_MS > 300
+
+
+def test_picking_an_alternative_in_chat_keeps_the_change(student: dict[str, Any]) -> None:
+    """The model, given "any" after a "not possible" card, often moved the date and dropped the change itself, or made
+    up its own hours. make_it_fit builds the card from the stored change and the card's own numbers."""
+    uid = student["id"]
+    with _db() as db:
+        with pytest.raises(tools.ToolError, match="no recent change"):
+            tools.make_it_fit(db, uid, "later_date")
+        soon = (engine.today_for(db, uid) + timedelta(days=20)).isoformat()
+        out = tools.propose(db, uid, "change_deadline", {"date": soon, "mode": "full"})
+        later = out["alternatives"]["fit_options"]["later_date"]
+        card = tools.make_it_fit(db, uid, "later_date")
+        row = db.execute("SELECT * FROM proposals WHERE id = %s", (card["proposal_id"],)).fetchone()
+        assert row["status"] == "pending" and row["change"]["tool"] == "change_several"
+        assert [c["args"]["date"] for c in row["change"]["args"]["changes"]] == [soon, later]
+        assert card["this_card_contains_only"].endswith(f"+ target date {later}")
+
+
+def test_the_history_remembers_the_cards(student: dict[str, Any]) -> None:
+    """The model saw only the words of its earlier replies, so "any" had nothing to refer to."""
+    from api import chat
+
+    uid = student["id"]
+    with _db() as db:
+        soon = (engine.today_for(db, uid) + timedelta(days=20)).isoformat()
+        out = tools.propose(db, uid, "change_deadline", {"date": soon, "mode": "full"})
+        sid = db.execute("INSERT INTO chat_sessions (user_id) VALUES (%s) RETURNING id", (uid,)).fetchone()["id"]
+        db.execute("INSERT INTO chat_messages (session_id, role, content) VALUES (%s, 'user', 'move my date')", (sid,))
+        db.execute(
+            "INSERT INTO chat_messages (session_id, role, content, proposal_id) VALUES (%s, 'assistant', 'That does not fit.', %s)",
+            (sid, out["proposal_id"]),
+        )
+        h = chat.history(db, sid)
+    assert [m["role"] for m in h] == ["user", "assistant"]
+    assert '"status": "impossible"' in h[1]["content"] and out["alternatives"]["fit_options"]["later_date"] in h[1]["content"]

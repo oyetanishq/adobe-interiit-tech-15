@@ -41,26 +41,15 @@ class TrackChangeIn(BaseModel):
 
 
 def _fix(db: Any, uid: int, fit: FitIn) -> dict[str, Any]:
-    """The fit as one of the buddy's write tools, to go on the same card as the track change."""
-    s = engine.settings_row(db, uid)
-    if fit.kind == "later_date":
-        if not fit.date:
-            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "A later date is needed")
-        return {"tool": "change_deadline", "args": {"date": fit.date, "mode": "full"}}
-    if fit.kind == "compress":
-        return {"tool": "change_deadline", "args": {"date": str(s["hard_date"]), "mode": "compress"}}
-    if not fit.minutes:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "How many minutes a day?")
-    hours = {d: round((m + fit.minutes) / 60, 4) for d, m in zip(tools.DAYS, s["weekday_minutes"], strict=True)}
-    return {"tool": "set_hours", "args": hours}
+    """The fit as one of the buddy's write tools, to go on the same card as the track change (tools.fit_change)."""
+    try:
+        return tools.fit_change(db, uid, fit.kind, fit.date, fit.minutes)
+    except tools.ToolError as exc:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(exc).capitalize()) from None
 
 
 def _fit_label(fit: FitIn) -> str:
-    if fit.kind == "later_date":
-        return f"target date {fit.date}"
-    if fit.kind == "compress":
-        return "trim optional work to keep the date"
-    return f"{fit.minutes} more minutes every day"
+    return tools.fit_label(fit.kind, fit.date, fit.minutes)
 
 
 @router.post("/tracks/preview")

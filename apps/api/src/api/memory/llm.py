@@ -38,12 +38,20 @@ class AssistantTurn:
     tool_calls: list[dict] = field(default_factory=list)
     # True when the reply hit max_tokens and stopped part-way (finish_reason "length")
     truncated: bool = False
+    # True when the provider refused the tools and this reply was made without them
+    tools_dropped: bool = False
 
     def as_message(self) -> dict:
         message: dict = {"role": "assistant", "content": self.content or None}
         if self.tool_calls:
             message["tool_calls"] = self.tool_calls
         return message
+
+
+NO_TOOLS_NOTE = (
+    "Your tools are unavailable for this reply: you cannot make a card or change anything now. Say so in one line and "
+    "ask the student to try again in a moment. Never write a tool call, its name or its arguments out as text."
+)
 
 
 def _base_kwargs(
@@ -197,14 +205,20 @@ def stream_turn(
                 turn = _consume_stream(kwargs, on_text, state)
             if turn.truncated:
                 log.warning("reply cut off at max_tokens=%s", kwargs["max_tokens"])
+            turn.tools_dropped = bool(state.get("tools_dropped"))
             return turn
         except Exception as exc:
             message = str(exc)
             if state["emitted"]:
                 raise  # already printed text; a retry would duplicate it
             if want_tools and _looks_like_tool_error(message):
+                # Not silent: without tools the model can only write a tool call out as text, which looks like a
+                # card that never comes. Log it, and tell the model it can't change anything in this reply.
+                log.error("provider refused the tools; replying without them: %s", message[:500])
                 settings.tools_supported = False
                 want_tools = False
+                base["messages"] = [*base["messages"], {"role": "system", "content": NO_TOOLS_NOTE}]
+                state["tools_dropped"] = True
                 continue
             if want_usage and _looks_like_stream_options_error(message):
                 want_usage = False

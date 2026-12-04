@@ -1120,6 +1120,81 @@ def supersede(db: Conn, uid: int, tools: list[str]) -> list[int]:
     return [r["id"] for r in rows]
 
 
+FIT_TOOL = "make_it_fit"
+FIT_SCHEMA = {
+    "type": "function",
+    "function": {
+        "name": FIT_TOOL,
+        "description": (
+            "The student picked one of the alternatives of a change that was NOT possible (it didn't fit by their date). "
+            "Makes one new card with that same change plus the fix, using the card's own numbers. Use this, never "
+            "set_hours or change_deadline by hand, when they answer the alternatives ('any', 'add the time', 'move the date'). "
+            "It already knows the minutes and the date: don't ask the student for them."
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {"kind": {"type": "string", "enum": ["more_minutes", "later_date", "compress"], "description": "which alternative; for 'any', the first one offered"}},
+            "required": ["kind"],
+        },
+    },
+}
+
+
+def fit_change(db: Conn, uid: int, kind: str, date: str | None = None, minutes: int | None = None) -> dict[str, Any]:
+    """One fix for a change that doesn't fit, as a write-tool change: a later date, more minutes every day, or
+    keeping the date and trimming optional work."""
+    s = engine.settings_row(db, uid)
+    if kind == "later_date":
+        if not date:
+            raise ToolError("a later date is needed")
+        return {"tool": "change_deadline", "args": {"date": date, "mode": "full"}}
+    if kind == "compress":
+        return {"tool": "change_deadline", "args": {"date": str(s["hard_date"]), "mode": "compress"}}
+    if not minutes:
+        raise ToolError("how many minutes a day?")
+    return {"tool": "set_hours", "args": {d: round((m + minutes) / 60, 4) for d, m in zip(DAYS, s["weekday_minutes"], strict=True)}}
+
+
+def fit_label(kind: str, date: str | None = None, minutes: int | None = None) -> str:
+    if kind == "later_date":
+        return f"target date {date}"
+    if kind == "compress":
+        return "trim optional work to keep the date"
+    return f"{minutes} more minutes every day"
+
+
+def with_fit(db: Conn, uid: int, row: dict[str, Any], kind: str, date: str | None = None, minutes: int | None = None) -> dict[str, Any]:
+    """A stored "not possible" proposal and one fix, as one new card (change_several), labelled with both."""
+    if row["status"] != "impossible" or not (row["preview"].get("alternatives") or {}):
+        raise ToolError("only a change that doesn't fit by the student's date can take a fix")
+    change = row["change"]
+    first = change["args"]["changes"] if change["tool"] == "change_several" else [{"tool": change["tool"], "args": change["args"]}]
+    out = propose(db, uid, "change_several", {"changes": [*first, fit_change(db, uid, kind, date, minutes)]})
+    label = f"{row['preview'].get('label') or 'This change'} + {fit_label(kind, date, minutes)}"
+    db.execute("UPDATE proposals SET preview = jsonb_set(preview, '{label}', to_jsonb(%s::text)) WHERE id = %s", (label, out["proposal_id"]))
+    out["label"] = out["this_card_contains_only"] = label
+    return out
+
+
+def make_it_fit(db: Conn, uid: int, kind: str) -> dict[str, Any]:
+    """The chat's way to the same card: the student's latest "not possible" card, with the alternative they picked,
+    its numbers taken from the card (the model used to drop the original change, or invent hours)."""
+    row = db.execute(
+        "SELECT * FROM proposals WHERE user_id = %s AND status = 'impossible' AND created_at > now() - interval '1 day' "
+        "AND preview->'alternatives' IS NOT NULL AND preview->>'alternatives' <> 'null' ORDER BY id DESC LIMIT 1",
+        (uid,),
+    ).fetchone()
+    if row is None:
+        raise ToolError("there is no recent change that didn't fit; make the change first")
+    alt = row["preview"]["alternatives"] or {}
+    fit = alt.get("fit_options") or {}
+    offered = [k for k, ok in (("more_minutes", fit.get("more_minutes_per_day")), ("later_date", fit.get("later_date")),
+                                ("compress", (alt.get("compress") or {}).get("status") == "fits")) if ok]
+    if kind not in offered:
+        raise ToolError(f"that alternative isn't offered for this change; offered: {', '.join(offered) or 'none'}")
+    return with_fit(db, uid, row, kind, fit.get("later_date"), fit.get("more_minutes_per_day"))
+
+
 REJECT_REST_DAYS = 14
 
 
@@ -1158,7 +1233,8 @@ def propose(db: Conn, uid: int, name: str, args: dict[str, Any]) -> dict[str, An
         "A preview card is shown to the student. Tell them briefly what would change and ask them to accept or reject it on the card. Do not say it is done. "
         "The card contains ONLY what this_card_contains_only says: do not say it includes anything else."
         if status == "pending"
-        else "Not possible as asked. Explain why in one or two sentences and offer the alternatives. No card can be accepted."
+        else "Not possible as asked. Explain why in one or two sentences and offer the alternatives. No card can be accepted. "
+        "When the student picks one (or says any), call make_it_fit."
     )
     before = rejected_before(db, uid, name, args)
     if before is not None and status == "pending":
