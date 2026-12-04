@@ -10,7 +10,7 @@ from .enrol import credit_checks, enrolment
 from .goals import allot, check_goals, lanes, other_goals
 from .kb import KB, KBError
 from .policy import r5
-from .build import with_prove_tasks
+from .build import _part_floor, with_prove_tasks
 from .state import build_state
 
 
@@ -270,7 +270,7 @@ def _check_goals(kb: KB, profile: dict, plan: dict, lanes_: list, today: date, e
         key = d.isoformat()
         seq.append((d, by_date[key]["minutes"]["goal"] if key in by_date else day_info(kb, profile, d, extra, enrolled).goal))
         d += timedelta(days=1)
-    caps = allot(seq, lanes_, min_part)
+    caps = allot(seq, lanes_, _part_floor([m for _, m in seq], min_part))  # the planner's floor (build._part_floor)
     used = [[0] * len(lanes_) for _ in seq]
     for k, (d, _) in enumerate(seq):
         day = by_date.get(d.isoformat())

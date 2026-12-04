@@ -25,6 +25,7 @@ import { isStale, learnApi, type OnboardingState, type SettingsUpdate } from "@/
 import { notificationsApi, VOICE_CHANGED, VOICES, type Voice } from "@/lib/notifications";
 import { authApi, profileApi, type ExamPause, type ExamPausePreview, type StudentProfile, type WeekChange, type WeekPreview } from "@/lib/api";
 import { useMyBuddy } from "@/lib/use-my-buddy";
+import { shortDayNote } from "@/lib/short-days";
 import { DayTargets } from "@/pages/onboarding/week";
 import { useAuthStore } from "@/store/auth";
 
@@ -251,6 +252,7 @@ function Tools({ state, onSettings }: { state: OnboardingState; onSettings: (s: 
 			{editing === "week" && (
 				<WeekDialog
 					mins={state.settings.weekday_minutes}
+					includeSemester={state.settings.include_semester}
 					onClose={() => setEditing(null)}
 					onChanged={(c) => {
 						onSettings({ weekday_minutes: c.weekday_minutes });
@@ -446,7 +448,7 @@ function ExamPauseDialog({ pause, breaks, today, onClose, onChanged }: { pause: 
 /** Time for each day, in two steps: the new times give a preview of the roadmap re-planned from tomorrow (refused if
  * the goal would no longer fit), and only that preview is applied. If the roadmap changed in between, the
  * server refuses and the preview is made again. */
-function WeekDialog({ mins, onClose, onChanged }: { mins: number[]; onClose: () => void; onChanged: (c: WeekChange) => void }) {
+function WeekDialog({ mins, includeSemester, onClose, onChanged }: { mins: number[]; includeSemester: boolean; onClose: () => void; onChanged: (c: WeekChange) => void }) {
 	const [error, setError] = useState<string | null>(null);
 	const [busy, setBusy] = useState(false);
 	const [preview, setPreview] = useState<WeekPreview | null>(null);
@@ -501,6 +503,7 @@ function WeekDialog({ mins, onClose, onChanged }: { mins: number[]; onClose: () 
 					<DayTargets mins={draft} onSave={(m) => !busy && ask(m)} />
 				</>
 			)}
+			{shortDayNote(preview?.weekday_minutes ?? draft, includeSemester) && <p className="cw-muted">{shortDayNote(preview?.weekday_minutes ?? draft, includeSemester)}</p>}
 			{error && (
 				<p className="cw-muted" role="alert">
 					{error}

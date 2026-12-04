@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import { Actions, CalmButton, CalmDialog, Choice, Heading, Note } from "@/components/calm";
 import { fmtDate, learnApi, type DatePreview } from "@/lib/learn";
+import { shortDayNote } from "@/lib/short-days";
 import { Frame } from "./parts";
 import type { ScreenProps } from "./types";
 
@@ -186,6 +187,7 @@ export function WeekSetup({ state, go, back, setError }: ScreenProps) {
 				<DayBars days={days} mins={mins} onChange={setDay} />
 				<p className="cw-day-bars-hint">Drag a bar up or down to set each day.</p>
 			</div>
+			{shortDayNote(mins, include && !!term) && <p className="cw-muted">{shortDayNote(mins, include && !!term)}</p>}
 			{include && term && (
 				<p className="cw-muted">
 					{term.courses.length} courses this semester share this time, and exam weeks go to them.

@@ -156,7 +156,9 @@ decides how the self-study minutes split.
   and handed to courses in proportion to their credits.
 
 Goal modules then fill the goal minutes in study order. A module that does not fit in the rest of
-a day is split into parts of at least 30 minutes.
+a day is split into parts of at least 30 minutes, or of the student's longest goal day when that is shorter.
+When the rest of a module can't be cut into parts that long and no later day takes it whole, the day takes
+what fits and the last part is short. Minutes on a day too short for a part are not counted as room for goal work.
 
 ```
 2025-08-04 teaching  semester 1h30, goal 1h30

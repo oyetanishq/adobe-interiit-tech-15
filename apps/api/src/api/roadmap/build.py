@@ -466,6 +466,36 @@ def _take(left: int, cap: int, min_part: int) -> int:
     return part if part >= min_part else 0
 
 
+def _part_floor(caps, min_part: int) -> int:
+    """The shortest part a module is cut into: min_part_minutes, or the student's longest goal day when that is
+    shorter. Otherwise a student whose days never give the goal min_part minutes gets no goal work at all."""
+    best = max(caps, default=0)
+    return min(min_part, best) if best > 0 else min_part
+
+
+def _place(left: int, caps: list[int], start: int, stop: int, floor: int) -> list[tuple[int, int]] | None:
+    """The pieces (day index, minutes) of `left` minutes over days start..stop-1 with `caps` free minutes, or None
+    when it does not fit. Parts are at least `floor` long, with one exception: when the rest can't be cut into
+    parts that long and no later day takes it whole, the day takes what fits and the last part is short. Without
+    that, a 90-minute module on 40-minute days took 40, then waited forever for a day that holds the other 50, and
+    everything after it went unplaced (B5)."""
+    best_after = [0] * (stop + 1)  # the largest cap after day k
+    for k in range(stop - 2, start - 1, -1):
+        best_after[k] = max(caps[k + 1], best_after[k + 1])
+    pieces: list[tuple[int, int]] = []
+    j = start
+    while left > 0 and j < stop:
+        take = _take(left, caps[j], floor)
+        if take == 0 and caps[j] >= floor and best_after[j] < left:
+            take = min(caps[j], left)
+        if take > 0:
+            pieces.append((j, take))
+            left -= take
+        if left > 0:
+            j += 1
+    return pieces if left == 0 else None
+
+
 def _semester(kb: KB, enrolled: Enrolment, state: State, days: list[Day]):
     """Place semester self-study. Returns entries per day, goal minutes taken per day, and what cannot be met."""
     policy = kb.policy
@@ -574,7 +604,8 @@ def schedule(kb: KB, profile: dict, state: State, today: date, hard_date: date, 
         sem_entries, spill, sem_shortfall = {d.date: [] for d in days}, {d.date: 0 for d in days}, []
 
     free = {d.date: d.goal - spill[d.date] for d in days}
-    capacity = sum(free.values())
+    floor = _part_floor(free.values(), min_part)
+    capacity = sum(c for c in free.values() if c >= floor)  # minutes too short for a part are not room for goal work
     placed: dict[date, list[dict]] = {d.date: [] for d in days}
     unplaced: list[dict] = []
     finish: date | None = None
@@ -583,19 +614,12 @@ def schedule(kb: KB, profile: dict, state: State, today: date, hard_date: date, 
         if unplaced:  # keep the order: nothing is placed after something that did not fit
             unplaced.append(dict(entry))
             continue
-        left = entry["minutes"]
-        pieces: list[tuple[date, int]] = []
-        j = di
-        while left > 0 and j < len(days):
-            take = _take(left, free[days[j].date], min_part)
-            if take > 0:
-                pieces.append((days[j].date, take))
-                left -= take
-            if left > 0:
-                j += 1
-        if left > 0:
+        at = _place(entry["minutes"], [free[d.date] for d in days], di, len(days), floor)
+        if at is None:
             unplaced.append(dict(entry))
             continue
+        j = at[-1][0]
+        pieces = [(days[k].date, minutes) for k, minutes in at]
         for n, (day, minutes) in enumerate(pieces, 1):
             piece = dict(entry, minutes=minutes)
             if len(pieces) > 1:
@@ -609,7 +633,7 @@ def schedule(kb: KB, profile: dict, state: State, today: date, hard_date: date, 
     variance = sum((spread * e["minutes"]) ** 2 for e in goal_entries)
     buffer = max(policy["buffer_z"] * math.sqrt(variance), policy["buffer_min_share"] * needed)
     buffer = -(-int(math.ceil(buffer)) // 5) * 5 if needed else 0
-    slack = sum(free[d.date] for d in days if finish is None or d.date >= finish)
+    slack = sum(free[d.date] for d in days if (finish is None or d.date >= finish) and free[d.date] >= floor)
     missing = sum(e["minutes"] for e in unplaced)
     fits = not unplaced and slack >= buffer
 
@@ -660,7 +684,8 @@ def schedule_multi(
     else:
         sem_entries, spill, sem_shortfall = {d.date: [] for d in days}, {d.date: 0 for d in days}, []
 
-    caps = allot([(d.date, d.goal - spill[d.date]) for d in days], lanes_, min_part)
+    floor = _part_floor([d.goal - spill[d.date] for d in days], min_part)
+    caps = allot([(d.date, d.goal - spill[d.date]) for d in days], lanes_, floor)
     free = [[c[li] for c in caps] for li in range(len(lanes_))]
     placed: dict[date, list[dict]] = {d.date: [] for d in days}
     last_day: dict[str, int] = {}  # module -> index of the day its last piece is on
@@ -669,7 +694,7 @@ def schedule_multi(
     unplaced_all: list[dict] = []
     per_goal: list[dict] = []
     for li, lane in enumerate(lanes_):
-        capacity = sum(c[li] for c in caps)
+        capacity = sum(c[li] for c in caps if c[li] >= floor)
         unplaced: list[dict] = []
         finish: int | None = None
         di = 0
@@ -682,16 +707,9 @@ def schedule_multi(
                 continue
             payers = [li] + sorted({g for m in mids for g in shared.get(m, [])} - {li})
             j = max([di] + [last_day[p] for p in prereqs if p in last_day])
-            left = entry["minutes"]
-            pieces: list[tuple[int, int]] = []
-            while left > 0 and j < len(days) and days[j].date <= lane.hard:  # due by this goal's own date
-                take = _take(left, sum(free[g][j] for g in payers), min_part)
-                if take > 0:
-                    pieces.append((j, take))
-                    left -= take
-                if left > 0:
-                    j += 1
-            if left > 0:
+            stop = sum(1 for d in days if d.date <= lane.hard)  # due by this goal's own date
+            pieces = _place(entry["minutes"], [sum(free[g][k] for g in payers) for k in range(len(days))], j, stop, floor)
+            if pieces is None:
                 unplaced.append(dict(entry))
                 lost.update(mids)
                 continue
@@ -717,7 +735,7 @@ def schedule_multi(
         variance = sum((spread * e["minutes"]) ** 2 for e in lane_entries[li])
         buffer = max(policy["buffer_z"] * math.sqrt(variance), policy["buffer_min_share"] * needed)
         buffer = -(-int(math.ceil(buffer)) // 5) * 5 if needed else 0
-        slack = sum(free[li][k] for k in range(len(days)) if finish is None or k >= finish)
+        slack = sum(free[li][k] for k in range(len(days)) if (finish is None or k >= finish) and free[li][k] >= floor)
         fits = not unplaced and slack >= buffer
         missing = sum(e["minutes"] for e in unplaced)
         per_goal.append(

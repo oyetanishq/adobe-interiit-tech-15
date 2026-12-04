@@ -465,7 +465,7 @@ Each skip says: *"Passed the skill check (3 of 3). The next module's check confi
 
 | Item | Before | After | Reason shown |
 |---|---|---|---|
-| Drop topic `competitive_programming_practice` | 155.5 h | **62.6 h**, 44 modules gone | "No evidence yet" (**misleading**, bug B4) |
+| Drop topic `competitive_programming_practice` | 155.5 h | **62.6 h**, 44 modules gone | "No evidence yet" (**misleading**, bug B4, now fixed: "the student took this topic out of the goal") |
 | Drop `algorithm_efficiency` | — | refused | "{name} can't be taken out: {names} needs it first. Remove that too, or keep it." (`domain_goal.py:111`; needed by `competitive_programming_practice`, `sorting_and_searching`) |
 | Claim `hashing_dictionaries.dictionaries` (engine event) | in plan | skipped | "the student says they already know it" (no API writes this event; the live path books a verification quiz) |
 | Reject an elective + "Don't suggest this course again" | suggested | `plan_locks(elective_out)`; `choose_elective` refuses | "the student ruled out {name} on {date} ({reason}). Don't suggest it…" (`tools.py:946-949`) |
@@ -481,7 +481,7 @@ Each skip says: *"Passed the skill check (3 of 3). The next module's check confi
 | Related topic `chemical_computing.python_programming` | — | provisional ("A closely related topic is mastered…") | `state.py:212` |
 | Finish | 2026-12-21 | 2026-12-16 | — |
 
-- **Change list old → new:** 89 added ("now needed for the goal"), 102 skipped. The skipped reasons are misleading (`state.why`), bug B4.
+- **Change list old → new:** 89 added ("now needed for the goal"), 102 skipped. The skipped reasons were misleading (`state.why`), bug B4, now fixed: they say "not part of the new goal".
 - `change_goal` keeps the hard date, hours and mode (`tools.py:836-849`).
 - Switching back to a domain's bare goal restores the tracks last used there (`tools.py:792-814`).
 - **Multi-semester:** one build covers today → target, across term boundaries (Section 7).
@@ -637,7 +637,7 @@ flowchart TD
 2. `semester_shortfall` (syllabus units that won't fit before their exam) is computed but never rendered.
 3. The `workload` of a draft term is computed by `/planning/check` but not rendered on the semester page.
 4. The flat 50% semester share is never explained to the student.
-5. Modules removed by a goal or track change show "No evidence yet" instead of "not in the new goal" (B4).
+5. ~~Modules removed by a goal or track change show "No evidence yet" instead of "not in the new goal"~~ (B4, fixed).
 6. "Moved" changes are only a count on the card; at most 25 changes are shown.
 7. Shared modules in multi-goal plans go to the earliest-due goal without telling the student.
 8. `change_goal` keeps the old date, hours and mode.
@@ -725,8 +725,8 @@ None of these are in `policy.json`.
 | B1 | **Fixed.** ~~All domain-goal modules are MUST (`tracks.py:126`)~~. Compress, the lighter day, "Keep the date, trim optional work", `REPLAN_LABEL["compress"]` and the MUST filter in `proactive.goal_triggers` were no-ops on shipped goals. Now each track in `tracks.json` can mark targets SHOULD or COULD (`importance`); unmarked targets and topics added by hand stay MUST, and a prerequisite is as necessary as the most necessary target that needs it, so must-haves keep their prerequisites. `Variant.necessity(topic)` feeds `build.goal_items` and the verifier's MUST check. 14 targets across the four domains are tagged. Tests: four in `test_domain_tracks.py`; the compress case of `test_domain_tracks_api.py` no longer skips (it adds DSA). |
 | B2 | **Fixed.** ~~No `course_topics.csv` in the shipped seed~~: grades never seeded estimates or flagged weak passes, `covered_now` was empty and the strong-grade prior (0.45) was unused. `data/seed/roadmap/course_topics.csv` now maps 44 courses to 95 topics, each at the topic's own level, every row `assumed` from the course name (no syllabus collected yet). Labs, projects, humanities, activities, physics and drawing map to nothing. The maths and programming courses also map to the AI-ML and shared Python topics. Across the 11 personas: 0–5 goal topics get a grade start each, S1005 and S1011 get weak-pass flags, S1006 leaves 5 topics to this term's courses (goal 252 → 213 h), S1010 1 (134 → 122 h); every plan still verifies. Tests: `test_course_topics_seed.py`. Replace a row's `assumed` once its syllabus is checked. |
 | B3 | **Fixed.** ~~`api/roadmap/README.md` is stale~~. One claim made here was wrong: the 20 October example still reproduces (short by 90 h; compress fits at 114.5 h in 51 modules), since the README's `S001` has 3 h on a teaching day and 5 on a free day, not per-weekday minutes. What was stale: the pace line (the app does send `spent_minutes`), the 1 November merge (now 29 November), the JSON sample's numbers and `rule_checks` (limit 75), the step 1 counts, "four correct in a row" on graphs (multiple choice alone no longer masters a topic with hands-on items), and the draft-data and not-built sections, which described the old SDE catalogue as the shipped seed. The README now says its numbers come from the test catalogue, and `tests/test_roadmap_readme.py` checks every worked example, so the next change that moves one fails a test. |
-| B4 | **Misleading change reason.** Modules removed by a goal, track or topic change get `state.why()` ("No evidence yet") (`replan.py:52-53`). Seen 44× in S8 and 102× in S9. |
-| B5 | **Low-hour weeks.** A day under 30 free goal minutes can't hold a part of a longer module (`_take`). At 3 h a week the teaching-day goal share is 10 min. |
+| B4 | **Fixed.** ~~Misleading change reason~~: modules a goal, track or topic change took out were listed as "skipped: No evidence yet" (`state.why`). `replan.diff` now checks whether the new roadmap's goals still need the module; if not, the change is `removed` with why: the student took the topic out, only a topic they took out needed it, a track was taken out, or it is not part of the new goal. `skipped` keeps the evidence reason for its real case. The UI labels `removed` (home panel, buddy chat card). Test: `test_a_goal_change_says_the_goal_changed_not_what_the_evidence_shows`. |
+| B5 | **Fixed.** ~~Low-hour weeks~~, and worse than first written: parts had to be at least 30 minutes with no exception, so at 25 minutes a day no goal work was ever placed, and at 40 a day `_take` deadlocked (a 90-minute module took 40, then no 40-minute day could hold the other 50), leaving every module unplaced with capacity to spare. Now (`build._place`): the floor is 30 minutes or the student's longest goal day if shorter; when the rest can't be split and no later day takes it whole, the last part is short; capacity and slack count only days a part fits in; the verifier uses the same floor. The week editors say which days are too short. Normal plans are unchanged (the README test). Tests: `test_short_days.py`. |
 
 **Found by reading the code (not re-run)**
 
