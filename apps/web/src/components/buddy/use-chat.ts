@@ -69,7 +69,7 @@ export function useBuddyChat(page?: ChatPage) {
 	/** The student is writing a message (the buddy listens) */
 	const [typing, setTyping] = useState(false);
 	/** How the student sounded in their last message (./mood shows it), until they send another; never stored */
-	const [feeling, setFeeling] = useState<Feeling | null>(null);
+	const [feeling, setFeeling] = useState<Exclude<Feeling, "neutral"> | null>(null);
 	const seq = useRef(0);
 
 	const load = useCallback(async () => {
