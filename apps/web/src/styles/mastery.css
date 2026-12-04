@@ -191,3 +191,54 @@
 	.ms-evolution-body .ms-radar { position: sticky; top: 20px; width: 100%; }
 	.ms-evolution-empty { grid-column: 1 / -1; }
 }
+
+/* Skill tree tab (pages/mastery/tree.tsx): a Mermaid flowchart of the goal's topics, and a panel for the picked one */
+.mst-tree { --tree-on: light-dark(#496cae, #6d93d8); }
+.mst-card.mst-tree { padding: 0; border: 0; border-radius: 0; background: transparent; }
+.mst-tree-next { flex: none; margin: 0; font-size: 12.5px; }
+.mst-tree-counts { display: flex; flex-wrap: wrap; gap: 4px; margin: 14px 0 12px !important; }
+.mst-tree-frame { position: relative; min-height: 420px; overflow: hidden; border: 1px solid var(--ms-line); border-radius: 8px; background: light-dark(#fff, #161616); }
+.mst-tree-diagram { overflow: auto; max-height: 760px; padding: 18px; cursor: grab; overscroll-behavior: contain; }
+.mst-tree-diagram:active { cursor: grabbing; }
+.mst-tree-zoom { position: absolute; z-index: 2; bottom: 12px; left: 12px; display: flex; gap: 2px; padding: 3px; border: 1px solid var(--ms-line); border-radius: 999px; background: light-dark(#fff, #161616); box-shadow: 0 4px 12px light-dark(#2038600f, #00000050); }
+.mst-tree-zoom button { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-width: 28px; height: 28px; padding: 0 6px; border: 0; border-radius: 999px; background: transparent; color: var(--ms-muted); font-size: 12px; font-weight: 650; font-variant-numeric: tabular-nums; cursor: pointer; }
+.mst-tree-zoom button:hover { background: var(--mst-wash); color: var(--ms-ink); }
+.mst-tree-zoom .is-wide { min-width: 62px; }
+.mst-tree-diagram svg { display: block; margin: 0 auto; max-width: none; }
+.mst-tree-wait { position: absolute; inset: 0; display: grid; place-items: center; }
+.mst-tree-diagram g.node { cursor: pointer; transition: opacity .2s; }
+.mst-tree-diagram g.node:focus { outline: none; }
+.mst-tree-diagram g.node:focus-visible :is(rect, path, polygon) { stroke: var(--tree-on) !important; stroke-width: 2px !important; }
+.mst-tree-diagram g.node:hover :is(rect, path, polygon) { filter: drop-shadow(0 3px 6px light-dark(#2038601f, #00000066)); }
+.mst-tree-diagram g.node.is-picked :is(rect, path, polygon) { stroke: var(--tree-on) !important; stroke-width: 2.4px !important; }
+.mst-tree-diagram g.node.is-dim, .mst-tree-diagram path.is-dim { opacity: .2; }
+.mst-tree-diagram path.is-on { stroke: var(--tree-on) !important; stroke-width: 2.2px !important; }
+.mst-tree-diagram .node rect { rx: 6px; ry: 6px; }
+.mst-tree-diagram .cluster rect { rx: 8px; ry: 8px; }
+.mst-tree-diagram .cluster-label foreignObject { overflow: visible; }
+.mst-tree-diagram .cluster-label .nodeLabel { color: var(--ms-ink); font-weight: 600; white-space: nowrap; }
+.mst-tree-pct { margin-right: 4px; font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.mst-tree-panel { position: absolute; top: 10px; right: 10px; bottom: 10px; width: min(330px, calc(100% - 20px)); overflow: auto; padding: 20px; border: 1px solid var(--ms-line); border-radius: 16px; background: light-dark(#fff, #161616); box-shadow: 0 18px 40px light-dark(#2038601f, #00000080); animation: mst-slide .18s ease-out; }
+@keyframes mst-slide { from { opacity: 0; transform: translateX(10px); } }
+.mst-tree-close { position: absolute; top: 12px; right: 12px; display: grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: 999px; background: transparent; color: var(--ms-muted); cursor: pointer; }
+.mst-tree-close:hover { background: var(--mst-wash); color: var(--ms-ink); }
+.mst-tree-eyebrow { display: inline-flex; align-items: center; gap: 6px; color: var(--ms-muted); font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; }
+.fork-app .mastery .mst-tree-panel h3 { margin: 6px 30px 10px 0; font-size: 19px; font-weight: 650; letter-spacing: -.03em; line-height: 1.2; }
+.mst-tree-panel .mst-pill { gap: 4px; }
+.fork-app .mastery .mst-tree-reason { margin-top: 12px; font-size: 13px; line-height: 1.5; }
+.mst-tree-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 14px 0 0; }
+.mst-tree-facts div { padding: 9px 11px; border: 1px solid var(--ms-line); border-radius: 12px; background: var(--mst-wash); }
+.mst-tree-facts dt { color: var(--ms-muted); font-size: 10px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; }
+.mst-tree-facts dd { margin: 2px 0 0; font-size: 13px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.mst-tree-panel > .mst-note { margin-top: 8px; }
+.mst-tree-list { margin-top: 18px; }
+.mst-tree-list h4 { margin: 0 0 4px; color: var(--ms-muted); font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; }
+.mst-tree-list ul { margin: 0; padding: 0; list-style: none; }
+.mst-tree-list li + li { border-top: 1px solid var(--ms-line); }
+.mst-tree-list button { display: grid; gap: 4px; width: 100%; padding: 8px 0; border: 0; background: transparent; color: var(--ms-ink); font-size: 13px; font-weight: 620; text-align: left; cursor: pointer; }
+.mst-tree-list button:hover > span { color: var(--ms-accent); }
+.mst-tree-list small { display: flex; align-items: center; gap: 6px; color: var(--ms-muted); font-size: 11.5px; font-weight: 500; }
+.mst-tree-list .mst-pill { min-height: 19px; padding: 0 7px; font-size: 10.5px; }
+.mst-tree-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-top: 20px; }
+.fork-app .mastery .mst-tree-actions .mst-button { margin: 0; text-decoration: none; }
+@media (prefers-reduced-motion: reduce) { .mst-tree-diagram g.node { transition: none; } .mst-tree-panel { animation: none; } }
