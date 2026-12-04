@@ -1,0 +1,192 @@
+
+====================================================================================================
+BASELINE: every seeded persona, today = 2026-08-03 (teaching week 3 of the 2026-odd term), no evidence yet
+====================================================================================================
+S1001 aiml:foundations+classical_ml {"status": "fits", "goal_h": 167.4, "capacity_h": 229.2, "buffer_h": 16.8, "slack_h": 26.8, "short_h": 0.0, "finish": "2027-01-29", "modules": 140, "classes": {"MUST": 140}, "cuts": 0, "note": null}
+S1002 sde:foundations+dsa {"status": "does_not_fit", "goal_h": 155.5, "capacity_h": 148.8, "buffer_h": 15.6, "slack_h": 1.3, "short_h": 38.2, "finish": "2026-12-03", "modules": 130, "classes": {"MUST": 130}, "cuts": 0, "note": null}
+S1003 sde:foundations+dsa {"status": "fits", "goal_h": 155.5, "capacity_h": 274.0, "buffer_h": 15.6, "slack_h": 100.3, "short_h": 0.0, "finish": "2027-01-01", "modules": 130, "classes": {"MUST": 130}, "cuts": 0, "note": null}
+S1004 sde:foundations+full_stack {"status": "does_not_fit", "goal_h": 198.3, "capacity_h": 193.5, "buffer_h": 19.8, "slack_h": 1.8, "short_h": 47.7, "finish": "2027-02-01", "modules": 154, "classes": {"MUST": 154}, "cuts": 0, "note": null}
+S1005 sde:foundations+dsa+backend {"status": "does_not_fit", "goal_h": 257.2, "capacity_h": 201.2, "buffer_h": 25.8, "slack_h": 0.2, "short_h": 102.0, "finish": "2027-02-03", "modules": 197, "classes": {"MUST": 197}, "cuts": 0, "note": null}
+S1006 chemical:foundations+transfer {"status": "does_not_fit", "goal_h": 252.2, "capacity_h": 183.0, "buffer_h": 25.2, "slack_h": 1.8, "short_h": 130.2, "finish": "2027-05-01", "modules": 154, "classes": {"MUST": 154}, "cuts": 0, "note": null}
+S1007 aiml:foundations+llm_apps+nlp {"status": "does_not_fit", "goal_h": 191.1, "capacity_h": 145.2, "buffer_h": 19.2, "slack_h": 0.4, "short_h": 86.1, "finish": "2026-12-03", "modules": 152, "classes": {"MUST": 152}, "cuts": 0, "note": null}
+S1008 cbf:foundations+corporate_finance+investments {"status": "does_not_fit", "goal_h": 122.2, "capacity_h": 172.5, "buffer_h": 12.2, "slack_h": 7.0, "short_h": 5.2, "finish": "2027-01-26", "modules": 97, "classes": {"MUST": 97}, "cuts": 0, "note": null}
+S1009 aiml:foundations+deep_learning {"status": "does_not_fit", "goal_h": 223.6, "capacity_h": 200.0, "buffer_h": 22.4, "slack_h": 0.3, "short_h": 109.4, "finish": "2027-04-03", "modules": 161, "classes": {"MUST": 161}, "cuts": 0, "note": null}
+S1010 aiml:foundations+data_science {"status": "does_not_fit", "goal_h": 134.0, "capacity_h": 182.0, "buffer_h": 13.4, "slack_h": 0.0, "short_h": 32.9, "finish": "2027-06-03", "modules": 109, "classes": {"MUST": 109}, "cuts": 0, "note": null}
+S1011 aiml:foundations+nlp {"status": "does_not_fit", "goal_h": 185.4, "capacity_h": 185.0, "buffer_h": 18.6, "slack_h": 1.5, "short_h": 43.2, "finish": "2027-01-03", "modules": 146, "classes": {"MUST": 146}, "cuts": 0, "note": null}
+
+====================================================================================================
+METRICS over the 11 personas
+====================================================================================================
+plans with no day over its minutes (verify): 11/11
+plans whose credits are within the limit (rule_checks all ok): 11/11
+same inputs -> same fingerprint on a rebuild: 11/11
+total verifier problems: 0
+full plans that fit before the target date with no evidence entered: 2/11
+module classes across all 11 domain-goal roadmaps: {'MUST': 1570}
+
+====================================================================================================
+S1 strong vs weak mid-semester quiz (S1003, sde:foundations+dsa) on sorting_and_searching
+====================================================================================================
+  before: 155.5 h; [('sde_data_structures_and_algorithms.sorting_and_searching.selection_sort', 20, 'goal'), ('sde_data_structures_and_algorithms.sorting_and_searching.insertion_sort', 20, 'goal'), ('sde_data_structures_and_algorithms.sorting_and_searching.mergesort', 40, 'goal'), ('sde_data_structures_and_algorithms.sorting_and_searching.mergesort_analysis', 15, 'goal'), ('sde_data_structures_and_algorithms.sorting_and_searching.quicksort', 25, 'goal'), ('sde_data_structures_and_algorithms.sorting_and_searching.quicksort_analysis', 20, 'goal')]
+  strong: 4 MCQs right + a written answer passed: status of topic = mastered; why = Mastered on 4 Aug: the last three answers were correct, estimate 0.99
+     after: 153.2 h; []
+  changes: {'moved': 101, 'skipped': 6}
+    skipped    sde_data_structures_and_algorithms.sorting_and_searching.insertion_sort          | Mastered on 4 Aug: the last three answers were correct, estimate 0.99
+    skipped    sde_data_structures_and_algorithms.sorting_and_searching.mergesort               | Mastered on 4 Aug: the last three answers were correct, estimate 0.99
+    skipped    sde_data_structures_and_algorithms.sorting_and_searching.mergesort_analysis      | Mastered on 4 Aug: the last three answers were correct, estimate 0.99
+    skipped    sde_data_structures_and_algorithms.sorting_and_searching.quicksort               | Mastered on 4 Aug: the last three answers were correct, estimate 0.99
+    skipped    sde_data_structures_and_algorithms.sorting_and_searching.quicksort_analysis      | Mastered on 4 Aug: the last three answers were correct, estimate 0.99
+    skipped    sde_data_structures_and_algorithms.sorting_and_searching.selection_sort          | Mastered on 4 Aug: the last three answers were correct, estimate 0.99
+    moved      sde_computer_networks.networking_fundamentals.basic_concepts_of_networking_part_1 | the roadmap was rebuilt from today
+    moved      sde_computer_networks.networking_fundamentals.ip_addressing_and_routing_part_1   | the roadmap was rebuilt from today
+    ... 99 more
+  weak: 3 MCQs wrong: status of topic = learning; why = 0 of 3 counted answers correct, estimate 0.12: its prerequisite is reviewed first
+     after: 155.5 h; [('sde_data_structures_and_algorithms.sorting_and_searching.selection_sort', 20, 'goal'), ('sde_data_structures_and_algorithms.sorting_and_searching.insertion_sort', 20, 'goal'), ('sde_data_structures_and_algorithms.sorting_and_searching.mergesort', 40, 'goal'), ('sde_data_structures_and_algorithms.sorting_and_searching.mergesort_analysis', 15, 'goal'), ('sde_data_structures_and_algorithms.sorting_and_searching.quicksort', 25, 'goal'), ('sde_data_structures_and_algorithms.sorting_and_searching.quicksort_analysis', 20, 'goal')]
+  changes: {}
+
+====================================================================================================
+S6 fast learner: skill check 3/3 on each foundation topic, then mastery (4 right) (S1003)
+====================================================================================================
+  topics checked: ['sde_computer_networks.networking_fundamentals', 'sde_data_structures_and_algorithms.algorithm_efficiency', 'sde_data_structures_and_algorithms.algorithms_theory', 'sde_data_structures_and_algorithms.backtracking_recursion', 'sde_data_structures_and_algorithms.competitive_programming_practice', 'sde_data_structures_and_algorithms.dynamic_programming', 'sde_data_structures_and_algorithms.graph_traversal', 'sde_data_structures_and_algorithms.hashing_dictionaries']
+  3/3 skill check (provisional): 155.5 -> 143.5 h; modules 130 -> 116
+  changes: {'skipped': 14, 'moved': 112}
+    skipped    sde_computer_networks.networking_fundamentals.basic_concepts_of_networking_part_1 | Passed the skill check (3 of 3). The next module's check confirms it
+    skipped    sde_data_structures_and_algorithms.algorithms_theory.mit_6_006_ocw_part_1_of_4   | Passed the skill check (3 of 3). The next module's check confirms it
+    skipped    sde_data_structures_and_algorithms.backtracking_recursion.backtracking_n_queens  | Passed the skill check (3 of 3). The next module's check confirms it
+    skipped    sde_data_structures_and_algorithms.competitive_programming_practice.hash_sets_anagrams_and_frequency_counting | Passed the skill check (3 of 3). The next module's check confirms it
+    skipped    sde_data_structures_and_algorithms.dynamic_programming.memoization_and_dynamic_programming | Passed the skill check (3 of 3). The next module's check confirms it
+    skipped    sde_data_structures_and_algorithms.graph_traversal.graphs                        | Passed the skill check (3 of 3). The next module's check confirms it
+    ... 120 more
+  4/4 counted answers per topic: 155.5 -> 152.6 h; modules 130 -> 122
+  statuses: Counter({'learning': 6, 'mastered': 2})
+    sde_computer_networks.networking_fundamentals -> Mastered on 3 Aug: the last three answers were correct, estimate 0.99
+    sde_data_structures_and_algorithms.algorithm_efficiency -> 4 of 4 counted answers correct, estimate 0.99. Mastery needs a written answer at half its marks or a hands-on task at 70%: recognising it is not yet explaining it
+    sde_data_structures_and_algorithms.algorithms_theory -> 4 of 4 counted answers correct, estimate 0.99. Mastery needs a written answer at half its marks or a hands-on task at 70%: recognising it is not yet explaining it
+
+====================================================================================================
+S7 struggling learner on graph_traversal (S1003): 3 wrong -> weak; 10 answers without mastery -> stuck; method event
+====================================================================================================
+  prerequisite stacks_queues_lists finished first (2 modules)
+  3 wrong: learning | 0 of 3 counted answers correct, estimate 0.12: its prerequisite is reviewed first | weak: {'sde_data_structures_and_algorithms.graph_traversal': (3, datetime.datetime(2026, 8, 5, 10, 2))}
+  changes: {'moved': 86, 'added': 1}
+    added      sde_data_structures_and_algorithms.stacks_queues_lists.queues_and_linked_lists   | weak estimate on sde_data_structures_and_algorithms.graph_traversal: review its prerequisite
+    moved      sde_computer_networks.networking_fundamentals.basic_concepts_of_networking_part_1 | the roadmap was rebuilt from today
+    moved      sde_computer_networks.networking_fundamentals.ip_addressing_and_routing_part_1   | the roadmap was rebuilt from today
+    moved      sde_computer_networks.networking_fundamentals.ip_addressing_and_routing_part_2   | the roadmap was rebuilt from today
+    moved      sde_data_structures_and_algorithms.algorithm_efficiency.lecture_3_algorithms     | the roadmap was rebuilt from today
+    moved      sde_data_structures_and_algorithms.algorithms_theory.mit_6_006_ocw_part_1_of_4   | the roadmap was rebuilt from today
+    ... 81 more
+  10 alternating: stuck | 10 answers without reaching mastery (5 of 10 counted answers correct). Time to try another way in
+  + method event: learning | 5 of 10 counted answers correct, estimate 0.24: its prerequisite is reviewed first
+
+====================================================================================================
+S2 hours cut mid-plan (S1003): 10 h/week -> 3 h/week
+====================================================================================================
+  10 h/week: {'status': 'does_not_fit', 'goal_h': 155.5, 'capacity_h': 182.5, 'buffer_h': 15.6, 'slack_h': 6.2, 'short_h': 47.2, 'finish': '2027-03-26', 'modules': 130, 'classes': {'MUST': 130}, 'cuts': 0, 'note': None}
+  3 h/week full: {'status': 'does_not_fit', 'goal_h': 155.5, 'capacity_h': 54.5, 'buffer_h': 15.6, 'slack_h': 28.4, 'short_h': 151.8, 'finish': '2026-12-12', 'modules': 130, 'classes': {'MUST': 130}, 'cuts': 0, 'note': None}
+  3 h/week compress: {'status': 'does_not_fit', 'goal_h': 155.5, 'capacity_h': 54.5, 'buffer_h': 15.6, 'slack_h': 28.4, 'short_h': 151.8, 'finish': '2026-12-12', 'modules': 130, 'classes': {'MUST': 130}, 'cuts': 0, 'note': 'MUST modules alone do not fit before the hard date'}
+  3 h/week fit options: {'more_minutes_per_day': 90, 'later_date': None}
+  a teaching day at 3 h/week: available 20 min -> semester 10, goal 10
+  same 3 h/week, goal narrowed to sde:foundations : {'status': 'does_not_fit', 'goal_h': 47.8, 'capacity_h': 54.5, 'buffer_h': 4.8, 'slack_h': 28.4, 'short_h': 44.2, 'finish': '2026-12-12', 'modules': 66, 'classes': {'MUST': 66}, 'cuts': 0, 'note': None}
+  replan on 2026-08-17: missed 12 items; shift offered=False (it would need 9110 more minutes before 2027-04-03); compress offered=False (MUST modules alone do not fit before the hard date); other options={'more_minutes_per_day': 90, 'later_date': None}
+
+====================================================================================================
+S3 exam weeks: midsem 2026-09-02..08 (S1003), exam pause off vs on (before 7, rest 2, ramp 5)
+====================================================================================================
+  date       off: kind       sem  goal   on: kind        sem  goal
+  2026-08-24 teaching         60    60   teaching         60    60
+  2026-08-25 teaching         60    60   teaching         60    60
+  2026-08-26 teaching         60    60   exam_prep        60     0
+  2026-08-27 teaching         60    60   exam_prep        60     0
+  2026-08-28 exam_prep       120     0   exam_prep       120     0
+  2026-08-29 exam_prep       180     0   exam_prep       180     0
+  2026-08-30 exam_prep       120     0   exam_prep       120     0
+  2026-08-31 exam_prep       120     0   exam_prep       120     0
+  2026-09-01 exam_prep       120     0   exam_prep       120     0
+  2026-09-02 exam            120     0   exam            120     0
+  2026-09-03 exam            120     0   exam            120     0
+  2026-09-04 exam            120     0   exam            120     0
+  2026-09-05 exam            180     0   exam            180     0
+  2026-09-06 exam            120     0   exam            120     0
+  2026-09-07 exam            120     0   exam            120     0
+  2026-09-08 exam            120     0   exam            120     0
+  2026-09-09 teaching         60    60   exam_rest         0     0
+  2026-09-10 teaching         60    60   exam_rest         0     0
+  2026-09-11 teaching         60    60   ramp             20    20
+  2026-09-12 weekend          90    90   ramp             40    45
+  2026-09-13 weekend          60    60   ramp             35    35
+  2026-09-14 teaching         60    60   ramp             45    45
+  2026-09-15 teaching         60    60   ramp             50    55
+  2026-09-16 teaching         60    60   teaching         60    60
+  2026-09-17 teaching         60    60   teaching         60    60
+  plan off: {'status': 'fits', 'goal_h': 155.5, 'capacity_h': 274.0, 'buffer_h': 15.6, 'slack_h': 100.3, 'short_h': 0.0, 'finish': '2027-01-01', 'modules': 130, 'classes': {'MUST': 130}, 'cuts': 0, 'note': None}
+  plan on:  {'status': 'fits', 'goal_h': 155.5, 'capacity_h': 250.8, 'buffer_h': 15.6, 'slack_h': 77.5, 'short_h': 0.0, 'finish': '2027-01-10', 'modules': 130, 'classes': {'MUST': 130}, 'cuts': 0, 'note': None}
+
+====================================================================================================
+S4/S10 credit limit (S1002, honours): the engine's credit check; limit lowered in memory to show the 'over' path
+====================================================================================================
+  real limit: [('2026-odd', 67, 75, 'ok'), ('2026-even', 61, 75, 'ok')]
+  limit 60 (in memory only): [('2026-odd', 67, 60, 'over'), ('2026-even', 61, 60, 'over')]
+  verifier says: ['2026-odd: 67 credits registered, over the limit of 60', '2026-even: 61 credits registered, over the limit of 60']
+
+====================================================================================================
+S10 impossible requests
+====================================================================================================
+  target in 6 weeks, full: {'status': 'does_not_fit', 'goal_h': 155.5, 'capacity_h': 33.0, 'buffer_h': 15.6, 'slack_h': 1.0, 'short_h': 143.3, 'finish': '2026-09-13', 'modules': 130, 'classes': {'MUST': 130}, 'cuts': 0, 'note': None}
+  compress: {'status': 'does_not_fit', 'goal_h': 155.5, 'capacity_h': 33.0, 'buffer_h': 15.6, 'slack_h': 1.0, 'short_h': 143.3, 'finish': '2026-09-13', 'modules': 130, 'classes': {'MUST': 130}, 'cuts': 0, 'note': 'MUST modules alone do not fit before the hard date'}
+  what would make it fit: {'more_minutes_per_day': None, 'later_date': '2027-01-09'}
+  second goal with share 0.9 -> BAD_SHARE : BAD_SHARE: the other goals' shares add up to 0.9; at most 0.8, so the primary goal keeps 20%
+  four other goals -> BAD_GOALS : BAD_GOALS: at most 3 other goals besides the primary one
+
+====================================================================================================
+Multi-goal (S1005): primary sde:foundations+dsa+backend, second goal aiml:foundations+data_science at share 0.3
+====================================================================================================
+   {'status': 'does_not_fit', 'goal_h': 375.2, 'capacity_h': 281.2, 'buffer_h': 37.6, 'slack_h': 1.5, 'short_h': 196.6, 'finish': '2027-04-29', 'modules': 282, 'classes': {'MUST': 282}, 'cuts': 0, 'note': None}
+   goal sde:foundations+dsa+backend share 0.7 does_not_fit goal h 257.2 cap h 140.5 finish 2027-02-01
+   goal aiml:foundations+data_science share 0.3 does_not_fit goal h 118.1 cap h 140.8 finish 2027-04-29
+   modules planned once for both goals: 24 (15.9 h)
+
+====================================================================================================
+S8 student overrides (S1003): drop a topic from the goal; claim a module
+====================================================================================================
+  drop sde_data_structures_and_algorithms.competitive_programming_practice : 155.5 -> 62.6 h | goal id sde:foundations+dsa;drop=sde_data_structures_and_algorithms.competitive_programming_practice
+  changes: {'skipped': 44}
+    skipped    sde_data_structures_and_algorithms.algorithms_theory.mit_6_006_ocw_part_1_of_4   | No evidence yet
+    skipped    sde_data_structures_and_algorithms.algorithms_theory.mit_6_006_ocw_part_2_of_4   | No evidence yet
+    skipped    sde_data_structures_and_algorithms.algorithms_theory.mit_6_006_ocw_part_3_of_4   | No evidence yet
+    skipped    sde_data_structures_and_algorithms.algorithms_theory.mit_6_006_ocw_part_4_of_4   | No evidence yet
+    ... 40 more
+  topics the dsa targets still need if algorithm_efficiency were dropped: ['sde_data_structures_and_algorithms.competitive_programming_practice', 'sde_data_structures_and_algorithms.sorting_and_searching']
+  changes: {'moved': 89, 'skipped': 1}
+    skipped    sde_data_structures_and_algorithms.hashing_dictionaries.dictionaries             | the student says they already know it
+    moved      sde_computer_networks.networking_fundamentals.tcp_ip_protocol_part_2             | the roadmap was rebuilt from today
+    moved      sde_data_structures_and_algorithms.algorithms_theory.mit_6_006_ocw_part_1_of_4   | the roadmap was rebuilt from today
+    ... 87 more
+
+====================================================================================================
+S9 goal change sde:foundations+dsa -> aiml:foundations+data_science (S1003), with and without the S6 evidence
+====================================================================================================
+  evidence: S6 answers plus python_basics mastered (4 MCQs + a written answer); status: mastered
+  new goal, no evidence: {'status': 'fits', 'goal_h': 134.0, 'capacity_h': 274.0, 'buffer_h': 13.4, 'slack_h': 123.0, 'short_h': 0.0, 'finish': '2026-12-21', 'modules': 109, 'classes': {'MUST': 109}, 'cuts': 0, 'note': None}
+  new goal, S6 evidence carried: {'status': 'fits', 'goal_h': 125.1, 'capacity_h': 274.0, 'buffer_h': 12.6, 'slack_h': 134.5, 'short_h': 0.0, 'finish': '2026-12-16', 'modules': 89, 'classes': {'MUST': 89}, 'cuts': 0, 'note': None}
+  mastered topics the new goal also plans (reused, not re-taught): ['core_programming.python_basics'] | its modules (ids under sde_programming.*) in the new plan: 0 with evidence vs 20 without
+  related topics started ahead: {'chemical_computing.python_programming': 'provisional'}
+  old->new change list:
+  changes: {'added': 89, 'skipped': 102}
+    added      aiml_classical_ml.ab_testing.full_resource_overview_part_1_of_4                  | now needed for the goal
+    added      aiml_classical_ml.ab_testing.full_resource_overview_part_2_of_4                  | now needed for the goal
+    added      aiml_classical_ml.ab_testing.full_resource_overview_part_3_of_4                  | now needed for the goal
+    added      aiml_classical_ml.ab_testing.full_resource_overview_part_4_of_4                  | now needed for the goal
+    added      aiml_classical_ml.linear_regression.course_1_supervised_machine_learning_regression_ | now needed for the goal
+    added      aiml_classical_ml.linear_regression.course_1_supervised_machine_learning_regression__2 | now needed for the goal
+    ... 185 more
+
+====================================================================================================
+S5/S11 grades and backlogs (S1005: F in CH4-05 on the 2nd attempt)
+====================================================================================================
+  grades on record: {'CH1-05': 'C-', 'CH1-07': 'D', 'CH1-08': 'C-', 'CH2-01': 'D', 'CH2-04': 'C-', 'CH3-01': 'C-', 'CH3-03': 'C-', 'CH3-04': 'D', 'CH3-05': 'D', 'CH4-02': 'C-', 'CH4-04': 'D', 'CH4-05': 'F', 'CH4-07': 'C-'}
+  course->topic links in this seed: 0 | grade-driven topic evidence for S1005: none
+
+====================================================================================================
+done
+====================================================================================================

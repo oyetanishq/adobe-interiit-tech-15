@@ -1,0 +1,6 @@
+no evidence                    goal  155.5 h  modules  130  finish 2027-01-01  slack 100.3 h
+skill check 3/3 on 8 topics    goal  143.5 h  modules  116  finish 2026-12-26  slack 112.8 h
+sorting mastered               goal  153.2 h  modules  124  finish 2026-12-31  slack 102.8 h
+goal change, no evidence       goal  134.0 h  modules  109  finish 2026-12-21
+goal change, python mastered   goal  125.1 h  modules   89  finish 2026-12-16
+same-day rebuild with previous: same fingerprint True

@@ -1,0 +1,23 @@
+goal {'variant_id': 'sde_entry_level', 'hard_date': '2026-03-31'} today 2025-08-04
+full: fits goal h 211.5 classes {'MUST': 54, 'SHOULD': 26, 'COULD': 5}
+
+hard date 2025-11-01: full does_not_fit short 83.7 h; fit options {'more_minutes_per_day': 120, 'later_date': '2025-12-18'}
+  compress: fits, goal h 127.8, finish 2025-10-21, cuts {('dropped', 'SHOULD'): 18, ('shortened', 'SHOULD'): 7, ('dropped', 'COULD'): 6}, MUST kept 54
+    dropped   SHOULD w=0.64 240->0 min  Propositional logic and proof techniques
+    shortened SHOULD w=0.64 240->155 min  Sets relations and functions
+    dropped   SHOULD w=0.64 90->0 min  Sets relations and functions: practice on unseen problems
+    dropped   SHOULD w=0.64 240->0 min  Counting and combinatorics
+    dropped   SHOULD w=0.64 240->0 min  Recurrences and induction
+  verify: []
+
+hard date 2025-10-20: full does_not_fit short 104.7 h; fit options {'more_minutes_per_day': 180, 'later_date': '2025-12-18'}
+  compress: does_not_fit, goal h 118.0, finish 2025-10-15, cuts {('dropped', 'SHOULD'): 25, ('dropped', 'COULD'): 6}, MUST kept 54
+    dropped   SHOULD w=0.64 240->0 min  Propositional logic and proof techniques
+    dropped   SHOULD w=0.64 240->0 min  Sets relations and functions
+    dropped   SHOULD w=0.64 90->0 min  Sets relations and functions: practice on unseen problems
+    dropped   SHOULD w=0.64 240->0 min  Counting and combinatorics
+    dropped   SHOULD w=0.64 240->0 min  Recurrences and induction
+  verify: []
+
+missed work after 10 days followed + 3 idle: missed 3; shift offered True finish 2025-12-13 disruption {'score': 71.0, 'band': 'major'}; compress offered True keeps finish True shortened 1 dropped 0 disruption {'score': 71.0, 'band': 'major'}
+    shortened Layered model and encapsulation | COULD at weight 0.36: 240 to 100 min
