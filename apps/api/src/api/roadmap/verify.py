@@ -183,7 +183,7 @@ def verify(kb: KB, profile: dict, events: list[dict], plan: dict) -> list[str]:
         for m in kb.modules.values():
             gs = v.skills.get(kb.topics[m.topic_id].skill_id)
             needed_level = v.required(kb.topics[m.topic_id])
-            if gs is None or needed_level is None or gs.necessity < policy["must_cut"]:
+            if gs is None or needed_level is None or v.necessity(kb.topics[m.topic_id]) < policy["must_cut"]:
                 continue
             if m.level > needed_level or shown(m.module_id) or covered.get(m.topic_id, 0) >= m.level:
                 continue

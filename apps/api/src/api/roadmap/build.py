@@ -82,7 +82,7 @@ def goal_items(kb: KB, variant: Variant, state: State, covered: dict[str, int]) 
         level = variant.required(t)
         if level is not None:
             required[t.topic_id] = level
-            necessity[t.topic_id] = variant.skills[t.skill_id].necessity
+            necessity[t.topic_id] = variant.necessity(t)
 
     def satisfied(m) -> bool:
         return (
@@ -192,8 +192,10 @@ def goal_items(kb: KB, variant: Variant, state: State, covered: dict[str, int]) 
             return (0 if in_progress(mid) else 1, variant.stages.get(t.topic_id, 99), -weight[mid], t.order, m.level, m.order, mid)
         return (0 if in_progress(mid) else 1, -weight[mid], skill_rank.get(t.skill_id, 999), t.order, m.level, m.order, mid)
 
-    # the band a module's key starts with: started first, then stage (domain goals) and weight
-    band_len = 3 if variant.stages is not None else 2
+    # the band a module's key starts with: started first, then stage (domain goals) or weight (fixed goals). A domain
+    # goal's band leaves weight out, so the order finishes the skill it is on before an optional topic of it is left
+    # for later; weight still decides which skill comes next, so the must-haves of a stage come first.
+    band_len = 2
     order = _study_order(sorted(needed), deps, dict(indeg), key, band_len, kb)
 
     items: list[Item] = []

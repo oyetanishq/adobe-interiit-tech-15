@@ -69,6 +69,15 @@ class Variant:
     # ... and the stage each topic is learned in: 0 for the always-on track, then each track in the order the
     # student added it, then single added topics. It comes before the skill's rank when the plan is ordered.
     stages: dict[str, int] | None = None
+    # ... and how necessary each of its topics is (0-100), from the importance its tracks give their targets
+    # (tracks.py). A topic not listed here takes its skill's necessity, as in a fixed goal.
+    topic_necessity: dict[str, int] | None = None
+
+    def necessity(self, topic: "Topic") -> int:
+        """How necessary a topic is for this goal: the topic's own value when the goal sets one, else its skill's."""
+        if self.topic_necessity is not None and topic.topic_id in self.topic_necessity:
+            return self.topic_necessity[topic.topic_id]
+        return self.skills[topic.skill_id].necessity
 
     def required(self, topic: "Topic") -> int | None:
         """The level this goal needs in a topic, or None when the goal does not need the topic."""
@@ -87,6 +96,11 @@ class Track:
     description: str
     always_on: bool
     targets: tuple[str, ...]  # topic ids
+    # targets that are not must-haves for the track: (topic id, "SHOULD" | "COULD"). Any other target is MUST.
+    importance: tuple[tuple[str, str], ...] = ()
+
+    def importance_of(self, topic_id: str) -> str:
+        return dict(self.importance).get(topic_id, "MUST")
 
 
 @dataclass(frozen=True)
@@ -468,7 +482,13 @@ def _load_domains(kb: KB, root: Path) -> None:
             shared.add(meta["domain"])
             continue
         raw = json.loads((folder / "tracks.json").read_text())
-        tracks = {t["track_id"]: Track(t["track_id"], t["name"], t.get("description", ""), bool(t.get("always_on")), tuple(t["targets"])) for t in raw["tracks"]}
+        tracks = {
+            t["track_id"]: Track(
+                t["track_id"], t["name"], t.get("description", ""), bool(t.get("always_on")), tuple(t["targets"]),
+                tuple(sorted((t.get("importance") or {}).items())),
+            )
+            for t in raw["tracks"]
+        }
         kb.domains[meta["domain"]] = Domain(meta["domain"], meta["name"], tracks)
     kb.shared_domains = frozenset(shared)
     kb.related = {t: frozenset(sorted(xs)) for t, xs in sorted(related.items())}
@@ -493,6 +513,11 @@ def _load_domains(kb: KB, root: Path) -> None:
                     raise KBError("UNKNOWN_TOPIC", f"track {d.domain_id}:{t.track_id} names topic {tid}")
                 if not kb.in_domain(tid, d.domain_id):
                     raise KBError("UNKNOWN_TOPIC", f"track {d.domain_id}:{t.track_id} names {tid}, a topic of another domain")
+            for tid, importance in t.importance:
+                if tid not in t.targets:
+                    raise KBError("BAD_TRACKS", f"track {d.domain_id}:{t.track_id} sets the importance of {tid}, which is not one of its targets")
+                if importance not in ("MUST", "SHOULD", "COULD"):
+                    raise KBError("BAD_TRACKS", f"track {d.domain_id}:{t.track_id}: importance of {tid} is {importance!r}, not MUST, SHOULD or COULD")
     install(kb)
 
 

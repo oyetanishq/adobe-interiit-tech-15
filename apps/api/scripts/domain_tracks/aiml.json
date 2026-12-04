@@ -20,7 +20,10 @@
     "linear_regression",
     "logistic_regression",
     "model_evaluation_selection"
-   ]
+   ],
+   "importance": {
+    "data_visualization": "SHOULD"
+   }
   },
   {
    "track_id": "classical_ml",
@@ -50,7 +53,10 @@
     "cnn",
     "rnn_sequence_models",
     "attention_transformers"
-   ]
+   ],
+   "importance": {
+    "rnn_sequence_models": "SHOULD"
+   }
   },
   {
    "track_id": "llm_apps",
@@ -142,7 +148,10 @@
     "model_interpretability",
     "applied_practice_projects",
     "ml_interview_prep"
-   ]
+   ],
+   "importance": {
+    "ml_interview_prep": "COULD"
+   }
   }
  ]
 }

@@ -22,7 +22,11 @@
     "trees_and_traversals",
     "computer_systems_intro",
     "networking_fundamentals"
-   ]
+   ],
+   "importance": {
+    "computer_systems_intro": "SHOULD",
+    "networking_fundamentals": "SHOULD"
+   }
   },
   {
    "track_id": "dsa",
@@ -36,7 +40,10 @@
     "dynamic_programming",
     "backtracking_recursion",
     "competitive_programming_practice"
-   ]
+   ],
+   "importance": {
+    "competitive_programming_practice": "COULD"
+   }
   },
   {
    "track_id": "backend",
@@ -101,7 +108,10 @@
     "system_design_case_studies",
     "fault_tolerance_distributed_systems",
     "system_performance_engineering"
-   ]
+   ],
+   "importance": {
+    "system_performance_engineering": "COULD"
+   }
   },
   {
    "track_id": "security",
@@ -136,7 +146,10 @@
     "mpi_point_to_point",
     "mpi_collectives",
     "parallel_performance_models"
-   ]
+   ],
+   "importance": {
+    "parallel_performance_models": "COULD"
+   }
   }
  ]
 }

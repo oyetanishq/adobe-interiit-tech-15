@@ -261,9 +261,21 @@ def apply(dry: bool = False) -> dict[str, Any]:
         raw = json.loads(path.read_text())
         changed = False
         for tr in raw["tracks"]:
-            new = list(dict.fromkeys(alias_map.get(x, x) for x in tr["targets"]))
-            if new != tr["targets"]:
+            old = tr["targets"]
+            new = list(dict.fromkeys(alias_map.get(x, x) for x in old))
+            if new != old:
                 tr["targets"], changed = new, True
+            # a merged target keeps the highest importance of the targets it replaces (a target not marked is MUST)
+            if tr.get("importance"):
+                rank = ("COULD", "SHOULD", "MUST")
+                imp: dict[str, str] = {}
+                for x in old:
+                    level = tr["importance"].get(x, "MUST")
+                    y = alias_map.get(x, x)
+                    imp[y] = max(imp[y], level, key=rank.index) if y in imp else level
+                imp = {y: v for y, v in imp.items() if v != "MUST"}
+                if imp != tr["importance"]:
+                    tr["importance"], changed = imp, True
         if changed:
             tracks_changed.append(str(path.relative_to(ROOT)))
             if not dry:

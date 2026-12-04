@@ -23,7 +23,10 @@
     "rate_laws",
     "python_programming",
     "ode_solving"
-   ]
+   ],
+   "importance": {
+    "atomic_structure_periodic_trends": "SHOULD"
+   }
   },
   {
    "track_id": "transfer",
@@ -125,7 +128,10 @@
     "matlab_simulink",
     "statistics_regression",
     "machine_learning_applications"
-   ]
+   ],
+   "importance": {
+    "matlab_simulink": "COULD"
+   }
   },
   {
    "track_id": "environment",
@@ -137,7 +143,10 @@
     "wastewater_treatment",
     "lca_sustainability",
     "renewable_energy_processes"
-   ]
+   ],
+   "importance": {
+    "lca_sustainability": "SHOULD"
+   }
   }
  ]
 }

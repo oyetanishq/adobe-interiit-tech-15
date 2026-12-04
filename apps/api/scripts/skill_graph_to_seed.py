@@ -312,7 +312,14 @@ def convert(domain: str, src: Path, out: Path) -> dict:
         raise SystemExit(f"{tracks_file}: unknown targets: {', '.join(bad)}")
     if sum(1 for t in tracks["tracks"] if t.get("always_on")) != 1:
         raise SystemExit(f"{tracks_file}: exactly one track must be always_on")
-    tracks["tracks"] = [{**t, "targets": [topic_of[x] for x in t["targets"]]} for t in tracks["tracks"]]
+    # `importance` marks the targets that are not must-haves (SHOULD or COULD); it must name the track's own targets
+    bad = [f"{t['track_id']}: {x}={v}" for t in tracks["tracks"] for x, v in (t.get("importance") or {}).items() if x not in t["targets"] or v not in ("MUST", "SHOULD", "COULD")]
+    if bad:
+        raise SystemExit(f"{tracks_file}: bad importance: {', '.join(bad)}")
+    tracks["tracks"] = [
+        {**t, "targets": [topic_of[x] for x in t["targets"]], **({"importance": {topic_of[x]: v for x, v in t["importance"].items()}} if t.get("importance") else {})}
+        for t in tracks["tracks"]
+    ]
     (out / "tracks.json").write_text(json.dumps(tracks, indent=1) + "\n")
     report.append(f"- Tracks: {', '.join(t['name'] for t in tracks['tracks'])}.")
     (out / "report.md").write_text("\n".join(report) + "\n")

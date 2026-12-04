@@ -135,3 +135,52 @@ def test_listings_show_one_goal_per_domain_only() -> None:
     _ = kb().variants[BACKEND]  # built and cached
     assert BACKEND not in list(kb().variants)
     assert {g for g in kb().variants if ":" in g} == {f"{d}:foundations" for d in DOMAINS}
+
+
+DSA = "sde:foundations+dsa"
+
+
+def test_a_track_marks_what_is_optional_and_a_prerequisite_is_as_necessary_as_what_needs_it() -> None:
+    """tracks.json's `importance` makes a target SHOULD or COULD; any other target is MUST. A topic that is only in
+    the goal because targets need it first is as necessary as the most necessary of them."""
+    K = kb()
+    v = K.variants[DSA]
+    nec = lambda skill: v.necessity(K.topics[topic("sde", skill)])  # noqa: E731
+    assert nec("graph_traversal") == T.NECESSITY["MUST"], "a target tracks.json doesn't mark is MUST"
+    assert nec("computer_systems_intro") == T.NECESSITY["SHOULD"]
+    assert nec("competitive_programming_practice") == T.NECESSITY["COULD"]
+    assert nec("python_core_programming") == T.NECESSITY["MUST"], "a prerequisite of MUST targets stays MUST"
+    for e in K.edges:
+        if e.src in v.only_topics and e.dst in v.only_topics:
+            assert v.necessity(K.topics[e.src]) >= v.necessity(K.topics[e.dst]), f"{e.src} is less necessary than {e.dst}, which needs it"
+    for gs in v.skills.values():  # a skill is as necessary as its most necessary topic
+        assert gs.necessity == max(v.necessity(K.topics[t]) for t in v.only_topics if K.topics[t].skill_id == gs.skill_id)
+
+
+def test_a_topic_added_by_hand_is_a_must_have() -> None:
+    cp = topic("sde", "competitive_programming_practice")
+    gid = T.make_id(kb(), "sde", [], add=[cp])
+    assert kb().variants[gid].necessity(kb().topics[cp]) == T.NECESSITY["MUST"]
+
+
+def test_every_domain_goal_has_optional_work_to_trim() -> None:
+    """B1: every domain-goal module used to be MUST, so compress and the lighter day had nothing they could cut."""
+    for gid in (*(f"{d}:foundations" for d in ("sde", "aiml", "chemical")), DSA, "cbf:foundations+personal_finance"):
+        p = profile(gid)
+        items, _ = goal_items(kb(), kb().variants[gid], build_state(kb(), p, []), covered_now(kb(), p, TODAY))
+        assert {it.cls for it in items} - {"MUST"}, f"{gid}: everything is MUST"
+
+
+def test_compress_fits_a_domain_goal_by_trimming_optional_work_only() -> None:
+    from datetime import date, timedelta
+
+    full = build_plan(kb(), profile(DSA), [], TODAY)
+    assert full["status"] == "fits"
+    p = profile(DSA)
+    p["goal"]["hard_date"] = (date.fromisoformat(full["summary"]["finish_date"]) - timedelta(days=45)).isoformat()
+    assert build_plan(kb(), p, [], TODAY)["status"] != "fits", "the earlier date doesn't fit as it is"
+    plan = build_plan(kb(), p, [], TODAY, mode="compress")
+    assert plan["status"] == "fits", plan.get("notes")
+    assert verify(kb(), p, [], plan) == []
+    trimmed = [m for m in plan["modules"].values() if m["form"] != "full"] if isinstance(plan["modules"], dict) else [m for m in plan["modules"] if m["form"] != "full"]
+    assert trimmed and all(m["class"] != "MUST" for m in trimmed)

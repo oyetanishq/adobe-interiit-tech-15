@@ -166,29 +166,32 @@ def _statements(mod: Any) -> list[str]:
 @pytest.mark.parametrize("kind", ["more_minutes", "later_date", "compress"])
 def test_a_track_that_doesnt_fit_comes_with_ways_to_make_room(sde_student: dict[str, Any], kind: str) -> None:
     c, uid = sde_student["client"], sde_student["id"]
-    with _db() as db:  # 2 h a day, and a date 18 days after Foundations ends: Backend doesn't fit as it is
+    # Backend is all must-haves, so only more time makes room for it; DSA's competitive programming is optional
+    # (tracks.json), so compress makes room by trimming it
+    track = "dsa" if kind == "compress" else "backend"
+    with _db() as db:  # 2 h a day, and a date 18 days after Foundations ends: the track doesn't fit as it is
         engine.update_settings(db, uid, weekday_minutes=[120] * 7, mode="full")
         finish = date.fromisoformat(engine.build(db, uid)["summary"]["finish_date"])
         engine.update_settings(db, uid, hard_date=finish + timedelta(days=18))
         engine.save_plan(db, uid, engine.build(db, uid), "Tight date (test)")
-    card = c.post("/api/me/tracks/preview", json={"op": "add_track", "ref": "backend"}).json()
+    card = c.post("/api/me/tracks/preview", json={"op": "add_track", "ref": track}).json()
     assert card["status"] == "impossible", card
     alt = card["alternatives"]
     fits = alt["fit_options"]
     fit = {"more_minutes": {"kind": "more_minutes", "minutes": fits["more_minutes_per_day"]},
            "later_date": {"kind": "later_date", "date": fits["later_date"]},
            "compress": {"kind": "compress"}}[kind]
-    if kind == "compress" and (alt.get("compress") or {}).get("status") != "fits":
-        pytest.skip("trimming optional work doesn't make room here")
+    if kind == "compress":
+        assert (alt.get("compress") or {}).get("status") == "fits", alt.get("compress")
     if kind != "compress" and not fits[{"more_minutes": "more_minutes_per_day", "later_date": "later_date"}[kind]]:
         pytest.skip(f"no {kind} makes room here")
-    r = c.post("/api/me/tracks/preview", json={"op": "add_track", "ref": "backend", "fit": fit})
+    r = c.post("/api/me/tracks/preview", json={"op": "add_track", "ref": track, "fit": fit})
     assert r.status_code == 200, r.text
     both = r.json()
     assert both["status"] == "pending", both  # one card: the track and what makes it fit
     assert c.get("/api/me/tracks").json()["goal_id"] == "sde:foundations"  # nothing changes before Apply
     assert c.post(f"/api/me/proposals/{both['id']}", json={"accept": True}).status_code == 200
-    assert c.get("/api/me/tracks").json()["goal_id"] == "sde:foundations+backend"
+    assert c.get("/api/me/tracks").json()["goal_id"] == f"sde:foundations+{track}"
     with _db() as db:
         s = engine.settings_row(db, uid)
     if kind == "more_minutes":

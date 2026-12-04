@@ -16,8 +16,14 @@ nothing the student already has planned twice; dropping a topic that another tar
 from __future__ import annotations
 
 from .kb import KB, GoalSkill, KBError, Variant
+from .policy import class_of
 
 SEP_DOMAIN, SEP_TRACK, SEP_PART = ":", "+", ";"
+
+# How necessary a track's target is, by the importance tracks.json gives it (a target it doesn't mark is MUST). The
+# values are the old fixed goals' (64 and 36), so a SHOULD module's one-shot keeps 64% of it and a COULD one 40%
+# (one_shot_floor); policy.json's must_cut 75 and should_cut 50 turn them back into the class.
+NECESSITY = {"MUST": 100, "SHOULD": 64, "COULD": 36}
 
 
 def is_domain_goal(goal_id: str | None) -> bool:
@@ -119,11 +125,29 @@ def build_variant(kb: KB, goal_id: str) -> Variant:
         raise KBError("UNKNOWN_GOAL", f"{goal_id!r} is not in canonical form ({make_id(kb, domain, tracks, add, drop)!r})")
     d = kb.domains[domain]
     chosen = topics(kb, goal_id)
+    # each target's necessity: its importance in the chosen tracks (the highest, when two tracks name it); a topic the
+    # student added by hand is MUST, since they asked for it. A topic that is only there because targets need it first
+    # is as necessary as the most necessary of those targets, so a prerequisite of a MUST target is MUST, and one only
+    # an optional target needs goes when that target does.
+    wanted: dict[str, int] = {}
+    for t in tracks:
+        for x in d.tracks[t].targets:
+            if x not in drop:
+                wanted[x] = max(wanted.get(x, 0), NECESSITY[d.tracks[t].importance_of(x)])
+    for x in add:
+        wanted[x] = NECESSITY["MUST"]
+    necessity: dict[str, int] = {}
+    for x, n in wanted.items():
+        for tid in closure(kb, {x}):
+            necessity[tid] = max(necessity.get(tid, 0), n)
     by_skill: dict[str, int] = {}
+    skill_necessity: dict[str, int] = {}
     for tid in chosen:
         t = kb.topics[tid]
         by_skill[t.skill_id] = max(by_skill.get(t.skill_id, 0), t.level)
-    skills = {s: GoalSkill(s, "MUST", level, 100) for s, level in by_skill.items()}
+        skill_necessity[t.skill_id] = max(skill_necessity.get(t.skill_id, 0), necessity[tid])
+    # a skill is as necessary as its most necessary topic (mastery, fit and the skill check read skills)
+    skills = {s: GoalSkill(s, class_of(skill_necessity[s], kb.policy), level, skill_necessity[s]) for s, level in by_skill.items()}
     name = f"{d.name}: " + " + ".join(d.tracks[t].name for t in tracks)
     if add:
         name += f" (+{len(add)} topic{'s' if len(add) > 1 else ''})"
@@ -135,7 +159,7 @@ def build_variant(kb: KB, goal_id: str) -> Variant:
             stages.setdefault(tid, i)
     for tid in chosen:
         stages.setdefault(tid, len(tracks))
-    return Variant(goal_id, name, skills, {tid: kb.topics[tid].level for tid in chosen}, frozenset(chosen), stages)
+    return Variant(goal_id, name, skills, {tid: kb.topics[tid].level for tid in chosen}, frozenset(chosen), stages, {tid: necessity[tid] for tid in chosen})
 
 
 class VariantMap(dict):

@@ -89,7 +89,10 @@
     "strategic_analysis_competitive_advantage",
     "operations_management",
     "case_interview_structuring"
-   ]
+   ],
+   "importance": {
+    "case_interview_structuring": "SHOULD"
+   }
   },
   {
    "track_id": "people",
@@ -129,7 +132,11 @@
     "market_taxation",
     "technical_analysis",
     "trading_systems_risk_psychology"
-   ]
+   ],
+   "importance": {
+    "technical_analysis": "COULD",
+    "trading_systems_risk_psychology": "COULD"
+   }
   },
   {
    "track_id": "ethics",
