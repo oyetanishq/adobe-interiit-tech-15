@@ -1,34 +1,40 @@
 /**
- * Mastery's "Skill tree" tab: the goal's topics drawn by Mermaid as a top-down flowchart, one box per skill, each
- * topic with the share of the level the goal needs that is shown, and the prerequisite links GET /api/me/mastery
- * sends (solid when what it needs is shown, dotted when not). A topic is
+ * Mastery's "Skill tree" tab, a skill atlas with three levels you move between by clicking:
+ *   1 Overview  the skill families as cards with their combined mastery and how they lead into each other,
+ *   2 Domain    one family's topics in stages, left to right (stage 1 needs nothing, later ones need earlier ones),
+ *   3 Skill     a side panel: how well the student knows it, why it is where it is, what it needs and opens, what to do.
+ * "All skills" in the sidebar draws every topic at once for those who want the whole map.
+ * A topic is
  *   mastered    the level the goal needs is shown (a due re-check is marked on it),
  *   in progress there is evidence or finished work, short of that level,
  *   ready       nothing yet, and everything it needs is shown up to the level the link asks,
  *   locked      something it needs is not.
- * Mermaid loads only when this tab opens, and draws again when the theme changes. Hovering a topic lights up all it
- * needs and all it opens; clicking one opens a panel that says why it is where it is and what to do about it.
+ * "Ready" is not "zero knowledge": a ready topic with no evidence reads "Not assessed". Links stay quiet until a topic is
+ * hovered or picked (Focus), when its whole chain lights up and the rest fades; "All" keeps every link in view.
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
-import { Maximize2, Minus, Plus, X } from "lucide-react";
+import { Check, ChevronRight, Lock, Maximize2, Minimize2, Minus, Play, Plus, RefreshCw, Search, X } from "lucide-react";
 import { fmtDate, type MasteryView, type SkillMastery, type TopicMastery } from "@/lib/learn";
 
 type Status = "mastered" | "refresh" | "progress" | "ready" | "locked";
-type Topic = { id: string; key: string; topic: TopicMastery; skill: SkillMastery; status: Status };
+type Topic = { id: string; si: number; topic: TopicMastery; skill: SkillMastery; hue: number; status: Status; assessed: boolean };
 type Edge = { from: string; to: string; level: number };
+type Link2 = { from: string; to: string; met: boolean };
+type Place = { x: number; y: number; stage: number };
+type Scope = "overview" | "all" | number; // a number is a skill family's index
 
 const LABEL: Record<Status, string> = { mastered: "Mastered", refresh: "Re-check due", progress: "In progress", ready: "Ready to start", locked: "Locked" };
 const TONE: Record<Status, string> = { mastered: "done", refresh: "soon", progress: "here", ready: "here", locked: "faint" };
+const ICON: Record<Status, typeof Check> = { mastered: Check, refresh: RefreshCw, progress: Play, ready: Play, locked: Lock };
+const HUES = [212, 158, 28, 282, 340, 188, 96, 14];
 
-// box colours for each status, as the page's pills: [fill, border, text], light then dark
-const COLOURS: Record<Status, [string, string, string][]> = {
-	mastered: [["#ecf6ef", "#b9d9c3", "#22583a"], ["#1a201c", "#2f4a37", "#8cc9a0"]],
-	refresh: [["#faf4ea", "#e2cfb0", "#6b4a1a"], ["#201d17", "#4a3c28", "#d4b07c"]],
-	progress: [["#edf2ff", "#b7c8ea", "#2f4677"], ["#1c1f27", "#34405a", "#a3bcef"]],
-	ready: [["#ffffff", "#6f8fcf", "#2f4677"], ["#161616", "#6d93d8", "#a3bcef"]],
-	locked: [["#f6f7fa", "#cfd6e2", "#7a8394"], ["#1b1b1d", "#33373e", "#7d8697"]],
-};
+// card and grid sizes, in px at 100%
+type Dims = { w: number; h: number; gx: number; gy: number };
+const TOPIC_DIMS: Dims = { w: 224, h: 72, gx: 64, gy: 14 };
+const DOMAIN_DIMS: Dims = { w: 264, h: 112, gx: 76, gy: 18 };
+const HEAD = 44;
+const PAD = 20;
 
 function statusOf(t: TopicMastery, needs: Edge[], byId: Map<string, TopicMastery>): Status {
 	if (t.state === "refresh") return "refresh";
@@ -40,11 +46,8 @@ function statusOf(t: TopicMastery, needs: Edge[], byId: Map<string, TopicMastery
 /** How much of the level the goal needs is shown */
 const percent = (t: TopicMastery) => Math.round((Math.min(t.shown_level, t.required_level) / t.required_level) * 100);
 
-/** Text Mermaid shows as is: no quotes, brackets or markup of its own */
-const plain = (s: string) => s.replace(/["<>[\]{}|#;`]/g, " ").replace(/\s+/g, " ").trim();
-
 function graph(view: MasteryView) {
-	const all = view.skills.flatMap((s) => s.topics.map((t) => ({ t, s })));
+	const all = view.skills.flatMap((s, si) => s.topics.map((t) => ({ t, s, si })));
 	const byId = new Map(all.map(({ t }) => [t.topic_id, t]));
 	const edges: Edge[] = (view.prerequisites ?? []).filter((p) => p.in_goal && byId.has(p.from) && byId.has(p.to) && p.from !== p.to);
 	const into = new Map<string, Edge[]>();
@@ -53,66 +56,105 @@ function graph(view: MasteryView) {
 		into.set(e.to, [...(into.get(e.to) ?? []), e]);
 		out.set(e.from, [...(out.get(e.from) ?? []), e]);
 	}
-	const topics = new Map<string, Topic>(all.map(({ t, s }, i) => [t.topic_id, { id: t.topic_id, key: `t${i}`, topic: t, skill: s, status: statusOf(t, into.get(t.topic_id) ?? [], byId) }]));
-	return { topics, edges, into, out };
-}
+	const topics = new Map<string, Topic>(
+		all.map(({ t, s, si }) => [t.topic_id, { id: t.topic_id, si, topic: t, skill: s, hue: HUES[si % HUES.length], status: statusOf(t, into.get(t.topic_id) ?? [], byId), assessed: t.items > 0 || t.modules_finished > 0 || t.state !== "unknown" }]),
+	);
+	const order = new Map(all.map(({ t, si }, i) => [t.topic_id, si * 1000 + i]));
 
-function source(view: MasteryView, topics: Map<string, Topic>, edges: Edge[], dark: boolean): string {
-	const lines = ["flowchart TD"];
-	view.skills.forEach((s, i) => {
-		lines.push(`  subgraph s${i}["${plain(s.name)}"]`, "    direction TB");
-		for (const t of s.topics) {
-			const n = topics.get(t.topic_id)!;
-			lines.push(`    ${n.key}["<b>${plain(t.name)}</b><br/><b>${percent(t)}%</b> · ${LABEL[n.status]}"]`, `    class ${n.key} ${n.status}`);
-		}
-		lines.push("  end");
+	// the skill families: combined mastery and the links between them
+	const domains = view.skills.map((skill, si) => {
+		const mine = skill.topics.map((t) => topics.get(t.topic_id)!);
+		return {
+			id: `d${si}`,
+			si,
+			skill,
+			hue: HUES[si % HUES.length],
+			count: mine.length,
+			mastered: mine.filter((t) => t.status === "mastered" || t.status === "refresh").length,
+			ready: mine.filter((t) => t.status === "ready" || t.status === "progress").length,
+			pct: mine.length ? Math.round(mine.reduce((n, t) => n + percent(t.topic), 0) / mine.length) : 0,
+			next: mine.find((t) => t.status === "progress") ?? mine.find((t) => t.status === "ready"),
+		};
 	});
-	edges.forEach((e) => {
+	const across = new Map<string, Link2>();
+	for (const e of edges) {
 		const a = topics.get(e.from)!;
+		const b = topics.get(e.to)!;
+		if (a.si === b.si) continue;
+		const key = `d${a.si}>d${b.si}`;
 		const met = a.topic.shown_level >= e.level;
-		lines.push(`  ${a.key} ${met ? "-->" : "-.->"} ${topics.get(e.to)!.key}`);
+		const have = across.get(key);
+		across.set(key, { from: `d${a.si}`, to: `d${b.si}`, met: (have?.met ?? true) && met });
+	}
+	return { topics, edges, into, out, order, domains, domainLinks: [...across.values()] };
+}
+
+/** Stages by the longest chain of needs behind each node, rows by where what they need sits (so links cross as little as they can) */
+function lay(ids: string[], links: { from: string; to: string }[], order: Map<string, number>, d: Dims) {
+	const set = new Set(ids);
+	const into = new Map<string, string[]>();
+	for (const l of links) if (set.has(l.from) && set.has(l.to)) into.set(l.to, [...(into.get(l.to) ?? []), l.from]);
+	const stageOf = new Map<string, number>();
+	const walking = new Set<string>();
+	const stage = (id: string): number => {
+		const known = stageOf.get(id);
+		if (known !== undefined) return known;
+		if (walking.has(id)) return 0;
+		walking.add(id);
+		const n = Math.max(-1, ...(into.get(id) ?? []).map(stage)) + 1;
+		walking.delete(id);
+		stageOf.set(id, n);
+		return n;
+	};
+	ids.forEach(stage);
+	const stages = Math.max(0, ...stageOf.values()) + 1;
+	const columns: string[][] = Array.from({ length: stages }, () => []);
+	ids.forEach((id) => columns[stageOf.get(id)!].push(id));
+	const rows = new Map<string, number>();
+	const places = new Map<string, Place>();
+	columns.forEach((col, c) => {
+		const key = (id: string) => {
+			const ps = (into.get(id) ?? []).map((f) => rows.get(f)).filter((n): n is number => n !== undefined);
+			return ps.length ? ps.reduce((a, b) => a + b, 0) / ps.length : Infinity;
+		};
+		col.sort((a, b) => (c === 0 ? 0 : key(a) - key(b)) || (order.get(a) ?? 0) - (order.get(b) ?? 0));
+		col.forEach((id, r) => {
+			rows.set(id, r);
+			places.set(id, { stage: c, x: PAD + c * (d.w + d.gx), y: PAD + HEAD + r * (d.h + d.gy) });
+		});
 	});
-	for (const [status, pair] of Object.entries(COLOURS)) {
-		const [fill, stroke, color] = pair[dark ? 1 : 0];
-		const dash = status === "locked" ? ",stroke-dasharray:4 3" : "";
-		const width = status === "ready" ? "1.6px" : "1px";
-		lines.push(`  classDef ${status} fill:${fill},stroke:${stroke},stroke-width:${width},color:${color}${dash}`);
-	}
-	return lines.join("\n");
+	const tallest = Math.max(1, ...columns.map((c) => c.length));
+	const size: [number, number] = [PAD * 2 + stages * d.w + (stages - 1) * d.gx, PAD * 2 + HEAD + tallest * d.h + (tallest - 1) * d.gy];
+	return { places, stages, size };
 }
 
-/** Everything reachable from a topic one way: all it needs, all the way back, or all it opens, all the way on */
-function reach(id: string, step: Map<string, Edge[]>, next: (e: Edge) => string): Set<string> {
-	const seen = new Set<string>();
-	const stack = [id];
-	while (stack.length) {
-		for (const e of step.get(stack.pop()!) ?? []) {
-			const n = next(e);
-			if (!seen.has(n)) {
-				seen.add(n);
-				stack.push(n);
-			}
-		}
-	}
-	return seen;
+function Ring({ pct, size, children }: { pct: number; size: number; children?: React.ReactNode }) {
+	const r = (size - 6) / 2;
+	const c = 2 * Math.PI * r;
+	return (
+		<span className="mst-ring" style={{ width: size, height: size }}>
+			<svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
+				<circle cx={size / 2} cy={size / 2} r={r} className="mst-ring-track" />
+				<circle cx={size / 2} cy={size / 2} r={r} className="mst-ring-fill" strokeDasharray={c} strokeDashoffset={c * (1 - pct / 100)} transform={`rotate(-90 ${size / 2} ${size / 2})`} />
+			</svg>
+			<span>{children}</span>
+		</span>
+	);
 }
-
-const TITLE_INSET = 8;
-const isDark = () => document.documentElement.dataset.theme === "dark";
-let drawn = 0;
 
 export default function SkillTree({ view }: { view: MasteryView }) {
-	const { topics, edges, into, out } = useMemo(() => graph(view), [view]);
-	const byKey = useMemo(() => new Map([...topics.values()].map((t) => [t.key, t])), [topics]);
+	const { topics, edges, into, out, order, domains, domainLinks } = useMemo(() => graph(view), [view]);
 	const host = useRef<HTMLDivElement>(null);
-	const [dark, setDark] = useState(isDark);
-	const [svg, setSvg] = useState<string | null>(null);
-	const [failed, setFailed] = useState<string | null>(null);
+	const [scope, setScope] = useState<Scope>("overview");
 	const [picked, setPicked] = useState<string | null>(null);
 	const [hover, setHover] = useState<string | null>(null);
-	const [natural, setNatural] = useState<[number, number] | null>(null);
+	const [q, setQ] = useState("");
+	const [mode, setMode] = useState<"focus" | "all">("focus");
+	const [full, setFull] = useState(false);
+	const [want, setWant] = useState<string | null>(null);
 	const [zoom, setZoom] = useState<number | null>(null); // null: the opening size, readable and as wide as fits
 	const [room, setRoom] = useState(0);
+	const drag = useRef<{ x: number; y: number; left: number; top: number; moved: boolean } | null>(null);
 	useEffect(() => {
 		const el = host.current;
 		if (!el) return;
@@ -120,196 +162,291 @@ export default function SkillTree({ view }: { view: MasteryView }) {
 		watch.observe(el);
 		return () => watch.disconnect();
 	}, []);
-	const drag = useRef<{ x: number; y: number; left: number; top: number; moved: boolean } | null>(null);
-
 	useEffect(() => {
-		const watch = new MutationObserver(() => setDark(isDark()));
-		watch.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
-		const close = (e: KeyboardEvent) => e.key === "Escape" && setPicked(null);
+		const close = (e: KeyboardEvent) => {
+			if (e.key !== "Escape") return;
+			if (full) setFull(false);
+			else setPicked(null);
+		};
 		window.addEventListener("keydown", close);
-		return () => {
-			watch.disconnect();
-			window.removeEventListener("keydown", close);
+		return () => window.removeEventListener("keydown", close);
+	}, [full]);
+
+	const overview = scope === "overview";
+	const dims = overview ? DOMAIN_DIMS : TOPIC_DIMS;
+	const shown = useMemo(() => [...topics.values()].filter((t) => scope === "all" || t.si === scope), [topics, scope]);
+	const links: Link2[] = useMemo(
+		() => (overview ? domainLinks : edges.filter((e) => scope === "all" || (topics.get(e.from)!.si === scope && topics.get(e.to)!.si === scope)).map((e) => ({ from: e.from, to: e.to, met: topics.get(e.from)!.topic.shown_level >= e.level }))),
+		[overview, domainLinks, edges, topics, scope],
+	);
+	const ids = useMemo(() => (overview ? domains.map((d) => d.id) : shown.map((t) => t.id)), [overview, domains, shown]);
+	const domainOrder = useMemo(() => new Map(domains.map((d) => [d.id, d.si])), [domains]);
+	const { places, stages, size } = useMemo(() => lay(ids, links, overview ? domainOrder : order, dims), [ids, links, overview, domainOrder, order, dims]);
+
+	// the chain through the hovered or picked card
+	const active = hover ?? (overview ? null : picked);
+	const chain = useMemo(() => {
+		const a = new Map<string, string[]>();
+		const b = new Map<string, string[]>();
+		for (const l of links) {
+			a.set(l.to, [...(a.get(l.to) ?? []), l.from]);
+			b.set(l.from, [...(b.get(l.from) ?? []), l.to]);
+		}
+		const walk = (start: string, m: Map<string, string[]>) => {
+			const seen = new Set<string>();
+			const stack = [start];
+			while (stack.length) for (const n of m.get(stack.pop()!) ?? []) if (!seen.has(n)) (seen.add(n), stack.push(n));
+			return seen;
 		};
-	}, []);
+		return active ? { needs: walk(active, a), opens: walk(active, b) } : { needs: new Set<string>(), opens: new Set<string>() };
+	}, [active, links]);
+	const lit = (id: string) => !active || id === active || chain.needs.has(id) || chain.opens.has(id);
+	const edgeOn = (l: Link2) => !!active && (((l.to === active || chain.needs.has(l.to)) && (l.from === active || chain.needs.has(l.from))) || ((l.from === active || chain.opens.has(l.from)) && chain.opens.has(l.to)));
 
-	useEffect(() => {
-		let live = true;
-		(async () => {
-			const { default: mermaid } = await import("mermaid");
-			const font = getComputedStyle(document.body).fontFamily;
-			mermaid.initialize({
-				startOnLoad: false,
-				securityLevel: "strict",
-				theme: "base",
-				fontFamily: font,
-				themeVariables: dark
-					? { fontFamily: font, fontSize: "13px", background: "#161616", primaryColor: "#1b1b1d", primaryTextColor: "#c7d2e7", lineColor: "#4b5566", clusterBkg: "#141518", clusterBorder: "#2a2f37", titleColor: "#929caf" }
-					: { fontFamily: font, fontSize: "13px", background: "#ffffff", primaryColor: "#f6f7fa", primaryTextColor: "#202838", lineColor: "#9aa8bd", clusterBkg: "#f7f9fd", clusterBorder: "#dce4f0", titleColor: "#5d6678" },
-				flowchart: { htmlLabels: true, curve: "basis", nodeSpacing: 22, rankSpacing: 44, padding: 9, useMaxWidth: false, wrappingWidth: 170, subGraphTitleMargin: { top: TITLE_INSET, bottom: 12 } },
-			});
-			const { svg } = await mermaid.render(`mst-tree-${++drawn}`, source(view, topics, edges, dark));
-			if (live) {
-				setSvg(svg);
-				setFailed(null);
-			}
-		})().catch((e: unknown) => live && setFailed(e instanceof Error ? e.message : String(e)));
-		return () => {
-			live = false;
-		};
-	}, [view, topics, edges, dark]);
-
-	// the drawn boxes and lines: which topic or link each one is
-	const keyOf = (el: Element | null) => {
-		const node = el?.closest("g.node");
-		const m = node?.id.match(/flowchart-(t\d+)-/);
-		return m ? byKey.get(m[1])?.id ?? null : null;
-	};
-	useEffect(() => {
-		const root = host.current;
-		if (!root || !svg) return;
-		const drawing = root.querySelector("svg");
-		// each skill's name in its box's top left corner, as far from the top as from the left (Mermaid keeps that strip free)
-		root.querySelectorAll("g.cluster").forEach((c) => {
-			const rect = c.querySelector(":scope > rect");
-			const label = c.querySelector(":scope > g.cluster-label");
-			if (rect && label) label.setAttribute("transform", `translate(${Number(rect.getAttribute("x")) + TITLE_INSET}, ${Number(rect.getAttribute("y")) + TITLE_INSET})`);
-		});
-		const box = drawing?.viewBox.baseVal;
-		if (box) setNatural([box.width, box.height]);
-		root.querySelectorAll<SVGGElement>("g.node").forEach((g) => {
-			const id = keyOf(g);
-			if (!id) return;
-			g.setAttribute("tabindex", "0");
-			g.setAttribute("role", "button");
-			g.setAttribute("aria-label", `${topics.get(id)!.topic.name}, ${topics.get(id)!.skill.name}: ${percent(topics.get(id)!.topic)}%, ${LABEL[topics.get(id)!.status]}`);
-		});
-		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [svg]);
-
-	// light up the path through the hovered or picked topic
-	const active = hover ?? picked;
-	useEffect(() => {
-		const root = host.current;
-		if (!root || !svg) return;
-		const needs = active ? reach(active, into, (e) => e.from) : new Set<string>();
-		const opens = active ? reach(active, out, (e) => e.to) : new Set<string>();
-		const lit = (id: string) => !active || id === active || needs.has(id) || opens.has(id);
-		root.querySelectorAll<SVGGElement>("g.node").forEach((g) => {
-			const id = keyOf(g);
-			if (!id) return;
-			g.classList.toggle("is-dim", !lit(id));
-			g.classList.toggle("is-picked", id === picked);
-		});
-		root.querySelectorAll<SVGPathElement>("path.flowchart-link, .edgePaths path").forEach((p) => {
-			const m = p.id.match(/L_(t\d+)_(t\d+)_/);
-			if (!m) return;
-			const a = byKey.get(m[1])?.id;
-			const b = byKey.get(m[2])?.id;
-			if (!a || !b) return;
-			const on = !!active && (((b === active || needs.has(b)) && (a === active || needs.has(a))) || ((a === active || opens.has(a)) && opens.has(b)));
-			p.classList.toggle("is-on", on);
-			p.classList.toggle("is-dim", !!active && !on);
-		});
-		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [svg, active, picked]);
+	// search: topics and families whose name has the text
+	const needle = q.trim().toLowerCase();
+	const hits = useMemo(() => {
+		if (!needle) return null;
+		const topicHits = [...topics.values()].filter((t) => t.topic.name.toLowerCase().includes(needle) || t.skill.name.toLowerCase().includes(needle));
+		const set = new Set<string>(topicHits.map((t) => t.id));
+		domains.forEach((d) => (d.skill.name.toLowerCase().includes(needle) || topicHits.some((t) => t.si === d.si)) && set.add(d.id));
+		return { set, first: topicHits[0], firstDomain: domains.find((d) => set.has(d.id)) };
+	}, [needle, topics, domains]);
 
 	const counts = { done: 0, todo: 0, locked: 0 };
 	topics.forEach((t) => (t.status === "mastered" || t.status === "refresh" ? counts.done++ : t.status === "locked" ? counts.locked++ : counts.todo++));
-	const next = [...topics.values()].find((t) => t.status === "ready");
+	const next = [...topics.values()].find((t) => t.status === "progress") ?? [...topics.values()].find((t) => t.status === "ready");
 	const spot = picked ? topics.get(picked) : undefined;
-	const pick = (id: string | null) => {
+
+	const open = (to: Scope, id?: string) => {
+		setScope(to);
+		setPicked(id ?? null);
+		setHover(null);
+		setZoom(null);
+		const start = id ?? (to === "overview" ? undefined : [...topics.values()].find((t) => (to === "all" || t.si === to) && (t.status === "progress" || t.status === "ready"))?.id);
+		setWant(start ?? null);
+		host.current?.scrollTo({ left: 0, top: 0 });
+	};
+	const pick = (id: string) => {
+		const t = topics.get(id);
+		if (!t) return;
+		if (typeof scope === "number" && t.si !== scope) return open(t.si, id);
+		if (overview) return open(t.si, id);
 		setPicked((cur) => (cur === id ? null : id));
-		// bring it to the middle of what the panel leaves visible
-		const root = host.current;
-		const key = id && topics.get(id)?.key;
-		const g = key ? root?.querySelector(`g.node[id*="flowchart-${key}-"]`) : null;
-		if (!root || !g) return;
-		const box = g.getBoundingClientRect();
-		const frame = root.getBoundingClientRect();
-		const wide = root.clientWidth - (root.clientWidth > 700 ? 340 : 0);
-		root.scrollTo({ left: root.scrollLeft + box.left - frame.left + box.width / 2 - wide / 2, top: root.scrollTop + box.top - frame.top + box.height / 2 - root.clientHeight / 2, behavior: "smooth" });
+		setWant(id);
 	};
 
-	// zoom: the svg is drawn at its natural size and scaled by its width
-	const fit = natural && room ? Math.min(1, (room - 36) / natural[0]) : 1;
-	const scale = zoom ?? Math.max(fit, 0.72);
-	const zoomBy = (f: number) => setZoom(Math.min(1.6, Math.max(0.3, Math.round(scale * f * 100) / 100)));
+	const fit = room ? Math.min(1, (room - 4) / size[0]) : 1;
+	const scale = zoom ?? Math.max(fit, overview ? 0.6 : 0.8);
+	const zoomBy = (f: number) => setZoom(Math.min(1.5, Math.max(0.4, Math.round(scale * f * 100) / 100)));
 	useEffect(() => {
-		const el = host.current?.querySelector("svg");
-		if (el && natural) {
-			el.setAttribute("width", String(natural[0] * scale));
-			el.setAttribute("height", String(natural[1] * scale));
-		}
-	}, [svg, natural, scale]);
+		const root = host.current;
+		const at = want ? places.get(want) : undefined;
+		if (!root || !want || !at) return;
+		root.scrollTo({ left: (at.x + dims.w / 2) * scale - root.clientWidth / 2, top: (at.y + dims.h / 2) * scale - root.clientHeight / 2, behavior: "smooth" });
+		setWant(null);
+	}, [want, places, scale, dims]);
+
+	const curve = (l: Link2) => {
+		const a = places.get(l.from);
+		const b = places.get(l.to);
+		if (!a || !b) return "";
+		const x1 = a.x + dims.w;
+		const y1 = a.y + dims.h / 2;
+		const x2 = b.x;
+		const y2 = b.y + dims.h / 2;
+		const d = Math.max(36, (x2 - x1) / 2);
+		return `M${x1},${y1} C${x1 + d},${y1} ${x2 - d},${y2} ${x2},${y2}`;
+	};
+	const scopeName = overview ? "Overview" : scope === "all" ? "All skills" : domains[scope].skill.name;
 
 	return (
 		<section className="mst-card mst-tree" aria-labelledby="mst-tree-title">
 			<div className="mst-card-heading">
 				<div>
-					<h2 id="mst-tree-title">Skill tree</h2>
-					<p>Topics unlock top to bottom: each needs the ones whose arrows run into it. A dotted arrow is a need not yet met.</p>
+					<h2 id="mst-tree-title">Skill atlas</h2>
+					<p>Your skills by family. Pick a family to see its skills, and a skill to see how well you know it and what to do next.</p>
 				</div>
 				{next && (
-					<button type="button" className="mst-button mst-tree-next" onClick={() => pick(next.id)}>
+					<button type="button" className="mst-button mst-tree-next" onClick={() => open(next.si, next.id)}>
 						Next up: {next.topic.name}
 					</button>
 				)}
 			</div>
-			<p className="mst-tree-counts">
+			<div className="mst-tree-counts">
 				<span className="mst-pill is-done">{counts.done} mastered</span>
 				<span className="mst-pill is-here">{counts.todo} to do</span>
 				<span className="mst-pill is-faint">{counts.locked} locked</span>
-			</p>
+			</div>
 
-			<div className="mst-tree-frame">
-				<div className="mst-tree-zoom" role="group" aria-label="Zoom">
-					<button type="button" aria-label="Zoom out" onClick={() => zoomBy(1 / 1.2)}>
-						<Minus size={14} />
+			<div className={`mst-tree-frame${full ? " is-full" : ""}${spot ? " has-panel" : ""}`}>
+				<nav className="mst-tree-nav" aria-label="Skill families">
+					<h4>Atlas</h4>
+					<button type="button" className={overview ? "is-on" : ""} onClick={() => open("overview")}>
+						<span>Overview</span>
 					</button>
-					<button type="button" className="is-wide" aria-label="Fit to width" onClick={() => setZoom(fit)}>
-						<Maximize2 size={12} /> {Math.round(scale * 100)}%
+					<button type="button" className={scope === "all" ? "is-on" : ""} onClick={() => open("all")}>
+						<span>All skills</span>
+						<small>{topics.size}</small>
 					</button>
-					<button type="button" aria-label="Zoom in" onClick={() => zoomBy(1.2)}>
-						<Plus size={14} />
-					</button>
+					<h4>Families</h4>
+					{domains.map((d) => (
+						<button key={d.id} type="button" className={scope === d.si ? "is-on" : ""} onClick={() => open(d.si)} style={{ ["--hue" as string]: d.hue }}>
+							<i className="mst-dot" />
+							<span>{d.skill.name}</span>
+							<small>{d.pct}%</small>
+						</button>
+					))}
+				</nav>
+
+				<div className="mst-tree-main">
+					<div className="mst-tree-tools">
+						<div className="mst-tree-crumbs">
+							<button type="button" onClick={() => open("overview")} disabled={overview}>Atlas</button>
+							{!overview && (
+								<>
+									<ChevronRight size={14} />
+									<strong>{scopeName}</strong>
+								</>
+							)}
+						</div>
+						<label className="mst-tree-search">
+							<Search size={14} />
+							<input
+								type="search"
+								value={q}
+								placeholder="Search skills"
+								aria-label="Search skills"
+								onChange={(e) => setQ(e.target.value)}
+								onKeyDown={(e) => {
+									if (e.key !== "Enter" || !hits) return;
+									if (hits.first) open(hits.first.si, hits.first.id);
+									else if (hits.firstDomain) open(hits.firstDomain.si);
+								}}
+							/>
+						</label>
+						<div className="mst-tree-seg" role="group" aria-label="Links">
+							<button type="button" className={mode === "focus" ? "is-on" : ""} aria-pressed={mode === "focus"} onClick={() => setMode("focus")} title="Show links only for the skill you point at">Focus</button>
+							<button type="button" className={mode === "all" ? "is-on" : ""} aria-pressed={mode === "all"} onClick={() => setMode("all")} title="Always show every link">All links</button>
+						</div>
+						<button type="button" className="mst-tree-icon" aria-label={full ? "Exit full screen" : "Full screen"} onClick={() => setFull((f) => !f)}>
+							{full ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
+						</button>
+					</div>
+
+					<div className="mst-tree-stagewrap">
+						<div className="mst-tree-zoom" role="group" aria-label="Zoom">
+							<button type="button" aria-label="Zoom out" onClick={() => zoomBy(1 / 1.2)}>
+								<Minus size={14} />
+							</button>
+							<button type="button" className="is-wide" aria-label="Fit to width" onClick={() => setZoom(fit)}>
+								<Maximize2 size={12} /> {Math.round(scale * 100)}%
+							</button>
+							<button type="button" aria-label="Zoom in" onClick={() => zoomBy(1.2)}>
+								<Plus size={14} />
+							</button>
+						</div>
+						<ul className="mst-tree-legend" aria-label="Legend">
+							<li><i className="is-line" /> need met</li>
+							<li><i className="is-line is-dashed" /> not met yet</li>
+						</ul>
+						<div
+							ref={host}
+							className="mst-tree-diagram"
+							onPointerDown={(e) => {
+								if (e.pointerType === "mouse" && host.current) drag.current = { x: e.clientX, y: e.clientY, left: host.current.scrollLeft, top: host.current.scrollTop, moved: false };
+							}}
+							onPointerMove={(e) => {
+								const d = drag.current;
+								if (!d || !host.current) return;
+								if (Math.abs(e.clientX - d.x) + Math.abs(e.clientY - d.y) > 5) d.moved = true;
+								if (d.moved) {
+									host.current.scrollLeft = d.left - (e.clientX - d.x);
+									host.current.scrollTop = d.top - (e.clientY - d.y);
+								}
+							}}
+							onPointerUp={() => setTimeout(() => (drag.current = null), 0)}
+							onMouseLeave={() => {
+								setHover(null);
+								drag.current = null;
+							}}
+						>
+							<div className="mst-tree-sizer" style={{ width: size[0] * scale, height: size[1] * scale }}>
+								<div className="mst-tree-canvas" style={{ width: size[0], height: size[1], transform: `scale(${scale})` }}>
+									{Array.from({ length: stages }, (_, c) => (
+										<div key={c} className="mst-tree-stage" style={{ left: PAD + c * (dims.w + dims.gx) - 8, width: dims.w + 16, height: size[1] - PAD }}>
+											<span>{c === 0 ? "Stage 1 · Start here" : `Stage ${c + 1}`}</span>
+										</div>
+									))}
+									<svg className={`mst-tree-edges is-${mode}`} width={size[0]} height={size[1]} aria-hidden="true">
+										{links.map((l) => (
+											<path key={`${l.from}>${l.to}`} d={curve(l)} className={`${l.met ? "" : "is-unmet "}${edgeOn(l) ? "is-on" : active && mode === "focus" ? "is-dim" : ""}`} />
+										))}
+									</svg>
+
+									{overview
+										? domains.map((d) => {
+												const at = places.get(d.id)!;
+												const done = d.mastered === d.count;
+												const idle = !done && d.ready === 0;
+												return (
+													<button
+														key={d.id}
+														type="button"
+														className={`mst-tree-card is-domain ${done ? "is-mastered" : idle ? "is-locked" : "is-progress"}${hits && !hits.set.has(d.id) ? " is-dim" : mode === "focus" && !lit(d.id) ? " is-dim" : ""}`}
+														style={{ left: at.x, top: at.y, width: dims.w, height: dims.h, ["--hue" as string]: d.hue }}
+														aria-label={`${d.skill.name}: ${d.pct}% mastery, ${d.mastered} of ${d.count} skills mastered. Open`}
+														onMouseEnter={() => setHover(d.id)}
+														onFocus={() => setHover(d.id)}
+														onBlur={() => setHover(null)}
+														onClick={() => !drag.current?.moved && open(d.si)}
+													>
+														<Ring pct={d.pct} size={60}>{done ? <Check size={20} strokeWidth={2.6} /> : <b>{d.pct}%</b>}</Ring>
+														<span className="mst-tree-body">
+															<strong>{d.skill.name}</strong>
+															<span className="mst-tree-sub">{d.mastered} of {d.count} skills mastered</span>
+															<span className="mst-tree-sub">{d.next ? `Next: ${d.next.topic.name}` : done ? "All done" : "Needs other families first"}</span>
+														</span>
+														<ChevronRight className="mst-tree-go" size={16} />
+													</button>
+												);
+											})
+										: shown.map((n) => {
+												const at = places.get(n.id)!;
+												const Icon = ICON[n.status];
+												const pct = percent(n.topic);
+												const outside = (into.get(n.id) ?? []).filter((e) => topics.get(e.from)!.si !== n.si);
+												return (
+													<button
+														key={n.id}
+														type="button"
+														className={`mst-tree-card is-${n.status}${n.id === picked ? " is-picked" : ""}${hits && !hits.set.has(n.id) ? " is-dim" : mode === "focus" && !lit(n.id) ? " is-dim" : ""}`}
+														style={{ left: at.x, top: at.y, width: dims.w, height: dims.h, ["--hue" as string]: n.hue }}
+														title={outside.length ? `Also needs: ${outside.map((e) => topics.get(e.from)!.topic.name).join(", ")}` : undefined}
+														aria-label={`${n.topic.name}, ${n.skill.name}: ${n.assessed ? `${pct}%` : "not assessed"}, ${LABEL[n.status]}`}
+														aria-pressed={n.id === picked}
+														onMouseEnter={() => setHover(n.id)}
+														onFocus={() => setHover(n.id)}
+														onBlur={() => setHover(null)}
+														onClick={() => !drag.current?.moved && pick(n.id)}
+													>
+														<Ring pct={pct} size={40}>{n.status === "locked" ? <Lock size={14} /> : n.status === "mastered" ? <Check size={16} strokeWidth={2.6} /> : n.assessed ? <b>{pct}%</b> : <b>–</b>}</Ring>
+														<span className="mst-tree-body">
+															<strong>{n.topic.name}</strong>
+															<span className="mst-tree-sub">
+																<Icon size={11} strokeWidth={2.6} /> {n.status === "ready" ? "Ready · not assessed" : LABEL[n.status]}
+																{scope === "all" && <em> · {n.skill.name}</em>}
+															</span>
+														</span>
+														{outside.length > 0 && <span className="mst-tree-ext">↗ {outside.length}</span>}
+													</button>
+												);
+											})}
+								</div>
+							</div>
+						</div>
+					</div>
 				</div>
-				<div
-					ref={host}
-					className="mst-tree-diagram"
-					onPointerDown={(e) => {
-						if (e.pointerType === "mouse" && host.current) drag.current = { x: e.clientX, y: e.clientY, left: host.current.scrollLeft, top: host.current.scrollTop, moved: false };
-					}}
-					onPointerMove={(e) => {
-						const d = drag.current;
-						if (!d || !host.current) return;
-						if (Math.abs(e.clientX - d.x) + Math.abs(e.clientY - d.y) > 5) d.moved = true;
-						if (d.moved) {
-							host.current.scrollLeft = d.left - (e.clientX - d.x);
-							host.current.scrollTop = d.top - (e.clientY - d.y);
-						}
-					}}
-					onPointerUp={() => setTimeout(() => (drag.current = null), 0)}
-					onClick={(e) => {
-						if (drag.current?.moved) return;
-						const id = keyOf(e.target as Element);
-						if (id) pick(id);
-					}}
-					onKeyDown={(e) => {
-						const id = keyOf(e.target as Element);
-						if (id && (e.key === "Enter" || e.key === " ")) {
-							e.preventDefault();
-							pick(id);
-						}
-					}}
-					onMouseOver={(e) => setHover(keyOf(e.target as Element))}
-					onMouseLeave={() => {
-						setHover(null);
-						drag.current = null;
-					}}
-					dangerouslySetInnerHTML={svg ? { __html: svg } : undefined}
-				/>
-				{!svg && <p className="mst-note mst-tree-wait">{failed ? `The tree could not be drawn: ${failed}` : "Drawing your tree…"}</p>}
 
 				{spot && (
 					<aside className="mst-tree-panel" aria-label={`${spot.topic.name} details`}>
@@ -374,10 +511,9 @@ function TopicList({ title, items, topics, onPick, empty }: { title: string; ite
 								<button type="button" onClick={() => onPick(id)}>
 									<span>{t.topic.name}</span>
 									<small>
-										<span className={`mst-pill is-${TONE[t.status]}`}>
-											{percent(t.topic)}% · {LABEL[t.status]}
-										</span>
+										<span className={`mst-pill is-${TONE[t.status]}`}>{t.assessed ? `${percent(t.topic)}% · ` : ""}{LABEL[t.status]}</span>
 										{level !== null && ` needs level ${level}`}
+										{` · ${t.skill.name}`}
 									</small>
 								</button>
 							</li>
