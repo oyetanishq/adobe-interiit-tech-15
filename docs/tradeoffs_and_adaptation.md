@@ -68,9 +68,9 @@ This document describes how the Learning Buddy balances **learning effectiveness
   - So all 1,570 modules across the 11 personas' roadmaps are MUST `[VERIFIED]`, and MUST modules are never cut (`api/roadmap/compress.py:15`).
 - **What happens instead:** "keep the date, trim optional work" ends with `"MUST modules alone do not fit before the hard date"` and zero cuts.
 - **The lever that works:** narrowing the goal, i.e. dropping a track or a topic.
-- **Second finding:** the seed has no course→topic links (`course_topics.csv` is absent).
-  - Course grades therefore do not affect the roadmap, and this term's courses do not "cover" goal topics.
-  - Both mechanisms are built and tested, but only on the test catalogue.
+- **Second finding (now fixed: B2):** the seed had no course→topic links (`course_topics.csv` was absent).
+  - Course grades therefore did not affect the roadmap, and this term's courses did not "cover" goal topics.
+  - Both mechanisms were built and tested, but only on the test catalogue. The seed now maps 44 courses to 95 topics (B2 in section 10).
 
 See Section 10 for the fixes.
 
@@ -142,7 +142,7 @@ A 4×4 matrix of the axes. Each cell names the mechanism that handles that pair.
 
 | Lever | Axes | Value | Line | Status |
 |---|---|---|---|---|
-| Prior P0 / after a strong grade | Effectiveness | 0.20 / 0.45 | :18 | [VERIFIED] / grade path inactive in seed |
+| Prior P0 / after a strong grade | Effectiveness | 0.20 / 0.45 | :18 | [VERIFIED]; grade path active since B2 |
 | SLIP, LEARN | Effectiveness | 0.10, 0.10 | :19 | [VERIFIED] |
 | Guess per item kind | Effectiveness ↔ Complexity | practical 0.03; written 0.05; "why" 0.08; level-3 MCQ 0.20 (slip 0.12); level-1 MCQ 0.30 (slip 0.08); other MCQ 0.25 | `guess_slip` :46-59 | [TRACED]. `GUESS["practical"]` = 0.05 at :21 **disagrees** with 0.03 |
 | MASTERY / GATEWAY_MASTERY / gateway dependents | Effectiveness | 0.95 / 0.98 / 3 | :22-24 | [VERIFIED] |
@@ -183,7 +183,7 @@ A 4×4 matrix of the axes. Each cell names the mechanism that handles that pair.
    - counted answers, with per-item guess/slip (`evidence.py:46-59`);
    - a written answer (guess 0.05) or a hands-on task (guess 0.03): the strongest evidence;
    - the skill check (counted like any answer; 3/3 gives *provisional*);
-   - course grades (prior 0.45 or a flag; inactive in the seed).
+   - course grades (prior 0.45 or a flag; active since B2).
 
    A claim is never evidence on its own. `claim_known` books a 3-question verification quiz (`tools.py:897-926`). Time spent feeds `pace` once 5 modules are timed (`state.py:250-254`).
 3. **Decision logic (deterministic).** A module is *needed* when its topic is in the goal, its level is at or below the goal's level, and it is not satisfied. Satisfied means finished, claimed, the topic shown at that level, or this term's courses cover it (`build.py:87-99`). A provisional or mastered topic loses only its first module, and only while a later module stays to confirm it (`build.py:102-110`). Module time is `max(5, r5(minutes × pace_for(level)))` (`build.py:206`). The LLM is not involved.
@@ -723,7 +723,7 @@ None of these are in `policy.json`.
 | # | Bug |
 |---|---|
 | B1 | **Fixed.** ~~All domain-goal modules are MUST (`tracks.py:126`)~~. Compress, the lighter day, "Keep the date, trim optional work", `REPLAN_LABEL["compress"]` and the MUST filter in `proactive.goal_triggers` were no-ops on shipped goals. Now each track in `tracks.json` can mark targets SHOULD or COULD (`importance`); unmarked targets and topics added by hand stay MUST, and a prerequisite is as necessary as the most necessary target that needs it, so must-haves keep their prerequisites. `Variant.necessity(topic)` feeds `build.goal_items` and the verifier's MUST check. 14 targets across the four domains are tagged. Tests: four in `test_domain_tracks.py`; the compress case of `test_domain_tracks_api.py` no longer skips (it adds DSA). |
-| B2 | **No `course_topics.csv` in the shipped seed.** Grades never seed estimates or flag weak passes, `covered_now` is empty, and the strong-grade prior (0.45) is unused. Fix: map each course to the goal topics it teaches. |
+| B2 | **Fixed.** ~~No `course_topics.csv` in the shipped seed~~: grades never seeded estimates or flagged weak passes, `covered_now` was empty and the strong-grade prior (0.45) was unused. `data/seed/roadmap/course_topics.csv` now maps 44 courses to 95 topics, each at the topic's own level, every row `assumed` from the course name (no syllabus collected yet). Labs, projects, humanities, activities, physics and drawing map to nothing. The maths and programming courses also map to the AI-ML and shared Python topics. Across the 11 personas: 0–5 goal topics get a grade start each, S1005 and S1011 get weak-pass flags, S1006 leaves 5 topics to this term's courses (goal 252 → 213 h), S1010 1 (134 → 122 h); every plan still verifies. Tests: `test_course_topics_seed.py`. Replace a row's `assumed` once its syllabus is checked. |
 | B3 | **`api/roadmap/README.md` is stale.** "With the hard date moved to 20 October 2025 … compress fits: 114.5 hours" now gives does_not_fit at 118.0 h. "pace stays 1.00" is wrong now that `spent_minutes` is sent. The example `rule_checks` "no limit recorded" is now 75. |
 | B4 | **Misleading change reason.** Modules removed by a goal, track or topic change get `state.why()` ("No evidence yet") (`replan.py:52-53`). Seen 44× in S8 and 102× in S9. |
 | B5 | **Low-hour weeks.** A day under 30 free goal minutes can't hold a part of a longer module (`_take`). At 3 h a week the teaching-day goal share is 10 min. |
