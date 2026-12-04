@@ -6,6 +6,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Pose } from "@/lib/buddy";
+import type { Feeling } from "@/lib/learn";
 import type { BuddyChat } from "./use-chat";
 
 /** How long a reaction stays before the buddy goes back to its pose. */
@@ -21,6 +22,19 @@ const POKES: { pose: Pose; line: string }[] = [
 	{ pose: "explaining", line: "Ask me about your plan, a topic or your week." },
 ];
 
+/**
+ * How the buddy answers a feeling (api/feelings.py): with care rather than a copy of it, from the watercolour
+ * poses every animal has. Sad gets the gentle, hand-on-heart one; stressed and tired, eyes closed and calm.
+ */
+const FEELING: Record<Exclude<Feeling, "neutral">, { pose: Pose; line: string }> = {
+	sad: { pose: "calm-reflective", line: "I’m here with you." },
+	stressed: { pose: "calm-resting", line: "Let’s take a breath. One step at a time." },
+	tired: { pose: "calm-resting", line: "Rest counts too." },
+	frustrated: { pose: "calm-determined", line: "We’ll figure this out together." },
+	confused: { pose: "thinking", line: "Let’s untangle it together." },
+	happy: { pose: "calm-pleased", line: "That’s great to hear!" },
+};
+
 /** Sent on window when the student accepts or turns down a change the buddy prepared (./chat Decision). */
 export const DECIDED = "buddy-decided";
 
@@ -28,7 +42,8 @@ type Reaction = { pose: Pose; line: string };
 
 /**
  * The pose to show and the line to say. `base` is the pose when nothing is happening; `line` its words.
- * Order: a reaction, then the reply (waiting, then a long one arriving), then the student typing, then `base`.
+ * Order: a reaction, the student typing, waiting for the reply, how the student feels (until their next message),
+ * a long reply arriving, then `base`.
  */
 export function useBuddyMood(chat: BuddyChat, base: Pose, line: string) {
 	const [reaction, setReaction] = useState<Reaction | null>(null);
@@ -60,9 +75,13 @@ export function useBuddyMood(chat: BuddyChat, base: Pose, line: string) {
 	const arriving = last?.role === "assistant" && last.streaming;
 	let pose: Pose = base;
 	let said = line;
+	const waiting = chat.busy && !(arriving && last.content.trim());
+	const felt = chat.feeling ? FEELING[chat.feeling] : null;
 	if (reaction) [pose, said] = [reaction.pose, reaction.line];
+	else if (chat.typing) [pose, said] = ["curious", "I’m listening…"];
+	else if (waiting && !felt) [pose, said] = ["thinking", "Let’s check the details."];
+	else if (felt) [pose, said] = [felt.pose, felt.line];
 	else if (arriving && last.content.length > LONG_REPLY) [pose, said] = ["explaining", "Here’s what I found."];
 	else if (chat.busy) [pose, said] = ["thinking", "Let’s check the details."];
-	else if (chat.typing) [pose, said] = ["curious", "I’m listening…"];
 	return { pose, line: said, poke, reacting: reaction !== null };
 }

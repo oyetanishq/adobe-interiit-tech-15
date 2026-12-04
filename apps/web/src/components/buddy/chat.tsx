@@ -8,7 +8,7 @@ import { Markdown } from "@/components/markdown";
 import { ResourceList } from "@/components/resource-list";
 import type { ResourceCard } from "@/lib/resources";
 import { ANIMALS, buddySrc, COMPANIONS, type Pose } from "@/lib/buddy";
-import { CHAT_TITLE_MAX, learnApi, type Change, type ChatPage, type ChatSession, type Proposal, type RejectReason } from "@/lib/learn";
+import { CHAT_TITLE_MAX, learnApi, type Change, type ChatPage, type ChatSession, type Helpline, type Proposal, type RejectReason } from "@/lib/learn";
 import type { BuddyChat, Item, ReplyStatus } from "./use-chat";
 import { DECIDED } from "./mood";
 import { useMyBuddy } from "@/lib/use-my-buddy";
@@ -240,7 +240,7 @@ function Message({ item, chat, last = false }: { item: Item; chat?: BuddyChat; l
 			</article>
 		);
 	const cards = item.cards ?? [];
-	const rich = item.proposals.length > 0 || cards.length > 0;
+	const rich = item.proposals.length > 0 || cards.length > 0 || !!item.support;
 	if (!item.content.trim() && !rich) return null;
 	return (
 		<article className={`buddy-msg buddy-msg-guide${rich ? " buddy-msg-rich" : ""}`}>
@@ -250,6 +250,7 @@ function Message({ item, chat, last = false }: { item: Item; chat?: BuddyChat; l
 			</div>
 			<div className="buddy-msg-content">
 				{item.content.trim() && <div className="buddy-reply"><Markdown className="md">{item.content}</Markdown></div>}
+				{item.support && <SupportCard line={item.support} />}
 				{cards.map((c, i) => (
 					<ResourcesCard key={`${c.title}-${i}`} card={c} />
 				))}
@@ -259,6 +260,21 @@ function Message({ item, chat, last = false }: { item: Item; chat?: BuddyChat; l
 				{last && chat && <ClarifyChips item={item} chat={chat} />}
 			</div>
 		</article>
+	);
+}
+
+/** Someone to talk to, shown with the reply when a message suggests a crisis (api/feelings.py): always, whatever the reply says */
+function SupportCard({ line }: { line: Helpline }) {
+	return (
+		<section className="buddy-support" aria-label="Someone to talk to">
+			<h3>You don’t have to go through this alone</h3>
+			<p>Please talk to someone now: a person you trust, or {line.name}, free and confidential.</p>
+			<p className="buddy-support-call">
+				<a href={`tel:${line.phone}`}>Call {line.phone}</a>
+				<a href={`tel:${line.alt.replace(/-/g, "")}`}>or {line.alt}</a>
+			</p>
+			<small>{line.note}. If you are in danger right now, call 112.</small>
+		</section>
 	);
 }
 

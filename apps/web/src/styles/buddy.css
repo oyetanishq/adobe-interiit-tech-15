@@ -314,6 +314,14 @@
 @keyframes buddy-tools-in { from { opacity: 0; transform: translateY(4px); } }
 @media (prefers-reduced-motion: reduce) { .fork-app .buddy-tools-menu { animation: none; } .fork-app .buddy-tools-toggle { transition: none; } }
 
+/* The helpline the buddy shows with a reply when a message suggests a crisis (components/buddy/chat.tsx SupportCard) */
+.fork-app .buddy-support { margin-top: 10px; padding: 14px 16px; border: 1px solid light-dark(#e3d6ea, #3a3140); border-radius: 16px; background: light-dark(#faf6fc, #1d1a20); }
+.fork-app .buddy-support h3 { margin: 0 0 4px; font-size: 14px; font-weight: 650; }
+.fork-app .buddy-support p { margin: 0; color: var(--buddy-accent); font-size: 12.6px; line-height: 1.45; }
+.fork-app .buddy-support-call { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-top: 10px !important; }
+.fork-app .buddy-support-call a { color: var(--buddy-accent); font-size: 12.6px; font-weight: 650; }
+.fork-app .buddy-support-call a:first-child { padding: 7px 14px; border-radius: 999px; background: light-dark(#5b4a7a, #c4b2e4); color: light-dark(#fff, #1b1720); text-decoration: none; }
+.fork-app .buddy-support small { display: block; margin-top: 8px; color: var(--buddy-muted); font-size: 11.5px; }
 .fork-app .buddy-resources { margin-top: 10px; padding: 14px; border: 1px solid var(--buddy-line); border-radius: 16px; background: var(--buddy-paper, light-dark(#fff, #161616)); }
 .fork-app .buddy-resources > header { margin-bottom: 10px; }
 .fork-app .buddy-resources > header span { color: var(--buddy-muted); font-size: 11px; font-weight: 600; letter-spacing: .02em; }

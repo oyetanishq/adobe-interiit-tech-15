@@ -785,7 +785,19 @@ export interface ChatPage {
 	activity?: string;
 }
 
-export type ChatEvent = { type: "text"; data: string } | { type: "tool"; data: string } | { type: "proposal"; data: Proposal } | { type: "resources"; data: ResourceCard } | { type: "done"; data: unknown } | { type: "error"; data: string };
+/** How the student sounds in their message (api/feelings.py): "words" at once, "model" a moment later and final */
+export type Feeling = "sad" | "stressed" | "frustrated" | "tired" | "confused" | "happy" | "neutral";
+/** A helpline the buddy shows with its reply when a message suggests a crisis */
+export type Helpline = { name: string; phone: string; alt: string; note: string };
+export type ChatEvent =
+	| { type: "text"; data: string }
+	| { type: "tool"; data: string }
+	| { type: "proposal"; data: Proposal }
+	| { type: "resources"; data: ResourceCard }
+	| { type: "mood"; data: { feeling: Feeling; source: "words" | "model" } }
+	| { type: "support"; data: Helpline }
+	| { type: "done"; data: unknown }
+	| { type: "error"; data: string };
 
 /** Sends a message and calls `onEvent` for each server-sent event as it arrives. */
 export async function streamChat(message: string, onEvent: (e: ChatEvent) => void, page?: ChatPage): Promise<void> {
