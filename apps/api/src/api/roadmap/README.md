@@ -11,8 +11,8 @@ profile, event log and date always give the same roadmap, with the same fingerpr
 Every number in this section comes from running the engine on the test catalogue
 (`apps/api/tests/fixtures/old-catalogue`: the original SDE catalogue, kept for the engine tests) with the
 sample student `S001` on 4 August 2025, and `tests/test_roadmap_readme.py` checks them, so an engine change
-that moves one fails a test. The shipped seed now holds the four domain goals instead
-(`docs/domain-roadmaps/README.md`); the engine runs them the same way. `S001` (seeded in the app as `S1001`) is made up: a third-year chemical engineering student in
+that moves one fails a test. The shipped seed now holds the four domains instead, with their career
+goals and tracks (`docs/career-goals.md`, `docs/domain-roadmaps/README.md`); the engine runs them the same way. `S001` (seeded in the app as `S1001`) is made up: a third-year chemical engineering student in
 semester 5 who wants an entry-level software role by 31 March 2026, with 3 hours of self-study
 on a teaching day and 5 on a free day.
 
@@ -128,8 +128,8 @@ The HTTP and DNS module from step 4 belongs to networks, a COULD skill at 0.36. 
 is SHOULD at 0.64, so the module is raised to 0.64 and becomes SHOULD.
 
 Study order: a module already started comes first, then higher weight, then the most necessary
-skill, then topic order and level (a domain goal puts its stage, the basics and then each track,
-before weight). A module never comes before its prerequisites. Among modules of equal standing the
+skill, then topic order and level (a domain goal puts its stage, the career goal or the basics and then
+each track added on top, before weight). A module never comes before its prerequisites. Among modules of equal standing the
 order stays on the topic, then the skill, it is on while one of them is ready: without that, skills
 of equal weight would take turns, the first topic of each, then the second of each, and a skill's
 topics would be scattered over the roadmap (and its island on My Journey). For `S001` the
@@ -399,7 +399,8 @@ and every unfinished extra task is placed in full.
 
 | Path | What |
 | --- | --- |
-| `kb.py` | Loads and validates the seed; derives the module prerequisite graph |
+| `kb.py` | Loads and validates the seed (each domain's `tracks.json` and `goals.json` too); derives the module prerequisite graph |
+| `tracks.py` | Domain goal ids (`aiml:@data_scientist+nlp@1`): a career goal and the tracks on top of it, at a depth, compiled into one goal |
 | `daycap.py` | Minutes in a day and the split between semester and goal work |
 | `enrol.py` | Which courses a student takes in each term, from the catalogue, and the credit-limit check |
 | `evidence.py` | The mastery model: one estimate per topic from counted answers, the states, the re-check intervals |
@@ -420,7 +421,7 @@ student as fact yet. This is the shipped seed (`data/kb/`), not the test catalog
 | Data | State |
 | --- | --- |
 | Domains, skills, topics | 4 domains (aiml, cbf, chemical, sde) with 67 skills and 340 topics, generated from the skill graphs (`scripts/skill_graph_to_seed.py`) |
-| Goals | One per domain: its always-on Foundations track plus the tracks the student adds (10 or 11 per domain, `docs/domain-roadmaps/README.md`). Tracks are drafts for review; a target is MUST unless its track marks it SHOULD or COULD |
+| Goals | Per domain its career goals (18 in all, `goals.json`, from goals-to-modules by `scripts/goals_to_seed.py`) and "Just the basics", its always-on Foundations track; the student adds tracks on top (10 or 11 per domain), at Basics, Working or Full (`docs/career-goals.md`). Goals and tracks are drafts for review; a goal's topic takes the importance its source gave it, and an add-on is at most SHOULD |
 | Modules | 1,476, from the sources each domain's graph lists |
 | Prerequisite edges | 228 between topics, generated with the graphs, not reviewed |
 | Calendar | The 2025-26 calendars, with the institute's name and fest names removed. The 2026-27 calendars are assumed: drafted from 2025-26 |

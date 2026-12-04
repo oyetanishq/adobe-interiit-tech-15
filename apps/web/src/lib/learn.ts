@@ -31,10 +31,17 @@ export interface GoalOption {
 	skills: { skill_id: string; name: string; importance: Importance; required_level: number }[];
 	/** A first small step: the earliest module of the goal's most necessary skill */
 	first_experiment: { title: string; minutes: number; topic: string; skill: string } | null;
-	/** A domain goal (docs/domain-roadmaps): its domain, the hours of its base track, the tracks to pick from */
+	/** A domain goal (docs/domain-roadmaps, docs/career-goals.md): its domain and hours, and whether it is a career
+	 * goal (Data scientist, ...) or the domain's "Just the basics"; the tracks a student can add on top later */
 	domain?: string;
 	domain_name?: string;
 	hours?: number;
+	kind?: "goal" | "basics";
+	goal_id?: string | null;
+	goal_name?: string;
+	description?: string;
+	/** Names of the tracks suggested as add-ons for a career goal */
+	suggested_tracks?: string[];
 	tracks?: TrackOption[];
 	/** Whether the question bank has a skill check for it; onboarding skips the check when not */
 	has_check?: boolean;
@@ -50,16 +57,37 @@ export interface TrackOption {
 	topics: { topic_id: string; name: string }[];
 }
 
-/** The goal a saved goal id belongs to: its own entry, or its domain's for "<domain>:<tracks>". */
-export function goalOf(goals: GoalOption[], goalId: string | null | undefined): GoalOption | undefined {
-	if (!goalId) return undefined;
-	return goals.find((g) => g.variant_id === goalId) ?? goals.find((g) => g.domain && goalId.startsWith(`${g.domain}:`));
+/**
+ * The listed goal a saved goal id is built on: "aiml:@data_scientist+nlp@1" -> "aiml:@data_scientist" (the career
+ * goal), "sde:foundations+backend" -> "sde:foundations" (Just the basics). Ids that are not domain goals come back as they are.
+ */
+export function baseGoalId(goalId: string): string {
+	if (!goalId.includes(":")) return goalId;
+	const [domain, rest] = goalId.split(":", 2);
+	const first = rest.split(";")[0].split("+")[0];
+	return `${domain}:${first.startsWith("@") ? first : first.split("@")[0]}`;
 }
 
-/** The tracks in a domain goal id, in the order they were added ("sde:foundations+backend" -> [foundations, backend]). */
+/** The goal a saved goal id belongs to: its own entry, the career goal or basics it is built on, or its domain's. */
+export function goalOf(goals: GoalOption[], goalId: string | null | undefined): GoalOption | undefined {
+	if (!goalId) return undefined;
+	return (
+		goals.find((g) => g.variant_id === goalId) ??
+		goals.find((g) => g.variant_id === baseGoalId(goalId)) ??
+		goals.find((g) => g.domain && goalId.startsWith(`${g.domain}:`))
+	);
+}
+
+/** The tracks in a domain goal id, in the order they were added, without their depth or the career goal
+ * ("sde:foundations+backend" -> [foundations, backend]; "aiml:@data_scientist+nlp@1" -> [nlp]). */
 export function tracksOf(goalId: string | null | undefined): string[] {
 	if (!goalId || !goalId.includes(":")) return [];
-	return goalId.split(":")[1].split(";")[0].split("+").filter(Boolean);
+	return goalId
+		.split(":")[1]
+		.split(";")[0]
+		.split("+")
+		.filter((t) => t && !t.startsWith("@"))
+		.map((t) => t.split("@")[0]);
 }
 
 /** The onboarding screens, in order (FORK flow, docs/fork-redesign Phase 1). */

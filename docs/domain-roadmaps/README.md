@@ -181,6 +181,27 @@ deploy rerun `deploy/cloudrun/upload-data.sh` (the `data/` folder is not in git)
 **Known data gaps:** SDE minutes are estimated from word counts; Backend has few resources; phase 7
 (resource events, "try another resource") is not built yet.
 
+## Goal variants (built 5 Dec 2026)
+
+See **`docs/career-goals.md`**. Onboarding asks for a career goal, and tracks become add-ons on My Journey with a
+depth (Basics, Working or Full). The goals come from
+`adobe-final-boss/goals-to-modules/output/<d>/goals.csv` and `goal_skills.csv`. The plan imports their `target`
+rows (priority `must` / `should` / `nice` becomes MUST / SHOULD / COULD) into a new
+`data/kb/domains/<d>/goals.json`. It does not import the `prerequisite` rows, because our prerequisite links
+already produce all of them. `apps/api/scripts/goals_to_seed.py` writes them; hand edits are in
+`apps/api/scripts/domain_goals/<d>.json`.
+
+| Domain | Goal variants |
+|---|---|
+| AI-ML | `data_scientist`, `ml_engineer`, `llm_engineer`, `computer_vision_engineer`, `research_ms` |
+| SDE | `backend_developer`, `full_stack_web_developer`, `dsa_interview_prep`, `systems_os_engineer`, `defensive_security_foundations` |
+| CBF | `management_consulting`, `corporate_finance_analyst`, `investment_markets_analyst`, `fpa_management_accounting`, `marketing_growth` |
+| Chemical | `chemical_engineering_core` (GATE CH), `process_design_engineer`, `reaction_engineer` |
+
+Every domain also keeps "Just the basics" (`<d>:foundations`). A goal id becomes `<d>:@<goal>+<track>@<depth>`,
+for example `aiml:@data_scientist+nlp@1`. Today's ids without `@` keep working. `docs/career-goals.md` has the
+hours and track coverage of each goal, and the goal each seed student moves to.
+
 ## Open questions (answered 2 Dec 2026, kept for the record)
 
 1. **What happens to the three goals we have now** (Entry-level SDE, Backend SDE, Chemical trainee)? Should they

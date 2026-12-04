@@ -131,10 +131,11 @@ def test_dropping_a_topic_another_target_needs_keeps_it_and_says_why() -> None:
     assert (db in kb().variants[gid2].only_topics) == bool(T.needed_by(kb(), gid2, db))
 
 
-def test_listings_show_one_goal_per_domain_only() -> None:
+def test_listings_show_the_basics_and_the_career_goals_only() -> None:
     _ = kb().variants[BACKEND]  # built and cached
     assert BACKEND not in list(kb().variants)
-    assert {g for g in kb().variants if ":" in g} == {f"{d}:foundations" for d in DOMAINS}
+    listed = {g for g in kb().variants if ":" in g}
+    assert listed == {f"{d}:foundations" for d in DOMAINS} | {f"{d}:@{g}" for d in DOMAINS for g in kb().domains[d].goals}
 
 
 DSA = "sde:foundations+dsa"

@@ -43,11 +43,13 @@ READ_TOOLS = [
     ),
     _fn("explain_module", "Why a module is in the roadmap: its class (MUST/SHOULD/COULD), weight, topic, prerequisites, and dates.", {"module_id": {"type": "string"}}, ["module_id"]),
     _fn("find_topic", "Find topic ids by name or keyword (e.g. 'sql joins', 'graphs'). Use before add_test.", {"query": {"type": "string"}}, ["query"]),
-    _fn("list_goals", "The goals a roadmap can be built for, with their main skills.", {}, []),
+    _fn("list_goals", "The goals a roadmap can be built for: per domain its career goals (for example Data scientist) and Just the basics, with hours and main skills.", {}, []),
     _fn(
         "list_tracks",
-        "The student's domain (for example Software engineering) and its tracks: which are in the roadmap, the hours each adds or "
-        "would take out, and single topics added or taken out. Use before add_track, remove_track, add_topic or remove_topic.",
+        "The student's domain (for example Software engineering), their career goal (for example Data scientist, with why each of its "
+        "topics is there) and the tracks they can add on top: which are in the roadmap and at what depth (Basics, Working, Full), how "
+        "much of each the goal already covers, the hours each depth adds or removing it would take out, the domain's other goals, and "
+        "single topics added or taken out. Use before add_track, remove_track, add_topic, remove_topic or change_goal.",
         {},
         [],
     ),
@@ -89,7 +91,13 @@ READ_TOOLS = [
 ]
 
 WRITE_TOOLS = [
-    _fn("change_goal", "Propose switching the goal. Builds a preview roadmap for the new goal.", {"variant_id": {"type": "string"}}, ["variant_id"]),
+    _fn(
+        "change_goal",
+        "Propose switching the goal (a variant_id from list_goals). Builds a preview roadmap for the new goal. Within the same domain the "
+        "tracks added on top, and topics added or taken out, are kept.",
+        {"variant_id": {"type": "string"}},
+        ["variant_id"],
+    ),
     _fn(
         "change_deadline",
         "Propose a new target date. mode 'compress' keeps the date by trimming optional work; 'full' keeps everything.",
@@ -152,9 +160,11 @@ WRITE_TOOLS = [
     ),
     _fn(
         "add_track",
-        "Propose adding a track of the student's domain to the roadmap (for example Backend). What it needs first comes with it; "
-        "topics already planned are not repeated. It is learned after the tracks already in the roadmap. See list_tracks.",
-        {"track_id": {"type": "string"}},
+        "Propose adding a track of the student's domain on top of their goal (for example Backend), at a depth: basics (its first "
+        "topics), working (a tier more) or full (default). What it needs first comes with it; topics already planned are not "
+        "repeated. It is learned after the goal and the tracks already added, and when time is short it is trimmed before the "
+        "goal's own topics. On a track already added, it changes the depth ('go deeper in NLP'). See list_tracks for the hours.",
+        {"track_id": {"type": "string"}, "depth": {"type": "string", "enum": ["basics", "working", "full"]}},
         ["track_id"],
     ),
     _fn("remove_track", "Propose taking a track out of the roadmap. Finished work stays finished. The base track can't be removed.", {"track_id": {"type": "string"}}, ["track_id"]),
@@ -407,10 +417,23 @@ def find_resources(db: Conn, uid: int, ref: str = "") -> dict[str, Any]:
 
 
 def list_goals(db: Conn, uid: int) -> list[dict[str, Any]]:
-    return [
-        {"variant_id": v.variant_id, "name": v.name, "must_skills": [kb().skills.get(g.skill_id) for g in v.skills.values() if g.importance == "MUST"]}
-        for v in kb().variants.values()
-    ]
+    from api.roadmap import tracks as T
+
+    out = []
+    for v in kb().variants.values():
+        row: dict[str, Any] = {"variant_id": v.variant_id, "name": v.name, "must_skills": [kb().skills.get(g.skill_id) for g in v.skills.values() if g.importance == "MUST"]}
+        if T.is_domain_goal(v.variant_id):
+            s = T.spec(v.variant_id)
+            d = kb().domains[s.domain]
+            row["domain"] = d.name
+            row["kind"] = "goal" if s.goal else "basics"
+            if s.goal:
+                row["description"] = d.goals[s.goal].description
+            else:
+                row["name"] = f"{d.name}: Just the basics"
+            row["hours"] = round(sum(m.minutes for m in kb().modules.values() if m.topic_id in (v.only_topics or ())) / 60)
+        out.append(row)
+    return out
 
 
 def compare_goals(db: Conn, uid: int) -> dict[str, Any]:
@@ -857,6 +880,16 @@ def overrides_for(db: Conn, uid: int, name: str, args: dict[str, Any], earlier: 
         if any(g["variant_id"] == v for g in others):  # an other goal becomes the primary: it leaves the other goals
             kept = [g for g in others if g["variant_id"] != v]
             return {"goal_variant_id": v, "goals": [{**g, "rank": i} for i, g in enumerate(kept, 1)]}, f"Switch goal to {kb().variants[v].name}", None
+        from api import domain_goal
+        from api.roadmap import tracks as T
+
+        cur = s["goal_variant_id"]
+        if T.is_domain_goal(v) and T.is_domain_goal(cur) and cur in kb().variants and T.spec(cur).domain == T.spec(v).domain:
+            try:  # the same domain: keep the tracks added on top (docs/career-goals.md, decision 8)
+                new, label = domain_goal.switch(cur, v)
+            except domain_goal.Refused as exc:
+                raise ToolError(str(exc)) from None
+            return {"goal_variant_id": new}, label, None
         back = _last_goal_in_domain(db, uid, v, s["goal_variant_id"])
         if back:
             return {"goal_variant_id": back}, f"Switch goal back to {kb().variants[back].name}, with the tracks you had", None
@@ -867,9 +900,13 @@ def overrides_for(db: Conn, uid: int, name: str, args: dict[str, Any], earlier: 
         return _focus_overrides(s, str(args.get("topic_id") or "").strip(), today)
     if name in ("add_track", "remove_track", "add_topic", "remove_topic"):
         from api import domain_goal
+        from api.roadmap import tracks as T
 
         try:
-            new, label = domain_goal.edit(s["goal_variant_id"], name, str(args.get("track_id") or args.get("topic_id") or ""))
+            depth = T.DEPTHS.get(str(args.get("depth") or "full").lower()) if name == "add_track" else None
+            if name == "add_track" and depth is None:
+                raise ToolError("depth is basics, working or full")
+            new, label = domain_goal.edit(s["goal_variant_id"], name, str(args.get("track_id") or args.get("topic_id") or ""), depth)
         except domain_goal.Refused as exc:
             raise ToolError(str(exc)) from None
         return {"goal_variant_id": new}, label, None

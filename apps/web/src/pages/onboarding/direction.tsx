@@ -6,7 +6,7 @@ import { sceneSrc } from "@/lib/calm";
 import { useMyBuddy } from "@/lib/use-my-buddy";
 import { KiboWordmark } from "@/components/brand";
 import { useAuthStore } from "@/store/auth";
-import { goalOf, tracksOf } from "@/lib/learn";
+import { baseGoalId, goalOf, type GoalOption } from "@/lib/learn";
 import { Frame } from "./parts";
 import type { ScreenProps } from "./types";
 
@@ -197,98 +197,103 @@ export function Identity({ state, go, setError }: ScreenProps) {
 
 // ── goals: pick a direction ──────────────────────────────────────────────────
 
-export function Goals({ state, go, back, show }: ScreenProps) {
-	const [goal, setGoal] = useState(goalOf(state.goals, state.settings.goal_variant_id)?.variant_id ?? "");
+/** One card per domain: its "Just the basics" entry (or, for an old goal id, its own). */
+function domainCards(goals: GoalOption[]): GoalOption[] {
+	const seen = new Set<string>();
+	const out: GoalOption[] = [];
+	for (const g of goals) {
+		const key = g.domain ?? g.variant_id;
+		if (seen.has(key)) continue;
+		seen.add(key);
+		out.push(goals.find((x) => x.domain === key && x.kind === "basics") ?? g);
+	}
+	return out;
+}
+
+/** The career goals of a domain, then Just the basics (docs/career-goals.md). */
+function domainGoals(goals: GoalOption[], domain: string | undefined): GoalOption[] {
+	const mine = goals.filter((g) => g.domain === domain);
+	return [...mine.filter((g) => g.kind === "goal"), ...mine.filter((g) => g.kind !== "goal")];
+}
+
+export function Goals({ state, go, back }: ScreenProps) {
 	const saved = state.settings.goal_variant_id;
+	const savedDomain = goalOf(state.goals, saved)?.domain;
+	const cards = domainCards(state.goals);
+	const [pick, setPick] = useState(cards.find((g) => (g.domain ?? g.variant_id) === (savedDomain ?? goalOf(state.goals, saved)?.variant_id))?.variant_id ?? "");
+	const picked = cards.find((g) => g.variant_id === pick);
 	return (
 		<Frame
 			screen="goals"
 			back={back}
 			actions={
 				<Actions>
-					{/* the same domain keeps the tracks already picked */}
-					<CalmButton disabled={!goal} onClick={() => void go("domain-detail", { goal_variant_id: goalOf(state.goals, saved)?.variant_id === goal && saved ? saved : goal })}>
+					{/* the same domain keeps the goal and the tracks already picked */}
+					<CalmButton disabled={!picked} onClick={() => void go("domain-detail", { goal_variant_id: picked?.domain && picked.domain === savedDomain && saved ? saved : pick })}>
 						Next
 					</CalmButton>
 				</Actions>
 			}
 		>
-			<Heading id="goals" title="What would you like to explore?" intro="Choose a direction. Your plan gets you ready for it, and you can change it later with your buddy." />
+			<Heading id="goals" title="What would you like to explore?" intro="Choose a direction. Next you pick a goal in it, and you can change both later with your buddy." />
 			<div className="cw-toolkit cw-toolkit-two" role="group" aria-label="Learning directions">
-				{state.goals.map((g) => (
-					<Choice key={g.variant_id} compact icon={goalIcon(g.variant_id)} label={g.domain_name ?? g.name} pressed={goal === g.variant_id} onClick={() => setGoal(g.variant_id)} />
+				{cards.map((g) => (
+					<Choice key={g.variant_id} compact icon={goalIcon(g.variant_id)} label={g.domain_name ?? g.name} pressed={pick === g.variant_id} onClick={() => setPick(g.variant_id)} />
 				))}
-			</div>
-			<div className="cw-quick-links">
-				{state.goals.length > 1 && (
-					<CalmButton kind="text" onClick={() => show("career-compare")}>
-						Compare two directions
-					</CalmButton>
-				)}
 			</div>
 		</Frame>
 	);
 }
 
-// ── domain-detail: what a direction involves ────────────────────────────────
+// ── domain-detail: pick a goal in the direction ─────────────────────────────
 
 export function DomainDetail({ state, go, back, show }: ScreenProps) {
-	const g = goalOf(state.goals, state.settings.goal_variant_id);
-	// the tracks picked so far, in the order they were picked (that is the order they are learned in)
-	const [picked, setPicked] = useState<string[]>(() => tracksOf(state.settings.goal_variant_id));
-	if (!g) return null;
+	const saved = state.settings.goal_variant_id;
+	const current = goalOf(state.goals, saved);
+	const [pick, setPick] = useState(current?.variant_id ?? "");
+	if (!current) return null;
+	const options = domainGoals(state.goals, current.domain);
+	const g = options.find((x) => x.variant_id === pick) ?? current;
 	const domain = domainFor(g.variant_id);
-	const must = g.skills.filter((s) => s.importance === "MUST").map((s) => s.name);
-	const tracks = g.tracks ?? [];
-	const base = tracks.find((t) => t.always_on);
-	const extra = tracks.filter((t) => !t.always_on);
-	const chosen = extra.filter((t) => picked.includes(t.track_id)).sort((a, b) => picked.indexOf(a.track_id) - picked.indexOf(b.track_id));
-	const goalId = g.domain && base ? `${g.domain}:${[base.track_id, ...chosen.map((t) => t.track_id)].join("+")}` : g.variant_id;
-	const hours = Math.round((base?.hours ?? 0) + chosen.reduce((sum, t) => sum + t.hours, 0));
-	const toggle = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
+	// a goal picked again keeps the tracks added on top of it; any other pick starts from the goal alone
+	const goalId = saved && baseGoalId(saved) === g.variant_id ? saved : g.variant_id;
 	// with no questions in the bank for this goal there is no skill check: straight on to preferences
 	const next = g.has_check === false ? "preferences" : "diagnostic-intro";
+	const careers = options.filter((x) => x.kind === "goal");
 	return (
 		<Frame
 			screen="domain-detail"
 			back={back}
 			actions={
 				<Actions>
-					<CalmButton onClick={() => void go(next, { goal_variant_id: goalId })}>Next</CalmButton>
+					<CalmButton disabled={!pick} onClick={() => void go(next, { goal_variant_id: goalId })}>
+						Next
+					</CalmButton>
 				</Actions>
 			}
 		>
 			<Heading
-				id={`domain-detail:${g.variant_id}`}
-				title={g.domain_name ?? g.name}
-				intro={
-					base
-						? `${domains[domain].work} You start with the foundations: ${base.topics.slice(0, 3).map((t) => t.name.split(":")[0]).join(", ")} and more. Add any tracks you want after them; you can change this later.`
-						: `${domains[domain].work} You’ll build ${g.skills.length} skills, starting with ${must.slice(0, 3).join(", ")}.`
-				}
+				id={`domain-detail:${current.domain ?? current.variant_id}`}
+				title={current.domain_name ?? current.name}
+				intro={`${domains[domain].work} Pick the goal closest to where you want to be. You can add areas like ${(g.suggested_tracks ?? []).slice(0, 2).join(" or ") || "a new track"} later, from My Journey.`}
 			/>
-			{base && (
-				<>
-					<h2>Your roadmap</h2>
-					<div className="cw-toolkit cw-toolkit-two" role="group" aria-label="Tracks">
-						<Choice compact icon={goalIcon(g.variant_id)} label={base.name} description={`${Math.round(base.hours)} h · always included`} pressed onClick={() => {}} />
-						{extra.map((t) => (
-							<Choice
-								key={t.track_id}
-								compact
-								icon="signpost"
-								label={t.name}
-								description={`+${Math.round(t.hours)} h · ${t.description}`}
-								pressed={picked.includes(t.track_id)}
-								onClick={() => toggle(t.track_id)}
-							/>
-						))}
-					</div>
-					<p className="cw-intro">
-						<strong>About {hours} h</strong> of study
-						{chosen.length > 0 ? `: ${[base.name, ...chosen.map((t) => t.name)].join(", then ")}.` : ", foundations only."}
-					</p>
-				</>
+			<div className="cw-toolkit cw-toolkit-two" role="group" aria-label="Goals">
+				{options.map((x) => (
+					<Choice
+						key={x.variant_id}
+						compact
+						icon={x.kind === "goal" ? "signpost" : goalIcon(x.variant_id)}
+						label={x.goal_name ?? x.name}
+						description={`${Math.round(x.hours ?? 0)} h · ${x.description ?? ""}`}
+						pressed={pick === x.variant_id}
+						onClick={() => setPick(x.variant_id)}
+					/>
+				))}
+			</div>
+			{g.kind === "goal" && (g.suggested_tracks ?? []).length > 0 && (
+				<p className="cw-intro">
+					<strong>Often added to {g.goal_name}</strong> · {(g.suggested_tracks ?? []).join(", ")}. Add any of them later, at the depth you want.
+				</p>
 			)}
 			<h2>Where could this take me?</h2>
 			<div className="cw-futures">
@@ -301,24 +306,28 @@ export function DomainDetail({ state, go, back, show }: ScreenProps) {
 					<strong>A first experiment</strong> · {g.first_experiment.title} ({g.first_experiment.minutes} min, from {g.first_experiment.topic}).
 				</p>
 			)}
-			{state.goals.length > 1 && (
+			{careers.length > 1 && (
 				<CalmButton kind="text" onClick={() => show("career-compare")}>
-					Compare with another direction
+					Compare two goals
 				</CalmButton>
 			)}
 		</Frame>
 	);
 }
 
-// ── career-compare: two directions side by side ─────────────────────────────
+// ── career-compare: two goals of the direction side by side ─────────────────
 
 export function CareerCompare({ state, go, back }: ScreenProps) {
-	const ids = state.goals.map((g) => g.variant_id);
-	const first = state.settings.goal_variant_id && ids.includes(state.settings.goal_variant_id) ? state.settings.goal_variant_id : ids[0];
+	const current = goalOf(state.goals, state.settings.goal_variant_id);
+	const options = domainGoals(state.goals, current?.domain);
+	const list = options.length > 1 ? options : state.goals;
+	const ids = list.map((g) => g.variant_id);
+	const first = current && ids.includes(current.variant_id) ? current.variant_id : ids[0];
 	const [pair, setPair] = useState<[string, string]>([first, ids.find((x) => x !== first) ?? first]);
-	const goals = pair.map((id) => state.goals.find((g) => g.variant_id === id)!);
+	const goals = pair.map((id) => list.find((g) => g.variant_id === id)!);
 	const inSecond = new Set(goals[1].skills.map((s) => s.skill_id));
 	const shared = goals[0].skills.filter((s) => inSecond.has(s.skill_id)).map((s) => s.name);
+	const title = (g: GoalOption) => g.goal_name ?? g.name;
 
 	return (
 		<Frame
@@ -327,19 +336,25 @@ export function CareerCompare({ state, go, back }: ScreenProps) {
 			actions={
 				<Actions>
 					<CalmButton kind="secondary" arrow={false} onClick={back}>
-						Back to directions
+						Back to goals
 					</CalmButton>
 				</Actions>
 			}
 		>
-			<Heading id="career-compare" title="See where the paths meet." intro="Try either direction, or adjust them before you start. Skills they share count for both." />
+			<Heading id="career-compare" title="See where the paths meet." intro="Compare two goals before you start. Skills they share count for both." />
 			<div className="cw-compare">
 				{goals.map((g) => (
 					<article key={g.variant_id}>
 						<CalmObject name={goalIcon(g.variant_id)} />
-						<h2>{g.name}</h2>
-						<p>{domains[domainFor(g.variant_id)].work}</p>
+						<h2>{title(g)}</h2>
+						<p>{g.description ?? domains[domainFor(g.variant_id)].work}</p>
 						<dl>
+							{g.hours != null && (
+								<>
+									<dt>About</dt>
+									<dd>{Math.round(g.hours)} h of study</dd>
+								</>
+							)}
 							<dt>Start with</dt>
 							<dd>
 								{g.skills
@@ -355,7 +370,7 @@ export function CareerCompare({ state, go, back }: ScreenProps) {
 							)}
 						</dl>
 						<CalmButton kind="secondary" arrow={false} onClick={() => void go("domain-detail", { goal_variant_id: g.variant_id })}>
-							Choose this direction
+							Choose this goal
 						</CalmButton>
 					</article>
 				))}
@@ -363,18 +378,18 @@ export function CareerCompare({ state, go, back }: ScreenProps) {
 			<div className="cw-shared cw-fold">
 				<CalmObject name="bridge" />
 				<p>
-					<strong>{shared.length ? "Shared foundations" : "Room for both"}</strong> {shared.length ? `${shared.join(", ")} count for both directions.` : "These two directions don’t share skills; you can still switch later."}
+					<strong>{shared.length ? "Shared foundations" : "Room for both"}</strong> {shared.length ? `${shared.join(", ")} count for both goals.` : "These two goals don’t share skills; you can still switch later."}
 				</p>
 			</div>
-			<Why title="Adjust directions">
+			<Why title="Adjust goals">
 				<div className="cw-settings-grid">
 					{pair.map((id, i) => (
 						<label key={i} htmlFor={`cw-compare-${i}`}>
-							Direction {i + 1}
+							Goal {i + 1}
 							<select id={`cw-compare-${i}`} value={id} onChange={(e) => setPair(i === 0 ? [e.target.value, pair[1]] : [pair[0], e.target.value])}>
-								{state.goals.map((g) => (
+								{list.map((g) => (
 									<option key={g.variant_id} value={g.variant_id} disabled={g.variant_id === pair[1 - i]}>
-										{g.name}
+										{title(g)}
 									</option>
 								))}
 							</select>
@@ -383,7 +398,7 @@ export function CareerCompare({ state, go, back }: ScreenProps) {
 				</div>
 				{goals.map((g) => (
 					<p key={g.variant_id}>
-						<strong>{g.name}</strong> {domains[domainFor(g.variant_id)].rhythm}
+						<strong>{title(g)}</strong> {domains[domainFor(g.variant_id)].rhythm}
 					</p>
 				))}
 			</Why>

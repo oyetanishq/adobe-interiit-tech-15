@@ -78,13 +78,21 @@ def goals_catalogue() -> list[dict[str, Any]]:
 
 
 def _domain_fields(variant_id: str) -> dict[str, Any]:
+    """A domain goal's card (docs/career-goals.md): its domain, whether it is a career goal or Just the basics, its
+    hours, and the tracks a student can add on top later (career goals: the suggested ones first)."""
     info = domain_goal.summary(variant_id)
     if info is None:
         return {}
+    goal = info["goal"]
     return {
         "domain": info["domain"],
         "domain_name": info["domain_name"],
         "hours": info["hours"],
+        "kind": info["kind"],
+        "goal_id": goal["goal_id"] if goal else None,
+        "goal_name": goal["name"] if goal else "Just the basics",
+        "description": goal["description"] if goal else next(t["description"] for t in info["tracks"] if t["locked"]),
+        "suggested_tracks": [t["name"] for t in info["tracks"] if t["suggested"]],
         "tracks": [{k: t[k] for k in ("track_id", "name", "description", "always_on", "hours", "topics")} for t in info["tracks"]],
     }
 

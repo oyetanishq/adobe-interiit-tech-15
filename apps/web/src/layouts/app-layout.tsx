@@ -35,8 +35,8 @@ const NAV: Record<Role, NavSection[]> = {
 		{
 			title: "Academics",
 			items: [
-				{ to: "/semester", label: "Semester Planning", icon: "◷" },
 				{ to: "/calendar", label: "Calendar", icon: "▣" },
+				{ to: "/semester", label: "Semester Planning", icon: "◷" },
 			],
 		},
 		{

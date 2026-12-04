@@ -1,0 +1,22 @@
+{
+ "domain": "cbf",
+ "status": "draft, 2026-12-04: hand edits on top of goals-to-modules, for review",
+ "about": "Per goal: a name in sentence case, and optionally suggested_tracks, tracks, skills, topics (importance overrides) and exclude. Applied by scripts/goals_to_seed.py on top of the source's goals.csv and goal_skills.csv (docs/career-goals.md).",
+ "goals": {
+  "management_consulting": {
+   "name": "Management consulting"
+  },
+  "corporate_finance_analyst": {
+   "name": "Corporate finance analyst"
+  },
+  "investment_markets_analyst": {
+   "name": "Investment and markets analyst"
+  },
+  "fpa_management_accounting": {
+   "name": "FP&A and management accounting"
+  },
+  "marketing_growth": {
+   "name": "Marketing and growth"
+  }
+ }
+}

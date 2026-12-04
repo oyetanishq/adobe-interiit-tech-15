@@ -1,23 +1,38 @@
 /**
- * The Tracks panel on My Journey (docs/domain-roadmaps): the student's domain, each track in or out of the
- * roadmap with its hours, and a preview card for adding or removing one. The card is the buddy's own
- * (Decision): nothing changes until "Apply change".
+ * The Tracks panel on My Journey (docs/career-goals.md): the student's career goal, why each of its topics is there,
+ * switching goal, and the tracks they can add on top of it, at a depth (Basics, Working, Full), with the hours
+ * each adds. Every change is a preview card, the buddy's own (Decision): nothing changes until "Apply change".
  */
 import { useCallback, useEffect, useState } from "react";
 import { Decision } from "@/components/buddy/chat";
 import type { Proposal } from "@/lib/learn";
-import { tracksApi, type Fit, type TrackOp, type TracksView } from "@/lib/tracks";
+import { DEPTH_IDS, tracksApi, type Fit, type TrackOp, type TrackView, type TracksView } from "@/lib/tracks";
 
 const day = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 const mins = (m: number) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ""}`);
+const hrs = (h: number) => `${Math.max(1, Math.round(h))} h`;
+
+type Asked = { op: TrackOp; ref: string; name: string; depth?: number };
+
+/** What a track's line says: in the roadmap (at what depth), covered by the goal, or the hours it adds. */
+function trackLine(t: TrackView, goalName: string | null): string {
+	if (t.locked) return `${hrs(t.hours)} · always included`;
+	if (t.on) return `In your roadmap · ${t.depth_label} · ${hrs(t.hours)} of its own`;
+	if (t.covered === "full") return goalName ? `Covered by ${goalName}` : "Already in your roadmap";
+	const full = t.options[t.options.length - 1];
+	return `${t.covered === "partly" ? "Partly covered · adds" : "Adds"} about ${hrs(full ? full.hours : t.hours)}`;
+}
 
 export function TracksPanel({ onClose }: { onClose(): void }) {
 	const [view, setView] = useState<TracksView | null>(null);
 	const [error, setError] = useState<string | null>(null);
 	const [card, setCard] = useState<Proposal | null>(null);
 	// the change asked for, so a fix for it ("add 30 min a day") can go on the same card
-	const [asked, setAsked] = useState<{ op: TrackOp; ref: string; name: string } | null>(null);
+	const [asked, setAsked] = useState<Asked | null>(null);
 	const [busy, setBusy] = useState<string | null>(null);
+	// the track whose depth choice is open, and whether the goal list is open
+	const [choosing, setChoosing] = useState<string | null>(null);
+	const [goals, setGoals] = useState(false);
 
 	const load = useCallback(
 		() =>
@@ -34,13 +49,15 @@ export function TracksPanel({ onClose }: { onClose(): void }) {
 		void load();
 	}, [load]);
 
-	const preview = async (op: TrackOp, ref: string, name: string, fit?: Fit) => {
-		setBusy(fit ? `fit:${fit.kind}` : ref);
+	const preview = async (a: Asked, fit?: Fit) => {
+		setBusy(fit ? `fit:${fit.kind}` : a.ref);
 		setError(null);
 		if (!fit) setCard(null);
-		setAsked({ op, ref, name });
+		setAsked(a);
+		setChoosing(null);
+		setGoals(false);
 		try {
-			setCard(await tracksApi.preview(op, ref, fit));
+			setCard(await tracksApi.preview(a.op, a.ref, fit, a.depth ? DEPTH_IDS[a.depth] : undefined));
 		} catch (e) {
 			setError(e instanceof Error ? e.message : "Couldn’t prepare that change");
 		} finally {
@@ -48,12 +65,21 @@ export function TracksPanel({ onClose }: { onClose(): void }) {
 		}
 	};
 
+	const goal = view?.goal ?? null;
+	// the depths a track can be added at, or changed to when it is in already
+	const depthChoices = (t: TrackView) => t.options.filter((o) => !t.on || o.depth !== t.depth);
+	const add = (t: TrackView) => {
+		const choices = depthChoices(t);
+		if (choices.length === 1) void preview({ op: "add_track", ref: t.track_id, name: t.name, depth: choices[0].depth });
+		else setChoosing(choosing === t.track_id ? null : t.track_id);
+	};
+
 	return (
-		<section className="journey-dialog journey-tracks" role="dialog" aria-label="Tracks">
+		<section className="journey-dialog journey-tracks" role="dialog" aria-label="Your goal and tracks">
 			<header>
 				<div>
 					<p className="journey-tracks-over">{view ? `${view.domain_name} · about ${Math.round(view.hours)} h` : "Your roadmap"}</p>
-					<h2>Tracks</h2>
+					<h2>{view ? (goal ? goal.name : "Just the basics") : "Tracks"}</h2>
 				</div>
 				<button type="button" className="journey-dialog-close" aria-label="Close" onClick={onClose}>
 					<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
@@ -62,14 +88,58 @@ export function TracksPanel({ onClose }: { onClose(): void }) {
 				</button>
 			</header>
 			<div className="journey-dialog-body">
-				<p>Add a track and it comes after what you have now, with anything it needs first. Take one out and your finished work stays finished.</p>
+				{view && <p>{goal ? goal.description : "The foundations of your field. Pick a goal to aim them at, or add tracks on top."}</p>}
+				{view && (
+					<div className="journey-goal-actions">
+						<button type="button" className="journey-cta is-quiet" disabled={busy !== null} aria-expanded={goals} onClick={() => setGoals(!goals)}>
+							{goal ? "Change goal" : "Pick a goal"}
+						</button>
+					</div>
+				)}
+				{view && goals && (
+					<ul className="journey-tracks-list" aria-label="Goals">
+						{view.goals.map((g) => (
+							<li key={g.variant_id} className={g.current ? "is-on" : ""}>
+								<div>
+									<strong>{g.name}</strong>
+									<small>{g.current ? "Your goal" : `About ${hrs(g.hours)}`}</small>
+									<span>{g.description}</span>
+								</div>
+								{!g.current && (
+									<button type="button" className="journey-cta" disabled={busy !== null} onClick={() => void preview({ op: "set_goal", ref: g.variant_id, name: g.name })}>
+										{busy === g.variant_id ? "…" : "Switch"}
+									</button>
+								)}
+							</li>
+						))}
+					</ul>
+				)}
+				{goal && goal.topics.length > 0 && (
+					<details className="journey-goal-why">
+						<summary>Why these {goal.topics.length} topics</summary>
+						<ul>
+							{goal.topics.map((t) => (
+								<li key={t.topic_id}>
+									<strong>{t.name}</strong> <small>{t.importance === "MUST" ? "must" : t.importance === "SHOULD" ? "should" : "nice to have"}</small>
+									{t.why && <span>{t.why}</span>}
+									{t.source && (
+										<a href={t.source} target="_blank" rel="noreferrer">
+											Source
+										</a>
+									)}
+								</li>
+							))}
+						</ul>
+					</details>
+				)}
+				<p>{goal ? `Add a track on top of ${goal.name}, as deep as you want. It comes after your goal, and if time gets short it is trimmed first. Take one out and your finished work stays finished.` : "Add a track and it comes after what you have now, with anything it needs first. Take one out and your finished work stays finished."}</p>
 				{error && (
 					<p className="journey-note" role="alert">
 						{error}
 					</p>
 				)}
 				{card && card.status === "impossible" && asked ? (
-					<FitChoices card={card} name={asked.name} busy={busy} onPick={(fit) => void preview(asked.op, asked.ref, asked.name, fit)} onCancel={() => setCard(null)} />
+					<FitChoices card={card} name={asked.name} busy={busy} onPick={(fit) => void preview(asked, fit)} onCancel={() => setCard(null)} />
 				) : (
 					card && (
 						<div className="journey-tracks-card">
@@ -86,20 +156,55 @@ export function TracksPanel({ onClose }: { onClose(): void }) {
 				)}
 				{!view && !error && <p>Loading…</p>}
 				{view && (
-					<ul className="journey-tracks-list">
+					<ul className="journey-tracks-list" aria-label="Tracks">
 						{view.tracks.map((t) => (
-							<li key={t.track_id} className={t.on ? "is-on" : ""}>
+							<li key={t.track_id} className={`${t.on ? "is-on" : ""}${choosing === t.track_id ? " is-choosing" : ""}`}>
 								<div>
-									<strong>{t.name}</strong>
-									<small>
-										{t.always_on ? `${Math.round(t.hours)} h · always included` : t.on ? `In your roadmap · ${Math.round(t.hours)} h of its own` : `Adds about ${Math.round(t.hours)} h`}
-									</small>
+									<strong>
+										{t.name}
+										{t.suggested && !t.on && <em className="journey-tag">Suggested</em>}
+									</strong>
+									<small>{trackLine(t, goal?.name ?? null)}</small>
 									<span>{t.description}</span>
 								</div>
-								{!t.always_on && (
-									<button type="button" className={`journey-cta${t.on ? " is-quiet" : ""}`} disabled={busy !== null} onClick={() => void preview(t.on ? "remove_track" : "add_track", t.track_id, t.name)}>
-										{busy === t.track_id ? "…" : t.on ? "Remove" : "Add"}
-									</button>
+								{!t.locked && !(t.covered === "full" && !t.on) && (
+									<div className="journey-track-buttons">
+										{t.on && depthChoices(t).length > 0 && (
+											<button type="button" className="journey-cta is-quiet" disabled={busy !== null} aria-expanded={choosing === t.track_id} onClick={() => setChoosing(choosing === t.track_id ? null : t.track_id)}>
+												Depth
+											</button>
+										)}
+										<button
+											type="button"
+											className={`journey-cta${t.on ? " is-quiet" : ""}`}
+											disabled={busy !== null}
+											aria-expanded={!t.on && depthChoices(t).length > 1 ? choosing === t.track_id : undefined}
+											onClick={() => (t.on ? void preview({ op: "remove_track", ref: t.track_id, name: t.name }) : add(t))}
+										>
+											{busy === t.track_id ? "…" : t.on ? "Remove" : "Add"}
+										</button>
+									</div>
+								)}
+								{choosing === t.track_id && (
+									<div className="journey-depths" role="group" aria-label={`How deep to go in ${t.name}`}>
+										{depthChoices(t).map((o) => (
+											<button
+												key={o.depth}
+												type="button"
+												className="journey-fit-choice"
+												disabled={busy !== null}
+												onClick={() => void preview({ op: "add_track", ref: t.track_id, name: `${t.name} (${o.label.toLowerCase()})`, depth: o.depth })}
+											>
+												<strong>
+													{o.label}
+													{t.on && t.depth != null ? (o.depth > t.depth ? " · go deeper" : " · less deep") : ""}
+												</strong>
+												<small>
+													{o.topics} of its {t.topics.length} topics · {t.on ? "" : "adds "}about {hrs(o.hours)}
+												</small>
+											</button>
+										))}
+									</div>
 								)}
 							</li>
 						))}
@@ -115,7 +220,7 @@ export function TracksPanel({ onClose }: { onClose(): void }) {
 										<strong>{t.name}</strong>
 										<small>Added</small>
 									</div>
-									<button type="button" className="journey-cta is-quiet" disabled={busy !== null} onClick={() => void preview("remove_topic", t.topic_id, t.name)}>
+									<button type="button" className="journey-cta is-quiet" disabled={busy !== null} onClick={() => void preview({ op: "remove_topic", ref: t.topic_id, name: t.name })}>
 										Remove
 									</button>
 								</li>
@@ -126,7 +231,7 @@ export function TracksPanel({ onClose }: { onClose(): void }) {
 										<strong>{t.name}</strong>
 										<small>Taken out</small>
 									</div>
-									<button type="button" className="journey-cta" disabled={busy !== null} onClick={() => void preview("add_topic", t.topic_id, t.name)}>
+									<button type="button" className="journey-cta" disabled={busy !== null} onClick={() => void preview({ op: "add_topic", ref: t.topic_id, name: t.name })}>
 										Put back
 									</button>
 								</li>

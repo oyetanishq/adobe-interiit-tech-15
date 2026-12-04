@@ -1,0 +1,34 @@
+{
+ "domain": "sde",
+ "status": "draft, 2026-12-04: hand edits on top of goals-to-modules, for review",
+ "about": "Per goal: a name in sentence case, and optionally suggested_tracks, tracks, skills, topics (importance overrides) and exclude. Applied by scripts/goals_to_seed.py on top of the source's goals.csv and goal_skills.csv (docs/career-goals.md).",
+ "goals": {
+  "backend_developer": {
+   "name": "Backend developer"
+  },
+  "full_stack_web_developer": {
+   "name": "Full-stack web developer"
+  },
+  "dsa_interview_prep": {
+   "name": "DSA and coding interview prep",
+   "suggested_tracks": [
+    "system_design",
+    "cpp",
+    "backend"
+   ],
+   "note": "no other track shares a topic with this goal, so the coverage rule suggests nothing"
+  },
+  "systems_os_engineer": {
+   "name": "Systems and OS engineer"
+  },
+  "defensive_security_foundations": {
+   "name": "Defensive security foundations",
+   "suggested_tracks": [
+    "security",
+    "systems",
+    "backend"
+   ],
+   "note": "the goal names only cryptography of the Security track's four targets; Security comes first"
+  }
+ }
+}

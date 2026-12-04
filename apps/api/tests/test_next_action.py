@@ -80,3 +80,26 @@ def test_top_factors_name_the_biggest_contributions() -> None:
     assert [f["factor"] for f in fs] == ["m", "d"]
     assert "90%" in fs[0]["text"]
     assert len(na.decide([c])["factors"]) == 2
+
+
+def _act(ident: str, minutes: int, status: str = "upcoming", kind: str = "learn") -> dict:
+    return {"id": ident, "title": ident, "minutes": minutes, "kind": kind, "category": "learning", "class": "MUST",
+            "topic_id": None, "route": "/", "check": False, "status": status}
+
+
+def test_the_next_step_follows_the_plans_order() -> None:
+    """Today's goal work is in study order: a shorter step later in the day must not be picked before the first."""
+    from datetime import date
+
+    from api.routes.dashboard import _recommendation
+
+    assessment = {"topics": []}
+    acts = [_act("control_flow", 30), _act("functions", 30), _act("breaking_out_of_a_loop", 20)]
+    rec = _recommendation(acts, [], date(2026, 12, 5), assessment, {}, {})
+    assert rec is not None and rec["task"] == "control_flow"
+    # once the first is done, the next in order
+    acts[0]["status"] = "done"
+    assert _recommendation(acts, [], date(2026, 12, 5), assessment, {}, {})["task"] == "functions"
+    # started work still competes, wherever it sits
+    acts[2]["status"] = "partial"
+    assert _recommendation(acts, [], date(2026, 12, 5), assessment, {}, {})["task"] == "breaking_out_of_a_loop"

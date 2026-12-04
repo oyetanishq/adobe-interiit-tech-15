@@ -111,7 +111,7 @@ function usePlanViews(setError: (m: string | null) => void) {
 	return { today, mastery };
 }
 
-export function FirstWeek({ state, go, setError }: ScreenProps) {
+export function FirstWeek({ state, setError }: ScreenProps) {
 	const { today, mastery } = usePlanViews(setError);
 	const navigate = useNavigate();
 	const markOnboarded = useAuthStore((s) => s.markOnboarded);
@@ -134,7 +134,14 @@ export function FirstWeek({ state, go, setError }: ScreenProps) {
 			screen="first-week"
 			actions={
 				<Actions>
-					<CalmButton onClick={() => void go("first-action")}>Begin my journey</CalmButton>
+					<CalmButton
+						onClick={() => {
+							markOnboarded();
+							navigate("/", { replace: true });
+						}}
+					>
+						Begin my journey
+					</CalmButton>
 					<CalmButton
 						kind="secondary"
 						arrow={false}

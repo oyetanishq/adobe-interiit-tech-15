@@ -48,16 +48,18 @@ def _removed_reason(kb: KB, prev: dict, new: dict, module: Module) -> str:
     """Why a module left the roadmap because the goal changed, not because of anything the student showed."""
     old_id, new_id = prev.get("variant_id"), new.get("variant_id")
     if new_id and tracks.is_domain_goal(new_id):
-        domain, new_tracks, _, new_drop = tracks.parse(new_id)
-        if module.topic_id in new_drop:
+        new = tracks.spec(new_id)
+        if module.topic_id in new.drop:
             return "the student took this topic out of the goal"
-        if old_id and tracks.is_domain_goal(old_id) and tracks.parse(old_id)[0] == domain:
-            _, old_tracks, _, old_drop = tracks.parse(old_id)
-            taken_out = set(new_drop) - set(old_drop)
+        if old_id and tracks.is_domain_goal(old_id) and tracks.spec(old_id).domain == new.domain:
+            old = tracks.spec(old_id)
+            taken_out = set(new.drop) - set(old.drop)
             if taken_out and module.topic_id in tracks.closure(kb, taken_out):
                 return "only a topic the student took out needed it"
-            if set(old_tracks) - set(new_tracks):
+            if old.goal == new.goal and set(old.tracks) - set(new.tracks):
                 return "the goal no longer includes it: a track was taken out"
+            if old.goal == new.goal and any(new.depth(t) < old.depth(t) for t in new.tracks if t in old.tracks):
+                return "the goal no longer includes it: a track now goes less deep"
     if old_id != new_id and new_id in kb.variants:
         return f"not part of the new goal: {kb.variants[new_id].name}"
     return "the goal no longer includes it"

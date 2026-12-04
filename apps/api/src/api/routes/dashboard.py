@@ -339,17 +339,25 @@ def _recommendation(
 ) -> dict[str, Any] | None:
     """The next best step (strategy B9): every open candidate scored with one utility (api/next_action.py), the
     best shown with its band. MEDIUM adds the runner-up to compare; LOW offers a short diagnostic instead.
-    Candidates: today's open activities, a review of each gap in this week's check, and the next roadmap step after
+    Candidates: today's open activities (of the goal work not yet started, only the first in the plan's order), a
+    review of each gap in this week's check, and the next roadmap step after
     today. `_log` carries the scored candidate set for dashboard_state (the route stores it)."""
     escalations = escalations or {}
     gaps = [t for t in assessment["topics"] if t["result"] and t["result"]["correct"] < t["result"]["total"]]
     to_exam = _days_to_exam(today)
     cands: list[next_action.Candidate] = []
+    first_goal = True
     for a in activities:
         if a["status"] not in ("upcoming", "partial"):
             continue  # gate: only open work
         partial = a["status"] == "partial"
         semester = a["kind"] == "semester"
+        if not semester and not partial:
+            # gate: the plan's order. Today's goal work is in study order (a later step may build on an earlier one),
+            # so only the first open step competes; the score must not skip ahead because a later one is shorter
+            if not first_goal:
+                continue
+            first_goal = False
         module = plan.get("modules", {}).get(a["id"]) or {}
         weight = module.get("weight") if module else _topic_weight(plan, a.get("topic_id"))
         d = next_action.D_PARTIAL if partial else next_action.exam_deadline(to_exam) if semester else next_action.D_TODAY

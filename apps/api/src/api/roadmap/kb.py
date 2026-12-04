@@ -104,12 +104,40 @@ class Track:
 
 
 @dataclass(frozen=True)
+class GoalTopic:
+    """One topic a career goal names itself (goals.json `topics`): how necessary it is, the level it needs (None: the
+    topic's own), and the evidence for it (why, and the job posting or syllabus it comes from)."""
+
+    importance: str
+    level: int | None = None
+    why: str = ""
+    source: str = ""
+
+
+@dataclass(frozen=True)
+class Goal:
+    """A career goal of a domain (data/kb/domains/<id>/goals.json, docs/career-goals.md): what a student picks in
+    onboarding. Its topics come from whole tracks, from skills up to a level, and from single topics, less the
+    excluded ones; tracks stay available as add-ons on top of it."""
+
+    goal_id: str
+    name: str
+    description: str
+    tracks: tuple[str, ...] = ()
+    skills: tuple[tuple[str, str, int], ...] = ()  # (skill id, importance, highest topic level taken)
+    topics: dict[str, GoalTopic] = field(default_factory=dict)
+    exclude: tuple[str, ...] = ()
+    suggested_tracks: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
 class Domain:
-    """A big area a student picks (data/kb/domains/<id>/): its tracks, in the file's order."""
+    """A big area a student picks (data/kb/domains/<id>/): its tracks, in the file's order, and its career goals."""
 
     domain_id: str
     name: str
     tracks: dict[str, Track]
+    goals: dict[str, Goal] = field(default_factory=dict)
 
     @property
     def base(self) -> str:
@@ -489,7 +517,7 @@ def _load_domains(kb: KB, root: Path) -> None:
             )
             for t in raw["tracks"]
         }
-        kb.domains[meta["domain"]] = Domain(meta["domain"], meta["name"], tracks)
+        kb.domains[meta["domain"]] = Domain(meta["domain"], meta["name"], tracks, _read_goals(folder / "goals.json"))
     kb.shared_domains = frozenset(shared)
     kb.related = {t: frozenset(sorted(xs)) for t, xs in sorted(related.items())}
     for mid in kb.resources:
@@ -518,7 +546,84 @@ def _load_domains(kb: KB, root: Path) -> None:
                     raise KBError("BAD_TRACKS", f"track {d.domain_id}:{t.track_id} sets the importance of {tid}, which is not one of its targets")
                 if importance not in ("MUST", "SHOULD", "COULD"):
                     raise KBError("BAD_TRACKS", f"track {d.domain_id}:{t.track_id}: importance of {tid} is {importance!r}, not MUST, SHOULD or COULD")
+        _check_goals(kb, d)
     install(kb)
+
+
+IMPORTANCES = ("MUST", "SHOULD", "COULD")
+
+
+def _read_goals(path: Path) -> dict[str, Goal]:
+    """goals.json, when the domain has one (docs/career-goals.md). Checked by _check_goals once every domain is in."""
+    if not path.exists():
+        return {}
+    out: dict[str, Goal] = {}
+    for g in json.loads(path.read_text())["goals"]:
+        if g["goal_id"] in out:
+            raise KBError("BAD_GOALS", f"{path.parent.name}: goal {g['goal_id']} is defined twice")
+        topics = {}
+        for tid, x in (g.get("topics") or {}).items():
+            x = {"importance": x} if isinstance(x, str) else x
+            topics[tid] = GoalTopic(x.get("importance", "MUST"), int(x["level"]) if x.get("level") is not None else None, x.get("why", ""), x.get("source", ""))
+        out[g["goal_id"]] = Goal(
+            g["goal_id"], g["name"], g.get("description", ""), tuple(g.get("tracks") or ()),
+            tuple((s["skill_id"], s.get("importance", "MUST"), int(s["level"])) for s in g.get("skills") or ()),
+            topics, tuple(g.get("exclude") or ()), tuple(g.get("suggested_tracks") or ()),
+        )
+    return out
+
+
+def _check_goals(kb: KB, d: Domain) -> None:
+    def bad(goal: Goal, why: str) -> KBError:
+        return KBError("BAD_GOALS", f"goal {d.domain_id}:{goal.goal_id}: {why}")
+
+    from .tracks import FORBIDDEN, closure
+
+    for name in (*d.tracks, *d.goals):
+        if any(c in name for c in FORBIDDEN):
+            raise KBError("BAD_GOALS", f"{d.domain_id}: id {name!r} has one of {' '.join(FORBIDDEN)} in it")
+    for g in d.goals.values():
+        if g.goal_id in d.tracks:
+            raise bad(g, "has the same id as a track")
+        if not g.name:
+            raise bad(g, "has no name")
+        brought: set[str] = set()
+        for t in g.tracks:
+            if t not in d.tracks:
+                raise bad(g, f"names track {t!r}, which {d.domain_id} doesn't have")
+            brought |= set(d.tracks[t].targets)
+        for sid, importance, level in g.skills:
+            if sid not in kb.skills:
+                raise bad(g, f"names skill {sid}, which is not in the catalogue")
+            if importance not in IMPORTANCES:
+                raise bad(g, f"importance of skill {sid} is {importance!r}, not MUST, SHOULD or COULD")
+            if not 1 <= level <= 5:
+                raise bad(g, f"level of skill {sid} is {level}, not 1 to 5")
+            mine = {t.topic_id for t in kb.topics.values() if t.skill_id == sid and t.level <= level and kb.in_domain(t.topic_id, d.domain_id)}
+            if not mine:
+                raise bad(g, f"skill {sid} has no {d.domain_id} topic at level {level} or under")
+            brought |= mine
+        for tid, gt in g.topics.items():
+            if tid not in kb.topics or not kb.in_domain(tid, d.domain_id):
+                raise bad(g, f"names topic {tid}, which is not a {d.domain_id} topic")
+            if gt.importance not in IMPORTANCES:
+                raise bad(g, f"importance of {tid} is {gt.importance!r}, not MUST, SHOULD or COULD")
+            if gt.level is not None and not any(m.level <= gt.level for m in kb.modules.values() if m.topic_id == tid):
+                # until modules have levels inside a topic (docs/career-goals.md, Later), that is only the topic's own
+                raise bad(g, f"level {gt.level} of {tid} leaves none of its modules (the topic's level is {kb.topics[tid].level})")
+        for s in g.suggested_tracks:
+            if s not in d.tracks:
+                raise bad(g, f"suggests track {s!r}, which {d.domain_id} doesn't have")
+        kept = (brought | set(g.topics)) - set(g.exclude)
+        for tid in g.exclude:
+            if tid not in brought:
+                raise bad(g, f"excludes {tid}, which none of its tracks or skills bring in")
+            if tid in g.topics:
+                raise bad(g, f"both names and excludes {tid}")
+            if tid in closure(kb, kept):
+                raise bad(g, f"excludes {tid}, but one of its other topics needs it first")
+        if not kept:
+            raise bad(g, "has no topics")
 
 
 def load_kb_files(folder: Path) -> dict:

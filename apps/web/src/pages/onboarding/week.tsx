@@ -33,13 +33,19 @@ function sameAs(a: number[], b: number[]): boolean {
 	return a.every((m, i) => m === b[i]);
 }
 
-/** The next seven days from today, as dates and Mon..Sun indexes into weekday_minutes. */
+/** A local date as YYYY-MM-DD (toISOString would give the UTC date: the day before, east of Greenwich). */
+function isoDay(d: Date): string {
+	return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+/** This week, Monday to Sunday (the week today is in), as dates and Mon..Sun indexes into weekday_minutes. */
 function nextDays(today: string): { iso: string; label: string; index: number }[] {
 	const start = new Date(`${today}T00:00:00`);
+	start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
 	return Array.from({ length: 7 }, (_, i) => {
 		const d = new Date(start);
 		d.setDate(start.getDate() + i);
-		return { iso: d.toISOString().slice(0, 10), label: WEEKDAY[d.getDay()], index: (d.getDay() + 6) % 7 };
+		return { iso: isoDay(d), label: WEEKDAY[d.getDay()], index: i };
 	});
 }
 
