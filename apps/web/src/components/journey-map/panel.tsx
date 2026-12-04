@@ -5,7 +5,7 @@
  */
 import { ResourceList } from "@/components/resource-list";
 import type { ReactNode } from "react";
-import { formatDays, formatHours, formatMinutes, statusLabel, type ModuleStatus, type PlanModule } from "./plan";
+import { formatDay, formatDays, formatHours, formatMinutes, statusLabel, type ModuleStatus, type PlanModule } from "./plan";
 import { Icon } from "./icons";
 import type { Entry, Island, Topic, World } from "./world";
 
@@ -33,7 +33,15 @@ export function ModuleRows({ modules, selected, onModule }: { modules: PlanModul
 					<button type="button" aria-current={module.module_id === selected ? "true" : undefined} onClick={() => onModule(module)}>
 						<ModuleNumber module={module} />
 						<span>{module.title}</span>
-						<small>{module.kind === "test" ? "Test" : formatMinutes(module.minutes)}</small>
+						{module.kind === "known" ? (
+							// proved by the student's answers: ticked, its time faded because it was never scheduled
+							<small className="is-proved" title="Proved by your answers: not scheduled">
+								<Icon name="check" />
+								{formatMinutes(module.minutes)}
+							</small>
+						) : (
+							<small>{module.kind === "test" ? "Test" : formatMinutes(module.minutes)}</small>
+						)}
 					</button>
 				</li>
 			))}
@@ -235,9 +243,9 @@ export function ModulePanel({ world, entry, onClose, onIsland, onTopic, onModule
 				) : (
 					<>
 						<dt>Time</dt>
-						<dd>{formatMinutes(module.minutes)}</dd>
-						<dt>Scheduled</dt>
-						<dd>{formatDays(module.first_day, module.last_day)}</dd>
+						<dd>{module.kind === "known" ? `${formatMinutes(module.minutes)}, not scheduled` : formatMinutes(module.minutes)}</dd>
+						<dt>{module.kind === "known" ? "Proved" : "Scheduled"}</dt>
+						<dd>{module.kind === "known" ? formatDay(module.first_day) : formatDays(module.first_day, module.last_day)}</dd>
 						<dt>Level</dt>
 						<dd>
 							{module.level} <span>(skill needs level {skill.required_level})</span>

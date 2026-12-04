@@ -123,7 +123,11 @@ The HTTP and DNS module from step 4 belongs to networks, a COULD skill at 0.36. 
 is SHOULD at 0.64, so the module is raised to 0.64 and becomes SHOULD.
 
 Study order: a module already started comes first, then higher weight, then the most necessary
-skill, then topic order and level. A module never comes before its prerequisites. For `S001` the
+skill, then topic order and level (a domain goal puts its stage, the basics and then each track,
+before weight). A module never comes before its prerequisites. Among modules of equal standing the
+order stays on the topic, then the skill, it is on while one of them is ready: without that, skills
+of equal weight would take turns, the first topic of each, then the second of each, and a skill's
+topics would be scattered over the roadmap (and its island on My Journey). For `S001` the
 roadmap opens with the programming modules the grade left to confirm, then DSA.
 
 **6. Work out each day's minutes.** The calendar decides what kind of day it is, and the kind

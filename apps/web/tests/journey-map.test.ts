@@ -7,13 +7,13 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
 
-import { choosePictures, PAIRING, splitSkill } from "../src/components/journey-map/islands.ts";
+import { choosePictures, islandParts, PAIRING } from "../src/components/journey-map/islands.ts";
 import { namesThatFit } from "../src/components/journey-map/names.ts";
 import { atlasLayout, groundTrail, islandAnchors, MAX_ISLAND_STOPS, onGround, placeStops, rowLength } from "../src/components/journey-map/placement.ts";
 import { TERRAINS, type Terrain } from "../src/components/journey-map/terrain.ts";
 import { alongWalk, CLOSEST, closestPair, layStops, STOP_GAP, walkHolds, WALKS, WIDEST_ISLAND, type Walk } from "../src/components/journey-map/walks.ts";
 import { buildWorld, detailOf, ISLAND_WIDTH, type World } from "../src/components/journey-map/world.ts";
-import type { Plan, PlanSkill } from "../src/components/journey-map/plan.ts";
+import { statusLabel, type Plan, type PlanSkill } from "../src/components/journey-map/plan.ts";
 
 const file = (path: string) => new URL(path, import.meta.url);
 const sample = JSON.parse(readFileSync(file("./fixtures/sample-plan.json"), "utf8")) as Plan;
@@ -118,11 +118,21 @@ test("switched back to rows, every island is the template's size", () => {
 	assert(world.islands.every((island) => island.box.x0 >= 0 && island.box.x1 <= world.width && island.box.y1 <= world.height));
 });
 
-test("the sample roadmap becomes twelve islands in study order, each with its own picture", () => {
+test("the sample roadmap becomes fourteen islands in study order, each with its own picture", () => {
 	const world = buildWorld(sample);
-	assert.equal(world.islands.length, 12);
-	assert.equal(world.routes.length, 11);
-	assert.equal(new Set(pictures(world)).size, 12);
+	assert.equal(world.islands.length, 14);
+	assert.equal(world.routes.length, 13);
+	assert.equal(new Set(pictures(world)).size, 14);
+	// the route leaves web backend for a networks module it needs, and comes back to both later
+	assert.deepEqual(
+		world.islands.slice(7, 10).map((island) => island.name),
+		["Web and backend development · part 1 of 2", "Computer networks · part 1 of 2", "Web and backend development · part 2 of 2"],
+	);
+	assert.equal(world.islands[13].id, "networks#2");
+	// so the topics on every island are numbered one after another
+	for (const island of world.islands) {
+		island.topics.forEach((topic, i) => assert.equal(topic.number, island.topics[0].number + i, `${island.id} skips a number`));
+	}
 	assert.equal(world.islands.find((island) => island.id === "dsa")?.terrain.asset, "algorithms");
 	assert.equal(world.islands.find((island) => island.id === "databases_sql")?.terrain.asset, "software-query-delta");
 
@@ -175,17 +185,39 @@ test("a roadmap with one skill and one module is one island with one stop", () =
 
 test("a skill with more topics than an island holds continues on another island, in even shares", () => {
 	const topics = (count: number, modules = 2) => Array.from({ length: count }, () => modules);
-	const shares = (count: number) => splitSkill(roadmap([{ id: "long", topics: topics(count) }]).goal.variant.skills[0]).map((part) => part.topics.length);
+	const shares = (count: number) => islandParts(roadmap([{ id: "long", topics: topics(count) }]).goal.variant.skills).map((part) => part.topics.length);
 	assert.deepEqual(shares(28), [28]);
 	assert.deepEqual(shares(30), [15, 15]);
 	assert.deepEqual(shares(60), [20, 20, 20]);
 	// a topic is never cut, however many modules it holds
-	assert.deepEqual(splitSkill(roadmap([{ id: "deep", topics: [3, 90] }]).goal.variant.skills[0]).map((part) => part.modules.length), [93]);
+	assert.deepEqual(islandParts(roadmap([{ id: "deep", topics: [3, 90] }]).goal.variant.skills).map((part) => part.modules.length), [93]);
 
 	const world = buildWorld(roadmap([{ id: "a", topics: [2] }, { id: "long", topics: topics(60) }, { id: "z", topics: [2] }]));
 	assert.deepEqual(world.islands.map((island) => island.id), ["a", "long", "long#2", "long#3", "z"]);
 	assert.equal(world.islands[2].name, "Skill long · part 2 of 3");
 	assert.equal(new Set(pictures(world)).size, 5);
+});
+
+test("a skill the route leaves and comes back to continues on a later island", () => {
+	// topic orders: a.t0 = 1–2, b.t0 = 3, a.t1 = 4, b.t1 = 5–6, a.t2 = 7
+	const plan = roadmap([{ id: "a", topics: [2, 1, 1] }, { id: "b", topics: [1, 2] }]);
+	const [a, b] = plan.goal.variant.skills;
+	const at = (module: { order: number }, order: number) => (module.order = order);
+	at(a.topics[0].modules[0], 1);
+	at(a.topics[0].modules[1], 2);
+	at(b.topics[0].modules[0], 3);
+	at(a.topics[1].modules[0], 4);
+	at(b.topics[1].modules[0], 5);
+	at(b.topics[1].modules[1], 6);
+	at(a.topics[2].modules[0], 7);
+	const world = buildWorld(plan);
+	assert.deepEqual(world.islands.map((island) => island.id), ["a", "b", "a#2", "b#2", "a#3"]);
+	assert.deepEqual(world.islands.map((island) => island.name), ["Skill a · part 1 of 3", "Skill b · part 1 of 2", "Skill a · part 2 of 3", "Skill b · part 2 of 2", "Skill a · part 3 of 3"]);
+	assert.deepEqual(world.islands.map((island) => island.topics.map((topic) => topic.number)), [[1], [2], [3], [4], [5]]);
+	// a topic stays whole, on the island where it is first studied, even when its modules are apart on the route
+	const moved = structuredClone(plan);
+	moved.goal.variant.skills[0].topics[0].modules[1].order = 8;
+	assert.deepEqual(buildWorld(moved).islands[0].modules.map((module) => module.order), [1, 8]);
 });
 
 test("a hundred skills nobody paired, of 1 to 60 topics, all get islands", () => {
@@ -230,7 +262,7 @@ test("two skills paired with the same picture: the earlier keeps it, the other i
 });
 
 test("an automatic picture comes from the goal's own sets first, large ones first", () => {
-	const parts = roadmap([{ id: "new_a", topics: [3] }, { id: "new_b", topics: [9] }], "chemical_new").goal.variant.skills.flatMap((skill) => splitSkill(skill));
+	const parts = islandParts(roadmap([{ id: "new_a", topics: [3] }, { id: "new_b", topics: [9] }], "chemical_new").goal.variant.skills);
 	const chosen = choosePictures(parts, "chemical_new");
 	assert(chosen.every((terrain) => terrain.family === "engineering" && terrain.width === 1536));
 	assert.notEqual(chosen[0].asset, chosen[1].asset);
@@ -363,4 +395,19 @@ test("every walk in walks.json is for one of the pictures and is a line on it", 
 		assert(points.every((point) => point.length === 2 && point.every((value) => Number.isFinite(value) && value >= 0 && value <= 100)), `${asset}'s walk leaves the picture`);
 		assert(walkHolds(points, TERRAINS[asset].width / TERRAINS[asset].height) >= 2, `${asset}'s walk has no length`);
 	}
+});
+
+test("modules the student's answers already show are on the map as known, and take none of the roadmap's time", () => {
+	// a.t0 is known (two modules, never scheduled); a.t1 and b.t0 are the roadmap's work, the first done
+	const plan = roadmap([{ id: "a", topics: [2, 1] }, { id: "b", topics: [2] }], "sde", 3);
+	const [a] = plan.goal.variant.skills;
+	for (const module of a.topics[0].modules) module.kind = "known";
+	const world = buildWorld(plan);
+
+	assert.deepEqual(world.totals, { modules: 3, done: 1, minutes: 180, minutesDone: 60 });
+	const known = world.topics.find((topic) => topic.id === "a.t0")!;
+	assert.deepEqual([known.status, known.done, known.total, known.minutes], ["done", 2, 2, 0]);
+	assert.equal(world.islands[0].minutes, 60, "the island's time is its one scheduled module");
+	assert.equal(statusLabel("known", "done"), "Proved");
+	assert.equal(world.current?.module.module_id, "b.t0.m0");
 });

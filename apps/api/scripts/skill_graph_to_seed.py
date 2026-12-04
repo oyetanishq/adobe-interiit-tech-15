@@ -13,6 +13,14 @@ How the graph maps onto the engine (docs/domain-roadmaps/README.md):
 - every resource row                     -> resources.csv, attached to a module
 - hard links -> blocking prerequisites (they also pull a track's missing prerequisites in);
   soft links only set the topic order (order_links.csv)
+- names a student reads come from domains/titles.csv where it has them: a module's title and a resource unit's
+  section, written by hand in Title Case without the source's numbering ("Lecture 3:", "Chapter 4:", "(part 1 of
+  2)"). The source's own names are only the fallback, for modules and units the file doesn't list yet
+- a module's minutes come from domains/minutes.csv where it has them: estimates for the modules whose source gave
+  no time (a transcript's length, a book's pages), with how each was worked out. They replace the module's time
+  after the modules are cut, so they never move a module's boundaries or its id
+- a whole course with nothing saved is cut along its own lectures, labs or projects where domains/splits.csv lists
+  them (one module per row, in order, with its title and minutes), instead of into equal parts by time
 
 Usage: uv run python scripts/skill_graph_to_seed.py [--src DIR] [--out DIR] [domain ...]
 """
@@ -30,6 +38,9 @@ ROOT = Path(__file__).resolve().parents[3]
 SRC = ROOT.parent / "adobe-final-boss" / "question-generation" / "skills-requirement"
 OUT = ROOT / "data" / "seed" / "roadmap" / "domains"
 TRACKS = Path(__file__).resolve().parent / "domain_tracks"
+TITLES = OUT / "titles.csv"  # kind (module | section), id (module id | unit id), title
+MINUTES = OUT / "minutes.csv"  # module_id, minutes, basis
+SPLITS = OUT / "splits.csv"  # unit_id, title, minutes, basis: a whole course cut along its own lectures and labs, in order
 
 DOMAINS = {
     "sde": "Software engineering",
@@ -175,6 +186,9 @@ def convert(domain: str, src: Path, out: Path) -> dict:
     resources: list[dict] = []
     sources = defaultdict(int)
     no_resource: list[str] = []
+    splits: dict[str, list[dict[str, str]]] = defaultdict(list)
+    for r in rows(SPLITS) if SPLITS.exists() else []:
+        splits[r["unit_id"]].append(r)
     for s in skills:
         sid, tid = s["skill_id"], topic_of[s["skill_id"]]
         rs = sorted(by_topic.get(sid, []), key=lambda r: unit_order(r["unit_id"]))
@@ -198,6 +212,12 @@ def convert(domain: str, src: Path, out: Path) -> dict:
         for r in main_units:
             m, how = unit_minutes(r)
             sources[how] += 1
+            if r["unit_id"] in splits:
+                if cur:
+                    groups.append((cur, cur_min, ""))
+                    cur, cur_min = [], 0
+                groups += [([r], int(p["minutes"]), p["title"]) for p in splits[r["unit_id"]]]
+                continue
             if m > MAX_MODULE:
                 if cur:
                     groups.append((cur, cur_min, ""))
@@ -247,12 +267,23 @@ def convert(domain: str, src: Path, out: Path) -> dict:
             for j, u in enumerate(units):
                 resources.append(_resource(u, mids[min(len(mids) - 1, j * len(mids) // n)], tid, False))
 
+    estimated = {r["module_id"]: int(r["minutes"]) for r in rows(MINUTES)} if MINUTES.exists() else {}
+    for m in modules:
+        m["minutes"] = estimated.get(m["module_id"], m["minutes"])
     report += [
         f"- Modules: {len(modules)}, {round(sum(m['minutes'] for m in modules) / 60)} h in all. "
-        f"Minutes from the source: {sources['source']}, from word counts: {sources['words']}, defaults: {sources['default']}.",
+        f"Minutes from the source: {sources['source']}, from word counts: {sources['words']}, defaults: {sources['default']}; "
+        f"estimated in minutes.csv: {sum(m['module_id'] in estimated for m in modules)}.",
         f"- Resources: {len(resources)} ({sum(1 for r in resources if not r['url'])} without a link).",
         f"- Topics with no resource (one 60-minute self-study module): {', '.join(no_resource) or 'none'}.",
     ]
+
+    # the names students read: hand-written ones where there are, the source's otherwise
+    names = {(r["kind"], r["id"]): r["title"] for r in rows(TITLES)} if TITLES.exists() else {}
+    for m in modules:
+        m["title"] = names.get(("module", m["module_id"]), m["title"])
+    for r in resources:
+        r["section"] = names.get(("section", r["unit_id"]), r["section"])
 
     out.mkdir(parents=True, exist_ok=True)
     write(out / "skills.csv", ["skill_id", "name"], [{"skill_id": k, "name": v} for k, v in areas.items()])

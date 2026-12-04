@@ -7,7 +7,13 @@ Not a migration: it never runs on its own, only when someone types it.
 What each student gets, from the day they "onboarded" (most 14 days ago, two newcomers 3 days ago):
 
 - a goal from a domain (AI-ML, SDE, finance or chemical tracks), a target date, daily minutes and preferences;
-- a roadmap built as of that day (and, for those who fell behind, a second one rebuilt mid-way);
+- the skill check: three questions on each topic they say they know, then a short quiz, a written answer and (where
+  the goal needs level 3) a hands-on task on it. The roadmap skips only what that evidence masters, as in the app:
+  nothing is claimed on their word, so My Journey and Mastery agree. A topic with no quiz in the bank, or not
+  mastered by the answers, stays on the roadmap to learn;
+- a roadmap built as of that day (and, for those who fell behind, a second one rebuilt mid-way). Studying starts
+  after onboarding; a topic a module check masters is left for the evening, and next morning they accept the
+  "Update my roadmap" Home offers, so nobody goes on studying what Mastery already shows as mastered;
 - the plan's activities done, partly done or skipped day by day, following the student's habits. A module with
   quiz questions is completed through its check: real bank questions, answered right or wrong by the student's
   level, and for some a written answer (one of the item's own example answers, marked against its guide) or a
@@ -38,6 +44,7 @@ from api.engine import kb
 from api.reset import reset_profile
 from api.roadmap import tracks as T
 from api.roadmap.build import build_plan
+from api.roadmap.state import build_state
 from api.routes.plan import needs_check
 
 Conn = Any
@@ -481,7 +488,6 @@ def entry_id(e: dict[str, Any]) -> str:
 def build_at(db: Conn, uid: int, day: date, reason: str, when: datetime) -> dict[str, Any]:
     """engine.build, on `day` instead of today, from the events up to then; saved with that time."""
     from api.roadmap.replan import diff, disruption
-    from api.roadmap.state import build_state
 
     profile = engine.engine_profile(db, uid)
     evs = [e for e in engine.events(db, uid) if str(e["at"])[:10] <= day.isoformat()]
@@ -517,15 +523,15 @@ class Answerer:
             out.append({"q": q, "option": option, "graded": graded})
         return out
 
-    def written(self, topic: str, when: datetime) -> float | None:
-        """One written answer: the item's example answer at the student's level, marked against its guide."""
+    def written(self, topic: str, when: datetime, level: str | None = None) -> float | None:
+        """One written answer: the item's example answer at the student's level (or `level`), marked against its guide."""
         pool = [q for q in bank.topic_questions(topic, "written") if q.marking and q.id not in self.seen]
         if not pool:
             return None
         q = self.rng.choice(pool)
         self.seen.add(q.id)
         examples = [e for e in q.marking.get("examples") or [] if not e.get("from_task")]
-        level = self.s.written if self.rng.random() < 0.75 else self.rng.choice(["strong", "middle", "weak"])
+        level = level or (self.s.written if self.rng.random() < 0.75 else self.rng.choice(["strong", "middle", "weak"]))
         ex = next((e for e in examples if e.get("label") == level), None) or (examples[0] if examples else None)
         if ex is None:
             return None
@@ -540,13 +546,14 @@ class Answerer:
                              signals={"chars": len(ex["answer"]), "paste_share": 0.0, "cps": round(self.rng.uniform(2.5, 5.5), 2)})
         return graded["score"]
 
-    def practical(self, topic: str, when: datetime) -> float | None:
+    def practical(self, topic: str, when: datetime, mean: float | None = None) -> float | None:
+        """One hands-on submission, scored around the student's usual score (or `mean`)."""
         pool = [q for q in bank.topic_questions(topic, "practical") if q.id not in self.seen]
         if not pool:
             return None
         q = self.rng.choice(pool)
         self.seen.add(q.id)
-        score = round(min(1.0, max(0.0, self.rng.gauss(self.s.practical, 0.12))), 2)
+        score = round(min(1.0, max(0.0, self.rng.gauss(self.s.practical if mean is None else mean, 0.12))), 2)
         tests = 10
         passed = round(score * tests)
         score = passed / tests
@@ -571,6 +578,22 @@ class Answerer:
 # ---------------------------------------------------------------- one student
 
 
+def known_topics(known: list[str]) -> set[str]:
+    """The topics a student's `known` list names (an id, or a prefix ending in "."), under today's ids. What was
+    merged into a shared topic (docs/shared-skills.md) is followed there: "aiml_python_data." still covers the
+    Python chapters that are now core_programming.python_basics, so a student who knows them isn't sent back."""
+    named = lambda ident: any(ident == k or (k.endswith(".") and ident.startswith(k)) for k in known)  # noqa: E731
+
+    def now(ident: str) -> str:
+        while True:  # an old module id goes to its new module, then to that module's topic, then on to its merge
+            topic = ".".join(kb().resolve(ident).split(".")[:2])
+            if topic == ident:
+                return topic
+            ident = topic
+
+    return {t for t in kb().topics if named(t)} | {now(old) for old in kb().aliases if named(old)}
+
+
 def seed_student(db: Conn, ids: dict[str, int], s: Student, today: date) -> dict[str, Any]:
     uid = ids[s.email]
     rng = random.Random(s.email)
@@ -592,18 +615,38 @@ def seed_student(db: Conn, ids: dict[str, int], s: Student, today: date) -> dict
 
     ans = Answerer(db, uid, s, rng)
     planned = sorted(T.topics(kb(), goal), key=lambda t: kb().topics[t].order)
-    known = [t for t in planned if any(t == k or (k.endswith(".") and t.startswith(k)) for k in s.known)]
-    # "I already know this" (the skill check's self-rating): their modules are claimed, so the roadmap skips them
-    for mid, m in sorted(kb().modules.items()):
-        if m.topic_id in known:
-            event(db, uid, "claim", {"module_id": mid, "source": "onboarding"}, at(start, 19 * 60 + 2), "student")
+    # what they say they know, one skill at a time (as a student works through the skill check), so what it shows
+    # sits together on My Journey instead of taking turns between skills
+    skills = list(dict.fromkeys(kb().topics[t].skill_id for t in planned))
+    known = sorted((t for t in planned if t in known_topics(s.known)), key=lambda t: (skills.index(kb().topics[t].skill_id), kb().topics[t].order))
+    # The skill check: three questions on every topic they say they know (where the bank has a quiz), and two on
+    # others until three topics are asked, so every student starts with some evidence
     with_questions = [t for t in [*known, *planned] if bank.topic_questions(t, "mcq")]
-    for k, topic in enumerate(list(dict.fromkeys(with_questions))[:3]):
-        got = ans.mcqs(topic, 2, "diagnostic", at(start, 19 * 60 + 5 + 3 * k), skill=min(0.97, s.skill + 0.1) if topic in known else None)
+    asked = list(dict.fromkeys([t for t in with_questions if t in known] + with_questions[:3]))
+    sure = min(0.97, s.skill + 0.1)  # how often they are right on a topic they know
+    clock = 19 * 60 + 2
+    for topic in asked:
+        mine = topic in known
+        got = ans.mcqs(topic, 3 if mine else 2, "diagnostic", at(start, clock), skill=sure if mine else None)
+        clock += len(got) or 1
         if got:
-            event(db, uid, "score", {"topic_id": topic, "score": round(sum(g["graded"]["correct"] for g in got) / len(got), 3), "source": "diagnostic"}, at(start, 19 * 60 + 10 + 3 * k), "diagnostic")
+            right = sum(g["graded"]["correct"] for g in got)
+            event(db, uid, "score", {"topic_id": topic, "score": round(right / len(got), 3), "source": "diagnostic"}, at(start, clock), "diagnostic")
+    # ... then they prove what they say they know, the way the app asks for it: a short quiz, a written answer and,
+    # where the goal needs level 3, a hands-on task. Nothing is skipped on their word ("claim"): the roadmap skips
+    # what this evidence masters, and a topic it doesn't master stays on the roadmap, with Mastery saying why.
+    variant = kb().variants[goal]
+    for topic in [t for t in asked if t in known]:
+        clock += len(ans.mcqs(topic, 3, "practice", at(start, clock), skill=sure)) or 1
+        if ans.written(topic, at(start, clock), level="strong") is not None:
+            clock += 2
+        if (variant.required(kb().topics[topic]) or 0) >= 3 and ans.practical(topic, at(start, clock), mean=max(s.practical, 0.85)) is not None:
+            clock += 5
+    if clock >= 24 * 60 - 3:
+        sys.exit(f"{s.email}: the onboarding evening runs past midnight ({clock // 60}:{clock % 60:02d}); ask fewer questions")
 
-    plan = build_at(db, uid, start, "First roadmap, from onboarding and the gap assessment", at(start, 19 * 60 + 20))
+    onboarded = max(19 * 60 + 20, clock + 2)
+    plan = build_at(db, uid, start, "First roadmap, from onboarding and the gap assessment", at(start, onboarded))
     state: dict[str, Any] = {"grace": {}, "repairs": {}, "marks": {}, "ratings": {}, "adjustments": [], "dismissal": "", "celebrated": [], "verified": {}}
     done_total = 0
     finished: set[str] = set()
@@ -616,12 +659,22 @@ def seed_student(db: Conn, ids: dict[str, int], s: Student, today: date) -> dict
         if day == replan_day:
             plan = build_at(db, uid, day, "Rescheduled: the activities you missed are spread over the coming days", at(day, 8 * 60))
             state["adjustments"].append({"id": f"seed-{day.isoformat()}", "kind": "move", "summary": "Missed activities moved to the coming days; the target date holds.", "at": at(day, 8 * 60).isoformat()})
+        elif n > 0:
+            # Home offers "Update my roadmap" when yesterday's evidence takes modules off it (a topic just mastered):
+            # they accept it in the morning, so they don't go on studying a topic Mastery already shows as mastered
+            evs = [e for e in engine.events(db, uid) if str(e["at"])[:10] < day.isoformat()]
+            fresh = build_plan(kb(), engine.engine_profile(db, uid), evs, day, mode="full")
+            if any(mid not in fresh["modules"] and mid not in finished for mid in plan["modules"]):
+                plan = build_at(db, uid, day, "Updated with new evidence", at(day, 8 * 60))
         entries = next((d["entries"] for d in plan["days"] if d["date"] == day.isoformat()), [])
         exam = day <= date(2026, 11, 24) and day >= date(2026, 11, 9)
         follow = s.follow * (0.6 if exam else 1.0) * (0.85 if day.weekday() == 4 else 1.0)
         clock = 17 * 60 + rng.randint(0, 120)
+        if day == start:  # the first evening's study comes after onboarding, never before the roadmap it follows
+            clock = max(clock, onboarded + 10)
         did = 0
         reasons: dict[str, str] = {}
+        shown_today: set[str] = set()  # topics a module check mastered this evening: the rest of them waits for the update
         goal_entries = [e for e in entries if e["kind"] in ("goal", "one_shot")]
         if not goal_entries and rng.random() < 0.35:
             # an exam day: nothing planned, a few practice questions on what they know
@@ -635,7 +688,7 @@ def seed_student(db: Conn, ids: dict[str, int], s: Student, today: date) -> dict
             r = rng.random()
             eid = entry_id(e)
             part, parts = (int(x) for x in (e.get("part") or "1/1").split("/"))
-            if eid in finished:
+            if eid in finished or e.get("topic_id") in shown_today:
                 continue
             if r >= follow:
                 reasons[eid] = rng.choice(REASONS_PARTIAL if r < follow + 0.12 else REASONS_SKIPPED)
@@ -659,6 +712,8 @@ def seed_student(db: Conn, ids: dict[str, int], s: Student, today: date) -> dict
                 score = right / total if total else 1.0
                 event(db, uid, "score", {"topic_id": topic, "score": round(score, 3), "source": "module check", "spent_minutes": 6}, at(day, clock + 8), "student")
                 clock += 10
+                if build_state(kb(), engine.engine_profile(db, uid), engine.events(db, uid)).status(topic) == "mastered":
+                    shown_today.add(topic)
                 if passed:
                     state["verified"][members[0]] = {"correct": right, "total": total, "at": at(day, clock).isoformat()}
                 if written is not None and written < answers.WRITTEN_PASS:
@@ -720,6 +775,12 @@ def seed_student(db: Conn, ids: dict[str, int], s: Student, today: date) -> dict
                 "INSERT INTO check_ins (user_id, day, mood, note, reasons, done, total, at) VALUES (%s, %s, %s, %s, %s, %s, %s, %s)",
                 (uid, day, mood, note, Jsonb(reasons), did, len(goal_entries), at(day, 22 * 60 + rng.randint(0, 50))),
             )
+
+    # Home offers "Update my roadmap" when the evidence would take modules off it (a topic mastered in these two
+    # weeks); they accepted it last night. So My Journey doesn't list work Mastery already shows as mastered
+    fresh = build_plan(kb(), engine.engine_profile(db, uid), engine.events(db, uid), today, mode="full")
+    if any(mid not in fresh["modules"] and mid not in finished for mid in plan["modules"]):
+        build_at(db, uid, today, "Updated with new evidence", at(today - timedelta(days=1), 23 * 60 + 30))
 
     # Home's state: ratings, a grace day for a student who missed one, the reschedule note
     if s.replan:
