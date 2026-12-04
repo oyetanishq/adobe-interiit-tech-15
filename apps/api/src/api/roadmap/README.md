@@ -8,8 +8,11 @@ profile, event log and date always give the same roadmap, with the same fingerpr
 
 ## How it works
 
-Every number in this section comes from running the engine on the seed with the sample student
-`S001` on 4 August 2025. `S001` (seeded in the app as `S1001`) is made up: a third-year chemical engineering student in
+Every number in this section comes from running the engine on the test catalogue
+(`apps/api/tests/fixtures/old-catalogue`: the original SDE catalogue, kept for the engine tests) with the
+sample student `S001` on 4 August 2025, and `tests/test_roadmap_readme.py` checks them, so an engine change
+that moves one fails a test. The shipped seed now holds the four domain goals instead
+(`docs/domain-roadmaps/README.md`); the engine runs them the same way. `S001` (seeded in the app as `S1001`) is made up: a third-year chemical engineering student in
 semester 5 who wants an entry-level software role by 31 March 2026, with 3 hours of self-study
 on a teaching day and 5 on a free day.
 
@@ -45,14 +48,16 @@ calls, so a roadmap is always rebuilt from the same four inputs.
 ### Step by step
 
 **1. Load the knowledge base.** `load_kb("seed")` reads the files and rejects a broken seed with a
-named error (an unknown topic, a prerequisite cycle, an elective that names no slot). The seed has
-12 skills, 64 topics, 137 modules, 13 prerequisite edges between topics and 94 courses. From the
+named error (an unknown topic, a prerequisite cycle, an elective that names no slot). The test
+catalogue, the original SDE catalogue plus the four domains, has 102 skills, 481 topics, 1,767 modules,
+326 prerequisite edges between topics and 101 courses. From the
 topic edges it derives which module blocks which: inside a topic each module needs the one before
 it, and an edge between topics attaches to the first module of the later topic.
 
 **2. Work out the student's state.** State is recomputed from the profile's grades and the event
 log every time. `S001` has no events yet, only grades. The B in Computer Programming makes the four
-topics that course covers provisional: a grade is a starting point, not mastery.
+topics that course covers provisional: a grade is a starting point, not mastery. (The other strong
+grades do the same for the chemical engineering topics their courses cover, which this goal does not need.)
 
 ```
 programming.syntax_control_flow   provisional   (CH2-03 grade B: a strong pass)
@@ -71,7 +76,7 @@ number are in `docs/personalisation/README.md`.
 | Course grade of B- or better | The course's topics are provisional and their estimate starts at 0.45, not 0.20. The first module of each is skipped; the rest stay to confirm it |
 | Course grade of C to D | Nothing is skipped. The topic is flagged as a weak pass |
 | Three correct of three in the skill check | The topic is provisional, and so are the topics it builds on. One wrong counted answer later ends that |
-| Counted answers | Mastered when the estimate reaches 0.95 (0.98 for a gateway topic, one that three or more topics depend on), the last three counted answers are correct and there are three or more. The level shown is then 2 |
+| Counted answers | Mastered when the estimate reaches 0.95 (0.98 for a gateway topic, one that three or more topics depend on), the last three counted answers are correct and there are three or more. A topic the bank has written or hands-on items for also needs one of them passed (a written answer at half its marks, a hands-on task at 70%): multiple choice alone never masters it. The level shown is then 2 |
 | A hands-on task passed at its first full submit, on a mastered topic | The level shown is 3. Where the bank has no hands-on task for the topic, an estimate of 0.98 does the same |
 | Estimate under 0.40 after three or more answers | The topic is weak: its prerequisite is reviewed first |
 | Ten counted answers without mastery | The topic is stuck, until the student tries another way in (a `method` event) |
@@ -229,8 +234,8 @@ at level 2 (2.5 hours) and three at level 3 (6.5 hours).
 | Answers on graphs | What changes |
 | --- | --- |
 | Three correct of three in the skill check | Provisional. The first graph module is skipped (2.5 hours less); the three others stay to confirm it |
-| Four correct in a row | Mastered at level 2. The same module is skipped; level 3 waits for a hands-on task |
-| The same, then a hands-on graph task passed at the first full submit | Level 3. All four graph modules are skipped: 9 hours less |
+| Four correct in a row | Still learning: graphs has hands-on tasks, so multiple choice alone does not master it. Nothing is skipped |
+| The same, then a hands-on graph task passed at the first full submit | Mastered, level 3. All four graph modules are skipped: 9 hours less |
 | Three wrong | Weak. "Recursion and the call stack", the last module of the topic graphs builds on, is placed in front of graphs. Once finished, it comes back as a review |
 
 A weak topic with no prerequisite repeats its own finished module instead.
@@ -275,8 +280,8 @@ more it is cut.
 | Layered model and encapsulation | 240 | 0.36 | 86 | 96 | 100 |
 
 **Merging.** Shortened modules that sit next to each other in the same topic become one entry.
-The first two rows are neighbours. With the hard date on 1 November 2025 both are shortened, and
-they appear as one one-shot of 215 minutes in place of two modules of 330. Each member is still tracked on its own, and finishing a one-shot counts as
+The first two rows are neighbours. With the hard date on 29 November 2025 both are shortened, and
+they appear as one one-shot of 215 minutes (placed over two days) in place of two modules of 330. Each member is still tracked on its own, and finishing a one-shot counts as
 exposure one level below the module's level.
 
 ### What a roadmap looks like
@@ -293,12 +298,12 @@ exposure one level below the module's level.
   "hard_date": "2026-03-31",
   "status": "fits",
   "summary": {
-    "goal_minutes": 12000,
+    "goal_minutes": 12360,
     "goal_capacity_minutes": 27930,
-    "buffer_minutes": 1200,
-    "slack_minutes": 15930,
+    "buffer_minutes": 1240,
+    "slack_minutes": 15570,
     "shortfall_minutes": 0,
-    "finish_date": "2025-12-03",
+    "finish_date": "2025-12-04",
     "pace": 1.0
   },
   "days": [
@@ -315,10 +320,10 @@ exposure one level below the module's level.
   ],
   "modules": {
     "dsa.graphs.shortest_paths": {"form": "full", "minutes": 150, "class": "MUST", "weight": 1.0,
-                                  "kind": "goal", "first_day": "2025-08-26", "last_day": "2025-08-27"}
+                                  "kind": "goal", "first_day": "2025-09-11", "last_day": "2025-09-12"}
   },
   "cuts": [],
-  "rule_checks": [{"term_id": "2025-odd", "credits": 57, "status": "no limit recorded"}],
+  "rule_checks": [{"term_id": "2025-odd", "credits": 57, "min": null, "max": 75, "status": "ok", "source": "..."}],
   "fingerprint": "..."
 }
 ```
@@ -374,7 +379,7 @@ and every unfinished extra task is placed in full.
 | Event | Fields | Effect |
 | --- | --- | --- |
 | `started` | `module_id`, `at` | Marks the module in progress |
-| `finished` | `module_id`, `unit_id` or `task_id`, `at`, optional `spent_minutes`, optional `form: "one_shot"` | Exposure only, never mastery. Time spent feeds the pace; the app sends none yet, because it does not measure it, so pace stays 1.00 |
+| `finished` | `module_id`, `unit_id` or `task_id`, `at`, optional `spent_minutes`, optional `form: "one_shot"` | Exposure only, never mastery. Time spent feeds the pace. The app sends the active minutes it measured on the activity (`web/src/lib/active-time.ts`), capped to 1-180 by `routes/plan.py`; the pace stays 1.00 until five modules have a time |
 | `answer` | `topic_id`, `question_id`, `kind` (`mcq`, `practical`, `written`), `correct`, `source`, `at`, `seq` | One counted answer: one update of the topic's estimate. `source: "diagnostic"` marks the skill check. `seq` keeps answers saved in the same second in order |
 | `method` | `topic_id`, `method`, `at` | The student tried another way in (a worked example). A stuck topic goes back to learning |
 | `score` | `topic_id`, `score`, `source`, `at` | Ignored. The app keeps one per sitting for its history pages |
@@ -401,23 +406,25 @@ and every unfinished extra task is placed in full.
 ## What is draft in the seed
 
 The engine is tested; the data it runs on is not reviewed. Nothing here should be shown to a
-student as fact yet.
+student as fact yet. This is the shipped seed (`data/seed/roadmap/`), not the test catalogue above.
 
 | Data | State |
 | --- | --- |
-| Skills, topics | 12 skills and 64 topics, copied from `apps/data-crawl/taxonomy` |
-| Goal profile | `sde_entry_level` only. Necessity scores are derived from the data-crawl priority and weight until `apps/kb` publishes them |
-| Modules | 37 hand-written drafts for DSA and programming. 100 generated placeholders for the other 50 topics |
-| Prerequisite edges | 13 edges across skills, hand-written, none reviewed |
-| Calendar | The 2025-26 calendars, with the institute's name and fest names removed. The 2026-27 calendars are not collected |
-| Courses | B.Tech Chemical, semesters 1 to 8, with anonymised codes: 42 core courses, 16 elective slots with their 30 listed options, honours projects and the summer term. Credits match the published totals (460, or 480 with honours). Open electives and language and management courses have no option list in the source |
+| Domains, skills, topics | 4 domains (aiml, cbf, chemical, sde) with 67 skills and 340 topics, generated from the skill graphs (`scripts/skill_graph_to_seed.py`) |
+| Goals | One per domain: its always-on Foundations track plus the tracks the student adds (10 or 11 per domain, `docs/domain-roadmaps/README.md`). Tracks are drafts for review; a target is MUST unless its track marks it SHOULD or COULD |
+| Modules | 1,476, from the sources each domain's graph lists |
+| Prerequisite edges | 228 between topics, generated with the graphs, not reviewed |
+| Calendar | The 2025-26 calendars, with the institute's name and fest names removed. The 2026-27 calendars are assumed: drafted from 2025-26 |
+| Courses | B.Tech Chemical, semesters 1 to 8, with anonymised codes: 42 core courses, 16 elective slots with their 30 listed options, honours projects and the summer term. Credits match the published totals (460, or 480 with honours). The 7 open electives are placeholders; language and management courses have no option list in the source |
 | Syllabus | None collected, so semester work appears as per-course blocks split by credits |
-| Course coverage | Only the first programming course is mapped to topics, and that mapping is assumed |
+| Course coverage | 44 courses mapped to 95 topics (`course_topics.csv`), every row assumed from the course name until a syllabus is checked |
 | Grade scale | Assumed: a 10-point scale, with S and X for pass or fail. Not checked against the institute's rules |
-| Credit limit | Empty. It is not in the documents collected, so each roadmap reports the credits registered and says they are not checked |
-| Sample student | `S001` (seeded in the app as `S1001`) is made up: semester 5, 31 graded courses over four semesters, CGPA 7.37, no backlog |
+| Credit limit | At most 75 credits a semester, no minimum, as the project team gave it. The clause it comes from is not recorded yet |
+| Timetable, minors | Placeholders, so the Calendar and Acads pages have something to show |
+| Sample students | 11 made up, `S1001` to `S1011` (`S1001` is the engine's original `S001`: semester 5, 31 graded courses over four semesters, CGPA 7.37, no backlog) |
 
 ## Not built
 
-- The API and database around the engine (storing events and roadmap versions, the admin edit that triggers a recompute).
-- Quizzes, resources, elective choice, and goals other than SDE. These were future work in the engine's design.
+- Editing the knowledge base from the app. The seed is edited as files in `data/seed/roadmap/` and uploaded with
+  `deploy/cloudrun/upload-data.sh`. An admin edit to a student's record does exist (`routes/admin.py`): it proposes a
+  rebuild for the student to accept rather than replacing their roadmap.
