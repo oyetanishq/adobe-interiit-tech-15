@@ -184,3 +184,26 @@ def test_compress_fits_a_domain_goal_by_trimming_optional_work_only() -> None:
     assert verify(kb(), p, [], plan) == []
     trimmed = [m for m in plan["modules"].values() if m["form"] != "full"] if isinstance(plan["modules"], dict) else [m for m in plan["modules"] if m["form"] != "full"]
     assert trimmed and all(m["class"] != "MUST" for m in trimmed)
+
+
+def test_a_goal_change_says_the_goal_changed_not_what_the_evidence_shows() -> None:
+    """B4: modules a goal, track or topic change took out were listed as "skipped: No evidence yet"."""
+    from api.roadmap.replan import diff
+    from tests.test_evidence import answers
+
+    k = kb()
+    cp = topic("sde", "competitive_programming_practice")
+
+    def changes(old: str, new: str, events: list | None = None) -> list[dict]:
+        prev, nxt = build_plan(k, profile(old), [], TODAY), build_plan(k, profile(new), events or [], TODAY)
+        return [c for c in diff(k, prev, nxt, build_state(k, profile(new), events or [])) if c["change"] in ("removed", "skipped")]
+
+    dropped = changes(DSA, T.make_id(k, "sde", ["dsa"], drop=[cp]))
+    assert {c["reason"] for c in dropped} == {"the student took this topic out of the goal", "only a topic the student took out needed it"}
+    assert {c["reason"] for c in changes(DSA, "sde:foundations")} == {"the goal no longer includes it: a track was taken out"}
+    switched = changes(DSA, "aiml:foundations")
+    assert switched and all(c["change"] == "removed" and c["reason"].startswith("not part of the new goal: ") for c in switched)
+    # same goal, the skill check covers a topic's first module: that one is still a skip, with what was shown
+    graphs = topic("sde", "graph_traversal")
+    shown = changes(DSA, DSA, answers(graphs, "CCC", source="diagnostic"))
+    assert shown and all(c["change"] == "skipped" for c in shown)

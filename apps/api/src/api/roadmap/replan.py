@@ -4,8 +4,9 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 
+from . import tracks
 from .build import build_plan
-from .kb import KB
+from .kb import KB, Module
 from .state import State, build_state
 
 
@@ -29,6 +30,39 @@ def missed(prev: dict, state: State, today: date) -> list[dict]:
     return list(seen.values())
 
 
+def _goal_needs(kb: KB, plan: dict, module: Module) -> bool:
+    """Does one of the roadmap's goals still ask for this module (its topic, at or below the level the goal needs)?
+    A roadmap whose goal the knowledge base no longer knows counts as needing it, so the reason falls back to the
+    evidence, as it did before."""
+    ids = [plan.get("variant_id"), *(g.get("variant_id") for g in plan.get("goals") or [])]
+    variants = [kb.variants.get(i) for i in dict.fromkeys(i for i in ids if i)]
+    if not variants or None in variants:
+        return True
+    topic = kb.topics.get(module.topic_id)
+    if topic is None:
+        return True
+    return any((req := v.required(topic)) is not None and module.level <= req for v in variants)
+
+
+def _removed_reason(kb: KB, prev: dict, new: dict, module: Module) -> str:
+    """Why a module left the roadmap because the goal changed, not because of anything the student showed."""
+    old_id, new_id = prev.get("variant_id"), new.get("variant_id")
+    if new_id and tracks.is_domain_goal(new_id):
+        domain, new_tracks, _, new_drop = tracks.parse(new_id)
+        if module.topic_id in new_drop:
+            return "the student took this topic out of the goal"
+        if old_id and tracks.is_domain_goal(old_id) and tracks.parse(old_id)[0] == domain:
+            _, old_tracks, _, old_drop = tracks.parse(old_id)
+            taken_out = set(new_drop) - set(old_drop)
+            if taken_out and module.topic_id in tracks.closure(kb, taken_out):
+                return "only a topic the student took out needed it"
+            if set(old_tracks) - set(new_tracks):
+                return "the goal no longer includes it: a track was taken out"
+    if old_id != new_id and new_id in kb.variants:
+        return f"not part of the new goal: {kb.variants[new_id].name}"
+    return "the goal no longer includes it"
+
+
 def diff(kb: KB, prev: dict, new: dict, state: State) -> list[dict]:
     """One line per goal module whose place in the roadmap changed, with the reason."""
     before, after = prev["modules"], new["modules"]
@@ -49,6 +83,8 @@ def diff(kb: KB, prev: dict, new: dict, state: State) -> list[dict]:
                 change, reason = "dropped", f"{c['class']} at weight {c['weight']:.2f}: least lost for the hours it frees"
             elif a["kind"] == "prerequisite":
                 change, reason = "skipped", "nothing left in the roadmap needs it"
+            elif not _goal_needs(kb, new, module):
+                change, reason = "removed", _removed_reason(kb, prev, new, module)
             else:
                 change, reason = "skipped", state.why(module.topic_id)
         elif a is None and b is not None:
