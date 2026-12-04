@@ -168,3 +168,37 @@ def test_two_methods_without_gain_escalate_to_a_different_resource(student: dict
     assert all(not (ch.get("action") or {}).get("chat") for c in cands if c.family == "escalate" for ch in c.chips)
     view = student["client"].get("/api/me/dashboard").json()
     assert any(e["topic_id"] == topic for e in view["escalations"])
+
+
+def test_the_daily_cap_counts_the_students_day_not_the_servers(student: dict[str, Any]) -> None:
+    """B20: the cap counted from midnight on the database's clock (UTC), so in India it reset at 5:30 in the morning."""
+    uid = student["id"]
+    s = {"buddy_voice": "quiet", "routine": {"tz": "Asia/Kolkata"}}  # quiet: one message a day
+    cand = proactive.Candidate("goal", "nudge", "goal:b20", "", "A test line.")
+    with _db() as db:
+        midnight = "(date_trunc('day', now() AT TIME ZONE 'Asia/Kolkata') AT TIME ZONE 'Asia/Kolkata')"
+        db.execute(  # 23:59 yesterday in India: yesterday's message
+            f"INSERT INTO buddy_notifications (user_id, family, kind, trigger_key, body, created_at) VALUES (%s, 'goal', 'nudge', 'goal:b20-y', 'x', {midnight} - interval '1 minute')",  # noqa: S608
+            (uid,),
+        )
+        assert proactive.allowed(db, uid, s, cand, ignore_gap=True)
+        db.execute(  # 00:01 today in India (18:31 yesterday in UTC): today's message
+            f"INSERT INTO buddy_notifications (user_id, family, kind, trigger_key, body, created_at) VALUES (%s, 'goal', 'nudge', 'goal:b20-t', 'x', {midnight} + interval '1 minute')",  # noqa: S608
+            (uid,),
+        )
+        assert not proactive.allowed(db, uid, s, cand, ignore_gap=True)
+
+
+def test_a_calendar_reminder_comes_in_sleep_hours(student: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:
+    """B20: the student's own 06:00 item was never reminded about, because 05:30 is in the default sleep hours."""
+    uid = student["id"]
+    monkeypatch.setattr(proactive, "local_minutes", lambda routine, now=None: 5 * 60 + 40)
+    with _db() as db:
+        today = engine.today_for(db, uid)
+        db.execute(
+            "INSERT INTO calendar_items (user_id, kind, title, day, all_day, start_min, minutes, notes) VALUES (%s, 'task', 'Early run', %s, false, %s, 30, '')",
+            (uid, today, 6 * 60),
+        )
+        made = proactive.run_for(db, uid, ignore_gap=True)
+        rows = db.execute("SELECT family FROM buddy_notifications WHERE id = ANY(%s)", (made,)).fetchall()
+    assert [r["family"] for r in rows] == ["calendar"]  # the reminder, and nothing else while asleep

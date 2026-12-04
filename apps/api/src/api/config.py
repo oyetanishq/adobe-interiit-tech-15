@@ -42,6 +42,9 @@ class Settings(BaseSettings):
     # The engine's "today". The seed calendar covers 2025-26 only, so the demo runs on a date inside it.
     # Empty means the real date.
     app_today: str = ""  # empty: the real date. The tests pin it (tests/conftest.py); nothing else sets it
+    # The timezone "today" and "now" are read on (api/clock.py) when the student's own is unknown. The server runs in
+    # UTC; the students are in India.
+    app_tz: str = "Asia/Kolkata"
 
     # The question bank's seed (data/seed/questions/*.jsonl): loaded into the questions table at startup (api.questions)
     questions_dir: str = str(DATA / "seed" / "questions")

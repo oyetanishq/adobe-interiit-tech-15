@@ -14,6 +14,7 @@ from api.roadmap.enrol import enrolment
 from api.roadmap.kb import KBError
 
 from api import bank, diagnostic, domain_goal, engine
+from api.hours import week_problem
 from api.mastery import needed_topics
 from api.bank import public
 from api.db import Db
@@ -191,8 +192,8 @@ def save_settings(body: SettingsIn, user: CurrentStudent, db: Db) -> dict[str, s
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, f"practice_style takes {', '.join(sorted(STYLE_KEYS))}")
     if "goal_variant_id" in fields and fields["goal_variant_id"] not in kb().variants:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Unknown goal")
-    if "weekday_minutes" in fields and any(m < 0 or m > 16 * 60 for m in fields["weekday_minutes"]):
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Minutes per day must be between 0 and 16 hours")
+    if "weekday_minutes" in fields and (problem := week_problem(fields["weekday_minutes"])):
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, problem)
     if "hard_date" in fields and fields["hard_date"] <= engine.today_for(db, uid):
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "The target date must be after today")
     if fields:
@@ -327,6 +328,13 @@ def finish(user: CurrentStudent, db: Db) -> dict[str, Any]:
         engine.lock_student(db, uid)
         if engine.current_plan(db, uid) is None:
             plan = engine.build(db, uid)
+            if plan["status"] != "fits":
+                # B10: the week step offers only choices that fit, but this saved whatever came out
+                short = engine.plan_summary(plan)["shortfall_hours"]
+                raise HTTPException(
+                    status.HTTP_409_CONFLICT,
+                    f"Your goal doesn't fit by your date yet: about {short} hours short. Go back to your week and pick a later date, more time, or trimming optional work.",
+                )
             engine.save_plan(db, uid, plan, "First roadmap, from onboarding and the gap assessment")
         else:
             plan = engine.current_plan(db, uid)["plan"]

@@ -3,6 +3,8 @@
  * during term a day's courses take half its minutes, rounded to 5 (api/roadmap/daycap.py, `semester_share_teaching`). */
 
 const MIN_PART = 30;
+/** The most a day can hold, as the API allows it (api/hours.py, B10) */
+export const MAX_DAY_MINUTES = 8 * 60;
 const DAY = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const r5 = (x: number) => Math.floor((x + 2.5) / 5) * 5;
 

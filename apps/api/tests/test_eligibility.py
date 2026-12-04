@@ -170,8 +170,9 @@ def test_overload_over_the_credit_limit_fails():
     assert checks(precheck(credits_after=75))["credits"] is True
 
 
-def test_overload_not_offered_this_term_fails_and_no_limit_is_unknown():
-    assert precheck(semester=4)["status"] == "FAIL"
+def test_overload_in_the_other_parity_and_no_limit_are_unknown():
+    # the parity rule is only assumed, and records show backlogs retaken in the other parity (B12): unknown, not FAIL
+    assert precheck(semester=4)["status"] == "UNKNOWN" and checks(precheck(semester=4))["offered"] is None
     assert checks(precheck(limit={"min": None, "max": None}))["credits"] is None
 
 

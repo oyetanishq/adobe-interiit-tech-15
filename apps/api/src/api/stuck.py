@@ -26,6 +26,8 @@ from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from typing import Any
 
+from api import clock
+
 IMPROVED, NO_GAIN, WORSENED, INCONCLUSIVE = "IMPROVED", "NO GAIN", "WORSENED", "INCONCLUSIVE"
 MIN_N = 3
 WINDOW = 10
@@ -148,7 +150,7 @@ def advice(kind: str, name: str, evidence: str, resource: dict[str, str] | None)
 
 
 def _naive(t: datetime) -> datetime:
-    return t.astimezone().replace(tzinfo=None) if t.tzinfo else t
+    return t.astimezone(clock.zone()).replace(tzinfo=None) if t.tzinfo else t  # on engine_now's clock (api/clock.py)
 
 
 def load(db: Any, uid: int) -> dict[str, list[dict[str, Any]]]:

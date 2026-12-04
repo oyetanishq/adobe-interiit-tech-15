@@ -434,6 +434,12 @@ function TodayPlan({ view, open }: { view: DashboardView; open: (m: Mode) => voi
 					<p>{view.pause ? pauseText(view.pause) : "Use a free moment for your next Journey activity, or look ahead on your roadmap."}</p>
 				</div>
 			)}
+			{view.summary.semester_behind && (
+				<p className="dash-helper">
+					Not enough study time before the exams for{" "}
+					{view.summary.semester_behind.map((c) => `${c.name} (${c.hours} h short)`).join(", ")}. More time on class days, or a lighter goal for now, would make room.
+				</p>
+			)}
 			{(remaining.length > 0 || view.missed_count > 0) && (
 				<div className="dash-card-foot">
 					<DashButton arrow="time" onClick={() => open({ mode: "schedule" })}>

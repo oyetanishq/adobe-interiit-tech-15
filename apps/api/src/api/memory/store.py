@@ -6,11 +6,11 @@ import hashlib
 import json
 import re
 from dataclasses import dataclass, field
-from datetime import date
 from pathlib import Path
 
 import yaml
 
+from api import clock
 
 TYPE_DIRS = {
     "person": "entities/people",
@@ -38,8 +38,8 @@ class Note:
     type: str = "fact"
     aliases: list[str] = field(default_factory=list)
     facts: list[str] = field(default_factory=list)
-    created: str = field(default_factory=lambda: date.today().isoformat())
-    updated: str = field(default_factory=lambda: date.today().isoformat())
+    created: str = field(default_factory=lambda: clock.real_today().isoformat())
+    updated: str = field(default_factory=lambda: clock.real_today().isoformat())
     path: Path | None = None
     extra: dict[str, str] = field(default_factory=dict)
 
@@ -112,7 +112,7 @@ def strip_frontmatter(text: str) -> str:
 
 def render_index_text(notes: list[Note]) -> str:
     """Render the index for a set of notes. Pure: no file access."""
-    today = date.today().isoformat()
+    today = clock.real_today().isoformat()
 
     lines = [
         "---",

@@ -74,3 +74,45 @@ def test_compare_goals_puts_the_current_goal_first_with_the_later_date(student: 
     assert out["goals"][0]["current"] and out["goals"][0]["variant_id"] == "sde_entry_level"
     assert {g["variant_id"] for g in out["goals"]} == set(engine.kb().variants)
     assert out["keep_current_goal"] is not None and "later_date" in out["keep_current_goal"]
+
+
+def test_a_turned_down_change_is_remembered_with_its_reason(student: dict[str, Any]) -> None:
+    """B13: the reason was stored but never read, and the same change could come back the next day."""
+    from api import chat, proactive
+
+    uid = student["id"]
+    args = {"topic_id": "dsa.trees_bst", "count": 3}
+    with _db() as db:
+        db.execute("DELETE FROM proposals WHERE user_id = %s", (uid,))
+        pid = tools.propose(db, uid, "add_test", args)["proposal_id"]
+    assert student["client"].post(f"/api/me/proposals/{pid}", json={"accept": False, "reason": "too_much_work"}).status_code == 200
+    with _db() as db:
+        # the buddy's context says what was turned down and why
+        (seen,) = chat.state_parts(db, uid)["turned_down_recently_by_the_student"]
+        assert seen["reason"] == "too much work"
+        # asked again, the card still comes (the student may change their mind), and the buddy is told it was a no
+        again = tools.propose(db, uid, "add_test", args)
+        assert again["turned_down_before"]["reason"] == "too much work" and "turned this same change down" in again["instruction"]
+        # the bell doesn't offer it again: the chip goes, and a message with no other offer goes with it
+        offer = proactive.chip("check", "Add a check", {"propose": {"tool": "add_test", "args": args}})
+        other = proactive.chip("other", "Something else", {"propose": {"tool": "add_test", "args": {**args, "count": 5}}})
+        alone = proactive.Candidate("stuck", "suggestion", "stuck:b13", "", "line", chips=[offer, proactive.chip("no", "Not now")])
+        mixed = proactive.Candidate("stuck", "suggestion", "stuck:b13b", "", "line", chips=[offer, other])
+        kept = proactive._without_turned_down(db, uid, [alone, mixed])
+    assert [c.key for c in kept] == ["stuck:b13b"] and [ch["id"] for ch in kept[0].chips] == ["other"]
+
+
+def test_semester_planning_leaves_out_a_ruled_out_elective(student: dict[str, Any]) -> None:
+    """B13: the chat respected a ruled-out elective, but Semester Planning still offered it in the slot and its ranking."""
+    from api.routes import acads
+
+    uid = student["id"]
+    pid, slot, course = _elective_proposal(uid)
+    assert student["client"].post(f"/api/me/proposals/{pid}", json={"accept": False, "rule_out": True}).status_code == 200
+    with _db() as db:
+        view = acads._view(db, uid)
+    here = next((s for s in view["electives"]["this_term"] if s["slot_id"] == slot), None)
+    if here is None:
+        pytest.skip("the slot isn't in the term the view plans")
+    assert course not in {o["course_id"] for o in here["options"]}
+    assert next(o for o in view["electives"]["all"] if o["course_id"] == course)["ruled_out"] is True

@@ -19,6 +19,7 @@ from psycopg.types.json import Jsonb
 from api.roadmap.kb import KBError
 
 from api import bank, engine, fit
+from api.hours import week_problem
 from api.engine import Conn, kb
 from api.mastery import mastery, required_levels
 
@@ -96,7 +97,7 @@ WRITE_TOOLS = [
     _fn(
         "set_hours",
         "Propose new self-study hours per weekday. Give only the days that change.",
-        {d: {"type": "number", "minimum": 0, "maximum": 16, "description": f"hours on {d}"} for d in DAYS},
+        {d: {"type": "number", "minimum": 0, "maximum": 8, "description": f"hours on {d}"} for d in DAYS},
         [],
     ),
     _fn(
@@ -438,7 +439,7 @@ def list_electives(db: Conn, uid: int) -> list[dict[str, Any]]:
         if c.kind == "slot" and c.programme == prof.get("programme") and c.semester >= sem and c.course_id not in taken:
             opts = [o for o in kb().courses.values() if o.kind == "option" and c.course_id in o.slots]
             if not opts:
-                continue  # open electives have no option list in the catalogue
+                continue  # a slot with no option in the catalogue: nothing to choose
             out.append(
                 {
                     "slot_id": c.course_id,
@@ -724,6 +725,8 @@ def _cgpa_totals(db: Conn, uid: int) -> tuple[float, int]:
 def cgpa_what_if(db: Conn, uid: int, target_cgpa: float | None = None, sgpa: float | None = None, credits: int | None = None) -> dict[str, Any]:
     if (target_cgpa is None) == (sgpa is None):
         raise ToolError("give exactly one of target_cgpa or sgpa")
+    from api.record import two_places
+
     points, done = _cgpa_totals(db, uid)
     if done == 0:
         raise ToolError("no graded credits yet, so CGPA is not defined")
@@ -738,9 +741,9 @@ def cgpa_what_if(db: Conn, uid: int, target_cgpa: float | None = None, sgpa: flo
     top = max((g["points"] for g in grade_scale_rows(db) if g["points"] is not None), default=10)
     if sgpa is not None:
         new = (points + sgpa * credits) / (done + credits)
-        return {"current_cgpa": round(cgpa, 2), "graded_credits": done, "sgpa": sgpa, "over": basis, "resulting_cgpa": round(new, 2)}
+        return {"current_cgpa": two_places(cgpa), "graded_credits": done, "sgpa": sgpa, "over": basis, "resulting_cgpa": round(new, 2)}
     need = (target_cgpa * (done + credits) - points) / credits
-    out = {"current_cgpa": round(cgpa, 2), "graded_credits": done, "target_cgpa": target_cgpa, "over": basis, "sgpa_needed": round(need, 2)}
+    out = {"current_cgpa": two_places(cgpa), "graded_credits": done, "target_cgpa": target_cgpa, "over": basis, "sgpa_needed": round(need, 2)}
     if need > top:
         out["note"] = f"Not reachable in one term: it would need an SGPA above the maximum of {top}."
         # the same target spread over more terms of the same size
@@ -869,12 +872,12 @@ def overrides_for(db: Conn, uid: int, name: str, args: dict[str, Any], earlier: 
         for i, d in enumerate(DAYS):
             if args.get(d) is not None:
                 h = float(args[d])
-                if not 0 <= h <= 16:
-                    raise ToolError("hours must be between 0 and 16")
                 mins[i] = int(round(h * 60 / 5) * 5)
                 changed.append(f"{d.title()} {h:g}h")
         if not changed:
             raise ToolError("give at least one day")
+        if problem := week_problem(mins):
+            raise ToolError(problem.lower())
         return {"weekday_minutes": mins}, "Study hours: " + ", ".join(changed), None
     if name == "add_break":
         a, b = _date(args.get("from"), "from"), _date(args.get("to"), "to")
@@ -947,6 +950,9 @@ def overrides_for(db: Conn, uid: int, name: str, args: dict[str, Any], earlier: 
                 f"the student ruled out {kb().courses[course].name} on {ruled['created_at']:%d %b} ({(ruled['reason'] or 'no reason').replace('_', ' ')}). "
                 "Don't suggest it; it can be released from the card where they ruled it out if they change their mind"
             )
+        taken_in = next((sl for sl, c in {**engine.academic_profile(db, uid)["electives"], **(s["elective_choices"] or {})}.items() if c == course and sl != slot), None)
+        if taken_in is not None:
+            raise ToolError(f"{kb().courses[course].name} is already the choice for {kb().courses[taken_in].name if taken_in in kb().courses else taken_in}; a course counts in one slot only")
         picks = {**(s["elective_choices"] or {}), slot: course}
         return {"elective_choices": picks}, f"Choose {kb().courses[course].name} ({course}) for {options[slot]['slot']}", None
     if name == "replan_missed":
@@ -1084,6 +1090,24 @@ def supersede(db: Conn, uid: int, tools: list[str]) -> list[int]:
     return [r["id"] for r in rows]
 
 
+REJECT_REST_DAYS = 14
+
+
+def recent_rejections(db: Conn, uid: int, days: int = REJECT_REST_DAYS) -> list[dict[str, Any]]:
+    """Changes the student turned down in the last `days`, newest first, with the reason they gave (B13: the reason
+    was stored but never read, and the buddy could offer the same change again the next day)."""
+    return db.execute(
+        "SELECT change->>'tool' AS tool, coalesce(change->'args', '{}'::jsonb) AS args, reject_reason AS reason, decided_at, preview->>'label' AS label "
+        "FROM proposals WHERE user_id = %s AND status = 'rejected' AND decided_at > now() - make_interval(days => %s) ORDER BY decided_at DESC",
+        (uid, days),
+    ).fetchall()
+
+
+def rejected_before(db: Conn, uid: int, name: str, args: dict[str, Any]) -> dict[str, Any] | None:
+    """The latest recent rejection of exactly this change (same tool, same arguments), or None."""
+    return next((r for r in recent_rejections(db, uid) if r["tool"] == name and r["args"] == (args or {})), None)
+
+
 def propose(db: Conn, uid: int, name: str, args: dict[str, Any]) -> dict[str, Any]:
     """Build and store a proposal. Returns what the model should tell the student."""
     cur = engine.current_plan(db, uid)
@@ -1106,6 +1130,14 @@ def propose(db: Conn, uid: int, name: str, args: dict[str, Any]) -> dict[str, An
         if status == "pending"
         else "Not possible as asked. Explain why in one or two sentences and offer the alternatives. No card can be accepted."
     )
+    before = rejected_before(db, uid, name, args)
+    if before is not None and status == "pending":
+        reason = (before["reason"] or "no reason given").replace("_", " ")
+        out["turned_down_before"] = {"on": before["decided_at"].date().isoformat(), "reason": reason}
+        out["instruction"] = (
+            f"The student turned this same change down on {before['decided_at']:%d %b} ({reason}). Say so plainly; offer it only "
+            "because they asked now, and don't push. " + out["instruction"]
+        )
     return out
 
 

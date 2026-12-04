@@ -36,7 +36,7 @@ from typing import Any, Literal
 from fastapi import APIRouter, HTTPException, Response, status
 from pydantic import BaseModel, Field
 
-from api import answers, consent, engine, mastery, official, tools
+from api import answers, clock, consent, engine, mastery, official, tools
 from api.db import Db
 from api.engine import kb
 from api.memory import review
@@ -350,7 +350,7 @@ def what_kibo_knows(user: CurrentStudent, db: Db) -> dict[str, Any]:
     uid = user["id"]
     s = engine.settings_row(db, uid)
     onboarded = _day(db.execute("SELECT onboarded_at FROM users WHERE id = %s", (uid,)).fetchone()["onboarded_at"])
-    real_today = date.today()
+    real_today = clock.real_today()
     return engine.to_json(
         {
             "today": engine.today_for(db, uid).isoformat(),
@@ -398,7 +398,7 @@ def save_preferences(body: onboarding.SettingsIn, user: CurrentStudent, db: Db) 
     onboarding.save_settings(body, user, db)
     uid = user["id"]
     draft = dict(engine.settings_row(db, uid)["onboarding_draft"] or {})
-    draft["stated"] = {**(draft.get("stated") or {}), **{k: date.today().isoformat() for k in given}}
+    draft["stated"] = {**(draft.get("stated") or {}), **{k: clock.real_today().isoformat() for k in given}}
     engine.update_settings(db, uid, onboarding_draft=draft)
     return {"status": "saved"}
 

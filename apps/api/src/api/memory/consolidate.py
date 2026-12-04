@@ -7,18 +7,19 @@ LLM call. The active store groups its changes into a memory commit.
 from __future__ import annotations
 
 import re
-from datetime import date
 from pathlib import Path
 
+from api import clock
+
+from .base import default_store
 from .config import Settings, load_settings
 from .jsonx import extract_json_object, strip_reasoning
 from .llm import chat_once
+from .profile import notes_digest, profile_patch, propose_profile
 from .prompts import (
     CONSOLIDATION_PROMPT,
     build_consolidation_input,
 )
-from .base import default_store
-from .profile import notes_digest, profile_patch, propose_profile
 from .search import tokenize
 from .store import TYPE_DIRS, Note, slugify
 
@@ -103,7 +104,7 @@ def apply_ops(
     store.ensure()
     applied = 0
     errors: list[str] = []
-    today = date.today().isoformat()
+    today = clock.real_today().isoformat()
 
     for op in ops[:MAX_OPS]:
         if not isinstance(op, dict):
@@ -247,7 +248,7 @@ def consolidate(
         return "Long-term memory is off for this student: nothing saved."
     settings = settings or load_settings()
     store.ensure()
-    today = date.today().isoformat()
+    today = clock.real_today().isoformat()
 
     if session_ref is not None:
         source_id = session_ref.id

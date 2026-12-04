@@ -1,11 +1,11 @@
 """Read student profiles from Postgres and attach the numbers worked out from their course rows."""
 
-from datetime import date
 from typing import Any
 
 import psycopg
 from psycopg.rows import DictRow
 
+from api import clock
 from api.record import Scale, build_record, summarise
 
 Conn = psycopg.Connection[DictRow]
@@ -92,7 +92,7 @@ def load_profile(db: Conn, student_id: int) -> dict[str, Any] | None:
     }
     catalogue = db.execute("SELECT id, semester, name, credits, kind, slots FROM courses WHERE programme_id = %s", (s["programme_id"],)).fetchall()
     rows = db.execute(_COURSE_ROWS + " WHERE sc.student_id = %s", (student_id,)).fetchall()
-    out["record"] = build_record(s, catalogue, rows, grade_scale(db), date.today())
+    out["record"] = build_record(s, catalogue, rows, grade_scale(db), clock.real_today())
     return out
 
 

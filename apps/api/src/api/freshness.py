@@ -30,6 +30,8 @@ import math
 from datetime import date, datetime
 from typing import Any
 
+from api import clock
+
 TAU_DAYS = 180
 RECENT_MIN = 0.85
 REVIEW_NOW_BELOW = 0.60
@@ -141,7 +143,7 @@ def describe(label: str, meta: dict[str, Any] | None = None, *, today: date | No
     """Freshness, validity, state, official status and can_assert for a rule whose provenance label is known
     ('verified', 'assumed', 'placeholder' or 'missing'). `today` dates the freshness (the real day); `target` is
     the day the answer is about (defaults to today)."""
-    today = today or date.today()
+    today = today or clock.real_today()
     m = meta_of(meta)
     fresh = freshness(m.get("checked"), today)
     valid = validity(m.get("valid_from"), m.get("valid_to"), target or today, m.get("superseded_by"))

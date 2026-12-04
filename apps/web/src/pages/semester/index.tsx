@@ -12,7 +12,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { ArrowRight, CalendarClock } from "lucide-react";
-import { acadsApi, type PlanCheck, type PlanningView } from "@/lib/acads";
+import { acadsApi, type PlanCheck, type PlanningView, type Workload } from "@/lib/acads";
 import { profileApi, type StudentProfile } from "@/lib/api";
 import { learnApi } from "@/lib/learn";
 import { dateLabel } from "@/lib/opportunity-view";
@@ -103,6 +103,16 @@ function draftSections(view: PlanningView["view"], term: Term, draft: Draft, ove
 	}
 	const { controls } = timetableCourses({ ...term, pinned: [...term.pinned, ...overloads] }, draft);
 	return controls.map((course) => ({ course_id: course.code, slot_id: slotOf.get(course.code) ?? null }));
+}
+
+/** The draft's weekly class load against the student's study hours (api/fit.py `workload`, 20% margin included):
+ * the check returned it, but nothing showed it (B24) */
+function workloadText(w: Workload): string | null {
+	if (w.status === "NONE") return null;
+	if (w.missing.length) return `${w.missing.join(", ")} ${w.missing.length === 1 ? "has" : "have"} no class hours on file, so this semester’s weekly load isn’t known yet.`;
+	if (w.capacity_hours === null) return `These courses take about ${w.hours} hours a week. Set your study hours to see whether that fits.`;
+	const verdict = { "LOW LOAD": "that fits", WATCH: "that’s tight", "OVER CAPACITY": "that’s more than you have", UNKNOWN: "" }[w.status];
+	return `These courses take about ${w.hours} hours a week, with your ${w.capacity_hours} hours of study time: ${verdict}.`;
 }
 
 /** The API's check of the draft (clashes, overload prechecks), fetched again whenever the draft changes */
@@ -236,6 +246,7 @@ function Planner({ userId, name, account, planning, retry }: { userId: number; n
 							</div>
 							<WindowChip window={win} teachingStart={view.term.teaching_start} />
 						</div>
+						{check && workloadText(check.workload) && <p>{workloadText(check.workload)}</p>}
 					</header>
 				)}
 				{term.time === "current" && (

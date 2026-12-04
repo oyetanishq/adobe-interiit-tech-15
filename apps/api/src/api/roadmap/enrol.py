@@ -3,6 +3,7 @@
 The profile stores only the programme, the current semester and the electives chosen.
 Everything else comes from the course catalogue: the core courses of that semester, and
 for each elective slot either the chosen course or the slot itself while it is undecided.
+`retakes` adds the backlogs the student takes again in the current semester (overloads).
 """
 
 from __future__ import annotations
@@ -67,6 +68,12 @@ def courses_in(kb: KB, profile: dict, semester: int) -> list[tuple[str, str, int
             out.append((c.course_id, c.name, c.credits))
         elif c.kind == "conditional" and c.course_id in extra:
             out.append((c.course_id, c.name, c.credits))
+    if semester == profile.get("semester"):
+        have = {cid for cid, _, _ in out}
+        for cid in profile.get("retakes", []):
+            c = kb.courses.get(cid)
+            if c is not None and cid not in have:
+                out.append((cid, f"{c.name} (taken again)", c.credits))
     return out
 
 

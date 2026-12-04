@@ -163,12 +163,15 @@ def overload_precheck(
     assumed_parity = provenance("assumed: a course runs in odd or even terms only, like the semester it belongs to")
     checks: list[dict[str, Any]] = []
 
-    runs = None if semester is None else (semester % 2 == 1) == (season == "odd")
+    # only an assumption, so it can pass but never fail: records show backlogs retaken in the next semester, of the
+    # other parity (S1011, B12), and the precheck said "not possible" for them
+    runs = None if semester is None else (semester % 2 == 1) == (season == "odd") or None
     checks.append({
         "key": "offered",
         "label": "Runs this term",
         "pass": runs,
-        "detail": f"not in the catalogue: {OFFICE}" if semester is None else ("runs this term" if runs else f"runs in {'odd' if semester % 2 else 'even'} terms only"),
+        "detail": f"not in the catalogue: {OFFICE}" if semester is None else (
+            "runs this term" if runs else f"usually runs in {'odd' if semester % 2 else 'even'} terms: {OFFICE}"),
         "source": assumed_parity,
     })
     checks.append({"key": "not_in_term", "label": "Not already this semester", "pass": not in_term, "detail": "already in this semester" if in_term else "not in this semester yet", "source": None})

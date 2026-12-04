@@ -5,8 +5,10 @@ to say*, from the trigger's facts and the student's memory. If the AI is off or 
 
 Limits, so it never nags:
 - nothing during the student's sleep hours (the calendar's routine), read on the student's own clock: the IANA
-  timezone the browser reports (learner_settings.routine.tz), else the server's;
-- a daily cap from learner_settings.buddy_voice (quiet 1, normal 3, chatty 5); calendar reminders don't count;
+  timezone the browser reports (learner_settings.routine.tz), else the app's (api/clock.py, India), never the
+  server's UTC; reminders for the student's own calendar items still come, since the student set their times;
+- a daily cap from learner_settings.buddy_voice (quiet 1, normal 3, chatty 5), a day on that same clock; calendar
+  reminders don't count;
 - one new message per check, and at least MIN_GAP between two (reminders excepted);
 - the same reason (trigger_key) never speaks twice, and a dismissed kind of message rests for REST_DAYS.
 
@@ -16,16 +18,17 @@ every LOOP_SECONDS. A Postgres advisory lock lets only one API process run a rou
 
 from __future__ import annotations
 
+import json
 import logging
 import threading
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date, datetime, timedelta, timezone
 from typing import Any
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from psycopg.types.json import Jsonb
 
-from api import engine, llm
+from api import clock, engine, llm
 from api.config import get_settings
 from api.db import connect
 from api.engine import Conn, kb
@@ -502,6 +505,7 @@ def candidates(db: Conn, uid: int, today: date, now_min: int) -> list[Candidate]
             log.exception("a proactive trigger failed for user %s", uid)
     if not speaks:
         found = [c for c in found if c.family == "calendar"]
+    found = _without_turned_down(db, uid, found)
     # a topic that escalated is not offered more of the same (another practice set) by the stuck nudge
     escalated = {c.key.split(":")[1] for c in found if c.family == "escalate"}
     found = [c for c in found if not (c.family == "stuck" and c.key.split(":")[1] in escalated)]
@@ -509,6 +513,44 @@ def candidates(db: Conn, uid: int, today: date, now_min: int) -> list[Candidate]
         found = [c for c in found if c.family not in QUIET_ON_COMEBACK]
     found.sort(key=lambda c: PRIORITY.index(c.family))
     return found
+
+
+def _without_turned_down(db: Conn, uid: int, found: list[Candidate]) -> list[Candidate]:
+    """The buddy doesn't offer again a change the student turned down lately (B13, api/tools.recent_rejections): such a
+    chip goes, and a message whose every preview chip went goes with them."""
+    from api import lighter
+    from api.tools import recent_rejections
+
+    def offers_of(c: Candidate) -> list[dict[str, Any]]:
+        return [ch for ch in c.chips if (ch.get("action") or {}).get("propose") or (ch.get("action") or {}).get("lighter")]
+
+    if not any(offers_of(c) for c in found):
+        return found
+    rows = recent_rejections(db, uid)
+    if not rows:
+        return found
+    no = {(r["tool"], json.dumps(r["args"], sort_keys=True)) for r in rows}
+    # a lighter day is for one date, so the same one never comes twice: a "no" to one rests the offer REST_DAYS
+    rest = datetime.now(timezone.utc) - timedelta(days=REST_DAYS)
+    no_lighter = any(r["tool"] == lighter.TOOL and r["decided_at"] > rest for r in rows)
+
+    def refused(ch: dict[str, Any]) -> bool:
+        a = ch.get("action") or {}
+        if a.get("lighter"):
+            return no_lighter
+        p = a.get("propose")
+        return bool(p) and (p["tool"], json.dumps(p.get("args") or {}, sort_keys=True)) in no
+
+    out = []
+    for c in found:
+        offers = offers_of(c)
+        left = [ch for ch in offers if not refused(ch)]
+        if offers and not left:
+            continue
+        if len(left) < len(offers):
+            c = replace(c, chips=[ch for ch in c.chips if ch not in offers or ch in left])
+        out.append(c)
+    return out
 
 
 # ---------------------------------------------------------------- limits
@@ -525,12 +567,15 @@ def student_zone(routine: dict[str, Any] | None) -> ZoneInfo | None:
         return None
 
 
+def zone_of(routine: dict[str, Any] | None) -> ZoneInfo:
+    """The student's timezone, else the app's (api/clock.py); never the server's UTC (B20)."""
+    return student_zone(routine) or clock.zone()
+
+
 def local_minutes(routine: dict[str, Any] | None, now: datetime | None = None) -> int:
-    """Minutes since midnight on the student's own clock; the server's local time when their timezone is unknown.
-    The demo clock (engine.today_for) moves only the date, never the time of day, so it doesn't enter here."""
-    now = now or datetime.now(timezone.utc)
-    zone = student_zone(routine)
-    local = now.astimezone(zone) if zone else now.astimezone()
+    """Minutes since midnight on the student's own clock, else the app's. APP_TODAY moves only the date, never the
+    time of day, so it doesn't enter here."""
+    local = (now or datetime.now(timezone.utc)).astimezone(zone_of(routine))
     return local.hour * 60 + local.minute
 
 
@@ -551,10 +596,12 @@ def allowed(db: Conn, uid: int, s: dict[str, Any], c: Candidate, ignore_gap: boo
     ).fetchone()
     if rested:
         return False
+    # "today" is the student's day, not the database server's (UTC): the cap used to reset at 5:30 in the morning
+    tz = zone_of(s.get("routine")).key
     row = db.execute(
-        "SELECT count(*) FILTER (WHERE created_at >= date_trunc('day', now())) AS today, max(created_at) AS last "
-        "FROM buddy_notifications WHERE user_id = %s AND family <> 'calendar'",
-        (uid,),
+        "SELECT count(*) FILTER (WHERE (created_at AT TIME ZONE %s)::date = (now() AT TIME ZONE %s)::date) AS today, "
+        "max(created_at) AS last FROM buddy_notifications WHERE user_id = %s AND family <> 'calendar'",
+        (tz, tz, uid),
     ).fetchone()
     if row["today"] >= VOICE_CAP.get(s.get("buddy_voice") or "normal", 3):
         return False
@@ -621,13 +668,14 @@ def run_for(db: Conn, uid: int, ignore_gap: bool = False) -> list[int]:
     s = engine.settings_row(db, uid)
     if not s["goal_variant_id"] or s["goal_variant_id"] not in kb().variants:
         return []  # not onboarded yet: nothing to talk about
-    now_min = local_minutes(s.get("routine"))
-    if asleep(s.get("routine"), now_min):
-        return []
-    today = engine.today_for(db, uid)
+    routine = s.get("routine")
+    now_min = local_minutes(routine)
+    today = clock.today(zone_of(routine).key)
+    # in sleep hours only the reminders for the student's own calendar items: they chose those times
+    found = calendar_reminders(db, uid, today, now_min) if asleep(routine, now_min) else candidates(db, uid, today, now_min)
     made: list[int] = []
     spoke = False
-    for c in candidates(db, uid, today, now_min):
+    for c in found:
         if c.family != "calendar" and spoke:
             continue
         if not allowed(db, uid, s, c, ignore_gap):

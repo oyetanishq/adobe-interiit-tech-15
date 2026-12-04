@@ -55,7 +55,7 @@ The tests are in `apps/api/tests/`: `test_evidence.py` (the model, the state and
 
 **Data added, with a yes for each.** The grade table in `policy.json`. Four SQL tasks in the bank (five in all), each checked on the grader: the reference query scores 100%, a common mistake 30%, and a second correct way of writing it 100%. Two skills, five topics and ten draft modules for the FreeCAD and OpenFOAM tasks, listed in the Chemical core trainee goal as optional skills: 17.5 hours of optional work, dropped first when a plan is compressed. All 417 hands-on tasks now belong to a topic a student can see; before, 100 did not.
 
-**Not built, and why.** A readiness list in `goals.json` (it is in `api/sets.py`). Feedback timing and "on a mistake" from the practice settings. Learning resources per module. An open profile with "this is wrong" buttons. Student constraints and the institute credit limit. A rebuild after every sitting without waiting for Home. A change of resource for a stuck topic, and the mentor suggestion. Interest against evidence. Overrides as locked constraints. Elective ranking.
+**Not built, and why.** A readiness list in `goals.json` (it is in `api/sets.py`). Feedback timing and "on a mistake" from the practice settings. An open profile with "this is wrong" buttons. A rebuild after every sitting without waiting for Home. Interest against evidence. (Built since: learning resources per module, `api/resources.py`; the institute credit limit, `roadmap/enrol.credit_checks`; a change of resource, a study circle, then a mentor for a stuck topic, `api/stuck.py`; a ruled-out elective as a lock, `plan_locks`; elective ranking, `elective_preferences`.)
 
 ## How it worked before
 
@@ -199,7 +199,7 @@ The strategy lists twelve conflicts and a rule for each. Against the code now:
 | Two goals at once | The student ranks them; time is split by rank | Missing: one goal |
 | Source vs source | The institute record wins; both values are shown | Partly: only one source exists; the record lists rows that don't add up |
 | Old vs new evidence | Recent tested evidence wins; a grade only sets the start | Works. A grade is provisional, one wrong counted answer ends it, and a mastered topic is re-checked |
-| More AI help vs no measured gain | Change the resource; offer a mentor | Partly: the stuck state exists; the change of resource and the mentor do not |
+| More AI help vs no measured gain | Change the resource; offer a mentor | Works: after two methods without gain, a different resource, then a study circle, then a mentor with the evidence (`api/stuck.py`) |
 | Ambiguous request | One clarifying question, only when it changes the action | Works (a rule in the chat prompt) |
 
 The strategy also lists fifteen signals, each with a visible change for the student. We now produce five (catch-up feasibility, plan disruption with reasons, eligibility for minors, topic mastery states, prerequisite gap), part of three (next action, elective fit, claim confidence: said against found, per skill), and none of seven (goal clarity, misconception, repeated error, response to tutoring, weekly capacity, elective workload, guidance format and depth).
@@ -222,7 +222,7 @@ The mastery spec lists what must never count as mastery. Against the code now:
 | Finishing a module, or time spent | Holds: a finished module is exposure only |
 | One correct answer | Holds: three or more counted answers, the last three correct, and the estimate at the bar |
 | Work done with help | Holds for worked examples: a question shown with its answer never counts. The app has no hints yet |
-| Rapid guesses | Holds wherever the answer is timed (the skill check, quizzes). Module checks and the weekly check are answered in one go and are not timed |
+| Rapid guesses | Holds wherever the answer is timed: the skill check, quizzes and module checks, which are answered one question at a time (`routes/checks.py` sends `response_ms`) |
 | Repeated questions | Holds: only the first attempt counts |
 | Self-report | Holds |
 | The chat's impression | Holds: the chat cannot write mastery |
@@ -466,7 +466,7 @@ Size: S is under a day, M is one to two days, L is three or more. Steps 1 to 4 a
 | Change | Size | Status |
 | --- | --- | --- |
 | Rebuild after every counted sitting and at mid-sem and end-sem. If anything other than dates changes, raise the preview on Home and as a message from the buddy | M | Open. Home's preview now lists what changes and why |
-| The stuck rule: a change of method after 10 counted answers without mastery | M | Half done. The state exists and a worked example counts as a new method; a change of resource and the mentor suggestion are open |
+| The stuck rule: a change of method after 10 counted answers without mastery | M | Done. A worked example counts as a new method; after two without gain come a different resource, a study circle and a mentor (`api/stuck.py`) |
 | Interest versus evidence: when a must-have skill is still a LARGE gap after its bridge and re-test, open the goal conversation: keep the goal on a longer timeline, or one of two other goals with their own computed gaps. The student decides | L | Open |
 | Overrides become locked constraints. A rejection asks why. "Not this module" or "not this course" is locked out, the plan is repaired around it, and the buddy states which goal skill is now uncovered. One item can be swapped inside a preview | L | Open |
 | Rank electives and minors by goal fit and workload, citing course codes, once real data replace the placeholders | M, after data | Open |

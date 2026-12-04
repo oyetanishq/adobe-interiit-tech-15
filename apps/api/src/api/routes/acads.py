@@ -112,6 +112,8 @@ def _view(db: Db, uid: int, for_term: Term | None = None) -> dict[str, Any]:
     slot_of = {course: slot for slot, course in {**planned, **registered}.items()}
     # every course the record has, in any semester: an elective already taken isn't offered again
     taken = {line["course_id"] for sem_ in record["semesters"] for line in sem_["courses"] if line["course_id"] and line["status"] != "not chosen"}
+    # courses the student ruled out (plan_locks): not offered again here either, as in the chat (B13)
+    ruled = set(engine.ruled_out_courses(db, uid))
 
     your_courses = []
     for c in courses:
@@ -155,6 +157,7 @@ def _view(db: Db, uid: int, for_term: Term | None = None) -> dict[str, Any]:
             "fit": fit_of(o.course_id),
             "weekly_hours": fit.weekly_hours(o.ltp),
             "taken": o.course_id in taken,
+            "ruled_out": o.course_id in ruled,
             "chosen_for": next((slot for slot, course in {**planned, **registered}.items() if course == o.course_id), None),
             "placeholder": bool(kb().course_meta.get(o.course_id, {}).get("placeholder")),
             "sessions": _sessions(o.course_id, for_slot) if for_slot else [],
@@ -168,7 +171,7 @@ def _view(db: Db, uid: int, for_term: Term | None = None) -> dict[str, Any]:
     this_term = []
     for slot in sorted((c for c in kb().courses.values() if c.kind == "slot" and c.programme == prog["id"] and c.semester == sem), key=lambda c: c.course_id):
         chosen = registered.get(slot.course_id) or planned.get(slot.course_id)
-        opts = [o for o in options if slot.course_id in o.slots and (o.course_id not in taken or o.course_id == chosen)]
+        opts = [o for o in options if slot.course_id in o.slots and (o.course_id not in taken | ruled or o.course_id == chosen)]
         this_term.append({
             "slot_id": slot.course_id,
             "name": slot.name,

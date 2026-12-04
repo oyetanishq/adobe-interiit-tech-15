@@ -87,6 +87,8 @@ export interface ElectiveOption {
 	weekly_hours: number | null;
 	/** Already in the student's record */
 	taken: boolean;
+	/** The student ruled it out (a lock): left out of every slot's options */
+	ruled_out: boolean;
 	chosen_for: string | null;
 	placeholder: boolean;
 	sessions: ClassSession[];

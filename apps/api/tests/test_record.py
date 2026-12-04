@@ -37,7 +37,7 @@ def test_on_track_student(seeded, catalogue, scale):
     rec = record(seeded, catalogue, scale, "S1001")
     assert rec["cgpa"] == 7.37
     assert rec["credits_earned"] == 242
-    assert [s["sgpa"] for s in rec["semesters"]] == [7.45, 7.64, 7.29, 7.12, None]
+    assert [s["sgpa"] for s in rec["semesters"]] == [7.45, 7.63, 7.29, 7.11, None]  # cut to two places, not rounded (B24)
     assert [s["credits"] for s in rec["semesters"]] == [62, 58, 62, 60, 57]
     assert rec["active_backlogs"] == rec["total_backlogs"] == []
     assert (rec["year"], rec["expected_semester"], rec["semesters_behind"], rec["ungraded"]) == (3, 5, 0, 0)
@@ -132,3 +132,17 @@ def test_rows_beyond_the_current_semester_are_still_shown(catalogue, scale):
     rec = build_record(student, catalogue, [row], scale, TODAY)
     assert [line["course_id"] for line in rec["semesters"][1]["courses"]] == ["CH2-03"]  # nothing else is expected there yet
     assert rec["cgpa"] == 10.0
+
+
+def test_cgpa_is_cut_to_two_places_never_rounded_up():
+    """B24: rounded, 6.995 showed as 7.00 and passed a 7.0 CGPA floor."""
+    from api.record import grade_point_average, two_places
+
+    assert two_places(6.995) == 6.99 and two_places(6.9999) == 6.99
+    assert two_places(7.0) == 7.0 and two_places(20 / 3) == 6.66
+    assert two_places(0.7 * 10) == 7.0  # float noise is not cut down to 6.99
+    scale = {"A": {"points": 7, "passes": True}, "B": {"points": 6.99, "passes": True}}
+    rows = [{"course_id": "X", "grade": "A", "credits": 1, "kind": "core", "semester": 1, "attempt": 1},
+            {"course_id": "Y", "grade": "B", "credits": 1, "kind": "core", "semester": 1, "attempt": 1}]
+    gpa = grade_point_average(rows, scale)  # 6.995 exactly
+    assert gpa == 6.99 and not gpa >= 7.0

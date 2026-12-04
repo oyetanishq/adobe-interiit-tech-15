@@ -1,12 +1,15 @@
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import { Actions, CalmButton, CalmDialog, Choice, Heading, Note } from "@/components/calm";
 import { fmtDate, learnApi, type DatePreview } from "@/lib/learn";
-import { shortDayNote } from "@/lib/short-days";
+import { MAX_DAY_MINUTES, shortDayNote } from "@/lib/short-days";
 import { Frame } from "./parts";
 import type { ScreenProps } from "./types";
 
 const HOURS = [5, 7, 10];
-const CUSTOM_MAX = 80; // hours a week
+/** The most a week can hold when no day may go past MAX_DAY_MINUTES: weekends take two shares of nine when they count double */
+const customMax = (weekends: boolean) => Math.floor((MAX_DAY_MINUTES / 60) * (weekends ? 9 / 2 : 7));
+/** learner_settings' column default (migration 0007): 25 hours, none of the choices here, so a new student starts on the middle one */
+const DB_DEFAULT = [180, 180, 180, 180, 180, 300, 300];
 const WEEKDAY = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 /** "1 h 30 min", "45 min" (template `minutes`). */
@@ -41,7 +44,9 @@ function nextDays(today: string): { iso: string; label: string; index: number }[
 }
 
 export function WeekSetup({ state, go, back, setError }: ScreenProps) {
-	const [mins, setMins] = useState<number[]>(state.settings.weekday_minutes);
+	const [mins, setMins] = useState<number[]>(() =>
+		!state.settings.hard_date && sameAs(state.settings.weekday_minutes, DB_DEFAULT) ? spread(HOURS[1], true) : state.settings.weekday_minutes,
+	);
 	// Semester courses start out of the roadmap; a student who already built a plan keeps the choice they made
 	const [include, setInclude] = useState(state.settings.hard_date ? state.settings.include_semester : false);
 	const [editing, setEditing] = useState(false);
@@ -59,7 +64,7 @@ export function WeekSetup({ state, go, back, setError }: ScreenProps) {
 	const setCustomHours = (text: string) => {
 		setCustomText(text);
 		const h = Number(text);
-		if (Number.isFinite(h) && h >= 1 && h <= CUSTOM_MAX) setMins(spread(Math.round(h * 2) / 2, weekends));
+		if (Number.isFinite(h) && h >= 1 && h <= customMax(weekends)) setMins(spread(Math.round(h * 2) / 2, weekends));
 	};
 	const days = nextDays(state.today);
 	// one day's time from its bar: keeps the weekly total and the custom box in step
@@ -98,7 +103,9 @@ export function WeekSetup({ state, go, back, setError }: ScreenProps) {
 	}, [date, mins, include, week, setError]);
 
 	const fits = preview?.full.status === "fits";
-	const extra = preview?.fit_options?.more_minutes_per_day ?? null;
+	// more time a day only while every day stays within what a day can hold (the API refuses more)
+	const more = preview?.fit_options?.more_minutes_per_day ?? null;
+	const extra = more !== null && Math.max(...mins) + more <= MAX_DAY_MINUTES ? more : null;
 	const build = () => {
 		if (!choice) return;
 		const weekday_minutes = choice === "minutes" && extra ? mins.map((m) => m + extra) : mins;
@@ -140,7 +147,7 @@ export function WeekSetup({ state, go, back, setError }: ScreenProps) {
 							type="number"
 							inputMode="decimal"
 							min={1}
-							max={CUSTOM_MAX}
+							max={customMax(weekends)}
 							step={0.5}
 							value={customText}
 							autoFocus
@@ -322,14 +329,14 @@ export function DayTargets({ mins, onSave }: { mins: number[]; onSave: (m: numbe
 			className="cw-form cw-day-form"
 			onSubmit={(e) => {
 				e.preventDefault();
-				onSave(draft.map((v) => Math.max(0, Math.min(480, Math.round((Number(v) || 0) / 5) * 5))));
+				onSave(draft.map((v) => Math.max(0, Math.min(MAX_DAY_MINUTES, Math.round((Number(v) || 0) / 5) * 5))));
 			}}
 		>
 			<div className="cw-day-fields">
 				{["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d, i) => (
 					<label key={d}>
 						{d}
-						<input type="number" min={0} max={480} step={5} value={draft[i]} onChange={(e) => setDraft(draft.map((v, j) => (j === i ? e.target.value : v)))} aria-label={`${d} available minutes`} />
+						<input type="number" min={0} max={MAX_DAY_MINUTES} step={5} value={draft[i]} onChange={(e) => setDraft(draft.map((v, j) => (j === i ? e.target.value : v)))} aria-label={`${d} available minutes`} />
 					</label>
 				))}
 			</div>

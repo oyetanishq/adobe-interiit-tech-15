@@ -293,6 +293,13 @@ def state_parts(db: Conn, user_id: int, page: dict[str, Any] | None = None) -> d
         parts["ruled_out_by_the_student"] = [
             {"course": f"{kb().courses[c].name} ({c})" if c in kb().courses else c, "reason": (lk["reason"] or "no reason given").replace("_", " ")} for c, lk in sorted(ruled.items())
         ]
+    turned_down = tools.recent_rejections(db, user_id)
+    if turned_down:
+        # changes the student said no to lately, and why (B13): don't offer them again unless the student asks
+        parts["turned_down_recently_by_the_student"] = [
+            {"change": r["label"] or r["tool"], "on": r["decided_at"].date().isoformat(), "reason": (r["reason"] or "no reason given").replace("_", " ")}
+            for r in turned_down[:5]
+        ]
     taken = {t: a for t, a in tools.acceptance(db, user_id).items() if a["band"] != "UNKNOWN"}
     if taken:
         # how readily they take each kind of suggestion (F-077): suggest an AVOID kind only when they ask for it

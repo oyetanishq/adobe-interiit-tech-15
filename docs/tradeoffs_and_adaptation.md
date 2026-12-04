@@ -605,7 +605,7 @@ flowchart TD
   - All plans (to restore a domain's last tracks).
   - Locks (hard).
   - Acceptance (soft).
-  - A rejected elective is never pushed again. A rejected time or track change can be proposed again (bug B13).
+  - A rejected elective is never pushed again. A rejected time or track change is no longer offered by the bell for 14 days, and the chat is told about it (bug B13, fixed); the student can still ask for it.
 - **Elective choice across semesters** is per slot, one term at a time. There is no multi-semester elective optimiser. **[NOT IMPLEMENTED]**
 
 ---
@@ -690,7 +690,7 @@ flowchart TD
 ### 10.1 Trade-offs we do not handle, or handle crudely
 
 - **Academic load ↔ Complexity:** nothing weighs a hard elective against a heavy semester; course difficulty is not modelled.
-- **Backlogs and CGPA don't lighten the goal plan.** The 50% semester share ignores credits, CGPA and backlogs; retakes and overloads are never enrolled, so they get no study time.
+- **Backlogs and CGPA don't lighten the goal plan.** The 50% semester share ignores credits, CGPA and backlogs. A backlog taken again this semester is now enrolled and gets study time (B12, fixed), but it doesn't change the share.
 - **NPTEL/SWAYAM credit** is not modelled.
 - **On shipped goals, the only time levers are more minutes, a later date or a narrower goal.** Optional-work trimming is promised in the UI and tools but cannot act, because everything is MUST.
 - **Very low hours** fail the 30-minute minimum part on teaching days. At 3 h a week, a teaching day leaves 10 goal minutes. The survey's under-5-hour groups are 36.2% of respondents (11.8% under 2 h + 24.4% at 2–5 h). Most such plans "don't fit", with no in-engine way to simplify.
@@ -736,21 +736,21 @@ None of these are in `policy.json`.
 | B7 | Dead config: `strong_score` and `weak_score` in `policy.json`. |
 | B8 | Three exam lead windows: `exam_prep_days` 5, exam pause 7, `next_action.EXAM_DAYS` 14. The last ignores the student's own exam breaks. |
 | B9 | Exam-pause limits: the Profile API allows rest ≤ 14 and ramp ≤ 21, but `check_profile` allows 0–30. `engine_profile` falls back to `{"on": False}` while the DB default is on. |
-| B10 | Hours limits disagree. Onboarding allows 80 h a week and 480 min a day; the API allows 16 h a day; the DB default is 25 h a week against presets of 5/7/10. Chat `set_hours` and onboarding accept an all-zero week; Profile rejects it. Onboarding `finish` saves a plan that doesn't fit. |
+| B10 | **Fixed.** ~~Hours limits disagree~~ (16 h a day in the API, 8 in the day editor, 80 a week in onboarding's custom box; an all-zero week through onboarding and the chat; onboarding `finish` saved a plan that didn't fit). Now one rule, `api/hours.week_problem`: each day 0 to 8 hours and at least one day with time, used by onboarding, Profile and the chat's `set_hours` (its schema says 8). The custom weekly box stops where a day would pass 8 hours, "Add N a day" is offered only within it, a new student starts on the 7-hour preset instead of the column's 25-hour default, and `finish` refuses a roadmap that doesn't fit (409, with the shortfall). Tests: `test_hours_rule.py`. |
 | B11 | The credit check can't fire on seed data (max 67 < 75). `rules.json` has no overload rule, so the precheck is never PASS. The credit-row lookup is copied three times (`enrol.credit_checks`, `official.credit_row`, `acads._credit_limit`). |
-| B12 | Retakes and overloads are not enrolled, so they get no study time. S1011's retake parity contradicts the precheck. Duplicate elective picks across slots are allowed. |
-| B13 | `reject_reason` is stored but never read. Rejected non-elective changes can come back. Semester Planning ignores `plan_locks`. |
+| B12 | **Fixed.** ~~Retakes and overloads are not enrolled~~: a backlog registered this semester with no grade (`engine.academic_profile` → `retakes`) is now enrolled in the current term (`enrol.courses_in`), so it gets study time and its credits count. S1011 retook all five backlogs in the next semester, of the other parity, which the assumed parity rule called "not possible": an assumption now passes or stays unknown, never fails. `choose_elective` refuses a course already chosen for another slot. Device-local overload drafts in Semester Planning are still not sent to the roadmap. Tests: `test_retakes.py`, `test_eligibility.py`. |
+| B13 | **Fixed.** ~~`reject_reason` is stored but never read; rejected changes can come back; Semester Planning ignores `plan_locks`~~. `tools.recent_rejections` (14 days): the chat's context lists them with the reason; proposing the same change again still works (the student may ask) but the buddy is told it was a no; the bell drops a chip for a turned-down change, and a message left with no offer (a lighter day rests 3 days). Semester Planning leaves a ruled-out elective out of the slot, the ranking and the save rule, and marks it `ruled_out`. Tests: `test_locks.py`. |
 | B14 | No code writes `learner_events(type='claim')`, so the diff reason "the student says they already know it" is dead in the app. |
 | B15 | The chat `Decision` card doesn't render `alternatives`. Write-tool output is cut at 6,000 chars, which can break JSON. A verifier-rejected plan gets no alternatives. |
 | B16 | `chat.py:110` refers to "interest shown in learner_state", but `state_parts` doesn't include it. `chat.py:80-81` omits `set_goals`, `change_several` and `lighter_day` from the write-tool list. `chat.py:93` says impossible changes are "not remembered", but they are stored. |
 | B17 | `compare_goals` compares only each domain's base goal. `shares_skills_with_current` uses the other goal's skill count as the denominator. |
 | B18 | Observed capacity has no UI. Its weekly estimate includes exam-pause and break weeks and drops weeks with no tracked time, which biases it upward. |
 | B19 | `docs/restart-and-postponed.md` is not implemented; `comeback.py` is what runs. `docs/proactive-buddy.md` priority order, cap behaviour and "goal at risk" definition disagree with `proactive.py`. |
-| B20 | The proactive daily cap counts the DB server's day, not the student's timezone. Calendar reminders are suppressed during sleep hours. |
+| B20 | **Fixed, and wider than written.** The server runs in UTC, so not only the daily cap but the whole app's "today" (`date.today()`) turned over at 5:30 in India. `api/clock.py`: every today and now on the student's timezone when known, else `APP_TZ` (Asia/Kolkata); the cap counts the student's day (`AT TIME ZONE`); timestamps compared with `engine_now` use the same zone; a reminder for the student's own calendar item comes even in sleep hours. Tests: `test_clock.py`, `test_nudges.py`, `test_nudges_api.py`. |
 | B21 | `lighter.defer` gives the same error ("no optional work that can move") when the real cause is no room before the goal date. Home's ramp copy always says "after exams", even after a vacation. |
 | B22 | The diagnostic uses plain `bkt` (guess 0.25) instead of per-item guess/slip. The in-check estimate ignores "guessing" confidence. Elo trains on rushed and worked-example answers. |
 | B23 | `stuck.load` counts `claim_known` verification quizzes as practice sets. `stuck._resource` returns the next module, not a different resource. "rethink" needs ≥ 20 answers in practice. The "re-check" means one written item in checks, one level-3 MCQ in the weekly check, and "one explain question" in `mastery.py:187`. |
-| B24 | Small issues: CGPA rounded to 2 dp before floors (6.995 passes 7.0); "credits is over the limit" (`mastery.py:319`); stale comment `tools.py:441`; the opportunity drawer hides reasons when fit = 0 (`opportunities/shared.tsx:99,104`); `semester_shortfall` and draft `workload` are never rendered; stale lines in `docs/personalisation/README.md` (:58, :202, :469, :225). |
+| B24 | **Fixed.** CGPA and SGPA are cut to two places, not rounded (`record.two_places`): 6.995 no longer shows as 7.00 or passes a 7.0 floor (S1001's SGPAs read 7.63 and 7.11, not 7.64 and 7.12). "credits, above the limit"; the `tools.py` comment fixed (open electives do have options); the opportunity drawer shows its reasons at fit 0 ("Not eligible yet: ..."); `semester_shortfall` reaches Home (`summary.semester_behind`); a draft's `workload` shows on Semester Planning; the stale lines in `docs/personalisation/README.md` updated. |
 
 ---
 

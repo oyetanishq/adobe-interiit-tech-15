@@ -15,8 +15,9 @@ from __future__ import annotations
 import json
 import re
 from dataclasses import replace
-from datetime import date
 from typing import Any
+
+from api import clock
 
 from .base import DEFAULT_PROFILE, PROFILE_SECTIONS
 from .pg_store import PgStore
@@ -93,7 +94,7 @@ def edit_fact(store: PgStore, fact_id: int, text: str) -> dict[str, Any]:
     row = _fact_row(store, fact_id)
     note = store.get_note(row["note_id"])
     assert note is not None
-    today = date.today().isoformat()
+    today = clock.real_today().isoformat()
     new = f"{text}; stated on {today}."
     if any(f == new for f in note.facts):
         return {"status": "unchanged"}
@@ -113,7 +114,7 @@ def delete_fact(store: PgStore, fact_id: int) -> dict[str, Any]:
     assert note is not None
     left = [f for f in note.facts if f != row["content"]]
     if left:
-        store.save_note(replace(note, facts=left, updated=date.today().isoformat()), op="update", actor=STUDENT)
+        store.save_note(replace(note, facts=left, updated=clock.real_today().isoformat()), op="update", actor=STUDENT)
         return {"status": "deleted", "note_removed": False}
     with store.change(STUDENT, f"remove {note.id}"):
         pk = store._q("SELECT pk FROM memory.notes WHERE user_id = %s AND note_id = %s", (store.user_id, note.id)).fetchone()["pk"]

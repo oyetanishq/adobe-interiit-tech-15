@@ -29,7 +29,7 @@ import psycopg
 from psycopg.rows import DictRow
 from psycopg.types.json import Jsonb
 
-from api import bank
+from api import bank, clock
 
 Conn = psycopg.Connection[DictRow]
 
@@ -70,7 +70,7 @@ WHY = {
 
 
 def _naive(t: datetime) -> datetime:
-    return t.astimezone().replace(tzinfo=None) if t.tzinfo else t
+    return t.astimezone(clock.zone()).replace(tzinfo=None) if t.tzinfo else t  # on engine_now's clock (api/clock.py)
 
 
 def examples(db: Conn, uid: int) -> dict[str, str]:

@@ -96,14 +96,14 @@ function FitSection({ match }: { match: OpportunityMatch }) {
 					))}
 				</ul>
 			)}
-			{match.fit > 0 && match.reasons.length > 0 && (
+			{match.reasons.length > 0 && (
 				<ul className="opp-bullets">
 					{match.reasons.map((reason) => (
 						<li key={reason}>{reason}</li>
 					))}
 				</ul>
 			)}
-			{match.fit > 0 && match.next.length > 0 && (
+			{match.next.length > 0 && (
 				<div className="opp-fit-next">
 					<strong>What to do next</strong>
 					<ul className="opp-bullets">

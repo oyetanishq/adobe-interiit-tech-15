@@ -15,12 +15,11 @@ from __future__ import annotations
 from datetime import date
 from typing import Any
 
+from api import answers, bank, clock, engine
+from api.engine import Conn, kb
 from api.roadmap.enrol import credit_checks
 from api.roadmap.evidence import LOW, TopicState, bkt  # noqa: F401 - bkt is re-exported for callers and tests
 from api.roadmap.state import State, build_state
-
-from api import answers, bank, engine
-from api.engine import Conn, kb
 
 SMALL_GAP = 0.20
 RETENTION_BAR = 0.70  # smoothed share of re-checks answered correctly: 3 of 3, or 4 of 5
@@ -318,7 +317,7 @@ def mastery(db: Conn, user_id: int) -> dict[str, Any]:
         _rule("gap", "The gap to the goal is small", None if overall is None else overall < SMALL_GAP, "no skill tested yet" if overall is None else f"weighted gap {round(100 * overall)}%; small is under {round(100 * SMALL_GAP)}%"),
         _rule("unknown", "No skill is unknown", not unknown, "every skill has evidence" if not unknown else f"{len(unknown)} of {len(skills)} skills have no evidence yet"),
         _rule("skills", "Every must-have skill is mastered", len(must_done) == len(must), f"{len(must_done)} of {len(must)} must-have skills mastered"),
-        _rule("rules", "The plan passes the academic rules", not broken and bool(cur), "credits are inside the institute's limits" if cur and not broken else "no roadmap yet" if not cur else f"{broken[0]['term_id']}: {broken[0]['credits']} credits is {broken[0]['status']} the limit"),
+        _rule("rules", "The plan passes the academic rules", not broken and bool(cur), "credits are inside the institute's limits" if cur and not broken else "no roadmap yet" if not cur else f"{broken[0]['term_id']}: {broken[0]['credits']} credits, {'above' if broken[0]['status'] == 'over' else 'below'} the limit"),
         *sets.goal_bars(db, user_id, variant_id, every, taken),
     ]
     return {
@@ -402,7 +401,7 @@ def compare(db: Conn, user_id: int, start: date | None = None, end: date | None 
         "SELECT u.onboarded_at, (SELECT min(created_at) FROM plans p WHERE p.user_id = u.id) AS first_plan FROM users u WHERE u.id = %s",
         (user_id,),
     ).fetchone()
-    today = date.today()
+    today = clock.real_today()
     began = (row and (row["onboarded_at"] or row["first_plan"])) or None
     earliest = min(began.date(), today) if began else today
     a = min(max(start or earliest, earliest), today)

@@ -13,6 +13,7 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 from pydantic import BaseModel, Field
 
 from api import capacity, circles, engine, reset, tools
+from api.hours import week_problem
 from api.db import Db
 from api.engine import kb
 from api.profiles import load_profile
@@ -58,10 +59,8 @@ def week_preview(body: WeekIn, user: CurrentStudent, db: Db) -> dict[str, Any]:
     target date, the preview comes back "impossible" with the shortfall and what would make it fit."""
     uid = user["id"]
     minutes = body.weekday_minutes
-    if any(m < 0 or m > 16 * 60 for m in minutes):
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Each day is between 0 and 16 hours")
-    if not any(minutes):
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Give at least one day some time")
+    if problem := week_problem(minutes):
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, problem)
     before = list(engine.settings_row(db, uid)["weekday_minutes"])
     if minutes == before:
         raise HTTPException(status.HTTP_409_CONFLICT, "These are already your times")

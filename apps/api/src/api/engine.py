@@ -14,13 +14,14 @@ from typing import Any
 import psycopg
 from psycopg.rows import DictRow
 from psycopg.types.json import Jsonb
+
+from api import clock
+from api.config import get_settings
 from api.roadmap.build import build_plan
 from api.roadmap.kb import KB, load_kb
 from api.roadmap.replan import fit_options, replan
 from api.roadmap.state import build_state
 from api.roadmap.verify import verify
-
-from api.config import get_settings
 
 Conn = psycopg.Connection[DictRow]
 
@@ -42,9 +43,9 @@ def kb() -> KB:
 
 
 def base_today() -> date:
-    """Today: the real date. APP_TODAY pins it, for the tests only (they run on the test calendar's dates)."""
-    raw = get_settings().app_today.strip()
-    return date.fromisoformat(raw) if raw else date.today()
+    """Today: the real date on the app's clock (api/clock.py, not the server's UTC). APP_TODAY pins it, for the tests
+    only (they run on the test calendar's dates)."""
+    return clock.today()
 
 
 def today_for(db: Conn, user_id: int) -> date:
@@ -54,7 +55,7 @@ def today_for(db: Conn, user_id: int) -> date:
 
 def engine_now(db: Conn, user_id: int) -> str:
     """An event time on the engine's clock: the student's today, at the real time of day."""
-    t = datetime.now().time().replace(microsecond=0)
+    t = clock.now().time().replace(microsecond=0, tzinfo=None)
     return datetime.combine(today_for(db, user_id), t).isoformat()
 
 
@@ -96,13 +97,21 @@ def academic_profile(db: Conn, user_id: int) -> dict[str, Any] | None:
             electives[r["slot_id"]] = r["course_id"]
     # the engine knows only catalogue courses
     known = kb().courses
+    # registered this semester, with no grade yet, though the catalogue puts it in another one: a backlog taken again
+    # (an overload). B12: it got no study time and its credits weren't counted.
+    sem = s["current_semester"]
+    retakes = sorted({
+        r["course_id"] for r in rows
+        if r["semester"] == sem and r["grade"] is None and not r["slot_id"] and r["course_id"] in known and known[r["course_id"]].semester != sem
+    })
     return {
         "student_id": str(user_id),
         "programme": s["programme_id"],
-        "semester": s["current_semester"],
+        "semester": sem,
         "honours": s["honours"],
         "electives": {k: v for k, v in electives.items() if k in known and v in known},
         "grades": {k: v for k, v in grades.items() if k in known},
+        **({"retakes": retakes} if retakes else {}),
     }
 
 
@@ -276,7 +285,18 @@ def plan_summary(plan: dict[str, Any]) -> dict[str, Any]:
             if plan.get("goals")
             else {}
         ),
+        # course units the roadmap can't fit before their exam (B24: computed, but never shown), hours per course
+        **({"semester_behind": behind} if (behind := _semester_behind(plan)) else {}),
     }
+
+
+def _semester_behind(plan: dict[str, Any]) -> list[dict[str, Any]]:
+    left: dict[str, int] = {}
+    for x in plan.get("semester_shortfall", []):
+        if x.get("reason") == "does not fit before its exam":
+            left[x["course_id"]] = left.get(x["course_id"], 0) + x["minutes"]
+    courses = kb().courses
+    return [{"course_id": c, "name": courses[c].name if c in courses else c, "hours": round(m / 60, 1)} for c, m in left.items()]
 
 
 # ---------------------------------------------------------------- capacity (handoff F-026, api/capacity.py)

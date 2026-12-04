@@ -11,6 +11,7 @@ A row is {id, course_id, semester, attempt, slot_id, grade, source} plus its cou
 kind. The scale maps each grade to {points, passes}.
 """
 
+import math
 from datetime import date
 from typing import Any
 
@@ -48,6 +49,12 @@ def _outcomes(rows: list[Row]) -> list[tuple[Row, list[Row]]]:
     return out
 
 
+def two_places(x: float) -> float:
+    """Cut to two decimals, never rounded up: rounded, 6.995 showed as 7.00 and passed a 7.0 CGPA floor (B24). Cut,
+    a comparison with a floor of two decimals is exact. The inner round drops float noise (6.9999999 is 7.00)."""
+    return math.floor(round(x * 100, 6)) / 100
+
+
 def grade_point_average(rows: list[Row], scale: Scale) -> float | None:
     """Credit-weighted grade points over the outcome of each course in `rows`: SGPA for one semester's rows, CGPA for all."""
     points = credits = 0
@@ -56,7 +63,7 @@ def grade_point_average(rows: list[Row], scale: Scale) -> float | None:
         if value is not None and _counts(final["kind"]):
             points += value * final["credits"]
             credits += final["credits"]
-    return round(points / credits, 2) if credits else None
+    return two_places(points / credits) if credits else None
 
 
 def summarise(rows: list[Row], scale: Scale) -> dict[str, Any]:

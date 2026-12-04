@@ -149,7 +149,7 @@ def calendar(user: CurrentStudent, db: Db, start: date | None = Query(None), end
 
 def _circle_sessions(db: Db, uid: int, start: date, end: date) -> dict[str, list[dict[str, Any]]]:
     """The student's circles' calls on each day, in the student's timezone (a call past midnight is cut there)."""
-    zone = proactive.student_zone(engine.settings_row(db, uid).get("routine")) or datetime.now().astimezone().tzinfo
+    zone = proactive.zone_of(engine.settings_row(db, uid).get("routine"))
     lo = datetime.combine(start, time.min, zone)
     hi = datetime.combine(end + timedelta(days=1), time.min, zone)
     rows = db.execute(

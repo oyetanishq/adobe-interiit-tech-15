@@ -12,11 +12,12 @@ import re
 import uuid
 from contextlib import contextmanager
 from dataclasses import replace
-from datetime import date, datetime
 from difflib import unified_diff
 
 import psycopg
 from psycopg.rows import DictRow
+
+from api import clock
 
 from .base import DEFAULT_PROFILE, PROFILE_SECTIONS, SessionRef
 from .store import (
@@ -142,7 +143,7 @@ class PgStore:
 
     def save_note(self, note: Note, *, op: str, actor: str, session_id: str | None = None) -> None:
         self.ensure()
-        today = date.today().isoformat()
+        today = clock.real_today().isoformat()
         with self.change(actor, f"{op} {note.id}"):
             row = self._q(
                 "SELECT pk, created_at, body, deleted_at FROM memory.notes WHERE user_id = %s AND note_id = %s",
@@ -247,7 +248,7 @@ class PgStore:
             if row["type"] == "workstream" and actor != "forget":
                 note = self._note_by_pk(row["pk"])
                 note.extra["archived"] = "true"
-                note.updated = date.today().isoformat()
+                note.updated = clock.real_today().isoformat()
                 self.save_note(note, op="archive", actor=actor, session_id=session_id)
             else:
                 self._remove_note(row["pk"], "delete", actor, session_id)
@@ -347,10 +348,10 @@ class PgStore:
         ]
 
     def append_daily(self, summary: str) -> Note:
-        today = date.today().isoformat()
+        today = clock.real_today().isoformat()
         with self.change("session", f"update daily note for {today}"):
             note = self.get_note(f"daily-{today}") or Note(id=f"daily-{today}", type="daily", aliases=["today", "daily", today])
-            note.facts.append(f"{datetime.now().strftime('%H:%M')} — {summary}")
+            note.facts.append(f"{clock.now().strftime('%H:%M')} — {summary}")
             self.save_note(note, op="update", actor="session")
             return note
 

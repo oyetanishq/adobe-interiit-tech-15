@@ -18,6 +18,8 @@ export interface PlanSummary {
 	slack_hours: number;
 	modules: number;
 	cuts: number;
+	/** Courses with units the roadmap can't fit before their exam, and how many hours are left out */
+	semester_behind?: { course_id: string; name: string; hours: number }[];
 }
 
 // ── Onboarding ───────────────────────────────────────────────────────────────

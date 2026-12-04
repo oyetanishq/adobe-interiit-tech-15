@@ -32,11 +32,11 @@ def test_quiet_hours_follow_the_students_timezone() -> None:
     assert not asleep(london, local_minutes(london, utc))
 
 
-def test_unknown_timezone_falls_back_to_the_server() -> None:
-    utc = datetime(2026, 12, 1, 20, 0, tzinfo=timezone.utc)
-    server = utc.astimezone()
+def test_unknown_timezone_falls_back_to_india_not_the_server() -> None:
+    # B20: the server runs in UTC, so its clock put a student in India 5.5 hours behind
+    utc = datetime(2026, 12, 1, 20, 0, tzinfo=timezone.utc)  # 01:30 in India
     for routine in (None, {}, {"tz": "Not/AZone"}, {"tz": 5}):
-        assert local_minutes(routine, utc) == server.hour * 60 + server.minute
+        assert local_minutes(routine, utc) == 90
     assert student_zone({"tz": "Not/AZone"}) is None
 
 
