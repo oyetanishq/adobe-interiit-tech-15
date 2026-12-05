@@ -498,7 +498,7 @@ a rejected recommendation, a goal change, impossible requests) are in
 | Seed data | Plain CSV, JSON and JSONL under `data/`, loaded at startup: students and their records in `data/seed/public/`, the buddy's memory in `data/seed/memory/`, the knowledge base in `data/knowledge_base/` |
 | Course catalogue and academic rules | `data/knowledge_base/`: `courses.csv`, `course_topics.csv`, `course_links.json` (prerequisites), `rules.json` (grades, programme rules), `minors.json`, `open_electives.json`, `calendar.json`, `timetable.json`, `policy.json`; read by the api at startup |
 | Skill graph, goals and learning resources | `data/knowledge_base/domains/<domain>/`: skills, topics, modules, prerequisites, tracks, goals and `resources.csv`. Precomputed by `goals-to-modules/` (`skill_graph_to_seed.py`, `goals_to_seed.py`) |
-| Sources of collected data | `data/sources.csv`: every source with its URL, licence and the date it is accurate as of (`record_as_of`) |
+| Sources of collected data | `data/sources.csv`: every source with its URL, licence and the publisher's page that states the licence |
 | Question bank | `data/knowledge_base/questions/*.jsonl`, loaded into the `questions` table and unpacked by the grader |
 | Settings | Postgres `learner_settings`: goal, tracks, target date, weekday minutes, breaks, tests, courses, electives |
 | Evidence | Postgres `attempts` (every answer and submission) and `learner_events` (append-only), recomputed into mastery on every read |
