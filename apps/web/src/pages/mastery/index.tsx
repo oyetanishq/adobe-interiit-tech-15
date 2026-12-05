@@ -22,7 +22,7 @@ import "@/styles/mastery.css";
 const TABS = [
 	["overview", "Overview"],
 	["skills", "My skills"],
-	["tree", "Skill tree"],
+	["tree", "Skill atlas"],
 	["goals", "My goals"],
 	["achievements", "Achievements"],
 ] as const;
