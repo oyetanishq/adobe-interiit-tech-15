@@ -6,12 +6,12 @@
 import { createContext, type ReactNode, useContext, useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { Breadcrumb } from "@/components/breadcrumb";
-import { type InterviewView, interviewApi, type JdReading, pct, type Report, type ReportTurn, type ResumeReading, TRACKS } from "@/lib/interview";
+import { DSA_LEVEL_LABEL, type InterviewView, interviewApi, type JdReading, pct, type Report, type ReportTurn, type ResumeReading, type TaskNotes, TRACKS } from "@/lib/interview";
 
 const two = (n: number) => String(n).padStart(2, "0");
 /** The room is a page of its own, loaded fresh: it needs a cross-origin isolated document for its speech models */
 const roomUrl = (sid: number) => `/interview-studio/${sid}/room`;
-const TITLE: Record<string, string> = { resume: "Resume grill", hr: "HR round", jd: "Job description interview", opportunity: "Opportunity interview" };
+const TITLE: Record<string, string> = { resume: "Resume grill", hr: "HR round", jd: "Job description interview", opportunity: "Opportunity interview", dsa: "DSA round" };
 
 export default function InterviewSession() {
 	const { sessionId = "" } = useParams();
@@ -37,6 +37,12 @@ export default function InterviewSession() {
 						{view?.opportunity && (
 							<p className="sub" style={{ margin: "4px 0 8px" }}>
 								{view.opportunity.type} · {view.opportunity.format}
+							</p>
+						)}
+						{view?.options && (
+							<p className="sub" style={{ margin: "4px 0 8px" }}>
+								{view.options.topic_names.length ? view.options.topic_names.join(", ") : "Any topic"} · {DSA_LEVEL_LABEL[view.options.level]} · {view.options.count}{" "}
+								{view.options.count === 1 ? "problem" : "problems"}, {view.options.minutes} minutes each
 							</p>
 						)}
 					</div>
@@ -81,8 +87,8 @@ function Review({ view, onDone }: { view: InterviewView; onDone: (v: InterviewVi
 		<div className="card practice-card iv-review">
 			<span className="pill">CHECK WHAT WAS READ</span>
 			<p className="sub">
-				Everything below was found word for word in {parse.kind === "resume" ? "your resume" : "the job description"}. Untick anything that’s wrong, or that you don’t
-				want to be asked about. Questions are written only from what you keep.
+				Everything below was found word for word in {parse.kind === "resume" ? "your resume" : "the job description"}. Untick anything that’s wrong, or that you don’t want to be asked about.
+				Questions are written only from what you keep.
 			</p>
 			<KeepContext.Provider value={{ removed, toggle }}>{parse.kind === "resume" ? <ResumeParts r={parse} skill={skill} /> : <JdParts j={parse} skill={skill} />}</KeepContext.Provider>
 			{parse.dropped.length > 0 && (
@@ -232,7 +238,26 @@ const ROUND: Record<string, string> = {
 	explain: "Explain your solution",
 	technical: "Technical",
 	rapid: "Rapid-fire",
+	dsa: "Coding problem",
 };
+
+const LANGUAGE_NAME: Record<string, string> = { cpp: "C++", python: "Python" };
+const minutes = (s: number) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;
+
+/** A coding task as it went: tests passed, submits, when the best was sent, the language, the hints it took */
+function taskLine(k: TaskNotes): string {
+	const parts = [
+		k.tests ? `${k.passed ?? 0} of ${k.tests} hidden tests passed` : null,
+		k.submits !== null ? (k.submits === 0 ? "nothing submitted" : `${k.submits} ${k.submits === 1 ? "submit" : "submits"}`) : null,
+		k.best_at_s !== null && k.submits ? `best sent at ${minutes(k.best_at_s)}${k.limit_s ? ` of ${minutes(k.limit_s)}` : ""}` : k.limit_s ? `${minutes(k.limit_s)} allowed` : null,
+		k.language ? (LANGUAGE_NAME[k.language] ?? k.language) : null,
+		k.level,
+		k.hints?.length
+			? `${k.hints.length} ${k.hints.length === 1 ? "hint" : "hints"}${k.hint_penalty ? `, −${Math.round(k.hint_penalty * 100)}%${k.raw_score !== null ? ` (${pct(k.raw_score)} before them)` : ""}` : ""}`
+			: null,
+	];
+	return parts.filter(Boolean).join(" · ");
+}
 
 // ---------------------------------------------------------------- the report
 
@@ -241,13 +266,16 @@ const MUST_LABEL: Record<string, string> = { shown: "Shown", partly: "Partly", n
 
 function ReportView({ view, report }: { view: InterviewView; report: Report }) {
 	const navigate = useNavigate();
-	// Counted from each question's status, not its score: a skip isn't an answer. Reports saved before the server
-	// counted this way are right here too (there a skip was scored 0; now it is left out of the score).
+	// Counted from each question's status, not its score: a skip isn't an answer. A skip with a score was scored 0
+	// (a coding task; and every question in reports saved before skips were left out of the score); one without
+	// was left out. So is a question not reached, except a DSA round's problem, which scores 0.
 	const gave = (t: ReportTurn) => t.score !== null && t.status !== "skipped" && t.status !== "not_asked";
 	const answered = report.turns.filter(gave).length;
-	const skipped = report.turns.filter((t) => t.status === "skipped").length;
-	const skipsScored = report.turns.some((t) => t.status === "skipped" && t.score !== null);
-	const notReached = report.turns.filter((t) => t.status === "not_asked").length;
+	const skippedZero = report.turns.filter((t) => t.status === "skipped" && t.score !== null).length;
+	const skippedOut = report.turns.filter((t) => t.status === "skipped" && t.score === null).length;
+	const unreachedZero = report.turns.filter((t) => t.status === "not_asked" && !t.not_asked && t.score !== null).length;
+	const notReached = report.turns.filter((t) => t.status === "not_asked" && !t.not_asked && t.score === null).length;
+	const notAsked = report.turns.filter((t) => t.status === "not_asked" && t.not_asked).length;
 	const spoken = report.turns.flatMap((t) => (gave(t) && t.delivery ? [t.delivery] : []));
 	const avgWords = spoken.length ? Math.round(spoken.reduce((s, d) => s + d.words, 0) / spoken.length) : 0;
 	const pasted = spoken.filter((d) => d.pasted).length;
@@ -255,7 +283,8 @@ function ReportView({ view, report }: { view: InterviewView; report: Report }) {
 		const of = report.turns.filter((t) => t.group === key);
 		const n = of.filter(gave).length;
 		const s = of.filter((t) => t.status === "skipped").length;
-		return [`${n} answered`, s ? `${s} skipped` : ""].filter(Boolean).join(" · ");
+		const u = of.filter((t) => t.status === "not_asked" && !t.not_asked && t.score !== null).length;
+		return [`${n} answered`, s ? `${s} skipped` : "", u ? `${u} not reached` : ""].filter(Boolean).join(" · ");
 	};
 	const remove = async () => {
 		if (!window.confirm("Delete this interview and its report?")) return;
@@ -280,8 +309,11 @@ function ReportView({ view, report }: { view: InterviewView; report: Report }) {
 					<div className="stat">{`${two(answered)}/${two(report.turns.length)}`}</div>
 					<div className="annot">
 						{[
-							skipped ? `${skipped} skipped (${skipsScored ? "scored 0" : "not scored"})` : "",
+							skippedZero ? `${skippedZero} skipped (scored 0)` : "",
+							skippedOut ? `${skippedOut} skipped (not scored)` : "",
+							unreachedZero ? `${unreachedZero} not reached (scored 0)` : "",
 							notReached ? `${notReached} not reached (left out)` : "",
+							notAsked ? `${notAsked} not asked: nothing to explain (left out)` : "",
 							spoken.length ? `${avgWords} words an answer on average` : "",
 							pasted ? `${pasted} mostly pasted` : "",
 						]
@@ -346,16 +378,33 @@ function ReportView({ view, report }: { view: InterviewView; report: Report }) {
 				{report.turns.map((t) => (
 					<details className="iv-q" key={t.position}>
 						<summary>
-							<span className={`check ${t.score === null ? "is-faint" : t.band && (t.band.key === "strong" || t.band.key === "good") ? "is-right" : "is-wrong"}`}>{two(t.position + 1)}</span>
+							<span className={`check ${t.score === null ? "is-faint" : t.band && (t.band.key === "strong" || t.band.key === "good") ? "is-right" : "is-wrong"}`}>
+								{two(t.position + 1)}
+							</span>
 							<span className="iv-q-title">
 								<b>{t.title}</b>
 								<span className="tiny muted">
-									{ROUND[t.round] ?? t.round} · {t.status === "not_asked" ? "not reached" : t.status === "skipped" ? "skipped" : `${pct(t.score)} · ${t.band?.label ?? ""}`}
+									{ROUND[t.round] ?? t.round} ·{" "}
+									{t.status === "not_asked" || t.status === "skipped"
+										? `${t.status === "skipped" ? "skipped" : t.not_asked ? "not asked" : "not reached"}${t.score !== null ? ` · ${pct(t.score)}` : ""}`
+										: `${pct(t.score)} · ${t.task?.tests ? `${t.task.passed ?? 0}/${t.task.tests} tests` : (t.band?.label ?? "")}`}
 								</span>
 							</span>
 						</summary>
 						<div className="iv-q-body">
 							{t.why && <p className="tiny muted">Why it was asked: {t.why}</p>}
+							{t.not_asked && <p className="tiny">{t.not_asked}.</p>}
+							{t.task && <p className="tiny">{taskLine(t.task)}</p>}
+							{t.task?.hints && t.task.hints.length > 0 && (
+								<>
+									<div className="caption">Hints you asked for</div>
+									<ol className="iv-hint-list">
+										{t.task.hints.map((h) => (
+											<li key={h}>{h}</li>
+										))}
+									</ol>
+								</>
+							)}
 							{t.earned.length > 0 && (
 								<>
 									<div className="caption">Earned</div>
@@ -386,7 +435,11 @@ function ReportView({ view, report }: { view: InterviewView; report: Report }) {
 							)}
 							{t.follow_up && <p className="tiny">Follow-up asked: “{t.follow_up}”</p>}
 							{t.feedback && <p className="iv-feedback">{t.feedback}</p>}
-							{t.kind === "mcq" && t.correct !== null && <p className="tiny">{t.correct ? "Right." : "Wrong."} {t.explanation}</p>}
+							{t.kind === "mcq" && t.correct !== null && (
+								<p className="tiny">
+									{t.correct ? "Right." : "Wrong."} {t.explanation}
+								</p>
+							)}
 							{t.delivery && t.delivery.notes.length > 0 && (
 								<ul className="iv-notes">
 									{t.delivery.notes.map((n) => (
@@ -403,9 +456,9 @@ function ReportView({ view, report }: { view: InterviewView; report: Report }) {
 					</details>
 				))}
 				<p className="annot">
-					Marks come from the guide’s checks: a point counts only when the words that earned it are in your answer. A point made only partly earns half, and one
-					made only after the follow-up earns three quarters. Skipped questions are counted but not scored. How you spoke (length, “I” and “we”, pasting) is
-					noted but never marked.
+					A coding problem scores its best submit’s hidden tests, less 10%, 15% and 25% for the first, second and third hint. Spoken answers are marked from the guide’s checks: a point
+					counts only when the words that earned it are in your answer. A point made only partly earns half, and one made only after the follow-up earns three quarters. A skipped question is
+					counted but not scored, except a coding problem: skipped, or in a DSA round not reached, it scores 0. How you spoke (length, “I” and “we”, pasting) is noted but never marked.
 				</p>
 			</div>
 

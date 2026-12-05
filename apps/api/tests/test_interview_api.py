@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import itertools
 from collections.abc import Iterator
+from datetime import timedelta
 from typing import Any
 
 import pytest
@@ -208,6 +209,171 @@ def test_a_hands_on_task_is_answered_by_what_was_submitted_after_it_opened(stude
     seen = model(monkeypatch, 1.0)
     assert c.post(f"/api/me/interview/sessions/{s['id']}/turns/{nxt['position']}/answer", json={"text": ANSWER}).status_code == 200
     assert "print(1)" in seen[0] and "REFERENCE SOLUTION" in seen[0]  # the marker reads the student's code and the reference
+
+
+def test_a_dsa_round_counts_only_what_was_submitted_in_its_time(student: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:
+    from types import SimpleNamespace
+
+    from psycopg.types.json import Jsonb
+
+    from api.db import connect
+    from api.interview import run
+
+    model(monkeypatch, 1.0)
+    c = student["client"]
+    monkeypatch.setattr(run, "get_settings", lambda: SimpleNamespace(grader_url=""))
+    assert c.post("/api/me/interview/sessions", data={"mode": "dsa"}).status_code == 409  # no grader, no coding round
+    monkeypatch.setattr(run, "get_settings", lambda: SimpleNamespace(grader_url="http://grader"))
+    topic = c.get("/api/me/interview").json()["dsa"]["topics"][0]["id"]
+    assert c.post("/api/me/interview/sessions", data={"mode": "dsa", "minutes": 2}).status_code == 409
+    s = c.post("/api/me/interview/sessions", data={"mode": "dsa", "topics": topic, "count": 2, "minutes": 20, "explain": "true"}).json()
+    assert s["status"] == "running" and s["total"] == 4 and s["options"]["minutes"] == 20 and s["options"]["topics"] == [topic]
+    cur = s["current"]
+    shown = cur["shown"]
+    assert cur["kind"] == "practical" and shown["timed"] and shown["time_s"] == 1200 and shown["problem"] == 1 and shown["languages"]
+    assert shown["round_label"] == "Coding"
+    qid = shown["question_id"]
+    url = f"/api/me/interview/sessions/{s['id']}/turns/0/task"
+
+    def submit(after_s: int, score: float, code: str) -> None:
+        with connect() as db:
+            opened = db.execute("SELECT opened_at FROM interview_turns WHERE session_id = %s AND position = 0", (s["id"],)).fetchone()["opened_at"]
+            tests = [{"verdict": "accepted", "visible": True}, {"verdict": "accepted", "visible": False}, {"verdict": "wrong_answer", "visible": False}]
+            result = {"report": {"percentage": score * 100}, "visual": {"tests": tests}}
+            db.execute(
+                "INSERT INTO attempts (user_id, question_id, kind, topic_id, context, answer, score, status, at, created_at, result, language) "
+                "VALUES (%s, %s, 'practical', %s, 'practice', %s, %s, 'graded', now(), %s, %s, 'cpp')",
+                (student["id"], qid, topic, code, score, opened + timedelta(seconds=after_s), Jsonb(result)),
+            )
+
+    submit(20 * 60 + 120, 1.0, "too late")  # after the time and the minute's grace: doesn't count
+    assert c.post(url).json()["task"]["state"] == "not_submitted"
+    assert c.post(f"{url}?final=true").json()["task"]["state"] == "not_submitted"  # the time isn't up: no zero yet
+    submit(300, 0.5, "int main() {}")
+    r = c.post(url).json()
+    assert r["task"] == {"state": "graded", "score": 0.5}
+    nxt = r["current"]["shown"]
+    assert nxt["explains"] == qid and nxt["code"] == "int main() {}" and nxt["language"] == "cpp"  # their code, to talk through
+    s = c.post(f"/api/me/interview/sessions/{s['id']}/turns/1/answer", json={"text": ANSWER}).json()
+    with connect() as db:  # the second problem's time ran out with nothing submitted
+        db.execute("UPDATE interview_turns SET opened_at = now() - interval '21 minutes' WHERE session_id = %s AND position = 2", (s["id"],))
+    r = c.post(f"/api/me/interview/sessions/{s['id']}/turns/2/task?final=true").json()
+    assert r["task"] == {"state": "graded", "score": 0.0}
+    assert r["status"] == "finished"  # nothing to explain: "explain your solution" to it isn't asked
+    rep = r["result"]
+    assert rep["turns"][0]["task"]["submits"] == 1 and rep["turns"][0]["task"]["limit_s"] == 1200
+    assert (rep["turns"][0]["task"]["passed"], rep["turns"][0]["task"]["tests"]) == (1, 2)  # the hidden tests, not the sample
+    assert rep["turns"][2]["score"] == 0 and rep["turns"][2]["status"] == "answered"
+    assert rep["turns"][3]["status"] == "not_asked" and rep["turns"][3]["not_asked"].startswith("Nothing was submitted")
+    assert [r["key"] for r in rep["rounds"]] == ["coding", "explain"]
+
+
+def test_a_coding_round_is_scored_out_of_every_problem(student: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:
+    from types import SimpleNamespace
+
+    from psycopg.types.json import Jsonb
+
+    from api.db import connect
+    from api.interview import run
+
+    model(monkeypatch, 1.0)
+    monkeypatch.setattr(run, "get_settings", lambda: SimpleNamespace(grader_url="http://grader"))
+    c = student["client"]
+    topic = c.get("/api/me/interview").json()["dsa"]["topics"][0]["id"]
+
+    def submit(sid: int, pos: int, qid: str, score: float) -> None:
+        with connect() as db:
+            db.execute(
+                "INSERT INTO attempts (user_id, question_id, kind, topic_id, context, answer, score, status, at, created_at, result, language) "
+                "VALUES (%s, %s, 'practical', %s, 'practice', 'code', %s, 'graded', now(), now(), %s, 'cpp')",
+                (student["id"], qid, topic, score, Jsonb({"report": {"percentage": score * 100}})),
+            )
+
+    # problem 1 solved, problem 2 skipped: 50%, not 100%
+    s = c.post("/api/me/interview/sessions", data={"mode": "dsa", "topics": topic, "count": 2, "explain": "false"}).json()
+    submit(s["id"], 0, s["current"]["shown"]["question_id"], 1.0)
+    s = c.post(f"/api/me/interview/sessions/{s['id']}/turns/0/task").json()
+    s = c.post(f"/api/me/interview/sessions/{s['id']}/turns/1/skip").json()
+    assert s["status"] == "finished" and s["result"]["score"] == 0.5
+
+    # the call ends during problem 1 (submitted, "I'm done" never pressed) before problem 2: its best submission
+    # counts, and problem 2, never reached, scores 0
+    s = c.post("/api/me/interview/sessions", data={"mode": "dsa", "topics": topic, "count": 2, "explain": "false"}).json()
+    submit(s["id"], 0, s["current"]["shown"]["question_id"], 0.6)
+    submit(s["id"], 0, s["current"]["shown"]["question_id"], 0.8)
+    r = c.post(f"/api/me/interview/sessions/{s['id']}/finish").json()
+    assert [t["status"] for t in r["result"]["turns"]] == ["answered", "not_asked"]
+    assert [t["score"] for t in r["result"]["turns"]] == [0.8, 0.0] and r["result"]["score"] == 0.4
+    assert r["result"]["turns"][0]["task"]["submits"] == 2
+
+    # nothing submitted when the call ends: 0
+    s = c.post("/api/me/interview/sessions", data={"mode": "dsa", "topics": topic, "count": 1, "explain": "false"}).json()
+    r = c.post(f"/api/me/interview/sessions/{s['id']}/finish").json()
+    assert r["result"]["score"] == 0.0 and r["result"]["turns"][0]["status"] == "answered"
+
+
+def test_hints_are_written_when_asked_and_cost_their_share(student: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:
+    from types import SimpleNamespace
+
+    from psycopg.types.json import Jsonb
+
+    from api.db import connect
+    from api.interview import hints, run
+
+    model(monkeypatch, 1.0)
+    monkeypatch.setattr(run, "get_settings", lambda: SimpleNamespace(grader_url="http://grader"))
+    seen: list[tuple[int, list[str], str]] = []
+
+    def write(n: int, statement: str, reference: str, earlier: list[str], code: str, language: str | None) -> tuple[str, bool]:
+        seen.append((n, earlier, code))
+        return f"Hint number {n}.", True
+
+    monkeypatch.setattr(hints, "write", write)
+    c = student["client"]
+    s = c.post("/api/me/interview/sessions", data={"mode": "dsa", "count": 1, "explain": "false"}).json()
+    cur = s["current"]
+    assert cur["hints"] == [] and cur["hint_costs"] == [0.1, 0.15, 0.25]
+    url = f"/api/me/interview/sessions/{s['id']}/turns/0"
+    r = c.post(f"{url}/hint", json={"code": "int main() {}", "language": "cpp"}).json()
+    assert r["hint"] == {"n": 1, "text": "Hint number 1.", "cost": 0.1} and r["current"]["hints"][0]["text"] == "Hint number 1."
+    c.post(f"{url}/hint", json={"code": "int main() { return 1; }", "language": "cpp"})
+    assert seen[1] == (2, ["Hint number 1."], "int main() { return 1; }")  # the model sees the earlier hints and the code now
+    assert len(c.get(f"/api/me/interview/sessions/{s['id']}").json()["current"]["hints"]) == 2  # a reload shows them
+    with connect() as db:
+        opened = db.execute("SELECT opened_at FROM interview_turns WHERE session_id = %s AND position = 0", (s["id"],)).fetchone()["opened_at"]
+        db.execute(
+            "INSERT INTO attempts (user_id, question_id, kind, topic_id, context, answer, score, status, at, created_at, result, language) "
+            "VALUES (%s, %s, 'practical', %s, 'practice', 'x', 1.0, 'graded', now(), %s, %s, 'cpp')",
+            (student["id"], cur["shown"]["question_id"], bank.get(cur["shown"]["question_id"]).topic_id, opened, Jsonb({"report": {"percentage": 100}})),
+        )
+    r = c.post(f"{url}/task").json()
+    assert r["task"] == {"state": "graded", "score": 0.75}  # 100%, less 10% and 15% for two hints
+    rep = r["result"]["turns"][0]
+    assert rep["score"] == 0.75 and rep["task"]["hints"] == ["Hint number 1.", "Hint number 2."] and rep["task"]["hint_penalty"] == 0.25 and rep["task"]["raw_score"] == 1.0
+    assert c.post(f"{url}/hint", json={}).status_code == 409  # the problem is closed
+
+
+def test_no_more_than_three_hints_and_none_without_the_model(student: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:
+    from types import SimpleNamespace
+
+    from api.db import connect
+    from api.interview import hints, run
+
+    model(monkeypatch, 1.0)
+    monkeypatch.setattr(run, "get_settings", lambda: SimpleNamespace(grader_url="http://grader"))
+    monkeypatch.setattr(hints, "write", lambda n, *a: (f"Hint {n}.", True))
+    c = student["client"]
+    s = c.post("/api/me/interview/sessions", data={"mode": "dsa", "count": 1}).json()
+    url = f"/api/me/interview/sessions/{s['id']}/turns/0/hint"
+    assert [c.post(url, json={}).status_code for _ in range(4)] == [200, 200, 200, 409]
+    s = c.post("/api/me/interview/sessions", data={"mode": "dsa", "count": 1, "minutes": 10}).json()
+    with connect() as db:  # the time ran out: no hint after it
+        db.execute("UPDATE interview_turns SET opened_at = now() - interval '11 minutes' WHERE session_id = %s AND position = 0", (s["id"],))
+    r = c.post(f"/api/me/interview/sessions/{s['id']}/turns/0/hint", json={})
+    assert r.status_code == 409 and "time" in r.json()["detail"]
+    s = c.post("/api/me/interview/sessions", data={"mode": "dsa", "count": 1}).json()
+    monkeypatch.setattr(llm, "enabled", lambda: False)
+    assert c.post(f"/api/me/interview/sessions/{s['id']}/turns/0/hint", json={}).status_code == 409
 
 
 def test_an_opportunity_interview_starts_in_its_format(student: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:

@@ -73,7 +73,6 @@ const ROUND_INTRO: Record<string, string> = {
 	jd: "Now, about the role.",
 	technical: "Now a technical question.",
 	rapid: "Now a few rapid-fire questions.",
-	explain: "Now walk me through your solution.",
 };
 
 const MODE_LINE: Record<string, string> = {
@@ -83,6 +82,15 @@ const MODE_LINE: Record<string, string> = {
 	opportunity: "We'll go through this opportunity's selection round.",
 };
 
+/** The DSA round as chosen: its problems, the minutes for each, and whether each is explained after */
+export interface CodingRound {
+	problems: number;
+	minutes: number;
+	explain: boolean;
+	/** can hints be asked for (the model writes them) */
+	hints?: boolean;
+}
+
 export interface Ask {
 	kind: "item" | "mcq" | "written" | "practical";
 	round: string;
@@ -90,11 +98,33 @@ export interface Ask {
 	statement_md: string;
 	follow_up?: string | null;
 	following: boolean;
+	/** A hands-on task: its title, and `code` when it is answered in the room's own editor */
+	title?: string;
+	software?: string;
+	/** A DSA problem: which one of the round, the minutes it has, and the seconds left of them (coming back to it) */
+	problem?: number;
+	minutes?: number;
+	left_s?: number;
+}
+
+/** A timed problem's time, said when it is put: all of it, or what's left when the student comes back to it */
+function timeLine(minutes: number, left_s?: number): string {
+	if (left_s === undefined || left_s >= minutes * 60 - 30) return `You have ${minutes} minutes.`;
+	if (left_s < 60) return "You have less than a minute left.";
+	const m = Math.round(left_s / 60);
+	return `You have about ${m} ${m === 1 ? "minute" : "minutes"} left.`;
 }
 
 /** The opening, said once before the first question. */
-export function greeting(first: string, total: number, mode: string): string {
+export function greeting(first: string, total: number, mode: string, coding?: CodingRound): string {
 	const hi = first ? `Hi ${first}, I'm ${NAME}.` : `Hi, I'm ${NAME}.`;
+	if (mode === "dsa" && coding) {
+		const n = coding.problems === 1 ? "one problem" : `${coding.problems} problems`;
+		const after = coding.explain ? ` After ${coding.problems === 1 ? "it" : "each one"}, I'll ask you to walk me through your solution, out loud.` : "";
+		const stuck = coding.hints ? " If you get stuck, ask me for a hint, out loud or with the button. Each one costs a little of that problem's score." : "";
+		const each = coding.problems === 1 ? `${coding.minutes} minutes` : `${coding.minutes} minutes each`;
+		return `${hi} I'll be your interviewer today. This is a coding round: ${n}, ${each}. You'll write your code in the editor on your screen, in C++ or Python.${after}${stuck} Let's begin.`;
+	}
 	return `${hi} I'll be your interviewer today. ${MODE_LINE[mode] ?? ""} There are ${total} questions. Answer out loud, as you would in a real interview. When you've finished an answer, just pause, and I'll move on. Let's begin.`.replace(/\s+/g, " ");
 }
 
@@ -109,7 +139,15 @@ export function askLine(a: Ask, opts: { opening?: string; position: number; prev
 	else if (opts.position > 0) parts.push(opts.skipped ? "No problem, let's move on." : ack(opts.position));
 	if (a.round !== opts.previousRound && ROUND_INTRO[a.round]) parts.push(ROUND_INTRO[a.round]);
 	if (a.lead_in) parts.push(a.lead_in);
-	if (a.kind === "practical") {
+	if (a.kind === "practical" && a.software === "code") {
+		// the problem is long and has its samples: it is named, and read on screen
+		const name = speakable(a.title ?? "");
+		parts.push(a.problem ? `Problem ${a.problem}${name ? `: ${name}` : ""}.` : `This one is hands-on${name ? `: ${name}` : ""}.`);
+		parts.push("It's on your screen, with an editor beside it.");
+		if (a.minutes) parts.push(timeLine(a.minutes, a.left_s));
+		parts.push("Run the samples as often as you like, and submit when you're ready: your best submission counts.");
+		if (!a.minutes) parts.push("Press I'm done when you've finished.");
+	} else if (a.kind === "practical") {
 		parts.push(`This one is hands-on. ${speakable(a.statement_md, 200)}`);
 		parts.push("Open the task, solve it in the editor and submit it. Then come back here and tell me you've submitted it.");
 	} else if (a.kind === "mcq") {
@@ -135,6 +173,46 @@ const ONLY = /^(?:sorry|pardon|what|huh|come again|repeat)\W*$/i;
 export function asksToRepeat(text: string): boolean {
 	const t = text.trim();
 	return Boolean(t) && words(t) <= 12 && (REPEAT.test(t) || ONLY.test(t));
+}
+
+// ---------------------------------------------------------------- while the student codes
+// The microphone stays open on a coding problem, but nothing said is an answer: only these requests do anything, so
+// thinking aloud is never taken for one. Each is short (at most 14 words) and says what it wants.
+
+const HINT =
+	/\b(?:hints?|clues?|(?:i'?m|i am) stuck|stuck here|help me|(?:can|could) you help|a nudge|point me in the right direction|(?:don'?t|do not) know (?:how|what) to do|(?:no idea|not sure) (?:how|where) to (?:start|begin))\b/i;
+const NO_HINT = /\b(?:no|don'?t|do not|without)\s+(?:need\s+|want\s+)?(?:a\s+|any\s+)?(?:hints?|help)\b/i;
+const TIME = /\b(?:how much time|how many minutes|how long (?:do i have|have i got|is left)|time (?:is )?left|time remaining|minutes left|what'?s the time)\b/i;
+
+export type CodingRequest = "hint" | "time" | "repeat";
+
+/** A request said while coding, or null for anything else (thinking aloud, muttering). A bare "what?" isn't one. */
+export function codingRequest(text: string): CodingRequest | null {
+	const t = text.trim();
+	if (!t || words(t) > 14) return null;
+	if (REPEAT.test(t)) return "repeat";
+	if (TIME.test(t)) return "time";
+	if (HINT.test(t) && !NO_HINT.test(t)) return "hint";
+	return null;
+}
+
+const HINT_OPENING = ["Here's a hint.", "Here's another hint.", "Here's the last hint I can give."];
+
+/** A hint, as Russell says it */
+export const hintLine = (n: number, text: string) => `${HINT_OPENING[Math.min(n, 3) - 1]} ${text}`;
+export const NO_MORE_HINTS = "I've given you all three hints for this one. Try the idea step by step on the sample, by hand.";
+export const NO_HINTS = "I can't give hints in this session, sorry.";
+
+/** "How much time do I have?": what's left of a timed problem, or how long the student has been on an untimed one */
+export function timeLeftLine(left_s: number | null, elapsed_s: number): string {
+	if (left_s === null) {
+		const m = Math.max(1, Math.round(elapsed_s / 60));
+		return `There's no hard limit on this one. You've been on it for about ${m} ${m === 1 ? "minute" : "minutes"}.`;
+	}
+	if (left_s <= 0) return "Your time is up.";
+	if (left_s < 60) return "Less than a minute left.";
+	const m = Math.round(left_s / 60);
+	return m === 1 ? "About a minute left." : `About ${m} minutes left.`;
 }
 
 export function closing(first: string): string {

@@ -310,18 +310,34 @@ flowchart TB
   M --> R3["JD interview"]:::st --> JP["Model reads JD:<br/>must-have skills, competencies<br/>code checks quotes + ids"]:::ai
   M --> R2["HR round"]:::st --> HP["Track only<br/>no reading needed"]:::ru
   M --> R4["Opportunity"]:::st --> OP[("opportunities.json<br/>required skills + type<br/>no reading needed")]:::db
+  M --> R5["DSA round"]:::st --> DP["Student's choices:<br/>topics, level, problems, minutes"]:::ru
 
   RP --> PL["PLANNER (code)<br/>seed = session id"]:::ru
   JP --> PL
   HP --> PL
   OP --> PL
-  MA[("Student's mastery estimates")]:::db -- "sets question levels" --> PL
+  DP --> PL
+  MA[("Student's mastery estimates")]:::db -- "sets question levels<br/>(not in the DSA round)" --> PL
   SEEN[("Items already answered")]:::db -- "never repeat" --> PL
   PL --> PLAN["Plan: e.g.<br/>1 pitch · 3 behavioural · 1 situational<br/>· 5 rapid-fire MCQs · 1 coding task"]:::ru
 ```
 
-HR and opportunity interviews need **no model at all** to build. That is why the plan builds them first: they
+HR, opportunity and DSA interviews need **no model at all** to build. That is why the plan builds them first: they
 still work when no model is configured.
+
+The **DSA round** is the one plan the student chooses outright: the topics (any number, or every topic), the level
+(easy, medium, hard, or getting harder), how many problems (1 to 3) and the minutes for each. Their mastery
+estimates play no part. Each problem is a coding task from the bank, solved in an editor inside the call and graded
+by its hidden tests; "explain your solution" follows each, out loud, if they chose it. See `docs/ai-interviewer.md`,
+"The DSA round".
+
+Stuck on a problem, the student can ask for a **hint**, out loud ("I'm stuck", "can I get a hint") or with a
+button. It follows the rule of the whole studio: the model writes, code decides. The model writes each hint at the
+moment it's asked, looking at the problem, its reference solution and the student's code as it stands. Code
+decides whether one may be given (three per problem, none after the time is up), refuses a reply with code in it
+or a first hint that names the technique outright, and counts the cost: 10%, then 15%, then 25% of that problem's
+score. While they code, the microphone listens only for requests like these, and "how much time do I have?";
+thinking aloud is never taken for an answer.
 
 ---
 

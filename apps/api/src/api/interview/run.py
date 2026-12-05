@@ -15,7 +15,7 @@
 from __future__ import annotations
 
 import json
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any, Callable
 
 from psycopg.types.json import Jsonb
@@ -23,9 +23,11 @@ from psycopg.types.json import Jsonb
 from api import answers, bank, engine, llm
 from api.config import get_settings
 from api.engine import Conn, kb
-from api.interview import items, parse, plan, report
+from api.interview import hints, items, parse, plan, report
 
-MODES = ("resume", "hr", "jd", "opportunity")
+MODES = ("resume", "hr", "jd", "opportunity", "dsa")
+GRACE_S = 60  # a timed problem: a submission sent as its time ran out still counts
+BANK_ROUND_LABELS = {"rapid": "Rapid-fire", "dsa": "Coding"}  # a bank question's round, as the room shows it
 # What the marker reads with a follow-up answer: the first answer as context only, so its quotes come from the follow-up
 FOLLOW_UP_CONTEXT = (
     "\n\nTHE STUDENT'S FIRST ANSWER (context only, so you know what they are talking about; quote only from their answer to the "
@@ -83,10 +85,11 @@ def _seed(db: Conn, uid: int, mode: str) -> str:
 
 def start(
     db: Conn, uid: int, mode: str, *, track: str | None = None, opportunity_id: str | None = None, text: str | None = None,
-    file: tuple[str, bytes] | None = None, skills: list[str] | None = None, title: str | None = None,
+    file: tuple[str, bytes] | None = None, skills: list[str] | None = None, title: str | None = None, dsa: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """A new interview. HR and opportunity interviews start at once; a resume or JD is read first and shown to the
-    student to check (status 'review')."""
+    """A new interview. HR, opportunity and DSA interviews start at once; a resume or JD is read first and shown to
+    the student to check (status 'review'). A DSA round's choices (`dsa`: topics, level, count, minutes, explain) are
+    kept in the session's `parse`, as what the plan is made from."""
     if mode not in MODES:
         raise InterviewError("Unknown kind of interview")
     if track is not None and track not in items.TRACKS:
@@ -94,9 +97,19 @@ def start(
     seed = _seed(db, uid, mode)
     opp = None
     reading = None
+    options = None
     name = None
     raw_text = None
-    if mode == "hr":
+    if mode == "dsa":
+        if not get_settings().grader_url:
+            raise InterviewError("The DSA round needs the code grader, and it isn't running")
+        try:
+            options = plan.dsa_options(dsa or {})
+        except ValueError as exc:
+            raise InterviewError(str(exc)) from None
+        options["explain"] = options["explain"] and llm.enabled()  # an explanation can't be marked without the model
+        track = "sde"
+    elif mode == "hr":
         if not track:
             raise InterviewError("Choose a track")
     elif mode == "opportunity":
@@ -124,7 +137,7 @@ def start(
         row = db.execute(
             "INSERT INTO interview_sessions (user_id, mode, track, opportunity_id, input_name, input_text, parse, seed, status) "
             "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING id",
-            (uid, mode, track, opportunity_id if opp else None, name, raw_text, Jsonb(reading) if reading else None, seed, "review" if reading else "running"),
+            (uid, mode, track, opportunity_id if opp else None, name, raw_text, Jsonb(reading or options) if reading or options else None, seed, "review" if reading else "running"),
         ).fetchone()
         sid = int(row["id"])
         if reading is None:
@@ -204,11 +217,12 @@ def _asked(t: dict[str, Any]) -> dict[str, Any]:
     q = bank.get(t["ref"])
     if q is None:
         raise InterviewError("This question is no longer in the bank")
-    return {"title": q.title, "round": spec.get("round"), "round_label": "Rapid-fire" if spec.get("round") == "rapid" else "Technical", "statement_md": bank.statement(q), "guide": q.marking, "follow_ups": {}, "question": q}
+    return {"title": q.title, "round": spec.get("round"), "round_label": BANK_ROUND_LABELS.get(spec.get("round") or "", "Technical"), "statement_md": bank.statement(q), "guide": q.marking, "follow_ups": {}, "question": q}
 
 
-def _shown(t: dict[str, Any], sid: int) -> dict[str, Any]:
-    """What the student sees of a turn: never a guide, an answer key or a follow-up not yet asked."""
+def _shown(db: Conn, t: dict[str, Any], sid: int) -> dict[str, Any]:
+    """What the student sees of a turn: never a guide, an answer key or a follow-up not yet asked. "Explain your
+    solution" shows the student's own best submission, to talk through."""
     a = _asked(t)
     spec = t["spec"]
     out: dict[str, Any] = {
@@ -219,7 +233,14 @@ def _shown(t: dict[str, Any], sid: int) -> dict[str, Any]:
         out["options"] = a["question"].options
     if t["kind"] == "practical":
         q = a["question"]
-        out |= {"question_id": q.id, "software": q.software, "link": f"/practice/q/{q.id}?interview={sid}"}
+        out |= {"question_id": q.id, "software": q.software, "languages": q.languages, "link": f"/practice/q/{q.id}?interview={sid}"}
+        out |= {k: spec[k] for k in ("timed", "problem", "level") if spec.get(k) is not None}
+    if spec.get("explains"):
+        sub_ = db.execute(
+            "SELECT a.answer, a.language FROM interview_turns x JOIN attempts a ON a.id = x.attempt_id WHERE x.session_id = %s AND x.ref = %s",
+            (sid, spec["explains"]),
+        ).fetchone()
+        out |= {"explains": spec["explains"], "code": sub_["answer"] if sub_ else None, "language": sub_["language"] if sub_ else None}
     return out
 
 
@@ -236,6 +257,9 @@ def view(db: Conn, uid: int, sid: int) -> dict[str, Any]:
         "opportunity_id": s["opportunity_id"], "input_name": s["input_name"], "created_at": s["created_at"],
         "parse": s["parse"] if s["status"] == "review" else None,
     }
+    if s["mode"] == "dsa" and s["parse"]:
+        o = s["parse"]
+        out["options"] = {**{k: o.get(k) for k in ("topics", "level", "count", "minutes", "explain")}, "topic_names": [kb().topics[x].name for x in o.get("topics") or [] if x in kb().topics]}
     if s["opportunity_id"]:
         o = _opportunities().get(s["opportunity_id"]) or {}
         out["opportunity"] = {"id": o.get("id"), "name": o.get("name"), "type": o.get("type"), "format": items.FORMATS[items.opportunity_format(o.get("type", ""))]}
@@ -246,11 +270,14 @@ def view(db: Conn, uid: int, sid: int) -> dict[str, Any]:
     if s["status"] == "running" and s["position"] < len(turns):
         cur = turns[s["position"]]
         if cur["status"] == "waiting":
-            shown = _shown(cur, sid)
+            shown = _shown(db, cur, sid)
             db.execute("UPDATE interview_turns SET status = 'open', opened_at = now(), shown = %s WHERE id = %s", (Jsonb(shown), cur["id"]))
             turns = _turns(db, sid)
             cur = turns[s["position"]]
         out["current"] = {**_public_turn(cur), "shown": cur["shown"], "follow_up": cur["follow_up"] if cur["status"] == "follow_up" else None, "opened_at": cur["opened_at"]}
+        if cur["kind"] == "practical":
+            out["current"]["hints"] = [{"n": h["n"], "text": h["text"], "cost": h["cost"]} for h in cur["hints"] or []]
+            out["current"]["hint_costs"] = list(hints.COSTS)
     out["position"] = s["position"]
     out["total"] = len(turns)
     out["turns"] = [_public_turn(t) for t in turns]
@@ -277,9 +304,19 @@ def _current(db: Conn, uid: int, sid: int, pos: int, kinds: set[str], statuses: 
     return s, t
 
 
-def _advance(db: Conn, uid: int, s: dict[str, Any]) -> None:
+NOTHING_TO_EXPLAIN = "Nothing was submitted for the problem, so there was no solution to walk through"
+
+
+def _advance(db: Conn, uid: int, s: dict[str, Any], unexplained: str | None = None) -> None:
+    """On to the next turn. `unexplained`: a task left with nothing submitted, so "explain your solution" to it, if it
+    comes next, isn't asked (left out of the score, with the reason kept)."""
     total = db.execute("SELECT count(*) AS n FROM interview_turns WHERE session_id = %s", (s["id"],)).fetchone()["n"]
     nxt = s["position"] + 1
+    if unexplained and nxt < total:
+        t = db.execute("SELECT id, spec FROM interview_turns WHERE session_id = %s AND position = %s", (s["id"], nxt)).fetchone()
+        if t and t["spec"].get("explains") == unexplained:
+            db.execute("UPDATE interview_turns SET status = 'not_asked', marking = %s WHERE id = %s", (Jsonb({"not_asked": NOTHING_TO_EXPLAIN}), t["id"]))
+            nxt += 1
     db.execute("UPDATE interview_sessions SET position = %s WHERE id = %s", (nxt, s["id"]))
     if nxt >= total:
         finish(db, uid, s["id"])
@@ -376,28 +413,107 @@ def choose(db: Conn, uid: int, sid: int, pos: int, option_id: str, response_ms: 
     return view(db, uid, sid)
 
 
-def check_task(db: Conn, uid: int, sid: int, pos: int, resolve: Callable[[Conn, int, dict[str, Any]], dict[str, Any]]) -> dict[str, Any]:
+def check_task(db: Conn, uid: int, sid: int, pos: int, resolve: Callable[[Conn, int, dict[str, Any]], dict[str, Any]], final: bool = False) -> dict[str, Any]:
     """Has the task been submitted since the question opened? The best graded submission is the turn's answer;
-    one still being graded is waited for. `resolve` asks the grader about a pending submission."""
+    one still being graded is waited for. `resolve` asks the grader about a pending submission.
+
+    A timed problem (the DSA round) counts only what was submitted before its time ran out (GRACE_S after it, for one
+    sent at the last moment). `final`, once that time is up: with nothing submitted, the problem scores 0."""
     s, t = _current(db, uid, sid, pos, {"practical"})
-    tries = db.execute(
-        "SELECT * FROM attempts WHERE user_id = %s AND question_id = %s AND context <> 'run' AND created_at >= %s ORDER BY id",
-        (uid, t["ref"], t["opened_at"]),
-    ).fetchall()
-    tries = [resolve(db, uid, a) if a["status"] == "pending" else a for a in tries]
+    tries = _tries(db, uid, t, resolve)
     graded = [a for a in tries if a["status"] == "graded"]
-    pending = any(a["status"] == "pending" for a in tries)
     out = view(db, uid, sid)
     if not graded:
-        return {**out, "task": {"state": "grading" if pending else "not_submitted"}}
+        if any(a["status"] == "pending" for a in tries):
+            return {**out, "task": {"state": "grading"}}
+        deadline = _deadline(t)
+        if not (final and deadline is not None and _now() >= deadline - timedelta(seconds=5)):
+            return {**out, "task": {"state": "not_submitted"}}
+        _mark_nothing(db, t, tries, "nothing submitted in time")  # the time is up: 0, as in a real coding round
+        _advance(db, uid, s, unexplained=t["ref"])
+        return {**view(db, uid, sid), "task": {"state": "graded", "score": 0.0}}
+    score = _mark_best(db, t, graded, len(tries))
+    _advance(db, uid, s)
+    return {**view(db, uid, sid), "task": {"state": "graded", "score": score}}
+
+
+def _deadline(t: dict[str, Any]) -> datetime | None:
+    """When a timed problem's time runs out (None: an untimed task)."""
+    return t["opened_at"] + timedelta(seconds=t["spec"]["time_s"]) if t["spec"].get("timed") else None
+
+
+def _tries(db: Conn, uid: int, t: dict[str, Any], resolve: Callable[[Conn, int, dict[str, Any]], dict[str, Any]] | None) -> list[dict[str, Any]]:
+    """The task's submissions since it opened (a timed problem's: until its time ran out, and GRACE_S after for one
+    sent at the last moment), a pending one asked about through `resolve` when there is one."""
+    sql = "SELECT * FROM attempts WHERE user_id = %s AND question_id = %s AND context <> 'run' AND created_at >= %s"
+    args: list[Any] = [uid, t["ref"], t["opened_at"]]
+    deadline = _deadline(t)
+    if deadline is not None:
+        sql += " AND created_at <= %s"
+        args.append(deadline + timedelta(seconds=GRACE_S))
+    tries = db.execute(sql + " ORDER BY id", args).fetchall()
+    return [resolve(db, uid, a) if resolve and a["status"] == "pending" else a for a in tries]
+
+
+def _mark_nothing(db: Conn, t: dict[str, Any], tries: list[dict[str, Any]], why: str) -> None:
+    """The task closes at 0: nothing was submitted (or graded) in its time."""
+    db.execute(
+        "UPDATE interview_turns SET answer = %s, marking = %s, score = 0, answered_at = now(), status = 'answered' WHERE id = %s",
+        (why, Jsonb({"percentage": 0, "submits": len(tries), **({"hints": len(t["hints"])} if t["hints"] else {})}), t["id"]),
+    )
+
+
+def _mark_best(db: Conn, t: dict[str, Any], graded: list[dict[str, Any]], submits: int) -> float:
+    """The task closes with its best graded submission, less what its hints cost; returns its score."""
     best = max(graded, key=lambda a: (a["score"] or 0.0, a["id"]))
+    raw = best["score"] or 0.0
+    taken = hints.penalty(len(t["hints"] or []))  # each hint asked for costs its share of the problem's score
+    score = round(raw * (1 - taken), 4)
     report_ = (best["result"] or {}).get("report") or {}
+    tests = ((best["result"] or {}).get("visual") or {}).get("tests") or []
+    hidden = [x for x in tests if not x.get("visible")]  # as the room shows them: the samples were seen before submitting
+    marking = {
+        "percentage": report_.get("percentage"),
+        "language": best.get("language"),
+        "submits": submits,
+        "best_at_s": round((best["created_at"] - t["opened_at"]).total_seconds()),
+        **({"raw_score": raw, "hints": len(t["hints"]), "hint_penalty": taken} if t["hints"] else {}),
+        **({"passed": sum(1 for x in hidden if x.get("verdict") == "accepted"), "tests": len(hidden)} if hidden else {}),
+    }
     db.execute(
         "UPDATE interview_turns SET answer = %s, marking = %s, score = %s, attempt_id = %s, answered_at = now(), status = 'answered' WHERE id = %s",
-        (f"submission #{best['id']}", Jsonb({"percentage": report_.get("percentage"), "language": best.get("language")}), best["score"] or 0.0, best["id"], t["id"]),
+        (f"submission #{best['id']}", Jsonb(marking), score, best["id"], t["id"]),
     )
-    _advance(db, uid, s)
-    return {**view(db, uid, sid), "task": {"state": "graded", "score": best["score"]}}
+    return score
+
+
+def hint(db: Conn, uid: int, sid: int, pos: int, code: str = "", language: str | None = None) -> dict[str, Any]:
+    """A hint on the open hands-on task, written by the model now (hints.write) from the problem, its reference
+    solution, the hints already given and the student's code as it stands. Code decides whether one may be given
+    (fewer than hints.MAX so far, and a timed problem's time not up) and what it costs (hints.COSTS, taken off the
+    task's score when it is graded)."""
+    s, t = _current(db, uid, sid, pos, {"practical"})
+    given = t["hints"] or []
+    if t["spec"].get("timed") and _now() >= t["opened_at"] + timedelta(seconds=t["spec"]["time_s"]):
+        raise InterviewError("The time for this problem is up")
+    if len(given) >= hints.MAX:
+        raise InterviewError(f"That's all {hints.MAX} hints for this problem")
+    if not llm.enabled():
+        raise InterviewError("Hints are written by the language model, which isn't configured")
+    q = bank.get(t["ref"])
+    if q is None:
+        raise LookupError("No such task")
+    n = len(given) + 1
+    text, written = hints.write(n, bank.statement(q), q.editorial_md or "", [h["text"] for h in given], code, language)
+    h = {"n": n, "text": text, "cost": hints.COSTS[n - 1], "at_s": round((_now() - t["opened_at"]).total_seconds()), "written": written}
+    # only if no other hint was added meanwhile (two asked at once): the count stays at most hints.MAX
+    done = db.execute(
+        "UPDATE interview_turns SET hints = hints || %s WHERE id = %s AND status = 'open' AND jsonb_array_length(hints) = %s",
+        (Jsonb([h]), t["id"], len(given)),
+    ).rowcount
+    if not done:
+        raise InterviewError("A hint was just given for this problem")
+    return {**view(db, uid, sid), "hint": {k: h[k] for k in ("n", "text", "cost")}}
 
 
 def skip(db: Conn, uid: int, sid: int, pos: int) -> dict[str, Any]:
@@ -406,20 +522,29 @@ def skip(db: Conn, uid: int, sid: int, pos: int) -> dict[str, Any]:
     if t["status"] == "follow_up":
         return follow_up(db, uid, sid, pos, None)
     db.execute("UPDATE interview_turns SET status = 'skipped', score = 0, answered_at = now() WHERE id = %s", (t["id"],))
-    _advance(db, uid, s)
+    _advance(db, uid, s, unexplained=t["ref"] if t["kind"] == "practical" else None)
     return view(db, uid, sid)
 
 
 # ---------------------------------------------------------------- finishing
 
 
-def finish(db: Conn, uid: int, sid: int) -> dict[str, Any]:
-    """End the interview: questions not reached are left out of the score; the report is counted and kept."""
+def finish(db: Conn, uid: int, sid: int, resolve: Callable[[Conn, int, dict[str, Any]], dict[str, Any]] | None = None) -> dict[str, Any]:
+    """End the interview: the report is counted and kept. A hands-on task open when it ends closes as if its time ran
+    out: its best submission so far counts (one still being graded is asked about through `resolve`), or it scores
+    0. Questions not reached are left out of the score, except a DSA round's problems (report.build)."""
     s = _session(db, uid, sid)
     if s["status"] == "finished":
         return view(db, uid, sid)
     if s["status"] == "review":
         raise InterviewError("This interview hasn't started")
+    for t in db.execute("SELECT * FROM interview_turns WHERE session_id = %s AND kind = 'practical' AND status = 'open'", (sid,)).fetchall():
+        tries = _tries(db, uid, t, resolve)
+        graded = [a for a in tries if a["status"] == "graded"]
+        if graded:
+            _mark_best(db, t, graded, len(tries))
+        else:
+            _mark_nothing(db, t, tries, "nothing submitted before the interview ended")
     db.execute("UPDATE interview_turns SET status = 'not_asked' WHERE session_id = %s AND status IN ('waiting', 'open', 'follow_up') AND answer IS NULL", (sid,))
     # a follow-up left unanswered: the first answer stands
     db.execute("UPDATE interview_turns SET status = 'answered' WHERE session_id = %s AND status = 'follow_up'", (sid,))

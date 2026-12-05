@@ -6,7 +6,13 @@
  * 2. The call. Russell says each question (Phonon, in this browser: voice.ts); the student answers out loud and the
  *    microphone is written down as they speak (Silero VAD + Moonshine, in this browser: ears.ts); a long enough
  *    pause sends the answer (talk.ts `patience`), which the server marks as before. Multiple-choice and hands-on
- *    questions are answered on screen.
+ *    questions are answered on screen. A coding problem (the DSA round, a JD's code task) is solved in an editor in
+ *    the room (coding.tsx): the problem and the editor take the window, and the call shrinks to a strip beside them.
+ *    A DSA problem is timed: the clock counts down, Russell says when five minutes and one minute are left, and
+ *    at the end what was written is submitted and the problem closes. While the student codes the microphone stays
+ *    open, but nothing said is an answer: only a request does anything (talk.ts `codingRequest`): a hint (written
+ *    by the model for the code as it stands, and costing part of the problem's score), the time left, or the
+ *    problem again.
  * 3. The end: Russell closes, and the report opens.
  *
  * Turns never overlap. While Russell speaks the microphone is closed, so his voice from the speakers is never heard
@@ -26,8 +32,27 @@ import { type AnswerSignals, type Current, interviewApi, type InterviewView } fr
 import { useIsolatedDocument } from "@/lib/isolation";
 import { useTypingSignals } from "@/lib/typing";
 import { useAuthStore } from "@/store/auth";
+import { CodingPad, type PadHandle, SubmittedCode } from "./coding";
 import { useEars } from "./ears";
-import { type Ask, againLine, askLine, asksToRepeat, closing, COUNTDOWN_MS, greeting, MIN_WORDS, NAME, patience, TAIL_MS, words } from "./talk";
+import {
+	type Ask,
+	againLine,
+	askLine,
+	asksToRepeat,
+	closing,
+	codingRequest,
+	COUNTDOWN_MS,
+	greeting,
+	hintLine,
+	MIN_WORDS,
+	NAME,
+	NO_HINTS,
+	NO_MORE_HINTS,
+	patience,
+	TAIL_MS,
+	timeLeftLine,
+	words,
+} from "./talk";
 import { useInterviewerVoice } from "./voice";
 import "./room.css";
 
@@ -41,6 +66,10 @@ const clock = (s: number) => `${two(Math.floor(s / 60))}:${two(s % 60)}`;
 const reportUrl = (sid: number) => `/interview-studio/${sid}`;
 const message = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong");
 const answeredOnScreen = (c: Current) => c.kind === "mcq" || c.kind === "practical";
+/** A task solved in the room's own editor (C++ or Python); SQL and notebooks open in a tab */
+const codedHere = (c: Current | undefined) => c?.kind === "practical" && c.shown.software === "code";
+/** A timed problem's time limit in seconds, else null */
+const limitOf = (c: Current | undefined) => (c?.kind === "practical" && c.shown.timed && c.shown.time_s ? c.shown.time_s : null);
 /** The current question as talk.ts puts it into words */
 const askOf = (c: Current): Ask => ({
 	kind: c.kind,
@@ -49,7 +78,14 @@ const askOf = (c: Current): Ask => ({
 	statement_md: c.shown.statement_md,
 	follow_up: c.follow_up,
 	following: c.status === "follow_up",
+	title: c.shown.title,
+	software: c.shown.software,
+	problem: c.shown.problem,
+	minutes: limitOf(c) ? Math.round((limitOf(c) ?? 0) / 60) : undefined,
+	left_s: limitOf(c) ? (limitOf(c) ?? 0) - (Date.now() - new Date(c.opened_at).getTime()) / 1000 : undefined,
 });
+/** A problem's statement without its own first heading when that is the title (the room shows the title above it) */
+const withoutTitle = (md: string, title: string) => md.replace(/^#{1,3}\s+(.+)\n+/, (all, h: string) => (h.trim() === title.trim() ? "" : all));
 
 interface Prefs {
 	camId: string;
@@ -424,8 +460,12 @@ function Call({
 	const [typedInto, setTypedInto] = useState(false); // shown; `edited` is the same, for the timer
 	const [muted, setMuted] = useState(false);
 	const [notice, setNotice] = useState<string | null>(null);
+	const [hinting, setHinting] = useState(false); // a hint is being written
 	const typing = useTypingSignals();
 	const elapsed = useElapsed(cur?.opened_at);
+	const pad = useRef<PadHandle | null>(null); // the coding pad's code, for a hint asked for out loud
+	const hintingRef = useRef(false);
+	const asideId = useRef(0);
 
 	// read by the microphone's events and timers, which outlive a render
 	const phaseRef = useRef<Phase>("speaking");
@@ -483,7 +523,12 @@ function Call({
 	/** After Russell has spoken: the student's turn, out loud or on screen */
 	const yourTurn = (c: Current, token: number, keepAnswer = false) => {
 		if (token !== run.current) return;
-		if (answeredOnScreen(c)) return setPhase("waiting");
+		if (answeredOnScreen(c)) {
+			setPhase("waiting");
+			// a coding problem: the microphone stays open, for requests only (a hint, the time, the problem again)
+			if (codedHere(c)) void listen(token, ears.isOpen() ? 0 : TAIL_MS);
+			return;
+		}
 		if (!keepAnswer) shownAt.current = performance.now();
 		setPhase("listening");
 		void listen(token, ears.isOpen() ? 0 : TAIL_MS);
@@ -534,6 +579,59 @@ function Call({
 		yourTurn(c, token, !asked);
 	};
 	const repeat = () => (cur ? sayAgain(cur, false) : undefined);
+
+	/**
+	 * Russell says something while the student works on screen (a hint, the time, a warning). The microphone closes
+	 * while he speaks, as always, and opens again after if the student is still on the same problem; a newer aside
+	 * cuts this one off and opens it itself.
+	 */
+	const aside = async (text: string) => {
+		const token = run.current;
+		const me = ++asideId.current;
+		accepting.current = false;
+		ears.close();
+		setLine(text);
+		await voice.speak(text);
+		if (me !== asideId.current || token !== run.current || phaseRef.current !== "waiting") return;
+		const c = viewRef.current.current;
+		if (c && codedHere(c)) void listen(token, TAIL_MS);
+	};
+
+	/** A hint on the coding problem, for the code as it stands: written by the model, said by Russell, kept on screen */
+	const askHint = async () => {
+		const c = viewRef.current.current;
+		if (!c || c.kind !== "practical" || hintingRef.current) return;
+		if (!viewRef.current.llm) return void aside(NO_HINTS);
+		if ((c.hints?.length ?? 0) >= (c.hint_costs?.length ?? 3)) return void aside(NO_MORE_HINTS);
+		hintingRef.current = true;
+		setHinting(true);
+		setNotice(null);
+		try {
+			const v = await interviewApi.hint(sid, c.position, pad.current?.code() ?? "", pad.current?.language());
+			if (viewRef.current.current?.position !== c.position) return; // the problem closed meanwhile
+			setView(v);
+			if (v.hint) void aside(hintLine(v.hint.n, v.hint.text));
+		} catch (e) {
+			if (viewRef.current.current?.position === c.position) setNotice(message(e));
+		} finally {
+			hintingRef.current = false;
+			setHinting(false);
+		}
+	};
+
+	/** Something said while coding: a request does what it asks; anything else (thinking aloud) is let go */
+	const onRequest = (text: string) => {
+		const c = viewRef.current.current;
+		if (!c) return;
+		const r = codingRequest(text);
+		if (r === "hint") void askHint();
+		else if (r === "repeat") void sayAgain(c, true);
+		else if (r === "time") {
+			const lim = limitOf(c);
+			const el = (Date.now() - new Date(c.opened_at).getTime()) / 1000;
+			void aside(timeLeftLine(lim !== null ? lim - el : null, el));
+		}
+	};
 
 	/** Stop Russell mid-sentence: the student's turn starts now */
 	const interrupt = () => {
@@ -615,7 +713,12 @@ function Call({
 	};
 
 	const leave = async () => {
-		if (!window.confirm("End the interview now? Questions not reached are left out of your score.")) return;
+		// what ending now costs (report.py `zero`, run.py `finish`): a coding task open now closes with its best
+		// submission so far; a DSA round is scored out of every problem, so one not reached scores 0
+		const v = viewRef.current;
+		const onTask = codedHere(v.current) ? "The problem you’re on counts with its best submission so far. " : "";
+		const rest = v.mode === "dsa" ? "Problems you haven’t reached score 0." : "Questions not reached are left out of your score.";
+		if (!window.confirm(`End the interview now? ${onTask}${rest}`)) return;
 		run.current++;
 		voice.stop();
 		ears.close();
@@ -641,10 +744,16 @@ function Call({
 				} else silentSince.current = performance.now();
 			},
 			onPartial: (t) => {
-				if (accepting.current) setPartial(t);
+				if (accepting.current && phaseRef.current !== "waiting") setPartial(t);
 			},
 			onFinal: (t) => {
 				if (!accepting.current) return;
+				if (phaseRef.current === "waiting") {
+					// working on screen: nothing said is an answer, but a coding problem takes requests
+					const c = viewRef.current.current;
+					if (c && codedHere(c)) onRequest(t);
+					return;
+				}
 				spokenChars.current += t.length + 1;
 				setAnswer([answerRef.current.trim(), t].filter(Boolean).join(" "));
 				setPartial("");
@@ -676,7 +785,9 @@ function Call({
 	const { close: closeEars } = ears;
 	useEffect(() => {
 		const fresh = !view.turns?.some((t) => t.status === "answered" || t.status === "skipped") && view.current?.status === "open";
-		const start = setTimeout(() => void present(view, { opening: fresh ? greeting(first, view.total ?? 0, view.mode) : "Welcome back. Let's pick up where we left off." }), 0);
+		const o = view.options;
+		const coding = view.mode === "dsa" && o ? { problems: o.count, minutes: o.minutes, explain: o.explain, hints: Boolean(view.llm) } : undefined;
+		const start = setTimeout(() => void present(view, { opening: fresh ? greeting(first, view.total ?? 0, view.mode, coding) : "Welcome back. Let's pick up where we left off." }), 0);
 		const tokens = run;
 		return () => {
 			clearTimeout(start);
@@ -702,6 +813,34 @@ function Call({
 		return () => window.removeEventListener("keydown", onKey);
 	});
 
+	// A timed problem: Russell says when five minutes and one minute are left, and when the time is up (the pad
+	// submits and closes the problem). Each is said once, and only while the student is working on screen.
+	const limit = limitOf(cur);
+	const left = limit !== null ? limit - elapsed : null;
+	const warned = useRef(new Set<string>());
+	useEffect(() => {
+		if (left === null || !cur) return;
+		const say = (key: string, text: string, when: boolean) => {
+			const k = `${cur.position}:${key}`;
+			if (!when || warned.current.has(k)) return;
+			warned.current.add(k);
+			if (phaseRef.current !== "waiting") return;
+			void aside(text);
+		};
+		say("up", "Time's up. I'll take what you've written.", left <= 0);
+		say("1", "One minute left.", left <= 60 && left > 50);
+		say("5", "Five minutes left.", left <= 300 && left > 290 && (limit ?? 0) >= 600);
+		// on the second's tick only
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [left]);
+
+	// A new hint: brought into view under the problem
+	const hintCount = cur?.hints?.length ?? 0;
+	const hintsEnd = useRef<HTMLDivElement>(null);
+	useEffect(() => {
+		if (hintCount) hintsEnd.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+	}, [hintCount]);
+
 	const toggleMute = () => {
 		const m = !muted;
 		setMuted(m);
@@ -709,18 +848,21 @@ function Call({
 		if (m) {
 			ears.close();
 			accepting.current = false;
-		} else if (phaseRef.current === "listening") void listen(run.current, 0);
+		} else if (phaseRef.current === "listening" || (phaseRef.current === "waiting" && codedHere(viewRef.current.current))) void listen(run.current, 0);
 	};
 
 	const toggleCamera = () => setPrefs({ ...prefs, camera: !prefs.camera });
 
 	if (!cur && phase !== "closing") return <div className="iv-room iv-room-center">Finishing…</div>;
 	const kind = cur?.kind;
+	const coding = codedHere(cur);
+	const deadline = cur && limit !== null ? new Date(cur.opened_at).getTime() + limit * 1000 : null;
 	const following = cur?.status === "follow_up";
 	const spoken = kind === "item" || kind === "written";
 	const wordCount = words(answer);
 	const canSend = phase === "listening" && (wordCount + words(partial) >= MIN_WORDS || talking);
-	const orb = phase === "speaking" || phase === "closing" ? "composing" : phase === "listening" ? "listening" : phase === "sending" ? "working" : "breathing";
+	const orb = phase === "speaking" || phase === "closing" ? "composing" : phase === "listening" ? "listening" : phase === "sending" || hinting ? "working" : "breathing";
+	const micReady = Boolean(media.mic) && ears.state === "ready";
 
 	return (
 		<div className="iv-room">
@@ -733,23 +875,76 @@ function Call({
 						</span>
 					)}
 				</div>
-				{cur && (
-					<span className={`iv-clock ${cur.shown.time_s && elapsed > cur.shown.time_s ? "is-over" : ""}`}>
-						{clock(elapsed)}
-						{cur.shown.time_s ? ` / about ${Math.max(1, Math.round(cur.shown.time_s / 60))} min` : ""}
+				{cur && left !== null ? (
+					<span className={`iv-clock is-timer ${left <= 60 ? "is-over" : left <= 300 ? "is-low" : ""}`} role="timer" aria-label={`${Math.max(0, Math.ceil(left / 60))} minutes left`}>
+						{clock(Math.max(0, left))} left
 					</span>
+				) : (
+					cur && (
+						<span className={`iv-clock ${cur.shown.time_s && elapsed > cur.shown.time_s ? "is-over" : ""}`}>
+							{clock(elapsed)}
+							{cur.shown.time_s ? ` / about ${Math.max(1, Math.round(cur.shown.time_s / 60))} min` : ""}
+						</span>
+					)
 				)}
 			</header>
 
-			<div className="iv-room-body">
-				<section className="iv-stage">
+			<div className={`iv-room-body ${coding ? "is-coding" : ""}`}>
+				{coding && cur && (
+					<section className="iv-problem" aria-label="The problem">
+						<div className="iv-card">
+							<span className="iv-pill">{cur.shown.problem ? `PROBLEM ${cur.shown.problem}${cur.shown.level ? ` · ${cur.shown.level.toUpperCase()}` : ""}` : cur.shown.round_label.toUpperCase()}</span>
+							<h2 className="iv-problem-title">{cur.shown.title}</h2>
+							<div className="iv-question">
+								<Markdown>{withoutTitle(cur.shown.statement_md, cur.shown.title)}</Markdown>
+							</div>
+						</div>
+						{(cur.hints?.length ?? 0) > 0 && (
+							<div className="iv-card iv-hints" ref={hintsEnd}>
+								<div className="iv-answer-head">
+									<span className="iv-pill">
+										HINTS · {cur.hints?.length} OF {cur.hint_costs?.length ?? 3}
+									</span>
+									<span className="iv-muted iv-small">−{Math.round((cur.hints ?? []).reduce((s, h) => s + h.cost, 0) * 100)}% on this problem</span>
+								</div>
+								<ol>
+									{cur.hints?.map((h) => (
+										<li key={h.n}>{h.text}</li>
+									))}
+								</ol>
+							</div>
+						)}
+						{notice && (
+							<p className="iv-error" role="alert">
+								{notice}
+							</p>
+						)}
+					</section>
+				)}
+				{coding && cur && (
+					<CodingPad
+						handle={pad}
+						hint={{ used: cur.hints?.length ?? 0, costs: cur.hint_costs ?? [0.1, 0.15, 0.25], busy: hinting, available: Boolean(view.llm), onHint: () => void askHint() }}
+						key={cur.position}
+						sid={sid}
+						cur={cur}
+						deadline={deadline}
+						disabled={phase === "sending" || phase === "closing"}
+						onDone={() => onScreen(() => interviewApi.task(sid, cur.position))}
+						onFinal={() => onScreen(() => interviewApi.task(sid, cur.position, true))}
+						onSkip={() => void pass()}
+					/>
+				)}
+
+				<section className={`iv-stage ${coding ? "is-strip" : ""}`}>
 					<div className="iv-tiles">
 						<Interviewer phase={phase} orb={orb} level={voice.level} speaking={voice.speaking} silent={voice.state !== "ready"} />
-						<SelfTile media={media} cameraOn={prefs.camera} muted={muted} name={first || "You"} talking={talking && phase === "listening"} />
+						<SelfTile media={media} cameraOn={prefs.camera} muted={muted} name={first || "You"} talking={talking && (phase === "listening" || (phase === "waiting" && coding))} />
 					</div>
-					<Captions phase={phase} line={line} partial={partial} talking={talking} answer={answer} silent={voice.state !== "ready"} />
+					<Captions phase={phase} line={line} partial={partial} talking={talking} answer={answer} silent={voice.state !== "ready"} speaking={voice.speaking} coding={coding} hinting={hinting} />
 				</section>
 
+				{!coding && (
 				<aside className="iv-side">
 					{cur && (
 						<div className="iv-card">
@@ -809,11 +1004,25 @@ function Call({
 						</p>
 					)}
 					{ears.slow && <p className="iv-muted iv-small">Speech to text is behind on this device: your last words may take a moment to appear.</p>}
+					{cur?.shown.explains && cur.shown.code && <SubmittedCode code={cur.shown.code} language={cur.shown.language} />}
 				</aside>
+				)}
 			</div>
 
 			<footer className="iv-controls">
-				<TurnState phase={phase} talking={talking} muted={muted} countdown={countdown} wordCount={wordCount} headphones={prefs.headphones} held={held} spoken={spoken} onHold={() => setHeld(true)} />
+				<TurnState
+					phase={phase}
+					talking={talking}
+					muted={muted}
+					countdown={countdown}
+					wordCount={wordCount}
+					headphones={prefs.headphones}
+					held={held}
+					spoken={spoken}
+					coding={coding}
+					micReady={micReady}
+					onHold={() => setHeld(true)}
+				/>
 				<div className="iv-buttons">
 					<button type="button" className={`iv-round ${muted ? "off" : ""}`} onClick={toggleMute} disabled={!media.mic || ears.state !== "ready"} aria-label={muted ? "Unmute" : "Mute"} title={muted ? "Unmute" : "Mute"}>
 						{muted ? <MicOff size={18} /> : <Mic size={18} />}
@@ -881,8 +1090,34 @@ function SelfTile({ media, cameraOn, muted, name, talking }: { media: Media; cam
 	);
 }
 
-function Captions({ phase, line, partial, talking, answer, silent }: { phase: Phase; line: string; partial: string; talking: boolean; answer: string; silent: boolean }) {
-	if (phase === "speaking" || phase === "closing")
+function Captions({
+	phase,
+	line,
+	partial,
+	talking,
+	answer,
+	silent,
+	speaking,
+	coding,
+	hinting,
+}: {
+	phase: Phase;
+	line: string;
+	partial: string;
+	talking: boolean;
+	answer: string;
+	silent: boolean;
+	speaking: boolean;
+	coding: boolean;
+	hinting: boolean;
+}) {
+	if (hinting && !speaking)
+		return (
+			<div className="iv-captions">
+				<span className="iv-faint">{NAME} is thinking of a hint…</span>
+			</div>
+		);
+	if (phase === "speaking" || phase === "closing" || (phase === "waiting" && speaking))
 		return (
 			<div className="iv-captions">
 				<span className="iv-who">{NAME}</span> {line}
@@ -904,17 +1139,43 @@ function Captions({ phase, line, partial, talking, answer, silent }: { phase: Ph
 		);
 	return (
 		<div className="iv-captions">
-			<span className="iv-faint">Answer on the right.</span>
+			<span className="iv-faint">{coding ? "Solve it in the editor. Stuck? Ask for a hint, out loud or with the button." : "Answer on the right."}</span>
 		</div>
 	);
 }
 
-function TurnState({ phase, talking, muted, countdown, wordCount, headphones, held, spoken, onHold }: { phase: Phase; talking: boolean; muted: boolean; countdown: number | null; wordCount: number; headphones: boolean; held: boolean; spoken: boolean; onHold: () => void }) {
+function TurnState({
+	phase,
+	talking,
+	muted,
+	countdown,
+	wordCount,
+	headphones,
+	held,
+	spoken,
+	coding,
+	micReady,
+	onHold,
+}: {
+	phase: Phase;
+	talking: boolean;
+	muted: boolean;
+	countdown: number | null;
+	wordCount: number;
+	headphones: boolean;
+	held: boolean;
+	spoken: boolean;
+	coding: boolean;
+	micReady: boolean;
+	onHold: () => void;
+}) {
 	let text: React.ReactNode;
 	let tone = "";
 	if (phase === "speaking") text = headphones ? `${NAME} is speaking. Speak to interrupt.` : `Your microphone is paused while ${NAME} speaks.`;
 	else if (phase === "sending") text = "Sending…";
 	else if (phase === "closing") text = "That’s the end.";
+	else if (phase === "waiting" && coding)
+		text = !micReady ? "Working on the problem." : muted ? "You’re muted. Use the Hint button, or unmute to ask out loud." : talking ? "Listening for a request…" : "Say “hint”, “repeat the question” or “how much time is left” if you need to.";
 	else if (phase === "waiting" || !spoken) text = "Answer on screen.";
 	else if (muted) {
 		text = "You’re muted. Unmute to answer, or type.";

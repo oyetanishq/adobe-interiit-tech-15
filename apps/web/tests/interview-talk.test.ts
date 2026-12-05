@@ -6,7 +6,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { againLine, askLine, asksToRepeat, greeting, MIN_WORDS, patience, PATIENCE_MS, PATIENCE_SHORT_MS, speakable, words } from "../src/pages/interview-studio/talk.ts";
+import { againLine, askLine, asksToRepeat, codingRequest, greeting, hintLine, MIN_WORDS, patience, PATIENCE_MS, PATIENCE_SHORT_MS, speakable, timeLeftLine, words } from "../src/pages/interview-studio/talk.ts";
 
 test("nothing said, or too little, never ends by itself", () => {
 	assert.equal(patience(0, false), null);
@@ -81,10 +81,66 @@ test("a request to hear the question again is told from an answer", () => {
 		assert.equal(asksToRepeat(s), false, s);
 });
 
+test("explaining a solution is asked once, without an intro that says the same", () => {
+	const line = askLine({ kind: "item", round: "explain", lead_in: null, statement_md: "Walk me through your solution to **Projects**.", following: false }, { position: 1, previousRound: "dsa" });
+	assert.equal(line.match(/walk me through/gi)?.length, 1, line);
+});
+
 test("the question is said again on its own, without the thanks or the round's intro", () => {
 	const a = { kind: "item" as const, round: "behavioural", lead_in: "Think of a team project.", statement_md: "Tell me about a **conflict**.", following: false };
 	assert.match(askLine(a, { position: 3, previousRound: "pitch" }), /^(Thank|Okay|Got|Alright)/);
 	assert.equal(againLine(a), "Think of a team project. Tell me about a conflict.");
 	assert.equal(againLine(a, true), "Sure. Think of a team project. Tell me about a conflict.");
 	assert.equal(againLine({ ...a, following: true, follow_up: "Which part was yours?" }, true), "Sure. Which part was yours?");
+});
+
+test("a coding problem is named, not read out, with its time", () => {
+	const p = { kind: "practical" as const, round: "dsa", lead_in: null, statement_md: "A long statement with **samples**.", following: false, title: "Weird Algorithm", software: "code", problem: 1, minutes: 25 };
+	const line = askLine(p, { position: 0, previousRound: null });
+	assert.ok(line.startsWith("Problem 1: Weird Algorithm. It's on your screen"), line);
+	assert.ok(line.includes("You have 25 minutes."), line);
+	assert.ok(!line.includes("samples**") && !line.includes("long statement"), line);
+	assert.ok(askLine({ ...p, left_s: 25 * 60 - 10 }, { position: 0 }).includes("You have 25 minutes."));
+	assert.ok(askLine({ ...p, left_s: 7 * 60 + 20 }, { position: 0 }).includes("You have about 7 minutes left."));
+	assert.ok(askLine({ ...p, left_s: 18 }, { position: 0 }).includes("You have less than a minute left."));
+	const jd = askLine({ ...p, problem: undefined, minutes: undefined }, { position: 3, previousRound: "jd" });
+	assert.ok(jd.includes("This one is hands-on: Weird Algorithm.") && jd.endsWith("Press I'm done when you've finished."), jd);
+	const tab = askLine({ ...p, software: "sql", problem: undefined, minutes: undefined }, { position: 3, previousRound: "jd" });
+	assert.ok(tab.includes("Open the task"), tab);
+});
+
+test("a coding round is greeted with its problems and time", () => {
+	const g = greeting("Asha", 4, "dsa", { problems: 2, minutes: 25, explain: true });
+	assert.ok(g.includes("This is a coding round: 2 problems, 25 minutes each."), g);
+	assert.ok(g.includes("After each one, I'll ask you to walk me through your solution"), g);
+	const one = greeting("", 1, "dsa", { problems: 1, minutes: 15, explain: false });
+	assert.ok(!one.includes("walk me through") && one.includes("one problem, 15 minutes.") && !one.includes("each"), one);
+});
+
+test("while coding, only a request does anything: a hint, the time, the question again", () => {
+	for (const s of ["Can I get a hint?", "I'm stuck.", "Could you give me a clue", "I don't know how to do this one", "Can you help me out?", "Give me a nudge please"])
+		assert.equal(codingRequest(s), "hint", s);
+	for (const s of ["How much time do I have?", "How many minutes are left?", "time left?"]) assert.equal(codingRequest(s), "time", s);
+	for (const s of ["Can you repeat the question?", "Sorry, could you say that again?"]) assert.equal(codingRequest(s), "repeat", s);
+	for (const s of [
+		"So I need a hash map here",
+		"What?",
+		"huh",
+		"I don't need a hint",
+		"no hints please",
+		"okay let me think about the remainders of the prefix sums and whether a hint of a pattern shows up somewhere in the sample",
+		"",
+	])
+		assert.equal(codingRequest(s), null, s);
+});
+
+test("a hint and the time, as Russell says them", () => {
+	assert.equal(hintLine(1, "Look at remainders."), "Here's a hint. Look at remainders.");
+	assert.ok(hintLine(3, "x").startsWith("Here's the last hint"));
+	assert.equal(timeLeftLine(12 * 60 + 10, 0), "About 12 minutes left.");
+	assert.equal(timeLeftLine(40, 0), "Less than a minute left.");
+	assert.equal(timeLeftLine(0, 0), "Your time is up.");
+	assert.ok(timeLeftLine(null, 8 * 60).includes("about 8 minutes"));
+	assert.ok(greeting("", 2, "dsa", { problems: 2, minutes: 25, explain: false, hints: true }).includes("ask me for a hint"));
+	assert.ok(!greeting("", 2, "dsa", { problems: 2, minutes: 25, explain: false }).includes("hint"));
 });

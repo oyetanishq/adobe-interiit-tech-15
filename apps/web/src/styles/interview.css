@@ -6,7 +6,8 @@
 .fork-app .interview-warn { margin: 12px 0; padding: 11px 14px; border: 1px solid light-dark(#e6cf9a, #5a4b2a); border-radius: 12px; background: light-dark(#fbf5e6, #211d15); color: var(--ink); font-size: 12px; }
 
 /* the kind of interview: room cards that can be picked */
-.fork-app .interview-modes { grid-template-columns: repeat(4, minmax(0px, 1fr)); }
+.fork-app .interview-modes { grid-template-columns: repeat(5, minmax(0px, 1fr)); }
+@media (max-width: 1180px) { .fork-app .interview-modes { grid-template-columns: repeat(3, minmax(0px, 1fr)); } }
 .fork-app .interview-modes .room-card { cursor: pointer; font: inherit; }
 .fork-app .interview-modes .room-card.is-picked { border-color: var(--cw-forest, light-dark(#243b35, #b1ccc4)); box-shadow: inset 0 0 0 1px var(--cw-forest, light-dark(#243b35, #b1ccc4)); }
 @media (max-width: 900px) { .fork-app .interview-modes { grid-template-columns: repeat(2, minmax(0px, 1fr)); } }
@@ -18,6 +19,13 @@
 .fork-app .iv-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .fork-app .iv-chips .pill { cursor: pointer; font: inherit; font-size: 10.5px; font-weight: 600; }
 .fork-app .iv-chips .pill.is-on { border-color: var(--ink); background: var(--ink); color: light-dark(white, #161616); }
+.fork-app .iv-chips .pill:disabled { cursor: not-allowed; opacity: 0.45; }
+.fork-app .iv-chip-n { margin-left: 3px; font-variant-numeric: tabular-nums; opacity: 0.62; font-weight: 500; }
+.fork-app .iv-field-row { display: flex; flex-wrap: wrap; gap: 8px 28px; }
+.fork-app .iv-field-row .iv-field { margin-top: 16px; }
+.fork-app .iv-check { display: flex; align-items: flex-start; gap: 9px; font-size: 13px; line-height: 1.45; cursor: pointer; }
+.fork-app .iv-check input { margin-top: 3px; accent-color: var(--ink); }
+.fork-app .interview-modes .room-card.is-off { cursor: not-allowed; opacity: 0.55; }
 .fork-app .iv-input { width: 100%; max-width: 520px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; background: light-dark(white, #161616); color: var(--ink); font: 13px/1.4 var(--sans); }
 /* the resume's file: a box to click or drop on, then the file chosen */
 .fork-app .iv-drop { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border: 1.5px dashed light-dark(#c9cacf, #3a3b3f); border-radius: 14px; background: light-dark(white, #161616); cursor: pointer; transition: border-color .15s, background-color .15s; }
@@ -80,3 +88,4 @@
 .fork-app .iv-checks q { display: block; margin-top: 2px; color: var(--muted); font-style: italic; }
 .fork-app .iv-feedback { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--surface); line-height: 1.55; }
 .fork-app .iv-notes { margin: 0 0 0 16px; color: var(--muted); list-style: disc; }
+.fork-app .iv-hint-list { display: grid; gap: 6px; margin: 4px 0 10px; padding-left: 20px; font-size: 13px; line-height: 1.5; list-style: decimal; }

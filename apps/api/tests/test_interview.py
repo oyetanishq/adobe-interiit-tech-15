@@ -12,7 +12,8 @@ from typing import Any
 
 import pytest
 
-from api.interview import items, parse, plan, report, run
+from api import bank
+from api.interview import hints, items, parse, plan, report, run
 
 API = Path(__file__).resolve().parents[1]
 
@@ -240,6 +241,124 @@ def test_a_coding_competition_is_a_timed_coding_screen() -> None:
     assert plain and not any(t["kind"] == "practical" for t in plain) and any(t.get("skill_id") == "dsa" for t in plain)
 
 
+# ---------------------------------------------------------------- the DSA round
+
+
+def dsa_plan(seed: str = "1:dsa:0", met: set[str] | None = None, **choices: Any) -> list[dict[str, Any]]:
+    return plan.build("dsa", ctx(seed=seed, met=met or set()), plan.dsa_options(choices))
+
+
+def test_a_dsa_round_is_what_the_student_chose() -> None:
+    cat = plan.dsa_catalogue()
+    assert cat and cat["topics"] and cat["defaults"]["count"] == 2
+    two = [t["id"] for t in cat["topics"][:2]]
+    turns = dsa_plan(topics=two, count=2, minutes=30)
+    assert [t["kind"] for t in turns] == ["practical", "item", "practical", "item"]  # each problem, then explaining it
+    problems = [t for t in turns if t["kind"] == "practical"]
+    assert all(t["timed"] and t["time_s"] == 30 * 60 and t["round"] == "dsa" for t in problems)
+    assert {bank.get(t["ref"]).topic_id for t in problems} == set(two)  # two topics chosen: one problem from each
+    assert [t["explains"] for t in turns if t["kind"] == "item"] == [t["ref"] for t in problems]
+    assert turns == dsa_plan(topics=two, count=2, minutes=30)  # the same seed, the same round
+    assert dsa_plan(topics=two, count=2, minutes=30, seed="1:dsa:1") != turns or len(plan.dsa_pool(cat["skill"])) < 4
+
+
+def test_a_dsa_round_without_explaining_and_with_new_problems_first() -> None:
+    first = dsa_plan(count=3, explain=False)
+    assert [t["kind"] for t in first] == ["practical"] * 3 and len({t["ref"] for t in first}) == 3
+    again = dsa_plan(count=3, explain=False, met={t["ref"] for t in first})
+    assert not {t["ref"] for t in again} & {t["ref"] for t in first}  # problems met before come last
+
+
+def test_a_dsa_round_gets_harder_when_levels_are_known() -> None:
+    sid = plan.dsa_skill()
+    pool = plan.dsa_pool(sid)
+    if not any(q.level for q in pool):  # the test bank has no levels: every problem is taken as medium
+        assert all(t.get("level") is None for t in dsa_plan(count=3))
+        return
+    levels = [t["level"] for t in dsa_plan(count=3) if t["kind"] == "practical"]
+    assert levels == ["easy", "medium", "hard"]
+
+
+@pytest.mark.parametrize(
+    ("choices", "error"),
+    [({"topics": ["nope"]}, "Unknown topic"), ({"level": "brutal"}, "Choose easy"), ({"count": 5}, "problems"), ({"minutes": 3}, "minutes")],
+)
+def test_dsa_choices_that_cant_be_used_are_refused(choices: dict[str, Any], error: str) -> None:
+    with pytest.raises(ValueError, match=error):
+        plan.dsa_options(choices)
+
+
+def test_a_coding_problem_is_reported_with_how_it_went() -> None:
+    t = turn(0, "practical", "dsa", 0.8, timed=True, time_s=1500, level="medium")
+    t["marking"] = {"percentage": 80, "language": "cpp", "submits": 3, "passed": 8, "tests": 10, "best_at_s": 840}
+    out = report.build({"track": "sde"}, [t, turn(1, "item", "explain", 0.5)])
+    assert out["turns"][0]["task"] == {
+        "percentage": 80, "language": "cpp", "submits": 3, "passed": 8, "tests": 10, "best_at_s": 840, "seconds": 90, "limit_s": 1500, "level": "medium",
+        "hints": [], "hint_penalty": None, "raw_score": None,
+    }
+    assert [(r["key"], r["label"]) for r in out["rounds"]] == [("coding", "Coding problems"), ("explain", "Explaining your code")]
+
+
+# ---------------------------------------------------------------- hints
+
+
+def test_hints_cost_ten_then_fifteen_then_twenty_five_percent() -> None:
+    assert [hints.penalty(n) for n in range(4)] == [0, 0.10, 0.25, 0.50]
+
+
+@pytest.mark.parametrize(
+    "reply",
+    [
+        "```cpp\nint x;\n```",
+        "Keep a running sum: for (int i = 0; i < n; i++) add a[i].",
+        "Use cout << ans at the end.",
+        "def solve(): return 0",
+        "Store counts[r] = counts[r] + 1 for each remainder.",
+        "",
+        "   ",
+    ],
+)
+def test_a_hint_with_code_in_it_is_not_used(reply: str) -> None:
+    assert hints.clean(reply, 2) is None
+
+
+def test_a_hint_is_kept_as_plain_speech_and_within_its_length() -> None:
+    assert hints.clean('"Think about the **remainders** of the prefix sums modulo $n$."', 2) == "Think about the remainders of the prefix sums modulo n."
+    long = " ".join(["This sentence has exactly eight words in it."] * 12)
+    out = hints.clean(long, 1)
+    assert out and len(out.split()) <= hints.WORDS[1] and out.endswith(".")
+
+
+def test_a_first_hint_names_no_technique_the_problem_doesnt() -> None:
+    nudge = "What stays the same about the board when you finish one column and start the next?"
+    assert hints.clean(nudge, 1) == nudge
+    for told in ["Represent each column with an n-bit mask.", "Try dynamic programming over the columns.", "A heap gets this in O(n log n)."]:
+        text, why = hints.check(told, 1)
+        assert text is None and why and "first hint" in why
+        assert hints.clean(told, 2) == told  # a second hint may name the technique
+    assert hints.clean("Keep the sliding window's counts as it moves.", 1, statement="# Sliding Window Mode\n...") is not None  # the problem's own words
+
+
+def test_a_hint_without_a_whole_sentence_to_stop_at_is_asked_again() -> None:
+    run_on = " ".join(["and then"] * 40)
+    text, why = hints.check(run_on, 1)
+    assert text is None and why and "at most" in why
+    assert hints.check(run_on, 1, last=True)[0] is None  # nowhere to stop, even the last time
+    # a short first sentence, then a long one: refused, but on the last try it is cut to the first
+    long = "Keep the counts as you go. " + " ".join(["then update the next one"] * 30) + "."
+    assert hints.check(long, 3)[0] is None
+    assert hints.check(long, 3, last=True)[0] == "Keep the counts as you go."
+
+
+def test_a_hint_comes_even_when_the_model_writes_code_every_time(monkeypatch: pytest.MonkeyPatch) -> None:
+    calls: list[list[dict[str, str]]] = []
+    monkeypatch.setattr(hints, "chat_once", lambda messages, *a, **k: calls.append(messages) or "for (int i = 0; i < n; i++) {}")
+    monkeypatch.setattr(hints.llm, "settings", lambda: None)
+    text, written = hints.write(2, "Count the pairs.", "Use a hash map.", ["Look at small cases."], "int main() {}", "cpp")
+    assert (text, written) == (hints.FALLBACK[2], False) and len(calls) == 3
+    assert "Look at small cases." in calls[0][1]["content"] and "int main() {}" in calls[0][1]["content"]
+
+
 # ---------------------------------------------------------------- follow-ups and counting
 
 
@@ -324,6 +443,30 @@ def test_a_round_that_was_only_skipped_is_listed_without_a_score() -> None:
     assert [(r["key"], r["score"], r["answered"], r["skipped"]) for r in out["rounds"]] == [("intro", 0.9, 1, 0), ("behavioural", None, 0, 1)]
     assert out["competencies"] == []  # nothing answered on it
     assert any(n["kind"] == "competency" and n["competency"] == "conflict" for n in out["next"])  # still worth practising
+
+
+def test_a_coding_problem_skipped_or_not_reached_scores_0() -> None:
+    solved = turn(0, "practical", "dsa", 1.0, skill_id="dsa")
+    skipped = {**turn(1, "practical", "dsa", 0.0, status="skipped", skill_id="dsa"), "answer": None}
+    out = report.build({"track": "sde"}, [solved, skipped])
+    assert out["score"] == 0.5  # one of two problems solved: not 100%
+    assert out["turns"][1]["score"] == 0.0 and out["skills"][0]["score"] == 0.5
+    assert [(r["key"], r["score"], r["answered"], r["skipped"]) for r in out["rounds"]] == [("coding", 0.5, 1, 1)]
+    # a DSA round is out of every problem chosen: one not reached (the call ended first) scores 0 too
+    q = plan.dsa_pool(plan.dsa_skill())[0]
+    unreached = {**turn(1, "practical", "dsa", None, status="not_asked", ref=q.id), "answer": None, "shown": {}}
+    out = report.build({"track": "sde"}, [solved, unreached])
+    assert out["score"] == 0.5 and out["turns"][1]["score"] == 0.0 and out["rounds"][0]["answered"] == 1
+    assert out["turns"][1]["title"] == q.title  # never shown: named by the problem's own title
+    explain = {**turn(2, "item", "explain", None, status="not_asked", ref="tpl-explain-solution"), "shown": {}}
+    assert report.build({"track": "sde"}, [solved, explain])["turns"][1]["title"] == "Explain your solution"
+    only = report.build({"track": "sde"}, [{**turn(0, "practical", "dsa", None, status="not_asked"), "answer": None}])
+    assert [(r["key"], r["score"]) for r in only["rounds"]] == [("coding", 0.0)]  # still listed
+    # elsewhere a task not reached is left out, as any question is; a spoken skip is still not scored
+    jd = report.build({"track": "sde"}, [turn(0, "item", "behavioural", 0.8), {**turn(1, "practical", "jd", None, status="not_asked"), "answer": None}, skip(2, "behavioural")])
+    assert jd["score"] == 0.8
+    jd_task = report.build({"track": "sde"}, [turn(0, "item", "behavioural", 0.8), {**turn(1, "practical", "jd", 0.0, status="skipped"), "answer": None}])
+    assert jd_task["score"] == 0.4  # a skipped hands-on task scores 0 in any interview
 
 
 def test_the_signal_names_the_weakest_round() -> None:

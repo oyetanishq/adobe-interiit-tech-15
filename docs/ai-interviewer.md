@@ -5,7 +5,7 @@ Status: **built** (5 Dec 2026). Written as the plan (4 Dec 2026); where the buil
 
 ## In short
 
-Interview Studio offers four kinds of interview. Each can include graded technical rounds.
+Interview Studio offers five kinds of interview. Each can include graded technical rounds.
 
 | Mode | The student gives | Who builds the interview |
 |---|---|---|
@@ -13,6 +13,7 @@ Interview Studio offers four kinds of interview. Each can include graded technic
 | **HR round** | A track: SDE, AI-ML, Chemical core, Finance or Business | Code alone. Questions come from the new interview seed. |
 | **JD interview** | A job description (pasted or a PDF) | The model reads the description and returns the skills it requires, each with a quote. Code checks them, then chooses the questions. |
 | **Opportunity interview** | One item from `opportunities.json` | Code alone. The opportunity already lists the skills and levels it needs, and its type sets the format. |
+| **DSA round** | Topics, a level, 1 to 3 problems, minutes for each | Code alone, from the student's choices (not their estimates). Timed coding problems in an editor inside the call, then "explain your solution" out loud. |
 
 Graded rounds, used inside any mode: **rapid-fire MCQs**, a **coding, SQL or notebook task** marked by the grader
 with hidden tests, and **written technical answers** marked against a guide.
@@ -269,7 +270,7 @@ reads that flag as "shows how strict to be, not what to say".
 
 ---
 
-## 3. The four modes
+## 3. The modes
 
 Every mode builds a **plan**: an ordered list of turns, saved before the first question. The interview then
 follows the plan. Only the follow-ups change it, and code chooses those too.
@@ -433,6 +434,11 @@ Which practical comes from which bank, by track:
 - **Skips** are counted but not scored: every score averages the questions answered, as with a question not
   reached. A skip still shows (per round: "2 answered · 1 skipped"), keeps the signal from Ready, and a skipped
   question is in the next steps.
+- **Except a coding task** (`report.zero`). Skipped, it scores 0 in any interview: a wrong submission scores 0, so
+  skipping must not beat trying. A DSA round is scored out of every problem chosen, so a problem not reached (the
+  interview was ended first) scores 0 too ("1 not reached (scored 0)"). Ending the interview during a hands-on task
+  closes it as its time running out would: its best submission so far counts, or it scores 0 (`run.finish`; before
+  this, submissions made without pressing "I'm done" were thrown away). The room's "End the interview" says so.
 - **Round score:** the mean of its answered items (a round only skipped is listed with no score).
 - **By competency** (HR) and **by skill** (technical): the mean over every interview so far, so the student
   sees a trend.
@@ -601,7 +607,7 @@ Finance and Business, and Chemical core.
 
 ## As built (5 Dec 2026)
 
-All four modes are built, with graded rounds, follow-ups, speech in and out, and the report. Where this section and
+All five modes are built, with graded rounds, follow-ups, speech in and out, and the report. Where this section and
 the plan above differ, this section is right.
 
 ### What changed from the plan
@@ -639,7 +645,8 @@ Found in use, and relaxed (the marking was too harsh on real spoken answers):
   something the student didn't (`llm.quoted`). This applies to the bank's marking too. On the 303 recorded marker
   replies it gave back 59 points, every one of which the author also gave (agreement 95.2% → 98.5%).
 - **Half points and a spoken-answer prompt** for the interview's own items (step 3 above).
-- **Skips** are counted, not scored (§6.1): with three of six skipped, the score could reach only 50%.
+- **Skips** are counted, not scored (§6.1): with three of six skipped, the score could reach only 50%. A coding
+  task is the exception: skipped, it scores 0.
 - **A follow-up earns three quarters**, not half, and is marked with the first answer as context (steps 4 and 5).
 - **"Can you repeat the question?"** was sent as the answer and scored 0. An answer of at most 12 words that only
   asks to hear the question again (`talk.asksToRepeat`) makes Russell say it again ("Sure. …"), and the answer
@@ -667,12 +674,13 @@ can't show is a messy spoken answer: on real ones the spoken prompt and the foll
 
 | | |
 |---|---|
-| `GET /api/me/interview` | Modes, tracks, opportunities with their selection format, skills, past interviews; whether the model and the grader are configured |
-| `POST /api/me/interview/sessions` | A form: `mode`, `track`, `opportunity_id`, `text`, `file` (PDF or text, 4 MB at most), `skills` and `title` (a JD given as skills; the API still takes it, but the page only offers a pasted JD). A resume or JD returns `status: review` with what was read |
+| `GET /api/me/interview` | Modes, tracks, opportunities with their selection format, skills, past interviews; whether the model and the grader are configured; `dsa`: the DSA round's topics with their problems at each level, and its limits and defaults (null with no coding problems) |
+| `POST /api/me/interview/sessions` | A form: `mode`, `track`, `opportunity_id`, `text`, `file` (PDF or text, 4 MB at most), `skills` and `title` (a JD given as skills; the API still takes it, but the page only offers a pasted JD). A resume or JD returns `status: review` with what was read. The DSA round: `topics` (comma-separated topic ids; none means every topic), `level` (`easy`, `medium`, `hard` or `rising`), `count` (1 to 3), `minutes` (10 to 60), `explain`; 409 without the grader |
 | `POST …/sessions/{id}/confirm` | `{remove: [keys], track}`: plans and starts |
 | `GET …/sessions/{id}` | Where it stands. Opens the current question (its clock starts) and stores what it showed |
-| `POST …/turns/{n}/answer`, `/follow-up`, `/choose`, `/task`, `/skip` | Answering. `task` looks for a submission made since the question opened |
-| `POST …/sessions/{id}/finish`, `DELETE …/sessions/{id}` | End now (questions not reached are left out of the score); delete |
+| `POST …/turns/{n}/answer`, `/follow-up`, `/choose`, `/task`, `/skip` | Answering. `task` looks for a submission made since the question opened (a timed problem: before its time ran out, with a minute's grace); `task?final=true` once a timed problem's time is up closes it, at 0 if nothing was submitted |
+| `POST …/turns/{n}/hint` | `{code, language}` as they stand in the editor: the next hint on the open hands-on task, written now, as `hint: {n, text, cost}` beside the session. 409 after three, after a timed problem's time is up, or without the model |
+| `POST …/sessions/{id}/finish`, `DELETE …/sessions/{id}` | End now: a hands-on task open now closes with its best submission (0 with none); questions not reached are left out of the score, except a DSA round's problems, which score 0; delete |
 
 Errors: 404 no such interview; 409 out of turn, or a rule (no track, no model to mark); 422 a file that can't be
 read; 502 the model didn't answer.
@@ -709,8 +717,9 @@ shows the report after; while it runs, that address opens the room.
     last words are never cut off. While it is marked the microphone is closed.
   - One tab holds an interview's room (a `BroadcastChannel`): opening it in another tab moves it there, so Russell
     never speaks twice.
-- **On screen.** Multiple-choice questions are picked on screen; a hands-on task opens in a new tab and "I've
-  submitted it" checks the submission, as before. "Ask again" repeats the question on its own (without the thanks before it) and keeps what was said. Asking out
+- **On screen.** Multiple-choice questions are picked on screen. A coding task (C++ or Python: the DSA round, and
+  the code tasks of JD and opportunity interviews) is solved in the room's own editor (see "The DSA round"); an SQL
+  or notebook task opens in a new tab and "I've submitted it" checks the submission, as before. "Ask again" repeats the question on its own (without the thanks before it) and keeps what was said. Asking out
   loud ("can you repeat the question?", "sorry, I didn't catch that") does the same, and the request isn't taken
   as the answer (`talk.asksToRepeat`, at most 12 words).
 - **The end.** Russell closes ("That's the end of the interview…") and the report opens. "End the interview" leaves
@@ -730,6 +739,99 @@ heard only once he has stopped (it was playing during his greeting too, and none
 the follow-up is asked and answered, and after the last question he closes and the report opens; with headphones
 on, the recording interrupted him within 0.2 s.
 
+### The DSA round
+
+A fifth mode, `dsa`: a timed coding round the student sets up themselves. Nothing is chosen from their mastery
+estimates.
+
+- **Choosing it** (`pages/interview-studio/index.tsx`, `plan.dsa_catalogue`, `plan.dsa_options`). Topics of the DSA
+  skill (`sde_data_structures_and_algorithms`: 12 topics, 319 problems, 307 of them CSES; the other 12 take Python only), any number of them or
+  "Any topic"; a level: easy, medium, hard, or getting harder (two problems: medium then hard; three: easy, medium,
+  hard); 1 to 3 problems (default 2); 15, 20, 25, 30 or 45 minutes each (default 25; the API takes 10 to 60);
+  "explain each solution out loud" (default on, off without the model). Each choice shows how many problems it
+  leaves, and a level with none on the chosen topics can't be picked. Without the grader the card is greyed out and
+  says why; the API refuses too (409). The choices are kept in the session's `parse` column (`kind: "dsa"`).
+- **The plan** (`plan.dsa`). For each problem, code picks the nearest level to the one wanted, then a topic not used
+  yet (two topics chosen: one problem from each), then a problem not met before, then one by the session's seed.
+  Where the topics have no problem at the level, the nearest is taken and its `why` says so. Each problem is a
+  `practical` turn in round `dsa` with `timed`, its `time_s`, `problem` (1, 2, 3) and `level`; "explain your
+  solution" (`tpl-explain-solution`, marked against the reference solution and the student's code, as before)
+  follows each when chosen.
+- **In the room** (`room.tsx`, `coding.tsx`). The problem fills the left, the editor the middle, and Russell and the
+  camera shrink to a strip on the right (a row below it on narrower windows; one column under 1000 px). Russell
+  names the problem and its time, without reading it out ("Problem 1: Subarray Divisibility. It's on your
+  screen…"), and coming back to it after a reload, says what's left. The editor is the practice page's CodeMirror
+  with the problem's own languages (some take Python only), the language last chosen, and a draft per interview,
+  problem and language (`lb_iv:…`), so a reload keeps the code and a practice-page draft never shows up. "Run
+  samples" (Ctrl or Cmd + Enter) shows each sample's input, expected output and output; "Submit" runs the hidden
+  tests, through the same endpoint as the practice page, so a submit is an ordinary practice attempt. The best
+  submit counts. Skip disappears once something is submitted. "I'm done with this problem" submits what changed
+  since the last submit first ("Submit and finish"), then waits for the grade.
+- **The clock.** The header counts down: amber under 5 minutes, red under 1. Russell says "Five minutes left" and
+  "One minute left" while the student is working. At zero the editor locks, what was written since the last submit
+  is submitted, and the problem closes (`task?final=true`) with its best submit, or at 0 with none. The server
+  enforces the same time: `check_task` ignores submissions made more than a minute after it ran out, and closes a
+  problem at 0 only once its time is up.
+- **Explaining it.** "Explain your solution" shows the code that was graded, read-only, beside the answer box.
+  A problem skipped, or with nothing submitted when its time ran out, has nothing to explain: that turn isn't
+  asked (`not_asked`, with the reason kept and shown in the report, and left out of the score).
+- **Every problem counts.** A problem skipped, or not reached because the interview was ended, scores 0: solving one
+  of two is 50%, never 100%. Ending the call mid-problem keeps that problem's best submission (§6.1).
+- **The report.** Two rounds, "Coding problems" and "Explaining your code". Each problem lists its hidden tests
+  passed, its submits, when the best was sent ("best sent at 0:20 of 15:00"), the language, the level and the
+  hints it took ("2 hints, −25% (100% before them)", then the hints themselves); the choices are under the title. A
+  JD or opportunity code task gets the same notes.
+- **Checked end to end** against the real grader in headless Chromium: a wrong run (0 of 1 samples, with the
+  output), the editorial's C++ (6 of 6 hidden tests, 100%), the explanation marked with a follow-up, then a second
+  problem whose clock was moved forward in the database and the page reloaded: the draft was still there, Russell
+  said "less than a minute left", the code was submitted at 15:00 and the problem closed, then the report.
+
+### Hints, and asking for things while coding
+
+On a coding problem the student can ask Russell for a hint, out loud or with the "Hint" button in the editor's bar.
+The model writes it; code decides whether one may be given, and what it costs.
+
+- **Three per problem, each giving more away** (`interview/hints.py`). 1, a nudge: a question or an observation
+  that turns attention to what matters, naming no technique, data structure or complexity. 2, the key insight; it
+  may name the technique. 3, the method in words, step by step, with its time cost. None has code. Each is written
+  when asked, from the statement, the reference solution (most problems have one: 209 of the 319; without it the
+  model works out the approach itself), the hints already given and the code in the editor at that moment, so a
+  hint can answer where the student is.
+- **Code checks each reply** (`hints.check`): no code (`hints.CODE`: a code block, braces, a semicolon ending a
+  line, `#include`, `def f(`, `for (`, `cin >>`, `print(`, an assignment to an index), within its length (40, 60 and 110 words) and ending on a whole sentence, and a first
+  hint naming none of the giveaways (`GIVEAWAYS`: mask, dynamic programming, heap, hash map, binary search, two
+  pointers, prefix sums, BFS/DFS, O(…) and so on) unless the problem's own statement does. A reply that fails is
+  asked for again with the reason, twice at most; then a fixed hint for that level is given (`FALLBACK`,
+  `written: false`), so a hint always comes. The student's code is passed as data, and the prompt says to ignore
+  any instructions in it.
+- **The cost** (`hints.COSTS`): 10% of the problem's score for the first, 15% for the second, 25% for the third,
+  so 10%, 25% or 50% in all. Applied by `check_task` to the best submission's score: `score = raw × (1 − penalty)`;
+  the marking keeps `raw_score`, `hints` and `hint_penalty`. The practice attempt itself is unchanged, so hints
+  cost interview score, never mastery evidence.
+- **Kept** in `interview_turns.hints` (jsonb, migration `0043_interview_hints.py`): `{n, text, cost, at_s,
+  written}` each. The UPDATE that adds one checks the count it read, so two asked at once can't make four. The
+  view sends the open task's `hints` and `hint_costs`; a reload shows them again.
+- **On screen.** The button shows what the next one costs ("Hint · −15%"), "Thinking…" while one is written, and
+  "No hints left" after three; it's locked when the time is up and doesn't appear without the model. Each hint is
+  said by Russell ("Here's a hint. …", "Here's another hint. …", "Here's the last hint I can give. …") and stays in
+  a card under the problem ("HINTS · 2 OF 3 · −25% on this problem"). The greeting mentions hints when they're on.
+- **Asking out loud** (`talk.ts` `codingRequest`, `room.tsx` `onRequest`). While the student codes the microphone
+  stays open, but nothing said there is an answer and nothing is sent anywhere: a short phrase (14 words at most)
+  that asks for something does it, and anything else, thinking aloud included, is let go.
+  - "I'm stuck", "can I get a hint", "give me a clue", "I don't know how to do this" → a hint ("I don't need a
+    hint" isn't one);
+  - "how much time do I have", "how many minutes are left" → "About 12 minutes left." (on an untimed task: how
+    long they've been on it);
+  - "can you repeat the question" → the problem's line again.
+  Russell's own lines while the student codes (a hint, the time, "Five minutes left") go through `aside`: the
+  microphone closes while he speaks and opens again after, so he never hears himself. Muted, the bar says to use
+  the button or unmute.
+- **Checked end to end** with the real model and grader in headless Chromium, the microphone a looping file
+  ("Can I get a hint?", then "How much time do I have?"): hint 1 from the button ("When you move from one column
+  to the next, which rows are already filled by a tile that began in the previous column?"), "About 20 minutes
+  left." and hint 2 from the voice, hint 3 from the button, then "No hints left"; the editorial's code passed 10
+  of 10 hidden tests and the problem scored 50%, with the three hints in the report.
+
 ### Tests
 
 - `apps/web/tests/interview-talk.test.ts`: when an answer ends by itself (never too short, never once typed into,
@@ -737,33 +839,54 @@ on, the recording interrupted him within 0.2 s.
   request to hear the question again told from an answer.
 - `apps/web/tests/segmenter.test.ts`: `talking` starts after a cough's length and ends with the utterance; `reset`
   drops what was heard without writing it; a word stuck three times in a caption is said once.
-- `tests/test_interview.py` (34, no database):
+- `apps/web/tests/interview-talk.test.ts` also: a coding problem is named, not read out, with its time (or what's
+  left of it, coming back); the DSA greeting (mentioning hints when there are any); "explain your solution" asked
+  once; what counts as a request while coding (a hint, the time, the question again, and what doesn't: thinking
+  aloud, "I don't need a hint", a long sentence) and how Russell says a hint and the time left.
+- `tests/test_interview.py` (55, no database):
   - the seed meets its rules and every hash is current;
   - every track has a whole HR round;
   - a reading keeps only what is in the text;
   - plans repeat with their seed, for each mode;
   - follow-up choice (missed, then partly made), three-quarter credit, the better of two answers per check, report
     counting, skips counted but not scored (and keeping the signal from Ready), claim verdicts, rehearsal suggestions;
-  - the recorded marker replay.
-- `tests/test_interview_api.py` (7, the throwaway database, the model replaced by one that ticks given checks):
+  - the recorded marker replay;
+  - a coding task skipped, or a DSA problem not reached, scores 0 (and keeps its title); elsewhere a question not
+    reached and a spoken skip are still left out;
+  - the DSA round: the student's choices honoured (topics, count, minutes, explaining), problems met before last,
+    the same seed the same round, choices that can't be used refused, a coding problem's report notes;
+  - hints: what each costs, a reply with code refused, plain speech kept and cut at a whole sentence, a first hint
+    naming a technique refused (unless the problem names it), a hint always given (the fallback after three bad
+    replies).
+- `tests/test_interview_api.py` (11, the throwaway database, the model replaced by one that ticks given checks):
   - an HR round with follow-ups to its report;
   - a resume read, checked and grilled;
   - a JD from picked skills (through the API) saving ordinary attempts;
   - a hands-on task answered by a submission;
   - an opportunity interview;
-  - skip, finish early, delete, and the rules without a model.
+  - skip, finish early, delete, and the rules without a model;
+  - a DSA round: refused without the grader or with a bad choice; only a submission inside the time (and its grace)
+    counts; "explain your solution" shows the submitted code; a problem whose time ran out with nothing sent scores
+    0 and its explanation isn't asked;
+  - hints: two taken off a perfect submission leave 75%; no fourth, none after the time is up, none without the
+    model;
+  - a coding round scored out of every problem: one solved and one skipped is 50%; ending the call during problem 1
+    (submitted, "I'm done" never pressed) keeps its best submission and scores problem 2, not reached, 0; ending it
+    with nothing submitted is 0.
 
 ### Files
 
 - `apps/api/src/api/interview/`: `items.py` (the seed, its rules, the sync), `parse.py` (PDF to text; reading a
-  resume or JD; quote checks), `plan.py`, `run.py`, `report.py`
+  resume or JD; quote checks), `plan.py`, `run.py`, `report.py`, `hints.py` (writing a hint and checking it)
 - `data/kb/questions/interview/`: the seed
 - `apps/api/src/api/routes/interview.py`, registered in `main.py`, which also syncs the seed at startup
 - `apps/api/src/api/migrations/versions/0041_interview.py`: `interview_items`, `interview_sessions`,
-  `interview_turns`, `interview_claims`. Renumber it if `main` gets its own 0041 first.
+  `interview_turns`, `interview_claims`. `0042_interview_dsa.py`: the `dsa` mode. `0043_interview_hints.py`:
+  `interview_turns.hints`.
 - `apps/api/scripts/append_interview.py` (add items), `scripts/eval_interview_marker.py` (the marker test)
 - `apps/web/src/lib/interview.ts`, `apps/web/src/pages/interview-studio/{index,session}.tsx`,
   `apps/web/src/styles/interview.css`; `?interview=` on a task page leads back to the interview
-- The room: `apps/web/src/pages/interview-studio/{room.tsx,room.css,talk.ts,voice.ts,ears.ts}`,
+- The room: `apps/web/src/pages/interview-studio/{room.tsx,room.css,talk.ts,voice.ts,ears.ts,coding.tsx}`;
+  `apps/web/src/lib/code-drafts.ts` (templates and the language last chosen, shared with the practice page),
   `apps/web/src/lib/isolation.ts`; the speech worker's `reset`, `mark` and `talking`
   (`pages/call/speech.worker.ts`, `segmenter.ts`); the models in `scripts/fetch-speech-models.mjs`

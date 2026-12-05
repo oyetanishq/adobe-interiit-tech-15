@@ -5,9 +5,13 @@ code from the turns; the model's only words in it are each answer's 2-3 sentence
   after the follow-up earns FOLLOW_UP_CREDIT of it), 1 or 0 for an MCQ, the grader's marks for a task.
 - Scores average the questions answered. A skipped question is left out of every score, like one not reached, but
   it is counted: any skip keeps the signal from Ready, and skipping more than half is Keep practising.
+- Except a coding task (`zero`): skipped, it scores 0, as a wrong submission does, so skipping never beats trying;
+  and a DSA round is scored out of every problem chosen, so one never reached scores 0 too.
 - A round's score: the mean of its turns. Bands from fixed cut-offs. The overall signal from the rounds.
 - A resume claim: held up, partly or not shown, from the score of the question that checked it.
 - Delivery notes (never scored): words, "I" against "we", time to the first word, pasted text.
+- A coding problem's notes (its score is the best submission's, less what hints cost): hidden tests passed,
+  submissions, when the best was sent, the language, the time it had, the hints given.
 """
 
 from __future__ import annotations
@@ -25,9 +29,12 @@ FOLLOW_UP_CREDIT = 0.75  # of a check earned only after the follow-up (the hint)
 # Which round a turn belongs to in the report
 GROUPS = {
     "pitch": "intro", "motivation": "intro", "behavioural": "behavioural", "situational": "behavioural", "format": "selection",
-    "resume": "resume", "jd": "role", "explain": "technical", "technical": "technical", "rapid": "technical",
+    "resume": "resume", "jd": "role", "explain": "explain", "technical": "technical", "rapid": "technical", "dsa": "coding",
 }
-GROUP_LABELS = {"intro": "Introduction", "behavioural": "Behavioural", "selection": "Selection round", "resume": "Your resume", "role": "The role", "technical": "Technical"}
+GROUP_LABELS = {
+    "intro": "Introduction", "behavioural": "Behavioural", "selection": "Selection round", "resume": "Your resume", "role": "The role",
+    "technical": "Technical", "coding": "Coding problems", "explain": "Explaining your code",
+}
 CLAIM_BARS = {"written": (0.5, 0.25), "item": (0.5, 0.25), "practical": (0.7, 0.4), "mcq": (1.0, 1.0)}
 CLAIM_LABELS = {"held_up": "Held up", "partly": "Partly", "not_shown": "Not shown", "not_asked": "Not asked"}
 I_WORDS = re.compile(r"\b(i|i'm|i've|i'd|me|my|myself)\b", re.I)
@@ -80,9 +87,28 @@ def delivery(answer: str | None, signals: dict[str, Any] | None, seconds: float 
     return {"words": words, "i": i, "we": we, "seconds": round(seconds) if seconds is not None else None, "first_input_s": round(first / 1000) if isinstance(first, (int, float)) else None, "pasted": pasted, "notes": notes}
 
 
+def task_notes(t: dict[str, Any], seconds: float | None) -> dict[str, Any] | None:
+    """A coding or other hands-on task as it went, from what check_task kept."""
+    if t["kind"] != "practical" or t["status"] != "answered":
+        return None
+    m = t.get("marking") or {}
+    spec = t["spec"]
+    return {
+        "percentage": m.get("percentage"), "language": m.get("language"), "submits": m.get("submits"), "passed": m.get("passed"), "tests": m.get("tests"),
+        "best_at_s": m.get("best_at_s"), "seconds": round(seconds) if seconds is not None else None, "limit_s": spec["time_s"] if spec.get("timed") else None,
+        "level": spec.get("level"),
+        # hints asked for: what each said, and what they took off the best submission's score
+        "hints": [h["text"] for h in t.get("hints") or []], "hint_penalty": m.get("hint_penalty"), "raw_score": m.get("raw_score"),
+    }
+
+
 def _title(t: dict[str, Any]) -> str:
+    """The question's title as shown; one never shown (not reached) by its own title."""
     shown = t.get("shown") or {}
-    return shown.get("title") or t["ref"]
+    if shown.get("title"):
+        return shown["title"]
+    q = items.get(t["ref"]) if t["kind"] == "item" else bank.get(t["ref"])
+    return (q.title if q else None) or t["ref"]
 
 
 def _checks(marking: dict[str, Any] | None, follow: dict[str, Any] | None) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
@@ -113,6 +139,11 @@ def _mean(xs: list[float]) -> float | None:
     return round(sum(xs) / len(xs), 3) if xs else None
 
 
+def zero(t: dict[str, Any]) -> bool:
+    """A coding task that wasn't done, which scores 0: skipped, or a DSA round's problem never reached."""
+    return t["kind"] == "practical" and (t["status"] == "skipped" or (t["status"] == "not_asked" and t["spec"].get("round") == "dsa"))
+
+
 def build(session: dict[str, Any], turns: list[dict[str, Any]]) -> dict[str, Any]:
     """The report of a finished interview, from its turns (each with spec, shown, status, score, marking...)."""
     rows = []
@@ -122,13 +153,15 @@ def build(session: dict[str, Any], turns: list[dict[str, Any]]) -> dict[str, Any
     skills: dict[str, list[float]] = {}
     for t in sorted(turns, key=lambda t: t["position"]):
         spec = t["spec"]
-        score = None if t["status"] in ("not_asked", "waiting", "open", "skipped") else float(t["score"] or 0.0)
+        score = 0.0 if zero(t) else None if t["status"] in ("not_asked", "waiting", "open", "skipped") else float(t["score"] or 0.0)
         group = GROUPS.get(spec.get("round", ""), "technical")
         if t["status"] == "skipped":
             tally.setdefault(group, {"answered": 0, "skipped": 0})["skipped"] += 1
+        elif score is not None and t["status"] != "not_asked":
+            tally.setdefault(group, {"answered": 0, "skipped": 0})["answered"] += 1
         if score is not None:
             groups.setdefault(group, []).append(score)
-            tally.setdefault(group, {"answered": 0, "skipped": 0})["answered"] += 1
+            tally.setdefault(group, {"answered": 0, "skipped": 0})  # a round whose only problem wasn't reached is still one
             if spec.get("competency"):
                 comps.setdefault(spec["competency"], []).append(score)
             if spec.get("skill_id"):
@@ -144,6 +177,7 @@ def build(session: dict[str, Any], turns: list[dict[str, Any]]) -> dict[str, Any
             "title": _title(t),
             "why": spec.get("why", ""),
             "status": t["status"],
+            "not_asked": (t.get("marking") or {}).get("not_asked") if t["status"] == "not_asked" else None,
             "score": None if score is None else round(score, 3),
             "band": band(score),
             "earned": earned,
@@ -158,6 +192,7 @@ def build(session: dict[str, Any], turns: list[dict[str, Any]]) -> dict[str, Any
             "topic_id": q.topic_id if q else None,
             # how an answer was given: only for one that was (a skip has no words to average)
             "delivery": delivery(t.get("answer"), t.get("signals"), seconds) if t["kind"] in ("item", "written") and t["status"] == "answered" else None,
+            "task": task_notes(t, seconds),
         })
 
     rounds = [{"key": g, "label": GROUP_LABELS[g], "score": _mean(groups.get(g, [])), "band": band(_mean(groups.get(g, []))), **n} for g, n in tally.items()]

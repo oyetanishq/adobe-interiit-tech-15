@@ -1,15 +1,17 @@
 /**
  * Interview Studio (docs/ai-interviewer.md): choose a kind of mock interview and start it. A resume or job
- * description is read first and shown back to be checked (pages/interview-studio/session.tsx). Past interviews
- * are listed under, each with its report. Styled by styles/interview.css and the fork page look.
+ * description is read first and shown back to be checked (pages/interview-studio/session.tsx). The DSA round is
+ * chosen here, topic by topic, level and time: the student's estimates play no part in it. Past interviews are
+ * listed under, each with its report. Styled by styles/interview.css and the fork page look.
  */
 import { FileText, Upload, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { CalmObject } from "@/components/calm";
-import { type InterviewCatalogue, interviewApi, type Mode, MODES, pct } from "@/lib/interview";
+import { type DsaCatalogue, DSA_LEVEL_LABEL, type DsaLevel, type DsaOptions, type InterviewCatalogue, interviewApi, type Mode, MODES, pct } from "@/lib/interview";
 
-const MODE_LABEL: Record<Mode, string> = { resume: "Resume grill", hr: "HR round", jd: "Job description", opportunity: "Opportunity" };
+const MODE_LABEL: Record<Mode, string> = { resume: "Resume grill", hr: "HR round", jd: "Job description", opportunity: "Opportunity", dsa: "DSA round" };
+const MINUTES = [15, 20, 25, 30, 45]; // the choices offered for each problem's time
 const MAX_UPLOAD_MB = 4; // the server's limit (routes/interview.py, MAX_UPLOAD)
 
 export default function InterviewStudio() {
@@ -42,15 +44,26 @@ export default function InterviewStudio() {
 				<section className="soon-section" aria-labelledby="iv-kinds">
 					<h2 id="iv-kinds">Choose an interview</h2>
 					<div className="room-card-grid interview-modes" role="radiogroup" aria-label="Kind of interview">
-						{MODES.map((m) => (
-							<button key={m.id} type="button" role="radio" aria-checked={mode === m.id} className={`room-card ${mode === m.id ? "is-picked" : ""}`} onClick={() => setMode(m.id)}>
-								<span className="room-card-art">
-									<CalmObject name={m.icon} />
-								</span>
-								<strong>{m.title}</strong>
-								<span>{m.text}</span>
-							</button>
-						))}
+						{MODES.map((m) => {
+							const off = m.id === "dsa" && cat !== null && cannotCode(cat) !== null;
+							return (
+								<button
+									key={m.id}
+									type="button"
+									role="radio"
+									aria-checked={mode === m.id}
+									aria-disabled={off || undefined}
+									className={`room-card ${mode === m.id ? "is-picked" : ""} ${off ? "is-off" : ""}`}
+									onClick={() => !off && setMode(m.id)}
+								>
+									<span className="room-card-art">
+										<CalmObject name={m.icon} />
+									</span>
+									<strong>{m.title}</strong>
+									<span>{off && cat ? cannotCode(cat) : m.text}</span>
+								</button>
+							);
+						})}
 					</div>
 				</section>
 				{cat && mode && <StartForm key={mode} mode={mode} cat={cat} />}
@@ -58,6 +71,13 @@ export default function InterviewStudio() {
 			</div>
 		</div>
 	);
+}
+
+/** Why the DSA round can't be started here, if it can't */
+function cannotCode(cat: InterviewCatalogue): string | null {
+	if (!cat.grader) return "Needs the code grader, which isn’t running here. Start it to practise timed coding problems.";
+	if (!cat.dsa) return "There are no coding problems in the question bank yet.";
+	return null;
 }
 
 const fileSize = (n: number) => (n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`);
@@ -154,11 +174,20 @@ function StartForm({ mode, cat }: { mode: Mode; cat: InterviewCatalogue }) {
 	const [text, setText] = useState("");
 	const [file, setFile] = useState<File | null>(null);
 	const [opp, setOpp] = useState("");
+	const [dsa, setDsa] = useState<DsaOptions | null>(cat.dsa ? { ...cat.dsa.defaults, explain: cat.dsa.defaults.explain && cat.llm } : null);
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 
 	const ready =
-		mode === "hr" ? Boolean(track) : mode === "opportunity" ? Boolean(opp) : mode === "resume" ? Boolean(file || text.trim().length > 80) : text.trim().length > 80;
+		mode === "dsa"
+			? Boolean(dsa) && !cannotCode(cat)
+			: mode === "hr"
+				? Boolean(track)
+				: mode === "opportunity"
+					? Boolean(opp)
+					: mode === "resume"
+						? Boolean(file || text.trim().length > 80)
+						: text.trim().length > 80;
 	const read = mode === "resume" || mode === "jd"; // read by the model first, then checked by the student
 	const reads = read && !cat.llm;
 
@@ -172,6 +201,7 @@ function StartForm({ mode, cat }: { mode: Mode; cat: InterviewCatalogue }) {
 				opportunity_id: mode === "opportunity" ? opp : undefined,
 				text: read ? text || undefined : undefined,
 				file: mode === "resume" ? (file ?? undefined) : undefined,
+				dsa: mode === "dsa" ? (dsa ?? undefined) : undefined,
 			});
 			navigate(`/interview-studio/${v.id}`);
 		} catch (e) {
@@ -241,6 +271,8 @@ function StartForm({ mode, cat }: { mode: Mode; cat: InterviewCatalogue }) {
 				</div>
 			)}
 
+			{mode === "dsa" && cat.dsa && dsa && <DsaChoices dsa={cat.dsa} value={dsa} onChange={setDsa} llm={cat.llm} />}
+
 			{reads && <p className="interview-warn">Reading a resume or a job description needs the language model, which isn’t configured.</p>}
 			{error && (
 				<p className="practice-note" role="alert">
@@ -248,12 +280,119 @@ function StartForm({ mode, cat }: { mode: Mode; cat: InterviewCatalogue }) {
 				</p>
 			)}
 			<div className="spaced" style={{ marginTop: 18 }}>
-				<span className="muted small">{read ? "Reading takes a few seconds." : "About 20–30 minutes. You can stop at any time."}</span>
+				<span className="muted small">
+					{read
+						? "Reading takes a few seconds."
+						: mode === "dsa" && dsa
+							? `Up to ${dsa.count * dsa.minutes + (dsa.explain ? dsa.count * 3 : 0)} minutes. You can stop at any time.`
+							: "About 20–30 minutes. You can stop at any time."}
+				</span>
 				<button type="button" className="btn" disabled={!ready || busy || reads} onClick={() => void go()}>
 					{busy ? (read ? "Reading…" : "Starting…") : read ? "Read it" : "Start the interview"} <span aria-hidden>↗</span>
 				</button>
 			</div>
 		</section>
+	);
+}
+
+/** The DSA round's choices: any of the topics (none picked: all of them), a level or getting harder, how many problems,
+ * the minutes for each, and explaining each solution out loud. Each choice shows how many problems it leaves. */
+function DsaChoices({ dsa, value, onChange, llm }: { dsa: DsaCatalogue; value: DsaOptions; onChange: (v: DsaOptions) => void; llm: boolean }) {
+	const set = (patch: Partial<DsaOptions>) => onChange({ ...value, ...patch });
+	const chosen = value.topics.length ? dsa.topics.filter((t) => value.topics.includes(t.id)) : dsa.topics;
+	const at = (lv: Exclude<DsaLevel, "rising">) => chosen.reduce((n, t) => n + t.levels[lv], 0);
+	const total = at("easy") + at("medium") + at("hard");
+	const available = (lv: DsaLevel) => (lv === "rising" ? total : at(lv));
+	const toggle = (id: string) => set({ topics: value.topics.includes(id) ? value.topics.filter((x) => x !== id) : [...value.topics, id] });
+	const short = value.level !== "rising" && available(value.level) < value.count;
+	const minutes = MINUTES.filter((m) => m >= dsa.minutes[0] && m <= dsa.minutes[1]);
+	return (
+		<>
+			<div className="iv-field">
+				<span className="caption" id="iv-dsa-topics">
+					Topics <span className="muted">(pick any number; none picked means every topic)</span>
+				</span>
+				<div className="iv-chips" role="group" aria-labelledby="iv-dsa-topics">
+					<button type="button" aria-pressed={value.topics.length === 0} className={`pill ${value.topics.length === 0 ? "is-on" : ""}`} onClick={() => set({ topics: [] })}>
+						Any topic
+					</button>
+					{dsa.topics.map((t) => {
+						const n = t.levels.easy + t.levels.medium + t.levels.hard;
+						return (
+							<button key={t.id} type="button" aria-pressed={value.topics.includes(t.id)} className={`pill ${value.topics.includes(t.id) ? "is-on" : ""}`} onClick={() => toggle(t.id)}>
+								{t.name} <span className="iv-chip-n">{n}</span>
+							</button>
+						);
+					})}
+				</div>
+			</div>
+			<div className="iv-field">
+				<span className="caption" id="iv-dsa-level">
+					Level
+				</span>
+				<div className="iv-chips" role="radiogroup" aria-labelledby="iv-dsa-level">
+					{dsa.levels.map((lv) => (
+						<button
+							key={lv}
+							type="button"
+							role="radio"
+							aria-checked={value.level === lv}
+							disabled={available(lv) === 0}
+							className={`pill ${value.level === lv ? "is-on" : ""}`}
+							onClick={() => set({ level: lv })}
+						>
+							{DSA_LEVEL_LABEL[lv]} <span className="iv-chip-n">{available(lv)}</span>
+						</button>
+					))}
+				</div>
+				{value.level === "rising" && <p className="annot">Each problem a step harder than the one before: {value.count === 3 ? "easy, medium, then hard" : value.count === 2 ? "medium, then hard" : "one medium problem"}.</p>}
+				{short && (
+					<p className="annot">
+						Only {available(value.level)} {value.level} {available(value.level) === 1 ? "problem" : "problems"} on these topics, so the rest come from the nearest level.
+					</p>
+				)}
+			</div>
+			<div className="iv-field-row">
+				<div className="iv-field">
+					<span className="caption" id="iv-dsa-count">
+						Problems
+					</span>
+					<div className="iv-chips" role="radiogroup" aria-labelledby="iv-dsa-count">
+						{dsa.counts.map((n) => (
+							<button key={n} type="button" role="radio" aria-checked={value.count === n} disabled={n > total} className={`pill ${value.count === n ? "is-on" : ""}`} onClick={() => set({ count: n })}>
+								{n}
+							</button>
+						))}
+					</div>
+				</div>
+				<div className="iv-field">
+					<span className="caption" id="iv-dsa-minutes">
+						Minutes for each
+					</span>
+					<div className="iv-chips" role="radiogroup" aria-labelledby="iv-dsa-minutes">
+						{minutes.map((m) => (
+							<button key={m} type="button" role="radio" aria-checked={value.minutes === m} className={`pill ${value.minutes === m ? "is-on" : ""}`} onClick={() => set({ minutes: m })}>
+								{m}
+							</button>
+						))}
+					</div>
+				</div>
+			</div>
+			<div className="iv-field">
+				<label className="iv-check">
+					<input type="checkbox" checked={value.explain} disabled={!llm} onChange={(e) => set({ explain: e.target.checked })} />
+					<span>
+						Explain each solution out loud after it: the idea, its cost, an edge case
+						{!llm && <span className="muted"> (needs the language model, which isn’t configured)</span>}
+					</span>
+				</label>
+				<p className="annot">
+					Write in C++ or Python, in an editor inside the call. Run the sample tests as often as you like; each submit runs the hidden tests, and your best submit
+					counts. When the time runs out, what you’ve written is submitted for you.
+					{llm && " Stuck? Ask Russell for a hint, out loud or with the button: up to three on each problem, costing 10%, 15% and 25% of its score."}
+				</p>
+			</div>
+		</>
 	);
 }
 

@@ -38,7 +38,8 @@ export type EditorLanguage = "cpp" | "python" | "sql";
 const LANGUAGES = { cpp, python, sql };
 
 /** A code editor (C++, Python or SQL). Uncontrolled: `value` seeds it once per `docKey`; edits come back
- * through `onChange`. `compact` grows with the code instead of filling its box (notebook cells). */
+ * through `onChange`. `compact` grows with the code instead of filling its box (notebook cells). `readOnly` shows
+ * the code without letting it change (a timed problem whose time is up). */
 export default function CodeEditor({
 	docKey,
 	value,
@@ -46,6 +47,7 @@ export default function CodeEditor({
 	onRun,
 	language = "cpp",
 	compact = false,
+	readOnly = false,
 }: {
 	docKey: string;
 	value: string;
@@ -53,6 +55,7 @@ export default function CodeEditor({
 	onRun?: () => void;
 	language?: EditorLanguage;
 	compact?: boolean;
+	readOnly?: boolean;
 }) {
 	const host = useRef<HTMLDivElement>(null);
 	const latest = useRef({ onChange, onRun });
@@ -72,6 +75,7 @@ export default function CodeEditor({
 					theme,
 					syntaxHighlighting(highlight),
 					EditorState.tabSize.of(4),
+					EditorState.readOnly.of(readOnly),
 					keymap.of([
 						indentWithTab,
 						{
@@ -90,7 +94,7 @@ export default function CodeEditor({
 		});
 		return () => view.destroy();
 		// eslint-disable-next-line react-hooks/exhaustive-deps -- seeded once per document
-	}, [docKey, language]);
+	}, [docKey, language, readOnly]);
 
 	return <div ref={host} className={compact ? "min-h-[4.5rem] overflow-hidden" : "h-full min-h-[16rem] overflow-hidden"} />;
 }

@@ -13,6 +13,7 @@ import { Box, Note, Tag, type Tone } from "@/components/work-ui";
 import { learnApi, passMark, type AttemptView, type Language, type QuestionDetail, type SqlDataset, type SqlTable, type StoryCase, type StoryHelp, type WrittenGrade } from "@/lib/learn";
 import { fromIpynb, toIpynb } from "@/lib/notebook";
 import { useTypingSignals } from "@/lib/typing";
+import { LANGUAGE_LABEL, LANGUAGE_PREF, loadDraft, STAGE, startLanguage, store, TEMPLATES } from "@/lib/code-drafts";
 
 // The editor brings CodeMirror, so it loads only on tasks answered in the page
 const CodeEditor = lazy(() => import("@/components/code-editor"));
@@ -22,38 +23,7 @@ const VERDICT_TONE: Record<string, Tone> = { accepted: "done", not_run: "faint" 
 /** Tasks answered in the in-page editor: programs (C++ or Python), SQL queries and notebooks. */
 const EDITOR_TASKS = new Set(["code", "sql", "notebook"]);
 
-const TEMPLATES: Record<Language | "sql", string> = {
-	cpp: `#include <bits/stdc++.h>
-using namespace std;
 
-int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
-    // read the input, solve, print the answer
-
-    return 0;
-}
-`,
-	python: `import sys
-
-
-def main() -> None:
-    data = sys.stdin.buffer.read().split()
-    # read the input, solve, print the answer
-
-
-main()
-`,
-	sql: `-- One SELECT query. The tables are described in the task.
-SELECT
-`,
-};
-
-const LANGUAGE_LABEL: Record<Language, { name: string; file: string; note: string }> = {
-	cpp: { name: "C++", file: "solution.cpp", note: "C++20" },
-	python: { name: "Python", file: "solution.py", note: "Python 3.12 · standard library" },
-};
 
 const EYEBROW: Record<string, string> = { code: "Coding", sql: "SQL", notebook: "Notebook" };
 
@@ -264,45 +234,19 @@ function useAttempt() {
 	return { attempt, error, start, busy: attempt?.status === "pending" };
 }
 
-const STAGE: Record<string, string> = { sending: "Sending", queued: "Queued", processing: "Running", evaluating: "Checking", feedback: "Writing feedback" };
 
-/** localStorage that never throws: when it's full or blocked, work just isn't kept across visits. */
-const store = {
-	get: (key: string) => {
-		try {
-			return localStorage.getItem(key);
-		} catch {
-			return null;
-		}
-	},
-	set: (key: string, value: string) => {
-		try {
-			localStorage.setItem(key, value);
-		} catch {
-			// storage full or blocked
-		}
-	},
-};
 
-const LANGUAGE_PREF = "lb_language";
-
-function startLanguage(q: QuestionDetail): Language {
-	const allowed = (q.languages ?? []) as Language[];
-	const pref = store.get(LANGUAGE_PREF) as Language | null;
-	return pref && allowed.includes(pref) ? pref : (allowed[0] ?? "cpp");
-}
 
 // ── Code and SQL: editor, run on the samples, submit ─────────────────────────
 
 function CodeBox({ q }: { q: QuestionDetail }) {
 	const isSql = q.software === "sql";
 	const languages = (q.languages ?? []) as Language[];
-	const [language, setLanguage] = useState<Language>(() => startLanguage(q));
+	const [language, setLanguage] = useState<Language>(() => startLanguage(q.languages));
 	const slot = isSql ? "sql" : language;
 	// One saved draft per language. Drafts saved before Python existed used the bare question key.
 	const storageKey = `lb_code:${q.id}:${slot}`;
-	const load = useCallback((key: string, s: Language | "sql") => store.get(key) ?? (s === "cpp" ? store.get(`lb_code:${q.id}`) : null) ?? TEMPLATES[s], [q.id]);
-	const [code, setCode] = useState<string>(() => load(storageKey, slot));
+	const [code, setCode] = useState<string>(() => loadDraft(q.id, slot));
 	const [docKey, setDocKey] = useState(0); // bump to reload the editor with `code`
 	const [upload, setUpload] = useState(false);
 	const { attempt, error, start, busy } = useAttempt();
@@ -316,7 +260,7 @@ function CodeBox({ q }: { q: QuestionDetail }) {
 		if (next === language) return;
 		store.set(LANGUAGE_PREF, next);
 		setLanguage(next);
-		setCode(load(`lb_code:${q.id}:${next}`, next));
+		setCode(loadDraft(q.id, next));
 		setDocKey((k) => k + 1);
 	};
 	const lang = isSql ? undefined : language;

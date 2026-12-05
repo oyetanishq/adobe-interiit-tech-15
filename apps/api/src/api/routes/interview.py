@@ -1,4 +1,4 @@
-"""Interview Studio (api/interview, docs/ai-interviewer.md): four kinds of mock interview, marked against guides
+"""Interview Studio (api/interview, docs/ai-interviewer.md): five kinds of mock interview, marked against guides
 written before any interview runs.
 
     GET    /api/me/interview                                  modes, tracks, opportunities, past interviews
@@ -9,6 +9,8 @@ written before any interview runs.
     POST   /api/me/interview/sessions/{id}/turns/{n}/follow-up
     POST   /api/me/interview/sessions/{id}/turns/{n}/choose   a rapid-fire MCQ
     POST   /api/me/interview/sessions/{id}/turns/{n}/task     has the hands-on task been submitted and graded?
+                                                              (?final=true: a timed problem's time is up)
+    POST   /api/me/interview/sessions/{id}/turns/{n}/hint     a hint on the open task: {code, language} as it stands
     POST   /api/me/interview/sessions/{id}/turns/{n}/skip
     POST   /api/me/interview/sessions/{id}/finish             end it now: the report
     DELETE /api/me/interview/sessions/{id}
@@ -25,7 +27,7 @@ from api import engine, llm
 from api.config import get_settings
 from api.db import Db
 from api.engine import kb
-from api.interview import items, parse, run
+from api.interview import items, parse, plan, run
 from api.routes.practice import resolve_attempt
 from api.security import CurrentStudent
 
@@ -72,6 +74,7 @@ def catalogue(user: CurrentStudent, db: Db) -> dict[str, Any]:
             for o in opps.values()
         ],
         "skills": [{"id": s, "name": n, "domain": s.split("_", 1)[0]} for s, n in kb().skills.items()],
+        "dsa": plan.dsa_catalogue(),
         "history": run.history(db, user["id"]),
     }
 
@@ -87,6 +90,12 @@ async def start(
     title: str | None = Form(None),
     skills: str | None = Form(None),  # comma-separated skill ids: a role's skills picked by hand
     file: UploadFile | None = File(None),
+    # the DSA round: comma-separated topic ids (none: any), easy | medium | hard | rising, problems, minutes each
+    topics: str | None = Form(None),
+    level: str | None = Form(None),
+    count: int | None = Form(None),
+    minutes: int | None = Form(None),
+    explain: bool | None = Form(None),
 ) -> dict[str, Any]:
     upload = None
     if file is not None and file.filename:
@@ -95,7 +104,8 @@ async def start(
             raise HTTPException(status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, "That file is over 4 MB")
         upload = (file.filename, data)
     picked = [s for s in (skills or "").split(",") if s.strip()]
-    return _errors(run.start, db, user["id"], mode, track=track or None, opportunity_id=opportunity_id, text=text, file=upload, skills=picked, title=title)
+    dsa = {"topics": [x.strip() for x in (topics or "").split(",") if x.strip()], "level": level, "count": count, "minutes": minutes, "explain": explain} if mode == "dsa" else None
+    return _errors(run.start, db, user["id"], mode, track=track or None, opportunity_id=opportunity_id, text=text, file=upload, skills=picked, title=title, dsa=dsa)
 
 
 class ConfirmIn(BaseModel):
@@ -146,8 +156,18 @@ def choose(sid: int, pos: int, body: ChooseIn, user: CurrentStudent, db: Db) -> 
 
 
 @router.post("/sessions/{sid}/turns/{pos}/task")
-def task(sid: int, pos: int, user: CurrentStudent, db: Db) -> dict[str, Any]:
-    return _errors(run.check_task, db, user["id"], sid, pos, resolve_attempt)
+def task(sid: int, pos: int, user: CurrentStudent, db: Db, final: bool = False) -> dict[str, Any]:
+    return _errors(run.check_task, db, user["id"], sid, pos, resolve_attempt, final=final)
+
+
+class HintIn(BaseModel):
+    code: str = Field("", max_length=60000)
+    language: str | None = Field(None, pattern=r"^(cpp|python|sql)$")
+
+
+@router.post("/sessions/{sid}/turns/{pos}/hint")
+def hint(sid: int, pos: int, body: HintIn, user: CurrentStudent, db: Db) -> dict[str, Any]:
+    return _errors(run.hint, db, user["id"], sid, pos, body.code, body.language)
 
 
 @router.post("/sessions/{sid}/turns/{pos}/skip")
@@ -157,7 +177,7 @@ def skip(sid: int, pos: int, user: CurrentStudent, db: Db) -> dict[str, Any]:
 
 @router.post("/sessions/{sid}/finish")
 def finish(sid: int, user: CurrentStudent, db: Db) -> dict[str, Any]:
-    return _errors(run.finish, db, user["id"], sid)
+    return _errors(run.finish, db, user["id"], sid, resolve_attempt)
 
 
 @router.delete("/sessions/{sid}", status_code=status.HTTP_204_NO_CONTENT)
