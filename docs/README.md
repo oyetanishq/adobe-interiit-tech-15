@@ -13,6 +13,7 @@ docs/
 ├── assessment/        questions, checks, practice and the AI interviewer
 ├── sim-practicals/    the first DWSIM, FreeCAD and OpenFOAM practicals
 ├── community/         Study Circles, video calls and the proactive buddy
+├── memory/            how the buddy's long-term memory is kept, read and written
 ├── mcp/               Kibo as an MCP server for the student's own assistant
 ├── personalisation/   the mastery model, trade-offs, and the strategy report
 ├── research-report/   the research report and build blueprint (LaTeX)
@@ -79,6 +80,12 @@ docs/
 | [study-circles.md](community/study-circles.md) | Study Circles: small groups from the same college who help each other |
 | [circle-video-calls.md](community/circle-video-calls.md) | Study Together: group video calls on our own LiveKit server |
 | [proactive-buddy.md](community/proactive-buddy.md) | The buddy speaks first, through the bell |
+
+## memory/
+
+| File | What it is |
+| --- | --- |
+| [README.md](memory/README.md) | **Built.** The buddy's long-term memory: the `memory` tables, how a chat turn reads it, how consolidation writes it, `remember_this` / `forget_this`, the student's edits and consent, the note lifecycle, and its limits. Mermaid diagrams |
 
 ## mcp/
 
