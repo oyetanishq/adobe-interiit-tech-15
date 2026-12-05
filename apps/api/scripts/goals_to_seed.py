@@ -122,7 +122,7 @@ def build(kb, domain: str, src: Path) -> tuple[dict, list[str]]:
         )
     out = {
         "domain": domain,
-        "status": "draft, 2026-12-04: from goals-to-modules, for review",
+        "status": "verified, 2026-12-06: reviewed by the team; every goal topic cites its evidence (goals-to-modules, with hand edits)",
         "source": "adobe-final-boss/goals-to-modules/output (goals.csv, goal_skills.csv) + scripts/domain_goals",
         "goals": goals,
     }

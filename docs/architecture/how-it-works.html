@@ -124,8 +124,10 @@ td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
   KB[["data/knowledge_base&lt;br/&gt;domains · catalogue · calendar&lt;br/&gt;question bank"]]
   LLM(["LLM via LiteLLM&lt;br/&gt;words only"])
   LK["LiveKit&lt;br/&gt;Study Together calls"]
+  AS["Student's own assistant&lt;br/&gt;any MCP client"]
 
   B -- "/api · lb_session cookie" --&gt; R
+  AS -- "POST /mcp · token&lt;br/&gt;reads · previews only" --&gt; R
   B &lt;--&gt;|WebRTC| LK
   R &lt;--&gt; PG
   R &lt;--&gt; RD

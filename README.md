@@ -66,8 +66,10 @@ flowchart LR
   KB[["data/knowledge_base<br/>domains · catalogue · calendar<br/>question bank"]]
   LLM(["LLM via LiteLLM<br/>words only"])
   LK["LiveKit<br/>Study Together calls"]
+  AS["Student's own assistant<br/>any MCP client"]
 
   B -- "/api · lb_session cookie" --> R
+  AS -- "POST /mcp · token<br/>reads · previews only" --> R
   B <-->|WebRTC| LK
   R <--> PG
   R <--> RD
@@ -94,11 +96,13 @@ flowchart LR
     QA["questions-generator/part-a<br/>question bank builder"]
     QB["questions-generator/part-b<br/>SQL story cases"]
     QC["questions-generator/part-c<br/>Interview Studio items"]
+    QD["questions-generator/part-d<br/>DWSIM · FreeCAD · OpenFOAM practicals"]
   end
   G2M -- "skills · prerequisites · resource map" --> QA
   G2M -- "skill_graph_to_seed.py<br/>goals_to_seed.py" --> DOM["data/knowledge_base/domains/#lt;domain#gt;/<br/>skills · topics · modules<br/>prerequisites · tracks · goals"]
   QA -- "questions_to_seed.py" --> Q["data/knowledge_base/questions/#lt;domain#gt;.jsonl"]
   QB -- "append_practicals.py<br/>append_written.py" --> Q
+  QD -- "append_practicals.py<br/>run and graded in the engines" --> Q
   QC -- "append_interview.py" --> QI["data/knowledge_base/questions/interview/"]
   DOM --> APP["api: roadmap engine"]
   Q --> DB[("Postgres questions")]
@@ -302,7 +306,7 @@ flowchart TD
 ## How it works
 
 **Knowledge base.** Four domains, each a graph of skills, topics and modules: AI & ML (82 topics, 312 modules),
-software engineering (79 topics, 496 modules), chemical engineering (98 topics, 442 modules) and business & finance
+software engineering (79 topics, 496 modules), chemical engineering (99 topics, 446 modules) and business & finance
 (79 topics, 202 modules). A shared `core` domain holds the skills several domains need (Python basics, SQL querying),
 so a student learns them once. Each domain has 10 or 11 tracks (Classical ML, NLP, Backend, ...) and 3 to 5 career
 goals. A goal says which topics it needs, how much each matters (MUST, SHOULD or COULD) and how deep to go;
@@ -344,9 +348,11 @@ code checks the quotes and chooses the questions. Questions come from the questi
 (HR, motivation, pitch, situational) and templates whose slots are filled only with words from the resume. Every
 item has its marking guide written before any interview runs, so the report is counted by code.
 
-**Question bank.** 4,132 items across the domains: 2,720 multiple-choice questions, 679 written items and 733
-hands-on tasks (512 code, 203 notebooks, 18 SQL). The hands-on tasks include two SQL detective cases told over nine
-chapters and 307 problems from the CSES Problem Set. Generated items pass code checks, independent solves and an
+**Question bank.** 4,150 items across the domains: 2,720 multiple-choice questions, 679 written items and 751
+hands-on tasks (512 code, 203 notebooks, 18 SQL, and 6 each for DWSIM, FreeCAD and OpenFOAM). The hands-on tasks
+include two SQL detective cases told over nine chapters, 307 problems from the CSES Problem Set, and chemical
+engineering flowsheets, CAD parts and CFD cases whose references were built and graded in the real engines, each
+with a wrong answer that must lose marks. Generated items pass code checks, independent solves and an
 automatic review before they ship; items added by agents pass format checks and blind-marked examples. One JSON line
 per question in `data/knowledge_base/questions/` is the only source; the api loads it into Postgres and the grader unpacks its
 practicals from the same files.
@@ -359,8 +365,8 @@ afterwards.
 **Runs on its own.** `docker compose up` starts everything locally: web, api, Postgres, Redis, Adminer, LiveKit,
 the grader and its five executors. Nothing calls out of the stack except model calls, through LiteLLM, to the
 configured provider: the executors have no network at all, LiteLLM's price map is read from the package, and video
-calls go through the LiveKit server in the stack. (`deploy/cloudrun/` is our own hosting of the same images on
-Cloud Run; `docker compose up` doesn't use it.)
+calls go through the LiveKit server in the stack. (`deploy/ec2/` hosts the same stack on one VM, video calls included, and
+`deploy/cloudrun/` on Cloud Run; `docker compose up` uses neither.)
 
 ## Repository structure
 
@@ -375,7 +381,9 @@ adobe-interiit-tech-15/
 │   ├── seed/                      # What goes into the database: accounts, student records (public/, memory/)
 │   └── knowledge_base/            # Knowledge base (domains, course catalogue, calendar) and the question bank
 ├── goals-to-modules/              # Offline: each domain's skill-prerequisite graph and career goals
-├── questions-generator/           # Offline: part-a question bank, part-b SQL story cases, part-c interview items
+├── questions-generator/           # Offline: part-a question bank, part-b SQL story cases, part-c interview items,
+│                                  #   part-d DWSIM/FreeCAD/OpenFOAM practicals
+├── deploy/ec2/                    # Our own hosting on one VM: Caddy + docker-compose.yml (deploy/ec2/README.md)
 ├── deploy/cloudrun/               # Our own hosting on Cloud Run (not used by docker compose)
 ├── docker-compose.yml             # The whole app
 └── Makefile                       # dev, reset, seed, grader, migrations
@@ -515,7 +523,9 @@ a rejected recommendation, a goal change, impossible requests) are in
 | Course catalogue and academic rules | `data/knowledge_base/`: `courses.csv`, `course_topics.csv`, `course_links.json` (prerequisites), `rules.json` (grades, programme rules), `minors.json`, `open_electives.json`, `calendar.json`, `timetable.json`, `policy.json`; read by the api at startup |
 | Skill graph, goals and learning resources | `data/knowledge_base/domains/<domain>/`: skills, topics, modules, prerequisites, tracks, goals and `resources.csv`. Built offline by `goals-to-modules/` and converted by `apps/api/scripts/skill_graph_to_seed.py` and `goals_to_seed.py` |
 | Sources of collected data | `data/sources.csv`: every source with its URL, licence and the publisher's page that states the licence |
+| Guidance goals | `data/knowledge_base/guidance/`: UPSC, startup, MS abroad / PhD and MBA / CAT as skill-area checklists with linked resources and outside milestones; no roadmap or mastery |
 | Question bank | `data/knowledge_base/questions/*.jsonl`, loaded into the `questions` table and unpacked by the grader |
+| Assistant tokens (MCP) | Postgres `mcp_tokens`: a SHA-256 hash of each token, its scope (read, or may suggest changes) and when it was last used; never the token itself |
 | Settings | Postgres `learner_settings`: goal, tracks, target date, weekday minutes, breaks, tests, courses, electives |
 | Evidence | Postgres `attempts` (every answer and submission) and `learner_events` (append-only), recomputed into mastery on every read |
 | Roadmaps | Postgres `plans`: every accepted version with its reason and change list |

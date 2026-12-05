@@ -27,8 +27,13 @@ if not chrome:
 
 script = (
     "<script>" + Path(mermaid[-1]).read_text() + "</script>\n"
-    "<script>mermaid.initialize({startOnLoad: true, theme: 'neutral', securityLevel: 'loose',"
-    " flowchart: {htmlLabels: true, useMaxWidth: true, nodeSpacing: 28, rankSpacing: 38}, themeVariables: {fontSize: '15px'}, er: {useMaxWidth: true}, fontFamily: 'Helvetica, Arial, sans-serif'});</script>\n"
+    "<script>mermaid.initialize({startOnLoad: true, theme: 'base', securityLevel: 'loose',"
+    " fontFamily: '-apple-system, Helvetica, Arial, sans-serif',"
+    " flowchart: {htmlLabels: true, useMaxWidth: false, nodeSpacing: 30, rankSpacing: 42, curve: 'basis', padding: 10},"
+    ""
+    " themeVariables: {fontSize: '14px', primaryColor: '#ffffff', primaryBorderColor: '#475569', primaryTextColor: '#0f172a',"
+    " lineColor: '#94a3b8', secondaryColor: '#f8fafc', tertiaryColor: '#ffffff', edgeLabelBackground: '#ffffff',"
+    " clusterBkg: '#ffffff', clusterBorder: '#cbd5e1', fontFamily: '-apple-system, Helvetica, Arial, sans-serif'}});</script>\n"
 )
 page = (here / "schema.html").read_text().replace("</body>", script + "</body>")
 with tempfile.TemporaryDirectory() as tmp:

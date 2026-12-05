@@ -4,63 +4,167 @@
 <meta charset="utf-8">
 <title>Kibo knowledge base schema</title>
 <style>
-  @page { size: A4; margin: 15mm 14mm 16mm; }
-  :root { --ink: #1d2433; --muted: #5b6475; --line: #d9dee7; --soft: #f4f6fa; --accent: #2f5bd3; }
-  * { box-sizing: border-box; }
-  body { font: 9.6pt/1.45 -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; color: var(--ink); margin: 0; }
-  h1 { font-size: 22pt; margin: 0 0 2mm; letter-spacing: -0.01em; }
-  h2 { font-size: 14pt; margin: 9mm 0 2.5mm; padding-bottom: 1.2mm; border-bottom: 1.5px solid var(--ink); break-after: avoid; }
-  h3 { font-size: 11pt; margin: 5mm 0 1.5mm; break-after: avoid; }
-  p { margin: 1.2mm 0 2mm; }
-  ul, ol { margin: 1mm 0 2mm; padding-left: 5mm; }
-  li { margin: 0.6mm 0; }
-  code { font: 8.4pt/1.3 ui-monospace, Menlo, Consolas, monospace; background: var(--soft); padding: 0 1px; border-radius: 2px; }
-  .sub { color: var(--muted); font-size: 10.5pt; margin-bottom: 5mm; }
-  .meta { display: flex; gap: 6mm; color: var(--muted); font-size: 8.6pt; margin-bottom: 5mm; }
-  table { border-collapse: collapse; width: 100%; margin: 1.5mm 0 3mm; font-size: 8.4pt; break-inside: auto; }
+  @page { size: A4; margin: 16mm 14mm 18mm;
+    @top-left { content: "Kibo · knowledge base schema"; font: 600 7.5pt -apple-system, Helvetica, sans-serif; color: #94a3b8; letter-spacing: .04em; text-transform: uppercase; }
+    @top-right { content: "As of 6 December 2026"; font: 7.5pt -apple-system, Helvetica, sans-serif; color: #94a3b8; }
+    @bottom-right { content: counter(page) " / " counter(pages); font: 600 8pt -apple-system, Helvetica, sans-serif; color: #64748b; }
+    @bottom-left { content: "data/knowledge_base/"; font: 7.5pt ui-monospace, Menlo, monospace; color: #94a3b8; }
+  }
+  @page :first { margin: 0; @top-left { content: none; } @top-right { content: none; } @bottom-right { content: none; } @bottom-left { content: none; } }
+  :root {
+    --ink: #0f172a; --body: #334155; --muted: #64748b; --line: #e2e8f0; --soft: #f8fafc;
+    --c: #1e3a5f; --cbg: #f2f4f7;
+    --acad: #1e3a5f; --acadbg: #f2f4f7; --skill: #1e3a5f; --skillbg: #f2f4f7; --q: #1e3a5f; --qbg: #f2f4f7;
+    --src: #1e3a5f; --srcbg: #f2f4f7; --stu: #1e3a5f; --stubg: #f2f4f7; --ok: #2f6b45; --okbg: #edf4ef;
+    --warn: #8a5a12; --warnbg: #f8f2e6; --bad: #9b2c2c; --badbg: #f8eded;
+  }
+  * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { font: 9.4pt/1.5 -apple-system, "SF Pro Text", "Segoe UI", Helvetica, Arial, sans-serif; color: var(--body); margin: 0; }
+  b, strong { color: var(--ink); }
+  code { font: 8.1pt/1.3 ui-monospace, "SF Mono", Menlo, Consolas, monospace; color: #1e293b; background: #f1f5f9; padding: .5px 3px; border-radius: 2px; }
+
+  /* ---- cover ---- */
+  .cover { height: 297mm; display: flex; flex-direction: column; break-after: page; }
+  .hero { background: #14243b; color: #fff; padding: 26mm 18mm 16mm; position: relative; overflow: hidden; }
+  .hero .kicker { font: 700 8pt -apple-system, Helvetica, sans-serif; letter-spacing: .18em; text-transform: uppercase; color: #9fb0c8; }
+  .hero h1 { font-size: 34pt; line-height: 1.05; margin: 4mm 0 4mm; color: #fff; letter-spacing: -.02em; font-weight: 800; }
+  .hero .sub { font-size: 12pt; line-height: 1.45; color: #c9d3e0; max-width: 150mm; }
+  .hero .meta { margin-top: 8mm; display: flex; gap: 3mm; flex-wrap: wrap; }
+  .hero .meta span { font-size: 8pt; color: #dbe2ea; background: transparent; border: 1px solid rgba(255,255,255,.28); padding: 1.2mm 3mm; border-radius: 2px; }
+  .hero .meta code { background: none; color: #fff; padding: 0; }
+  .cover-body { padding: 9mm 18mm 0; flex: 1; display: flex; flex-direction: column; }
+  .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3mm; }
+  .tile { border: 1px solid var(--line); border-top: 2px solid var(--ink); border-radius: 2px; padding: 3mm 3.2mm 3.2mm; background: #fff; }
+  .tile b { display: block; font-size: 17pt; line-height: 1.1; letter-spacing: -.01em; color: var(--ink); margin-bottom: 1mm; }
+  .tile span { color: var(--muted); font-size: 7.8pt; line-height: 1.35; display: block; }
+  .tile code { font-size: 7.2pt; }
+  .t-acad { --tc: var(--acad); } .t-skill { --tc: var(--skill); } .t-q { --tc: var(--q); } .t-src { --tc: var(--src); }
+  .cover h4 { font: 700 7.5pt -apple-system, Helvetica, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin: 9mm 0 3mm; }
+  .toc { display: grid; grid-template-columns: 1fr 1fr; gap: 2mm 6mm; }
+  .toc div { display: flex; gap: 3mm; align-items: flex-start; padding: 2.2mm 0; border-bottom: 1px solid var(--line); }
+  .toc i { font-style: normal; flex: none; width: 6.5mm; height: 6.5mm; border-radius: 2px; background: var(--tc); color: #fff; font: 700 8.5pt/6.5mm -apple-system, Helvetica, sans-serif; text-align: center; }
+  .toc b { display: block; font-size: 9.3pt; }
+  .toc span { font-size: 7.8pt; color: var(--muted); line-height: 1.35; }
+  .legend { display: flex; flex-wrap: wrap; gap: 2mm 5mm; align-items: center; font-size: 8pt; color: var(--muted); }
+  .sw { display: inline-block; width: 3mm; height: 3mm; border-radius: 2px; margin-right: 1.5mm; vertical-align: -.3mm; }
+  .cover-foot { margin-top: auto; padding: 6mm 0 10mm; font-size: 7.8pt; color: var(--muted); display: flex; justify-content: space-between; border-top: 1px solid var(--line); }
+
+  /* ---- sections ---- */
+  section { --c: #1e3a5f; --cbg: #f2f4f7; }
+  section.s-acad { --c: var(--acad); --cbg: var(--acadbg); }
+  section.s-skill { --c: var(--skill); --cbg: var(--skillbg); }
+  section.s-reason { --c: var(--q); --cbg: var(--qbg); }
+  section.s-stu { --c: var(--stu); --cbg: var(--stubg); }
+  section.s-conv { --c: var(--src); --cbg: var(--srcbg); }
+  section.s-cov { --c: var(--acad); --cbg: var(--acadbg); }
+  h2 { font-size: 15pt; color: var(--ink); margin: 2mm 0 4mm; break-before: auto; padding: 0 0 2.5mm; border-bottom: 2px solid var(--c); display: flex; align-items: center; gap: 3mm; letter-spacing: -.01em; break-after: avoid; }
+  h2 .num { flex: none; width: 9mm; height: 9mm; border-radius: 2px; background: var(--c); color: #fff; font-size: 12pt; line-height: 9mm; text-align: center; }
+  section + section { margin-top: 9mm; }
+  h3 { font-size: 11.2pt; color: var(--c); margin: 6mm 0 2mm; break-after: avoid; }
+  p { margin: 1.2mm 0 2.4mm; }
+  h2 + p, h3 + p, .file { break-after: avoid; }
+  h2 + p + *, h3 + p + *, h2 + *, .file + table { break-before: avoid; }
+  table.keep { break-inside: avoid; }
+  table.status { table-layout: fixed; } table.status th:nth-child(1) { width: 27%; } table.status th:nth-child(2) { width: 15%; } table.status th:nth-child(3) { width: 58%; }
+  table.status td:first-child code { white-space: normal; }
+  section.newpage { break-before: page; }
+  p, li { orphans: 3; widows: 3; }
+  ul, ol { margin: 1mm 0 2.5mm; padding-left: 5mm; }
+  li { margin: .8mm 0; }
+  li::marker { color: var(--c); }
+
+  /* ---- tables ---- */
+  table { border-collapse: separate; border-spacing: 0; width: 100%; margin: 1.5mm 0 4mm; font-size: 8.1pt; border: 1px solid var(--line); border-radius: 2px; overflow: hidden; break-inside: auto; }
   tr { break-inside: avoid; }
-  th, td { border-bottom: 1px solid var(--line); padding: 1.1mm 1.6mm; text-align: left; vertical-align: top; }
-  th { background: var(--soft); font-weight: 600; border-bottom: 1.2px solid #b9c1cf; }
-  td.n, th.n { text-align: right; white-space: nowrap; }
+  th, td { padding: 1.1mm 2.2mm; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+  tr:last-child td { border-bottom: none; }
+  th { background: #f5f6f8; color: var(--ink); font-weight: 650; font-size: 7.6pt; letter-spacing: .03em; text-transform: uppercase; border-bottom: 1px solid var(--line); }
+  th code { text-transform: none; background: none; padding: 0; }
+  td.n, th.n { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  td.n { font-weight: 600; color: var(--ink); }
   td:first-child code { white-space: nowrap; }
-  .file { margin: 4mm 0 1mm; font-weight: 600; break-after: avoid; }
-  .file code { font-size: 9pt; background: none; padding: 0; }
-  .file span { font-weight: 400; color: var(--muted); }
-  .note { background: var(--soft); border-left: 3px solid var(--accent); padding: 2mm 3mm; margin: 2mm 0 3mm; break-inside: avoid; }
-  .gap { color: #9a3412; font-weight: 600; }
-  .diagram { margin: 2mm 0 4mm; text-align: center; break-inside: avoid; }
+  tr.total th { text-transform: none; font-size: 8.6pt; }
+
+  /* ---- file headers, notes, badges ---- */
+  .file { margin: 5mm 0 1.5mm; break-after: avoid; display: flex; align-items: baseline; flex-wrap: wrap; gap: 1.5mm 2mm; padding-left: 2.5mm; border-left: 3px solid var(--c); }
+  .file code { font-size: 9pt; font-weight: 700; background: none; padding: 0; color: var(--ink); }
+  .file span { font-weight: 400; color: var(--muted); font-size: 8.4pt; }
+  .note { background: var(--cbg); border-left: 3px solid var(--c); border-radius: 0; padding: 2.5mm 3.5mm; margin: 3mm 0; break-inside: avoid; }
+  .badge { display: inline-block; font: 700 6.8pt/1 -apple-system, Helvetica, sans-serif; letter-spacing: .05em; text-transform: uppercase; padding: 1.1mm 1.8mm; border-radius: 2px; white-space: nowrap; }
+  .b-ok { background: var(--okbg); color: var(--ok); } .b-warn { background: var(--warnbg); color: var(--warn); }
+  .b-bad { background: var(--badbg); color: var(--bad); } .b-info { background: var(--qbg); color: var(--q); } .b-neutral { background: #eef0f3; color: #475569; }
+  .gap { font: 700 6.8pt/1 -apple-system, Helvetica, sans-serif; letter-spacing: .05em; text-transform: uppercase; padding: 1.1mm 1.8mm; border-radius: 2px; background: var(--badbg); color: var(--bad); }
+
+  /* ---- diagrams ---- */
+  .diagram { margin: 2mm 0 5mm; padding: 4mm 3mm 3mm; text-align: center; break-inside: avoid; background: var(--soft); border: 1px solid var(--line); border-radius: 2px; }
   .diagram svg { max-width: 100%; height: auto; }
-  .cap { font-size: 8.2pt; color: var(--muted); text-align: center; margin-top: 1mm; }
-  .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2mm; margin: 2mm 0 4mm; }
-  .tile { border: 1px solid var(--line); border-radius: 4px; padding: 2mm 2.5mm; }
-  .tile b { display: block; font-size: 14pt; }
-  .tile span { color: var(--muted); font-size: 8pt; }
-  .page-break { break-before: page; }
+  .diagram.compact svg { max-width: 70%; }
+  .diagram pre + pre { margin-top: 4mm; }
+  .cap { font-size: 7.9pt; color: var(--muted); text-align: center; margin-top: 2mm; }
   .mermaidTooltip { display: none; }
-  .note.end { margin-bottom: 0; }
-  pre.mermaid { visibility: hidden; }
+  pre.mermaid { margin: 0; visibility: hidden; }
   pre.mermaid[data-processed] { visibility: visible; }
+  .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3mm; margin: 0 0 5mm; align-items: start; }
+  .ent { border: 1px solid var(--line); border-radius: 2px; overflow: hidden; break-inside: avoid; background: #fff; }
+  .ent h5 { margin: 0; padding: 1.6mm 2.5mm; font: 700 8.4pt -apple-system, Helvetica, sans-serif; letter-spacing: .03em; color: var(--ink); background: #f2f4f7; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: .5mm 2mm; }
+  .ent h5 small { font: 7pt ui-monospace, Menlo, monospace; color: var(--muted); letter-spacing: 0; font-weight: 400; }
+  .ent ul { list-style: none; margin: 0; padding: 0; }
+  .ent li { margin: 0; padding: .8mm 2.5mm; border-top: 1px solid var(--line); display: flex; gap: 1.5mm; align-items: baseline; font-size: 7.8pt; }
+  .ent li:first-child { border-top: none; }
+  .ent li code { background: none; padding: 0; font-size: 7.6pt; color: var(--ink); }
+  .ent li em { font-style: normal; color: var(--muted); margin-left: auto; text-align: right; font-size: 7.2pt; }
+  .k { font: 700 6pt/1 -apple-system, Helvetica, sans-serif; padding: .7mm 1mm; border-radius: 2px; flex: none; }
+  .k.pk { background: #1e3a5f; color: #fff; } .k.fk { background: #e5e9ef; color: #1e3a5f; }
+  .e-bridge h5 { box-shadow: inset 3px 0 0 var(--c); }
+  .rules4 { display: grid; grid-template-columns: 1fr 1fr; gap: 3mm; margin: 2mm 0 4mm; }
+  .rules4 div { border: 1px solid var(--line); border-radius: 2px; padding: 2.8mm 3.2mm; background: #fff; break-inside: avoid; }
+  .rules4 b { display: block; color: var(--c); margin-bottom: .8mm; }
 </style>
 </head>
 <body>
 
-<h1>Kibo knowledge base schema</h1>
-<div class="sub">What the learning buddy knows about courses, rules, skills and questions, and how it uses that to reason about
-prerequisites, eligibility and skill coverage.</div>
-<div class="meta"><span>As of 5 December 2026</span><span>Files: <code>data/knowledge_base/</code></span></div>
-
+<div class="cover">
+<div class="hero">
+  <div class="kicker">Kibo · Learning Buddy · Data</div>
+  <h1>Knowledge base<br>schema</h1>
+  <div class="sub">What the learning buddy knows about courses, rules, skills and questions, and how it uses that to reason about
+  prerequisites, eligibility and skill coverage.</div>
+  <div class="meta"><span>As of 6 December 2026</span><span>Files: <code>data/knowledge_base/</code></span><span>Sources: <code>data/sources.csv</code></span></div>
+</div>
+<div class="cover-body">
+<h4>At a glance</h4>
 <div class="grid">
   <div class="tile"><b>1</b><span>programme in depth: B.Tech Chemical Engineering, 8 semesters</span></div>
   <div class="tile"><b>94 + 24</b><span>catalogue rows, plus 7 open electives and 17 minor courses</span></div>
   <div class="tile"><b>4 + core</b><span>career domains: AI &amp; ML, software, chemical, business &amp; finance</span></div>
-  <div class="tile"><b>67 / 340</b><span>skills / topics in the skill graph</span></div>
-  <div class="tile"><b>1,476</b><span>modules (study blocks), about 2,250 hours</span></div>
+  <div class="tile"><b>67 / 341</b><span>skills / topics in the skill graph</span></div>
+  <div class="tile"><b>1,480</b><span>modules (study blocks), about 2,250 hours</span></div>
   <div class="tile"><b>228 + 250</b><span>topic prerequisites (hard) + order links (soft)</span></div>
-  <div class="tile"><b>4,132</b><span>questions: 2,720 MCQ, 679 written, 733 hands-on</span></div>
-  <div class="tile"><b>7,625</b><span>rows in <code>sources.csv</code>, one per source used</span></div>
+  <div class="tile"><b>4,150</b><span>questions: 2,720 MCQ, 679 written, 751 hands-on</span></div>
+  <div class="tile"><b>7,797</b><span>rows in <code>sources.csv</code>, one per source used</span></div>
+</div>
+<h4>Inside</h4>
+<div class="toc">
+  <div style="--tc:var(--acad)"><i>1</i><p style="margin:0"><b>How it is organised</b><span>Two sides, one bridge, four rules that hold everywhere</span></p></div>
+  <div style="--tc:var(--acad)"><i>2</i><p style="margin:0"><b>Academic catalogue, rules, calendar</b><span>Courses, electives, minors, prerequisites, terms, timetable</span></p></div>
+  <div style="--tc:var(--acad)"><i>3</i><p style="margin:0"><b>Skill graph, goals, resources</b><span>Domains, topics, modules, goals, tracks, guidance goals, questions</span></p></div>
+  <div style="--tc:var(--acad)"><i>4</i><p style="margin:0"><b>How the buddy reasons over it</b><span>Prerequisites, three-valued eligibility, skill coverage</span></p></div>
+  <div style="--tc:var(--acad)"><i>5</i><p style="margin:0"><b>How student data joins it</b><span>Postgres tables that point in by id; assistant tokens</span></p></div>
+  <div style="--tc:var(--acad)"><i>6</i><p style="margin:0"><b>Conventions and checks</b><span>Ids, levels, status, traceability, startup checks, sources</span></p></div>
+  <div style="--tc:var(--acad)"><i>7</i><p style="margin:0"><b>Coverage of the required fields</b><span>Where each required field lives, and each file's status</span></p></div>
+</div>
+<h4>Key</h4>
+<div class="legend">
+  <span><span class="badge b-ok">verified</span> checked against its source</span>
+  <span><span class="badge b-warn">to be verified</span> / <span class="badge b-warn">assumed</span> in use, to be confirmed</span>
+  <span><span class="badge b-neutral">to be replaced</span> team draft, official list pending</span>
+</div>
+<div class="cover-foot"><span>Kibo (Learning Buddy) · knowledge base schema</span><span>Every count was read from the files on the date above</span></div>
+</div>
 </div>
 
-<h2>1. How the knowledge base is organised</h2>
+<section class="s-ov">
+<h2><span class="num">1</span>How the knowledge base is organised</h2>
 <p>The knowledge base is a folder of plain CSV and JSON files. It is the only source: the api reads it at startup, checks it, and
 refuses to start if anything is inconsistent. Questions and two catalogue tables are also copied into Postgres. A student's own data (record, goal, answers) lives
 in Postgres and points into the knowledge base by id.</p>
@@ -91,93 +195,75 @@ flowchart LR
   RS -.-> SRC
   G -.-> SRC
   Q -.-> SRC
-</pre><div class="cap">The academic side and the skill side meet at <code>course_topics.csv</code>; students meet both through course and topic ids.</div></div>
+  classDef acad fill:#ffffff,stroke:#475569,color:#0f172a
+  classDef skill fill:#ffffff,stroke:#475569,color:#0f172a
+  classDef q fill:#f2f4f7,stroke:#1e3a5f,color:#0f172a
+  classDef src fill:#f2f4f7,stroke:#1e3a5f,color:#0f172a
+  classDef stu fill:#ffffff,stroke:#475569,color:#0f172a
+  classDef dec fill:#f5f6f8,stroke:#64748b,color:#0f172a
+  classDef ok fill:#edf4ef,stroke:#2f6b45,color:#1f4a2f,font-weight:bold
+  classDef warn fill:#f8f2e6,stroke:#8a5a12,color:#5c3c0c,font-weight:bold
+  classDef bad fill:#f8eded,stroke:#9b2c2c,color:#6b1f1f,font-weight:bold
+  classDef bridge fill:#ffffff,stroke:#1e3a5f,stroke-width:2px,color:#1e3a5f
+  class C,OE,CL,R acad
+  class S,P,G,RS skill
+  class Q q
+  class SRC src
+  class CT bridge
+  style ACAD fill:#fafbfc,stroke:#94a3b8,stroke-dasharray:4 3,color:#475569
+  style SG fill:#fafbfc,stroke:#94a3b8,stroke-dasharray:4 3,color:#475569
+</pre><div class="cap">The academic side and the skill side meet at <code>course_topics.csv</code>; students meet both through course and topic ids. Dashed: every resource, goal evidence and question source, and every <code>guidance/</code> link, has a row in <code>sources.csv</code>.</div></div>
 
-<p>Four rules hold everywhere:</p>
-<ul>
-  <li><b>Stable ids with meaning.</b> A topic id names its domain and skill (<code>aiml_math_statistics.statistics_inference</code>); a module id extends its
-    topic's id. Ids never change; when topics are merged, the old ids live on in <code>core/aliases.csv</code>.</li>
-  <li><b>Every official file says how sure it is.</b> JSON files carry a <code>status</code> (and often <code>source</code>) line marking them
-    verified, assumed or placeholder. The eligibility code reads it: a rule from a stale or disputed source can't decide a check.</li>
-  <li><b>Levels 1–4 everywhere.</b> A topic has a level; a prerequisite needs its source topic up to a level; a course teaches a topic up to a
-    level; a goal or track can stop at a level. This is how partial coverage is expressed.</li>
-  <li><b>Nothing derived is stored.</b> Mastery, eligibility, coverage and the roadmap are recomputed from these files plus the student's records,
-    so a fix to a file takes effect on the next request.</li>
-</ul>
+<div class="rules4">
+  <div><b>Stable ids with meaning.</b>A topic id names its domain and skill (<code>aiml_math_statistics.statistics_inference</code>); a module id extends its
+    topic's id. Ids never change; when topics are merged, the old ids live on in <code>core/aliases.csv</code>.</div>
+  <div><b>Every official file says how sure it is.</b>JSON files carry a <code>status</code> (and often <code>source</code>) line marking them
+    verified, assumed or placeholder. The eligibility code reads it: a rule from a stale or disputed source can't decide a check.</div>
+  <div><b>Levels 1–4 everywhere.</b>A topic has a level; a prerequisite needs its source topic up to a level; a course teaches a topic up to a
+    level; a goal or track can stop at a level. This is how partial coverage is expressed.</div>
+  <div><b>Nothing derived is stored.</b>Mastery, eligibility, coverage and the roadmap are recomputed from these files plus the student's records,
+    so a fix to a file takes effect on the next request.</div>
+</div>
+</section>
 
-<h2>2. Academic catalogue, rules and calendar</h2>
+<section class="s-acad">
+<h2><span class="num">2</span>Academic catalogue, rules and calendar</h2>
 
 <div class="diagram"><pre class="mermaid">
-erDiagram
-  PROGRAMME ||--|{ COURSE : "offers, by semester"
-  COURSE ||--o{ COURSE : "slot has options"
-  OPEN_ELECTIVE }o--|{ COURSE : "fills a slot"
-  MINOR ||--|{ MINOR_COURSE : lists
-  COURSE ||--o{ COURSE_PREREQ : "needs passed"
-  COURSE ||--o{ SESSION : "meets at"
-  COURSE ||--o{ COURSE_TOPIC : teaches
-  MINOR_COURSE ||--o{ COURSE_TOPIC : teaches
-  OPEN_ELECTIVE ||--o{ COURSE_TOPIC : teaches
-  TERM ||--|{ COURSE : "runs the semester's"
-  RULES ||--|| PROGRAMME : "credit limit, grade scale"
-  PROGRAMME {
-    string id PK "btech_chemical"
-    string department_id
-    int semesters "8"
-  }
-  COURSE {
-    string course_id PK "CH5-DE1-A"
-    string programme FK
-    int semester
-    string name
-    string ltp "3-0-0"
-    int credits
-    string kind "core, slot, option, ..."
-    list slots "slots an option fills"
-    list streams "elective streams"
-  }
-  OPEN_ELECTIVE {
-    string course_id PK "OE-CS-201"
-    string department
-    int credits
-    list slots "CH5-OE1 ..."
-    map topics "topic to level"
-  }
-  MINOR {
-    string id PK "minor-cse"
-    string kind "minor, double_major"
-    int credits "40 or 80"
-    list courses
-  }
-  COURSE_PREREQ {
-    string course_id FK
-    list needs "course ids"
-  }
-  COURSE_TOPIC {
-    string course_id FK
-    string topic_id FK
-    int level "1-4"
-    string status "assumed"
-  }
-  SESSION {
-    string course_or_slot FK
-    string day
-    string start
-    string end
-    string kind "lecture, tutorial, lab"
-  }
-  TERM {
-    string term_id PK "2026-odd"
-    date teaching_start
-    date midsem
-    date endsem
-    list no_class_days
-  }
-</pre><div class="cap">The catalogue as the buddy reads it. <code>MINOR_COURSE</code> rows live inside <code>minors.json</code>.</div></div>
+flowchart LR
+  RULES["RULES"] -- "credit limit · grades" --> PROGRAMME["PROGRAMME"]
+  PROGRAMME -- "offers, by semester · 1:n" --> COURSE["COURSE"]
+  TERM["TERM"] -- "runs the semester's" --> COURSE
+  OPEN_ELECTIVE["OPEN_ELECTIVE"] -- "fills a slot" --> COURSE
+  COURSE -- "needs passed" --> COURSE_PREREQ["COURSE_PREREQ"]
+  COURSE -- "meets at · 1:n" --> SESSION["SESSION"]
+  COURSE -- "teaches" --> CT{{"COURSE_TOPIC<br/>to the skill graph"}}
+  OPEN_ELECTIVE -- "teaches" --> CT
+  MINOR["MINOR"] -- "lists · 1:n" --> MINOR_COURSE["MINOR_COURSE"]
+  MINOR_COURSE -- "teaches" --> CT
+  classDef acad fill:#ffffff,stroke:#475569,color:#0f172a,font-weight:bold
+  classDef skill fill:#ffffff,stroke:#475569,color:#0f172a,font-weight:bold
+  classDef q fill:#f2f4f7,stroke:#1e3a5f,color:#0f172a,font-weight:bold
+  classDef bridge fill:#ffffff,stroke:#1e3a5f,stroke-width:2px,color:#1e3a5f,font-weight:bold
+  class RULES,PROGRAMME,COURSE,TERM,OPEN_ELECTIVE,COURSE_PREREQ,SESSION,MINOR,MINOR_COURSE acad
+  class CT bridge
+</pre><div class="cap">How the catalogue fits together. Each card below is one entity and the file it lives in; <code>MINOR_COURSE</code> rows live inside <code>minors.json</code>, sessions inside <code>timetable.json</code>, terms inside <code>calendar.json</code>.</div></div>
+<div class="cards">
+<div class="ent "><h5>PROGRAMME<small>seed</small></h5><ul><li><span class="k pk">PK</span><code>id</code><em>btech_chemical</em></li><li><code>department_id</code></li><li><code>semesters</code><em>8</em></li></ul></div>
+<div class="ent "><h5>COURSE<small>courses.csv</small></h5><ul><li><span class="k pk">PK</span><code>course_id</code><em>CH5-DE1-A</em></li><li><span class="k fk">FK</span><code>programme</code></li><li><code>semester</code><em>1–8</em></li><li><code>name</code></li><li><code>ltp</code><em>3-0-0</em></li><li><code>credits</code></li><li><code>kind</code><em>core, slot, option …</em></li><li><code>slots</code><em>slots an option fills</em></li><li><code>streams</code><em>elective streams</em></li></ul></div>
+<div class="ent "><h5>OPEN_ELECTIVE<small>open_electives.json</small></h5><ul><li><span class="k pk">PK</span><code>course_id</code><em>OE-CS-201</em></li><li><code>department</code></li><li><code>credits</code></li><li><code>slots</code><em>CH5-OE1 …</em></li><li><code>topics</code><em>topic → level</em></li></ul></div>
+<div class="ent "><h5>MINOR<small>minors.json</small></h5><ul><li><span class="k pk">PK</span><code>id</code><em>minor-cse</em></li><li><code>kind</code><em>minor, double_major</em></li><li><code>credits</code><em>40 or 80</em></li><li><code>courses</code><em>course ids</em></li></ul></div>
+<div class="ent "><h5>MINOR_COURSE<small>minors.json</small></h5><ul><li><span class="k pk">PK</span><code>course_id</code></li><li><code>name</code></li><li><code>department</code></li><li><code>credits</code></li><li><code>topics</code><em>topic → level</em></li></ul></div>
+<div class="ent "><h5>COURSE_PREREQ<small>course_links.json</small></h5><ul><li><span class="k fk">FK</span><code>course_id</code></li><li><code>needs</code><em>course ids</em></li></ul></div>
+<div class="ent e-bridge"><h5>COURSE_TOPIC<small>course_topics.csv</small></h5><ul><li><span class="k fk">FK</span><code>course_id</code></li><li><span class="k fk">FK</span><code>topic_id</code></li><li><code>level</code><em>1–4</em></li><li><code>status</code><em>assumed</em></li><li><code>note</code></li></ul></div>
+<div class="ent "><h5>SESSION<small>timetable.json</small></h5><ul><li><span class="k fk">FK</span><code>course_or_slot</code></li><li><code>day</code></li><li><code>start, end</code></li><li><code>kind</code><em>lecture, tutorial, lab</em></li></ul></div>
+<div class="ent "><h5>TERM<small>calendar.json</small></h5><ul><li><span class="k pk">PK</span><code>term_id</code><em>2026-odd</em></li><li><code>teaching_start, end</code></li><li><code>midsem, endsem</code></li><li><code>recess</code></li><li><code>no_class_days</code><em>list</em></li></ul></div>
+<div class="ent "><h5>RULES<small>rules.json</small></h5><ul><li><code>grades</code><em>grade → points</em></li><li><code>credits_per_semester</code><em>{if, min, max, source}</em></li></ul></div>
+</div>
 
 <div class="file"><code>courses.csv</code> <span>· 94 rows · the programme's course structure</span></div>
 <table>
-<tr><th>Column</th><th>Meaning</th><th>Example</th></tr>
+<thead><tr><th>Column</th><th>Meaning</th><th>Example</th></tr></thead>
 <tr><td><code>course_id</code></td><td>Course code. A slot has its own code; the courses that can fill it are <code>option</code> rows naming it in <code>slots</code>.</td><td><code>CH5-DE1-A</code></td></tr>
 <tr><td><code>programme</code>, <code>semester</code></td><td>Programme and the semester the course is offered in (1–8).</td><td><code>btech_chemical</code>, 5</td></tr>
 <tr><td><code>name</code>, <code>ltp</code>, <code>credits</code></td><td>Title, lecture-tutorial-practical hours, credits.</td><td>Corrosion Engineering, 3-0-0, 9</td></tr>
@@ -188,14 +274,14 @@ erDiagram
 
 <div class="file"><code>open_electives.json</code> · <code>minors.json</code> <span>· courses from other departments</span></div>
 <table>
-<tr><th>Field</th><th>Meaning</th></tr>
+<thead><tr><th>Field</th><th>Meaning</th></tr></thead>
 <tr><td><code>courses[]</code></td><td><code>course_id</code>, <code>name</code>, <code>department</code>, <code>credits</code>, <code>ltp</code>, <code>description</code>, the slots an open elective can fill (<code>slots</code>), and <code>topics</code>: topic id → the level the course teaches it to. 7 open electives; 17 further minor and double-major courses.</td></tr>
 <tr><td><code>programmes[]</code></td><td>Minors and double majors: <code>id</code>, <code>kind</code> (<code>minor</code> or <code>double_major</code>), <code>name</code>, <code>department</code>, <code>credits</code> (40 or 80), <code>courses</code>. Four programmes.</td></tr>
 </table>
 
 <div class="file"><code>course_topics.csv</code> <span>· 106 rows over 47 courses and 91 topics · the bridge to the skill graph</span></div>
 <table>
-<tr><th>Column</th><th>Meaning</th></tr>
+<thead><tr><th>Column</th><th>Meaning</th></tr></thead>
 <tr><td><code>course_id</code>, <code>topic_id</code></td><td>A course of the programme and a topic of the skill graph it teaches.</td></tr>
 <tr><td><code>level</code></td><td>The level (1–4) the course teaches the topic to. A goal that needs more keeps the rest on its own side.</td></tr>
 <tr><td><code>status</code>, <code>note</code></td><td>How the mapping was made. Every current row is <code>assumed</code> (from the syllabus collected).</td></tr>
@@ -203,131 +289,151 @@ erDiagram
 
 <div class="file"><code>course_links.json</code> · <code>rules.json</code> · <code>calendar.json</code> · <code>timetable.json</code></div>
 <table>
-<tr><th>File</th><th>Holds</th></tr>
+<thead><tr><th>File</th><th>Holds</th></tr></thead>
 <tr><td><code>course_links.json</code></td><td><code>prerequisites</code>: course id → the courses it needs passed. 27 courses, mostly electives.</td></tr>
 <tr><td><code>rules.json</code></td><td><code>grades</code>: grade → points (A* to F; S and X are pass/fail and stay out of CGPA). <code>programmes.&lt;id&gt;.credits_per_semester</code>: a list of <code>{if, min, max, source}</code>; today one rule, at most 75 credits a semester.</td></tr>
-<tr><td><code>calendar.json</code></td><td><code>terms[]</code> (8 terms, 2025-odd to 2028-even): registration, teaching start and end, mid-sem and end-sem dates, recess, no-class days. <code>holidays[]</code>: 43 dated holidays.</td></tr>
+<tr><td><code>calendar.json</code></td><td><code>terms[]</code> (8 terms, 2025-odd to 2028-even): registration, teaching start and end, mid-sem and end-sem dates, recess, no-class days. <code>holidays[]</code>: 43 dated holidays, with <code>tentative</code> on a date that turns on moon sighting.</td></tr>
 <tr><td><code>timetable.json</code></td><td><code>times</code>: course or slot id → weekly sessions <code>{day, start, end, kind}</code>; 58 courses and slots, 161 sessions.</td></tr>
 </table>
+</section>
 
-<h2>3. The skill graph, goals and learning resources</h2>
+<section class="s-skill newpage">
+<h2><span class="num">3</span>The skill graph, goals and learning resources</h2>
 <p>One folder per career domain (<code>aiml</code>, <code>sde</code>, <code>chemical</code>, <code>cbf</code>) plus <code>core</code> for the topics several domains share.
-The graph was built offline from course catalogues and their teaching text (<code>goals-to-modules/</code>), then converted into these files.</p>
+The graph was built offline from course catalogues and their teaching text (<code>goals-to-modules/</code>), then converted into these files by <code>skill_graph_to_seed.py</code> and <code>goals_to_seed.py</code>. Topics added by hand after the graph was built (such as the FreeCAD topic <code>chemical_design.equipment_cad</code>) come from <code>apps/api/scripts/domain_extras/&lt;domain&gt;/</code> and are appended in the same conversion.</p>
 
 <div class="diagram"><pre class="mermaid">
-erDiagram
-  DOMAIN ||--|{ SKILL : groups
-  SKILL ||--|{ TOPIC : contains
-  TOPIC ||--|{ MODULE : "studied as"
-  TOPIC ||--o{ PREREQUISITE : "to start, need"
-  TOPIC ||--o{ ORDER_LINK : "better after"
-  MODULE ||--|{ RESOURCE : "learn from"
-  DOMAIN ||--|{ GOAL : offers
-  GOAL ||--|{ GOAL_TOPIC : needs
-  GOAL_TOPIC }o--|| TOPIC : names
-  DOMAIN ||--|{ TRACK : offers
-  TRACK }o--|{ TOPIC : targets
-  TOPIC ||--o{ QUESTION : "checked by"
-  TOPIC {
-    string topic_id PK "aiml_math_statistics.statistics_inference"
-    string skill_id FK
-    string name
-    int level "1-4"
-    int order
-    string description
-  }
-  MODULE {
-    string module_id PK
-    string topic_id FK
-    string title
-    int level
-    int minutes
-    int order
-    list also_topics
-    string source
-  }
-  PREREQUISITE {
-    string from_topic FK
-    string to_topic FK
-    int level "of from_topic needed"
-    string status "high, medium, low, review"
-    string note "why"
-  }
-  ORDER_LINK {
-    string from_topic FK
-    string to_topic FK
-    string confidence
-  }
-  RESOURCE {
-    string module_id FK
-    string name
-    string format "course, video, book, ..."
-    string url
-    int minutes
-    bool primary
-  }
-  GOAL_TOPIC {
-    string importance "MUST, SHOULD, COULD"
-    string why
-    string source "URL of the evidence"
-  }
-  TRACK {
-    string track_id PK
-    bool always_on
-    list targets
-    map importance "SHOULD or COULD"
-  }
-</pre><div class="cap">The skill side. <code>GOAL_TOPIC</code> entries sit inside each goal in <code>goals.json</code>.</div></div>
+flowchart LR
+  DOMAIN["DOMAIN"] -- "groups" --> SKILL["SKILL"]
+  SKILL -- "contains" --> TOPIC["TOPIC"]
+  TOPIC -- "studied as · 1:n" --> MODULE["MODULE"]
+  MODULE -- "learn from · 1:n" --> RESOURCE["RESOURCE"]
+  TOPIC -- "to start, need" --> PREREQUISITE["PREREQUISITE"]
+  TOPIC -- "better after" --> ORDER_LINK["ORDER_LINK"]
+  TOPIC -- "checked by · 1:n" --> QUESTION["QUESTION"]
+  DOMAIN -- "offers" --> GOAL["GOAL"]
+  GOAL -- "needs" --> GOAL_TOPIC["GOAL_TOPIC"]
+  GOAL_TOPIC -- "names" --> TOPIC
+  DOMAIN -- "offers" --> TRACK["TRACK"]
+  TRACK -- "targets" --> TOPIC
+  classDef acad fill:#ffffff,stroke:#475569,color:#0f172a,font-weight:bold
+  classDef skill fill:#ffffff,stroke:#475569,color:#0f172a,font-weight:bold
+  classDef q fill:#f2f4f7,stroke:#1e3a5f,color:#0f172a,font-weight:bold
+  classDef bridge fill:#ffffff,stroke:#1e3a5f,stroke-width:2px,color:#1e3a5f,font-weight:bold
+  class DOMAIN,SKILL,TOPIC,MODULE,RESOURCE,PREREQUISITE,ORDER_LINK,GOAL,GOAL_TOPIC,TRACK skill
+  class QUESTION q
+</pre><div class="cap">The skill side. <code>GOAL_TOPIC</code> entries sit inside each goal in <code>goals.json</code>; a question names one topic, which is how answers become mastery.</div></div>
+<div class="cards">
+<div class="ent "><h5>DOMAIN<small>domain.json</small></h5><ul><li><span class="k pk">PK</span><code>domain</code><em>aiml</em></li><li><code>name</code></li><li><code>shared</code><em>core only</em></li></ul></div>
+<div class="ent "><h5>SKILL<small>skills.csv</small></h5><ul><li><span class="k pk">PK</span><code>skill_id</code><em>aiml_math_statistics</em></li><li><code>name</code></li></ul></div>
+<div class="ent "><h5>TOPIC<small>topics.csv</small></h5><ul><li><span class="k pk">PK</span><code>topic_id</code><em>&lt;skill_id&gt;.&lt;slug&gt;</em></li><li><span class="k fk">FK</span><code>skill_id</code></li><li><code>name</code></li><li><code>level</code><em>1–4</em></li><li><code>order</code></li><li><code>description</code></li></ul></div>
+<div class="ent "><h5>MODULE<small>modules.csv</small></h5><ul><li><span class="k pk">PK</span><code>module_id</code><em>&lt;topic_id&gt;.&lt;slug&gt;</em></li><li><span class="k fk">FK</span><code>topic_id</code></li><li><code>title</code></li><li><code>level, minutes, order</code></li><li><code>also_topics, tags</code></li><li><code>status, source</code></li></ul></div>
+<div class="ent "><h5>RESOURCE<small>resources.csv</small></h5><ul><li><span class="k fk">FK</span><code>module_id</code></li><li><code>name, kind, format</code></li><li><code>section, url</code></li><li><code>minutes, difficulty</code></li><li><code>primary</code><em>true first</em></li></ul></div>
+<div class="ent "><h5>PREREQUISITE<small>prerequisites.csv</small></h5><ul><li><span class="k fk">FK</span><code>from_topic</code></li><li><span class="k fk">FK</span><code>to_topic</code></li><li><code>level</code><em>of from_topic</em></li><li><code>status</code><em>high … review</em></li><li><code>note</code><em>why</em></li></ul></div>
+<div class="ent "><h5>ORDER_LINK<small>order_links.csv</small></h5><ul><li><span class="k fk">FK</span><code>from_topic</code></li><li><span class="k fk">FK</span><code>to_topic</code></li><li><code>strength</code><em>soft</em></li><li><code>confidence</code></li></ul></div>
+<div class="ent "><h5>GOAL<small>goals.json</small></h5><ul><li><span class="k pk">PK</span><code>goal_id</code><em>data_scientist</em></li><li><code>name, description</code></li><li><code>topics</code><em>→ GOAL_TOPIC</em></li><li><code>tracks, exclude</code></li><li><code>suggested_tracks</code></li></ul></div>
+<div class="ent "><h5>GOAL_TOPIC<small>in goals.json</small></h5><ul><li><span class="k fk">FK</span><code>topic_id</code></li><li><code>importance</code><em>MUST, SHOULD, COULD</em></li><li><code>why</code></li><li><code>source</code><em>evidence URL</em></li></ul></div>
+<div class="ent "><h5>TRACK<small>tracks.json</small></h5><ul><li><span class="k pk">PK</span><code>track_id</code><em>foundations</em></li><li><code>always_on</code></li><li><code>targets</code><em>topic ids</em></li><li><code>importance</code><em>SHOULD or COULD</em></li></ul></div>
+<div class="ent e-q"><h5>QUESTION<small>questions/*.jsonl</small></h5><ul><li><span class="k pk">PK</span><code>id</code></li><li><code>version, hash</code></li><li><span class="k fk">FK</span><code>topic_id</code></li><li><code>kind, software, level</code></li><li><code>marking, grading</code></li></ul></div>
+</div>
 
-<table>
-<tr><th>File (per domain)</th><th class="n">Rows</th><th>Columns or fields</th></tr>
-<tr><td><code>domain.json</code></td><td class="n">5</td><td><code>domain</code>, <code>name</code></td></tr>
+<table class="keep">
+<thead><tr><th>File (per domain)</th><th class="n">Rows</th><th>Columns or fields</th></tr></thead>
+<tr><td><code>domain.json</code></td><td class="n">5</td><td><code>domain</code>, <code>name</code> (<code>shared</code> on <code>core</code>)</td></tr>
 <tr><td><code>skills.csv</code></td><td class="n">67</td><td><code>skill_id</code>, <code>name</code></td></tr>
-<tr><td><code>topics.csv</code></td><td class="n">340</td><td><code>topic_id</code>, <code>skill_id</code>, <code>name</code>, <code>level</code>, <code>order</code>, <code>description</code></td></tr>
-<tr><td><code>modules.csv</code></td><td class="n">1,476</td><td><code>module_id</code>, <code>topic_id</code>, <code>title</code>, <code>level</code>, <code>minutes</code>, <code>order</code>, <code>also_topics</code>, <code>tags</code>, <code>status</code>, <code>source</code></td></tr>
-<tr><td><code>prerequisites.csv</code></td><td class="n">228</td><td><code>from_topic</code>, <code>to_topic</code>, <code>level</code>, <code>status</code> (confidence: high, medium, low, review), <code>note</code> (the reason)</td></tr>
+<tr><td><code>topics.csv</code></td><td class="n">341</td><td><code>topic_id</code>, <code>skill_id</code>, <code>name</code>, <code>level</code>, <code>order</code>, <code>description</code></td></tr>
+<tr><td><code>modules.csv</code></td><td class="n">1,480</td><td><code>module_id</code>, <code>topic_id</code>, <code>title</code>, <code>level</code>, <code>minutes</code>, <code>order</code>, <code>also_topics</code>, <code>tags</code>, <code>status</code>, <code>source</code></td></tr>
+<tr><td><code>prerequisites.csv</code></td><td class="n">228</td><td><code>from_topic</code>, <code>to_topic</code>, <code>level</code>, <code>status</code> (confidence: high 66, medium 91, low 59, review 12), <code>note</code> (the reason)</td></tr>
 <tr><td><code>order_links.csv</code></td><td class="n">250</td><td><code>from_topic</code>, <code>to_topic</code>, <code>strength</code> (<code>soft</code>), <code>confidence</code></td></tr>
-<tr><td><code>resources.csv</code></td><td class="n">2,998</td><td><code>unit_id</code>, <code>module_id</code>, <code>topic_id</code>, <code>name</code>, <code>kind</code>, <code>format</code>, <code>section</code>, <code>url</code>, <code>minutes</code>, <code>difficulty</code>, <code>confidence</code>, <code>primary</code>, <code>from_domain</code></td></tr>
+<tr><td><code>resources.csv</code></td><td class="n">3,005</td><td><code>unit_id</code>, <code>module_id</code>, <code>topic_id</code>, <code>name</code>, <code>kind</code>, <code>format</code>, <code>section</code>, <code>url</code>, <code>minutes</code>, <code>difficulty</code>, <code>confidence</code>, <code>primary</code></td></tr>
 <tr><td><code>goals.json</code></td><td class="n">18</td><td>Per goal: <code>goal_id</code>, <code>name</code>, <code>description</code>, <code>topics</code> (topic id → <code>importance</code>, <code>why</code>, <code>source</code>), <code>skills</code>, <code>tracks</code>, <code>exclude</code>, <code>suggested_tracks</code></td></tr>
 <tr><td><code>tracks.json</code></td><td class="n">41</td><td>Per track: <code>track_id</code>, <code>name</code>, <code>description</code>, <code>always_on</code>, <code>targets</code>, <code>importance</code></td></tr>
 <tr><td><code>core/aliases.csv</code></td><td class="n">18</td><td><code>old_id</code>, <code>new_id</code>, <code>kind</code> (topic or module), <code>why</code>: merged ids that still resolve</td></tr>
 <tr><td><code>core/related.csv</code></td><td class="n">10</td><td><code>topic_a</code>, <code>topic_b</code>, <code>why</code>: similar topics kept apart</td></tr>
 </table>
-<p>Three shared files under <code>domains/</code> record hand corrections applied when the graph was converted: <code>splits.csv</code> (courses cut along their
-lectures), <code>minutes.csv</code> (module lengths) and <code>titles.csv</code> (readable titles).</p>
+<p>Rows are totals over the five folders. Three shared files under <code>domains/</code> record hand corrections applied when the graph was converted:
+<code>splits.csv</code> (253 study units from courses cut along their lectures), <code>minutes.csv</code> (439 module lengths, each with its <code>basis</code>) and
+<code>titles.csv</code> (3,425 readable titles).</p>
+
+<h3>Guidance goals</h3>
+<p><code>guidance/</code> holds four goals the buddy guides but does not track: UPSC Civil Services, a startup, MS abroad / PhD, and MBA / CAT. They have no
+topics, modules or mastery, so they sit outside the skill graph; a student may pick one alone or next to a tracked goal (<code>learner_settings.guidance_goal</code>).</p>
+<table>
+<thead><tr><th>File</th><th class="n">Rows</th><th>Fields</th></tr></thead>
+<tr><td><code>guidance/goals.json</code></td><td class="n">4</td><td>Per goal: <code>id</code> (<code>guide:upsc_cse</code>), <code>name</code>, <code>family</code>, <code>description</code>, <code>hours_per_week</code> (a low–high band with its basis),
+<code>skills</code> (a checklist of skill areas; some name <code>tracked_topics</code> in the graph), <code>courses</code> (catalogue courses, each with a one-line <code>why</code>, assumed),
+<code>milestones</code> (outside dates, each with <code>official_status</code>, <code>source_id</code> and <code>as_of</code>), and <code>can_verify</code> / <code>cannot_verify</code>: what the buddy can and can't check.
+The file carries <code>status</code>, <code>source</code> and <code>checked</code>.</td></tr>
+<tr><td><code>guidance/resources.csv</code></td><td class="n">145</td><td><code>for</code> (skill area), <code>rank</code>, <code>name</code>, <code>url</code>, <code>kind</code>, <code>provider</code>, <code>source_id</code> (its row in <code>sources.csv</code>), <code>note</code>. Linked, never copied.</td></tr>
+</table>
 
 <h3>Questions</h3>
-<p><code>questions/&lt;domain&gt;.jsonl</code> holds one JSON record per line; <code>questions/interview/</code> holds the 101 Interview Studio items.</p>
+<p><code>questions/&lt;domain&gt;.jsonl</code> holds one JSON record per line, 4,150 in all (<code>core</code> and <code>cses</code> have their own files);
+<code>questions/interview/</code> holds the 101 Interview Studio items. The api loads the bank into Postgres; the grader unpacks the hands-on tasks from the same files.</p>
 <table>
-<tr><th>Field</th><th>Meaning</th></tr>
+<thead><tr><th>Field</th><th>Meaning</th></tr></thead>
 <tr><td><code>id</code>, <code>version</code>, <code>hash</code></td><td>Stable id; the version goes up when the content (the hash) changes, so a grade always matches the task it was given for.</td></tr>
-<tr><td><code>domain</code>, <code>skill_id</code>, <code>topic_id</code></td><td>Where in the graph it checks mastery. This is the link that turns answers into topic mastery.</td></tr>
-<tr><td><code>kind</code>, <code>software</code>, <code>level</code></td><td><code>mcq</code> / <code>written</code> / <code>practical</code>; how it is answered (code, notebook, SQL, manual); level 1–3.</td></tr>
-<tr><td><code>statement_md</code>, <code>options</code>, <code>answer</code></td><td>The question, MCQ options and the key (never sent to the browser).</td></tr>
+<tr><td><code>domain</code>, <code>skill_id</code>, <code>topic_id</code>, <code>topic_name</code></td><td>Where in the graph it checks mastery. This is the link that turns answers into topic mastery.</td></tr>
+<tr><td><code>kind</code>, <code>software</code>, <code>level</code>, <code>difficulty</code></td><td><code>mcq</code> / <code>written</code> / <code>practical</code>; how it is answered and graded (table below); level 1–3.</td></tr>
+<tr><td><code>title</code>, <code>statement_md</code>, <code>options</code>, <code>answer</code></td><td>The question, MCQ options and the key (never sent to the browser).</td></tr>
 <tr><td><code>marking</code></td><td>Written answers: criteria, each with checks (what earns the point, what is not enough), plus strong, middle and weak examples.</td></tr>
-<tr><td><code>grading</code></td><td>Hands-on tasks: the challenge, files, hidden tests and rubric that the grader unpacks.</td></tr>
-<tr><td><code>objective</code>, <code>cognitive_action</code>, <code>sources</code></td><td>What it tests, Bloom-style action, and where its material comes from (URL and licence).</td></tr>
+<tr><td><code>grading</code></td><td>Hands-on tasks: the challenge, starter and reference files (binary files such as <code>.dwxmz</code>, <code>.FCStd</code> and case zips as base64), hidden tests and the rubric that the grader unpacks.</td></tr>
+<tr><td><code>editorial_md</code>, <code>languages</code></td><td>The worked answer shown after an attempt; the languages a code task accepts.</td></tr>
+<tr><td><code>objective</code>, <code>cognitive_action</code>, <code>sources</code>, <code>references</code></td><td>What it tests, Bloom-style action, where its material comes from, and the pages it cites (linked only).</td></tr>
 </table>
+<table>
+<thead><tr><th><code>kind</code></th><th><code>software</code></th><th class="n">Items</th><th>How it is graded</th></tr></thead>
+<tr><td><code>mcq</code></td><td><code>mcq</code></td><td class="n">2,720</td><td>The key, by code</td></tr>
+<tr><td><code>written</code></td><td><code>manual</code></td><td class="n">679</td><td>The model three times against the marking guide; every quote it gives must be found in the answer</td></tr>
+<tr><td><code>practical</code></td><td><code>code</code></td><td class="n">512</td><td>C++ or Python against hidden tests (307 adapted from the CSES Problem Set)</td></tr>
+<tr><td><code>practical</code></td><td><code>notebook</code></td><td class="n">203</td><td>A Jupyter notebook run in the sandbox: every cell must run, and graded variables are checked</td></tr>
+<tr><td><code>practical</code></td><td><code>sql</code></td><td class="n">18</td><td>Two SQL story cases of nine chapters, run on a sample and a hidden dataset</td></tr>
+<tr><td><code>practical</code></td><td><code>dwsim</code></td><td class="n">6</td><td>A DWSIM 10.2.16 flowsheet (mixer, heater, flash), re-run and checked against its targets</td></tr>
+<tr><td><code>practical</code></td><td><code>freecad</code></td><td class="n">6</td><td>A FreeCAD part (shaft, bracket, flange): dimensions, volume within about 0.1 %, fully constrained sketches</td></tr>
+<tr><td><code>practical</code></td><td><code>openfoam</code></td><td class="n">6</td><td>An OpenFOAM v2606 case, re-run: a cavity against Ghia, Ghia and Shin (1982), a channel against plane Poiseuille flow</td></tr>
+<tr class="total"><th>Total</th><th></th><th class="n">4,150</th><th></th></tr>
+</table>
+<p>The 18 DWSIM, FreeCAD and OpenFOAM tasks are written in <code>questions-generator/part-d/</code>. Each reference was built and run in the same engine images
+the grader uses and scores 100; each has at least one wrong answer that must lose the criteria its spec names, and some have alternates (another right
+answer) that must also score 100. Each of the 18, and the Ghia benchmark they are graded against, has a row in <code>sources.csv</code>.</p>
 
 <h3>Other files</h3>
 <table>
-<tr><th>File</th><th>Holds</th></tr>
+<thead><tr><th>File</th><th>Holds</th></tr></thead>
 <tr><td><code>opportunities.json</code></td><td>80 internships, programmes, competitions and projects: the skills each needs (<code>required</code>: skill → level), effort, eligibility, application window and official source.</td></tr>
 <tr><td><code>studio.json</code></td><td>Professors, projects and openings for the Studio page (placeholder).</td></tr>
-<tr><td><code>policy.json</code></td><td>The roadmap engine's tunable numbers: pace limits, buffer, cut thresholds, mastery score bars, and how many levels a grade vouches for.</td></tr>
+<tr><td><code>policy.json</code></td><td>The roadmap engine's tunable numbers: pace limits, buffer, cut thresholds, mastery score bars, and how many levels a grade vouches for (<code>grade_levels</code>).</td></tr>
 </table>
+</section>
 
-<h2>4. How the buddy reasons over it</h2>
+<section class="s-reason">
+<h2><span class="num">4</span>How the buddy reasons over it</h2>
 
 <h3>4.1 Prerequisites</h3>
 <p>Prerequisites exist at two grains, and both are checked against what the student has actually shown.</p>
-<div class="diagram"><pre class="mermaid">
+<div class="diagram compact"><pre class="mermaid">
 flowchart LR
   E["prerequisites.csv<br/>to start B, know A to level L"] --> K{"A known<br/>to level L?"}
   M["mastery of A<br/>answers on A's questions"] --> K
   GR["a passed course vouches for A<br/>to a level set by the grade"] --> K
   K -- no --> ADD["A's modules come first"]
   K -- yes --> SKIP["A is skipped"]
+  classDef acad fill:#ffffff,stroke:#475569,color:#0f172a
+  classDef skill fill:#ffffff,stroke:#475569,color:#0f172a
+  classDef q fill:#f2f4f7,stroke:#1e3a5f,color:#0f172a
+  classDef src fill:#f2f4f7,stroke:#1e3a5f,color:#0f172a
+  classDef stu fill:#ffffff,stroke:#475569,color:#0f172a
+  classDef dec fill:#f5f6f8,stroke:#64748b,color:#0f172a
+  classDef ok fill:#edf4ef,stroke:#2f6b45,color:#1f4a2f,font-weight:bold
+  classDef warn fill:#f8f2e6,stroke:#8a5a12,color:#5c3c0c,font-weight:bold
+  classDef bad fill:#f8eded,stroke:#9b2c2c,color:#6b1f1f,font-weight:bold
+  classDef bridge fill:#ffffff,stroke:#1e3a5f,stroke-width:2px,color:#1e3a5f
+  class E skill
+  class M q
+  class GR acad
+  class K dec
+  class ADD warn
+  class SKIP ok
 </pre><pre class="mermaid">
 flowchart LR
   L["course_links.json<br/>course → courses it needs"] --> P{"each one passed?"}
@@ -335,6 +441,22 @@ flowchart LR
   P -- yes --> Y["met"]
   P -- "failed or backlog" --> N["not met"]
   P -- "no grade yet" --> U["unknown"]
+  classDef acad fill:#ffffff,stroke:#475569,color:#0f172a
+  classDef skill fill:#ffffff,stroke:#475569,color:#0f172a
+  classDef q fill:#f2f4f7,stroke:#1e3a5f,color:#0f172a
+  classDef src fill:#f2f4f7,stroke:#1e3a5f,color:#0f172a
+  classDef stu fill:#ffffff,stroke:#475569,color:#0f172a
+  classDef dec fill:#f5f6f8,stroke:#64748b,color:#0f172a
+  classDef ok fill:#edf4ef,stroke:#2f6b45,color:#1f4a2f,font-weight:bold
+  classDef warn fill:#f8f2e6,stroke:#8a5a12,color:#5c3c0c,font-weight:bold
+  classDef bad fill:#f8eded,stroke:#9b2c2c,color:#6b1f1f,font-weight:bold
+  classDef bridge fill:#ffffff,stroke:#1e3a5f,stroke-width:2px,color:#1e3a5f
+  class L acad
+  class REC stu
+  class P dec
+  class Y ok
+  class N bad
+  class U warn
 </pre></div>
 <ul>
   <li><b>Topic level.</b> A hard edge says "to start <i>B</i>, know <i>A</i> up to level <i>L</i>". When a goal is chosen, the engine adds every topic the goal's topics depend on, through these edges, and orders the modules so nothing comes before what it builds on. Soft order links only break ties. A cycle stops the api at startup (<code>PREREQ_CYCLE</code>).</li>
@@ -354,10 +476,25 @@ flowchart LR
   DATA -- yes --> EV{"rule<br/>holds?"}
   EV -- yes --> MET["met"]
   EV -- no --> NOT["not met"]
+  classDef acad fill:#ffffff,stroke:#475569,color:#0f172a
+  classDef skill fill:#ffffff,stroke:#475569,color:#0f172a
+  classDef q fill:#f2f4f7,stroke:#1e3a5f,color:#0f172a
+  classDef src fill:#f2f4f7,stroke:#1e3a5f,color:#0f172a
+  classDef stu fill:#ffffff,stroke:#475569,color:#0f172a
+  classDef dec fill:#f5f6f8,stroke:#64748b,color:#0f172a
+  classDef ok fill:#edf4ef,stroke:#2f6b45,color:#1f4a2f,font-weight:bold
+  classDef warn fill:#f8f2e6,stroke:#8a5a12,color:#5c3c0c,font-weight:bold
+  classDef bad fill:#f8eded,stroke:#9b2c2c,color:#6b1f1f,font-weight:bold
+  classDef bridge fill:#ffffff,stroke:#1e3a5f,stroke-width:2px,color:#1e3a5f
+  class RULE acad
+  class FR,DATA,EV dec
+  class UNK warn
+  class MET ok
+  class NOT bad
 </pre></div>
 <p>Rules combine as <code>all_of</code> (met only if every rule is met) and <code>any_of</code> (for a group where one course will do). The buddy states a rule as fact only when its source is verified and valid for the term; otherwise it gives the rule together with its status.</p>
 <table>
-<tr><th>Check</th><th>Data it uses</th><th>Rule</th></tr>
+<thead><tr><th>Check</th><th>Data it uses</th><th>Rule</th></tr></thead>
 <tr><td>Credit load</td><td><code>rules.json</code> · <code>courses.csv</code> credits</td><td>At most 75 credits in a semester, including backlogs taken again.</td></tr>
 <tr><td>Elective choice</td><td><code>courses.csv</code> slots and options · <code>open_electives.json</code></td><td>A slot is filled only by a course listed for it, in that semester.</td></tr>
 <tr><td>Course prerequisites</td><td><code>course_links.json</code> · the record</td><td>Each listed course is checked against the record and shown as passed, not passed or not taken yet.</td></tr>
@@ -379,6 +516,22 @@ flowchart LR
   OWN -- no --> GAP{"already shown<br/>on its questions?"}
   GAP -- yes --> DONE["skipped"]
   GAP -- no --> PLAN["in the roadmap"]
+  classDef acad fill:#ffffff,stroke:#475569,color:#0f172a
+  classDef skill fill:#ffffff,stroke:#475569,color:#0f172a
+  classDef q fill:#f2f4f7,stroke:#1e3a5f,color:#0f172a
+  classDef src fill:#f2f4f7,stroke:#1e3a5f,color:#0f172a
+  classDef stu fill:#ffffff,stroke:#475569,color:#0f172a
+  classDef dec fill:#f5f6f8,stroke:#64748b,color:#0f172a
+  classDef ok fill:#edf4ef,stroke:#2f6b45,color:#1f4a2f,font-weight:bold
+  classDef warn fill:#f8f2e6,stroke:#8a5a12,color:#5c3c0c,font-weight:bold
+  classDef bad fill:#f8eded,stroke:#9b2c2c,color:#6b1f1f,font-weight:bold
+  classDef bridge fill:#ffffff,stroke:#1e3a5f,stroke-width:2px,color:#1e3a5f
+  class G,TR,NEED skill
+  class CT bridge
+  class OWN,GAP dec
+  class BYC acad
+  class DONE ok
+  class PLAN warn
 </pre></div>
 <ul>
   <li><b>What a goal needs.</b> <code>goals.json</code> names topics with an importance (MUST, SHOULD, COULD), the reason and a source URL. Prerequisites are added through the graph. When time is short, SHOULD and COULD work can be shortened; MUST work never is.</li>
@@ -386,39 +539,62 @@ flowchart LR
   <li><b>What the student has shown.</b> One mastery estimate per topic, from that topic's questions. A skill is mastered when its needed topics are mastered, re-checks pass and hands-on work passes.</li>
   <li><b>Goal fit of a course.</b> For an elective, open elective or minor, the share of the student's remaining goal gap the course covers: for each goal skill, its weight × how much of it the course teaches (level ratio) × how much the student still lacks.</li>
 </ul>
+</section>
 
-<h2>5. How student data joins the knowledge base</h2>
+<section class="s-stu">
+<h2><span class="num">5</span>How student data joins the knowledge base</h2>
 <p>Student data is not part of the knowledge base, but every reasoning step above joins it. These Postgres tables are seeded from
 the seed folder (<code>data/seed/</code>) and refer to the knowledge base only by id.</p>
 <table>
-<tr><th>Table</th><th>Key columns</th><th>Joins on</th></tr>
+<thead><tr><th>Table</th><th>Key columns</th><th>Joins on</th></tr></thead>
 <tr><td><code>students</code></td><td><code>programme_id</code>, <code>admission_year</code>, <code>current_semester</code>, <code>honours</code></td><td><code>courses.csv</code> programme and semester</td></tr>
 <tr><td><code>student_courses</code></td><td><code>course_id</code>, <code>semester</code>, <code>attempt</code>, <code>slot_id</code>, <code>grade</code>, <code>source</code></td><td>Course codes; grades via <code>rules.json</code> give CGPA and backlogs</td></tr>
-<tr><td><code>learner_settings</code></td><td><code>goal_variant_id</code> (e.g. <code>aiml:@data_scientist</code>), <code>hard_date</code>, <code>weekday_minutes</code>, <code>elective_choices</code>, <code>learning_formats</code>, <code>goals</code></td><td>Goal and tracks; preferred <code>resources.csv</code> formats</td></tr>
+<tr><td><code>learner_settings</code></td><td><code>goal_variant_id</code> (e.g. <code>aiml:@data_scientist</code>), <code>hard_date</code>, <code>weekday_minutes</code>, <code>elective_choices</code>, <code>learning_formats</code>, <code>goals</code></td><td>Goal and tracks; preferred <code>resources.csv</code> formats; a guidance goal by its <code>guide:</code> id (<code>guidance_goal</code>)</td></tr>
 <tr><td><code>attempts</code>, <code>learner_events</code></td><td><code>question_id</code>, <code>topic_id</code>, <code>correct</code>, <code>score</code>; started, finished, score events</td><td>Questions and topics: the evidence for mastery</td></tr>
 <tr><td><code>courses</code>, <code>grade_scale</code>, <code>questions</code></td><td>Copies of <code>courses.csv</code> + <code>open_electives.json</code>, the grade scale and the question bank</td><td>Loaded from the knowledge base; never edited by hand</td></tr>
 </table>
+<p>A student's own AI assistant can read the same data over MCP (<code>POST /mcp</code>) with a token made on the Profile page. The token table,
+<code>mcp_tokens</code>, keeps only a SHA-256 hash of each token and its scope; it joins no knowledge base file, and the assistant reaches the knowledge base
+only through the chat's own read tools.</p>
+</section>
 
-<h2>6. Conventions and checks</h2>
+<section class="s-conv">
+<h2><span class="num">6</span>Conventions and checks</h2>
 <table>
-<tr><th>Convention</th><th>Rule</th></tr>
+<thead><tr><th>Convention</th><th>Rule</th></tr></thead>
 <tr><td>Files</td><td>UTF-8. CSV with a header row; list cells separated by <code>;</code>. JSON objects carry <code>status</code> (and often <code>source</code>, <code>checked</code>, <code>valid_from</code>, <code>valid_to</code>).</td></tr>
-<tr><td>Ids</td><td>Skill <code>&lt;domain&gt;_&lt;area&gt;</code>; topic <code>&lt;skill_id&gt;.&lt;slug&gt;</code>; module <code>&lt;topic_id&gt;.&lt;slug&gt;</code>; course codes as the catalogue writes them; goal variants <code>&lt;domain&gt;:@&lt;goal_id&gt;</code>.</td></tr>
+<tr><td>Ids</td><td>Skill <code>&lt;domain&gt;_&lt;area&gt;</code>; topic <code>&lt;skill_id&gt;.&lt;slug&gt;</code>; module <code>&lt;topic_id&gt;.&lt;slug&gt;</code>; course codes as the catalogue writes them; goal variants <code>&lt;domain&gt;:@&lt;goal_id&gt;</code>; guidance goals <code>guide:&lt;slug&gt;</code>.</td></tr>
 <tr><td>Levels</td><td>1 to 4 for topics, prerequisites and course coverage; questions use 1 to 3.</td></tr>
 <tr><td>Time</td><td>Minutes everywhere (modules, resources, weekly availability).</td></tr>
 <tr><td>Status</td><td><code>verified</code>, <code>assumed</code> or <code>placeholder</code>, read from each file's <code>status</code> line; freshness decays with the age of its <code>checked</code> date.</td></tr>
-<tr><td>Traceability</td><td>Every resource URL, goal's evidence and question source has a row in <code>sources.csv</code> (data type, domain, source id, URL, licence, reuse status).</td></tr>
+<tr><td>Traceability</td><td>Every resource URL, goal's evidence, question source and guidance link has a row in <code>sources.csv</code> (data type, domain, source id, URL, locator, licence, reuse status, and the publisher's page that states the licence).</td></tr>
 </table>
 <p><b>Checked at startup.</b> The api refuses to start, naming the problem, on: duplicate ids across domains (<code>DUPLICATE_ID</code>), an alias that
-doesn't resolve (<code>BAD_ALIAS</code>), a link, track, goal or course mapping that names a missing topic, module or course (<code>UNKNOWN_TOPIC</code>,
-<code>UNKNOWN_MODULE</code>, <code>UNKNOWN_SKILL</code>, <code>UNKNOWN_COURSE</code>), a malformed track or goal (<code>BAD_TRACKS</code>, <code>BAD_GOALS</code>),
-a bad level or duration (<code>BAD_LEVEL</code>, <code>BAD_MINUTES</code>), bad electives, calendar or minor courses (<code>BAD_ELECTIVE</code>, <code>BAD_CALENDAR</code>,
-<code>BAD_MINOR_COURSE</code>), or a prerequisite cycle (<code>PREREQ_CYCLE</code>).</p>
+doesn't resolve (<code>BAD_ALIAS</code>), a link, track, goal or course mapping that names a missing topic, module, skill or course (<code>UNKNOWN_TOPIC</code>,
+<code>UNKNOWN_MODULE</code>, <code>UNKNOWN_SKILL</code>, <code>UNKNOWN_COURSE</code>), a malformed track or goal (<code>BAD_TRACKS</code>, <code>BAD_GOALS</code>,
+<code>BAD_NECESSITY</code>, <code>IMPORTANCE_MISMATCH</code>), a bad level, duration or course kind (<code>BAD_LEVEL</code>, <code>BAD_MINUTES</code>, <code>BAD_COURSE_KIND</code>),
+bad electives, calendar, holidays, source dates or minor courses (<code>BAD_ELECTIVE</code>, <code>BAD_CALENDAR</code>, <code>BAD_HOLIDAY</code>, <code>BAD_SOURCE_DATE</code>,
+<code>BAD_MINOR_COURSE</code>), a missing seed folder (<code>NO_SEED</code>), or a prerequisite cycle (<code>PREREQ_CYCLE</code>).</p>
 
-<h2 class="page-break">7. Coverage of the required fields</h2>
+<div class="file"><code>sources.csv</code> <span>· 7,797 rows · one per source used</span></div>
+<table class="keep">
+<thead><tr><th><code>data_type</code></th><th class="n">Rows</th><th>What it records</th></tr></thead>
+<tr><td>Learning resource link</td><td class="n">4,212</td><td>A module's resource: catalogue and exact URLs</td></tr>
+<tr><td>Collected teaching page</td><td class="n">2,739</td><td>A page whose text the skill graph was built from</td></tr>
+<tr><td>Question source</td><td class="n">326</td><td>307 CSES problems, the 18 simulation practicals, and the Ghia benchmark</td></tr>
+<tr><td>Collection reference</td><td class="n">183</td><td>A link recorded in a collection manifest</td></tr>
+<tr><td>Guidance resource</td><td class="n">140</td><td>A resource for a guidance goal</td></tr>
+<tr><td>Goal evidence</td><td class="n">124</td><td>The evidence behind a goal's topic (job data, syllabi)</td></tr>
+<tr><td>Book citation</td><td class="n">67</td><td>A book, cited and not copied</td></tr>
+<tr><td>Exam milestone</td><td class="n">6</td><td>An outside date for a guidance goal</td></tr>
+</table>
+</section>
+
+<section class="s-cov newpage">
+<h2><span class="num">7</span>Coverage of the required fields</h2>
 <p>Where each item the problem statement asks for lives, and what is not recorded yet.</p>
 <table>
-<tr><th>Required</th><th>Where</th></tr>
+<thead><tr><th>Required</th><th>Where</th></tr></thead>
 <tr><td>Course code, title, credits, semester</td><td><code>courses.csv</code>: <code>course_id</code>, <code>name</code>, <code>credits</code>, <code>semester</code> (plus <code>ltp</code>)</td></tr>
 <tr><td>Department</td><td>Programme courses: the programme's department (<code>programmes</code>, <code>departments</code> in the seed). Open electives and minor courses: their own <code>department</code> field.</td></tr>
 <tr><td>Syllabus and learning objectives</td><td>As topics: <code>course_topics.csv</code> (topic and level), with each topic's <code>description</code>; open electives and minor courses also have a <code>description</code>.</td></tr>
@@ -430,23 +606,28 @@ a bad level or duration (<code>BAD_LEVEL</code>, <code>BAD_MINUTES</code>), bad 
 <tr><td>CGPA or eligibility for minors</td><td>CGPA 8.0 for every minor and double major (a fixed rule in the app); programmes and courses in <code>minors.json</code>.</td></tr>
 <tr><td>Prerequisite rules</td><td>As above; checked three-valued against the record.</td></tr>
 <tr><td>Credit through online courses (NPTEL / SWAYAM)</td><td><span class="gap">Not recorded.</span></td></tr>
-<tr><td>Learning resources</td><td><code>resources.csv</code> (2,998 rows: course pages, lecture notes, videos, books, open courseware), each with a URL; licences in <code>sources.csv</code>.</td></tr>
-<tr><td>Exercises and assessment questions</td><td><code>questions/*.jsonl</code> (4,132) and <code>questions/interview/</code> (101)</td></tr>
+<tr><td>Learning resources</td><td><code>resources.csv</code> (3,005 rows: course pages, lecture notes, videos, books, open courseware), each with a URL; licences in <code>sources.csv</code>.</td></tr>
+<tr><td>Exercises and assessment questions</td><td><code>questions/*.jsonl</code> (4,150, of them 751 hands-on) and <code>questions/interview/</code> (101)</td></tr>
 </table>
 
 <h3>Status of each file</h3>
-<table>
-<tr><th>File</th><th>Status recorded in the file</th></tr>
-<tr><td><code>courses.csv</code></td><td>The programme's course structure, from the institute's documents.</td></tr>
-<tr><td><code>calendar.json</code></td><td>Assumed for 2026-27 to 2028-29, drafted from the previous year's calendar; to be confirmed.</td></tr>
-<tr><td><code>rules.json</code></td><td>Credit limit given by the project team, clause not yet recorded; grade scale assumed.</td></tr>
-<tr><td><code>course_topics.csv</code>, <code>course_links.json</code></td><td>Assumed, from syllabi and course names.</td></tr>
-<tr><td><code>open_electives.json</code>, <code>minors.json</code>, <code>timetable.json</code>, <code>studio.json</code></td><td>Placeholder, to be replaced with the institute's lists.</td></tr>
-<tr><td><code>goals.json</code></td><td>Draft for review; every goal topic cites its evidence.</td></tr>
-<tr><td>Skill graph CSVs</td><td>Built and audited offline; every hard prerequisite has a reason and a confidence.</td></tr>
+<table class="keep status">
+<thead><tr><th>File</th><th>Status</th><th>What the file says</th></tr></thead>
+<tr><td><code>goals.json</code></td><td><span class="badge b-ok">verified</span></td><td>Reviewed by the team; every goal topic cites its evidence.</td></tr>
+<tr><td>Skill graph CSVs</td><td><span class="badge b-ok">audited</span></td><td>Built and audited offline; every hard prerequisite has a reason.</td></tr>
+<tr><td>Question bank</td><td><span class="badge b-ok">verified</span></td><td>Every hands-on reference scores 100; every written item has a marking guide.</td></tr>
+<tr><td><code>guidance/goals.json</code></td><td><span class="badge b-ok">curated</span></td><td>Milestones copied from the cited official sources; courses mapped by hand.</td></tr>
+<tr><td><code>courses.csv</code></td><td><span class="badge b-warn">to be verified</span></td><td>From the institute's documents; to be checked against the current curriculum.</td></tr>
+<tr><td><code>course_topics.csv</code></td><td><span class="badge b-warn">to be verified</span></td><td>Mapped from syllabi and course names; to be checked against each syllabus.</td></tr>
+<tr><td><code>calendar.json</code></td><td><span class="badge b-warn">assumed</span></td><td>2026-27 onwards drafted from the institute's 2025-26 calendar; 2027 holidays official.</td></tr>
+<tr><td><code>rules.json</code></td><td><span class="badge b-warn">assumed</span></td><td>75-credit limit as given by the project team; grade scale assumed; clause to be recorded.</td></tr>
+<tr><td><code>course_links.json</code></td><td><span class="badge b-warn">assumed</span></td><td>Drafted from course names; to be replaced with the curriculum's prerequisite list.</td></tr>
+<tr><td><code>opportunities.json</code></td><td><span class="badge b-warn">mixed</span></td><td>About half are real programmes linked to official pages; the rest illustrative.</td></tr>
+<tr><td><code>open_electives.json</code>, <code>minors.json</code>, <code>timetable.json</code>, <code>studio.json</code></td><td><span class="badge b-neutral">to be replaced</span></td><td>Team drafts in the catalogue's format so every feature runs; official lists pending.</td></tr>
 </table>
-<div class="note end">Because each file's status is part of the schema, the buddy never states an assumed or placeholder rule as fact: it answers with the
+<div class="note">Because each file's status is part of the schema, the buddy never states an assumed or placeholder rule as fact: it answers with the
 status, and an eligibility check that depends on such a rule reports it.</div>
+</section>
 
 </body>
 </html>

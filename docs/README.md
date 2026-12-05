@@ -7,6 +7,7 @@ by path (for example `docs/assessment/mastery-checks.md, 2.1`), so keep a file's
 ```text
 docs/
 ├── architecture/      how the whole system fits together
+├── knowledge-base/    the knowledge base schema (HTML with Mermaid, printed to data/schema.pdf)
 ├── roadmap/           goals, domains, tracks and how the plan is scheduled
 ├── guidance-goals/    goals we guide but don't track: UPSC, startup, MS / PhD, MBA
 ├── assessment/        questions, checks, practice and the AI interviewer
@@ -27,6 +28,13 @@ docs/
 | [build_how_it_works.py](architecture/build_how_it_works.py) | Copies the diagrams from the Markdown into the page |
 | [user-journey.html](architecture/user-journey.html) | A student's journey, every branch |
 | [plan.md](architecture/plan.md) | The first prototype plan: onboarding → gap assessment → roadmap → practice → mastery → chat |
+
+## knowledge-base/
+
+| File | What it is |
+| --- | --- |
+| [schema.html](knowledge-base/schema.html) | The knowledge base schema: every file and field under `data/knowledge_base/`, with Mermaid diagrams; how prerequisites, eligibility and skill coverage are worked out; the required fields and each file's status |
+| [build_schema_pdf.py](knowledge-base/build_schema_pdf.py) | Prints it to `data/schema.pdf` with the web app's Mermaid and a local Chrome: `python3 docs/knowledge-base/build_schema_pdf.py` |
 
 ## roadmap/
 
@@ -102,4 +110,5 @@ prototypes. See [research-report/README.md](research-report/README.md).
 | --- | --- |
 | `problem-statement.pdf` | The problem statement |
 | `FORK_P0_Engineering_Handoff.xlsx` | The engineering handoff sheet for the FORK redesign |
+| `endterm-submission-guidelines.pdf` | The end-term submission guidelines |
 | `kurdi-2020-automatic-question-generation-review.pdf` | Kurdi et al., *A Systematic Review of Automatic Question Generation for Educational Purposes*, IJAIED 2020 |

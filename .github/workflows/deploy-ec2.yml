@@ -1,0 +1,76 @@
+# Deploy the whole app to the EC2 VM (deploy/ec2): uploads the checked-out branch over SSH, builds the images on the
+# VM and restarts what changed. Started only by hand: Actions → Deploy to EC2 → Run workflow, on the branch to deploy.
+#
+# One-time setup first: the VM (deploy/ec2/README.md), then deploy/ec2/setup-github.sh (the workflow's own SSH key,
+# the VM's host key, and the variables and secrets read below). data/ is in git, so the checkout brings it: commit
+# and push a data change before running this.
+name: Deploy to EC2
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: # one deploy at a time; a second run waits
+  group: deploy-ec2
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90 # the first build on a fresh VM is the slow one
+    env:
+      EC2_HOST: ${{ vars.EC2_HOST }}
+      EC2_USER: ${{ vars.EC2_USER }}
+      APP_DOMAIN: ${{ vars.APP_DOMAIN }}
+      LIVEKIT_DOMAIN: ${{ vars.LIVEKIT_DOMAIN }}
+      LIVEKIT_NODE_IP: ${{ vars.LIVEKIT_NODE_IP }}
+      LIVEKIT_API_KEY: ${{ vars.LIVEKIT_API_KEY }}
+      LIVEKIT_API_SECRET: ${{ secrets.LIVEKIT_API_SECRET }}
+      LLM_MODEL: ${{ vars.LLM_MODEL }}
+      LLM_API_BASE: ${{ vars.LLM_API_BASE }}
+      LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+      LLM_TIMEOUT_S: ${{ vars.LLM_TIMEOUT_S }}
+      LLM_MAX_TOKENS_BUDDY: ${{ vars.LLM_MAX_TOKENS_BUDDY }}
+      LLM_MAX_TOKENS_WRITTEN: ${{ vars.LLM_MAX_TOKENS_WRITTEN }}
+      LLM_MAX_TOKENS_MEMORY: ${{ vars.LLM_MAX_TOKENS_MEMORY }}
+      LLM_MAX_TOKENS_PROFILE: ${{ vars.LLM_MAX_TOKENS_PROFILE }}
+      LLM_MAX_TOKENS_BELL: ${{ vars.LLM_MAX_TOKENS_BELL }}
+      APP_TZ: ${{ vars.APP_TZ }}
+      BUDDY_LOOP: ${{ vars.BUDDY_LOOP }}
+      SEED_ADMIN_NAME: ${{ vars.SEED_ADMIN_NAME }}
+      SEED_ADMIN_EMAIL: ${{ vars.SEED_ADMIN_EMAIL }}
+      SEED_ADMIN_PASSWORD: ${{ secrets.SEED_ADMIN_PASSWORD }}
+      SEED_STUDENT_PASSWORD: ${{ secrets.SEED_STUDENT_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v7
+
+      # The workflow's own key (setup-github.sh made it), and the VM's host key: ssh refuses any other machine
+      - name: SSH key
+        env:
+          EC2_SSH_PRIVATE_KEY: ${{ secrets.EC2_SSH_PRIVATE_KEY }}
+          EC2_KNOWN_HOSTS: ${{ secrets.EC2_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$EC2_SSH_PRIVATE_KEY" >~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$EC2_KNOWN_HOSTS" >~/.ssh/known_hosts
+          echo "EC2_SSH_KEY_FILE=$HOME/.ssh/deploy_key" >>"$GITHUB_ENV"
+
+      - name: Deploy
+        run: |
+          set -euo pipefail
+          deploy/ec2/deploy.sh 2>&1 | tee deploy.log
+
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "### Deploy to EC2"
+            grep '^== Done:' deploy.log 2>/dev/null | sed 's/^== Done: /App: /' || echo "Not deployed: see the log above."
+          } >>"$GITHUB_STEP_SUMMARY"
+
+      - name: Forget the key
+        if: always()
+        run: rm -f ~/.ssh/deploy_key

@@ -1,0 +1,87 @@
+# Production on one VM (deploy/ec2/deploy.sh): layered over docker-compose.yml, run from the repo root as
+#   docker compose --env-file <.env> -f docker-compose.yml -f deploy/ec2/compose.prod.yml up -d
+#
+# What changes from local compose:
+#   - Caddy is the only way in: 80/443 (https for the page, /api and LiveKit's signalling) and LiveKit's media ports
+#     7881/tcp and 7882/udp. Every other port is unpublished, so Postgres, Redis and the grader are reachable only
+#     inside the compose network.
+#   - The page calls /api on its own address (built with an empty VITE_API_URL), as on Cloud Run.
+#   - Data persists: Postgres keeps its pgdata volume across deploys and reboots (no reset to the seed).
+#   - Everything restarts on its own after a crash or a reboot; Adminer doesn't start (profile "tools").
+# APP_DOMAIN, LIVEKIT_DOMAIN and LIVEKIT_NODE_IP come from the server's .env, which deploy.sh writes.
+
+x-always: &always
+  restart: unless-stopped
+
+services:
+  caddy:
+    <<: *always
+    image: caddy:2-alpine
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN:?set APP_DOMAIN}
+      LIVEKIT_DOMAIN: ${LIVEKIT_DOMAIN:?set LIVEKIT_DOMAIN}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp" # HTTP/3
+    volumes:
+      - ./deploy/ec2/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data # certificates: lose them and Let's Encrypt's rate limits can lock the domain out for days
+      - caddy-config:/config
+    depends_on:
+      - web
+      - api
+      - livekit
+
+  db:
+    <<: *always
+    ports: !reset []
+
+  redis:
+    <<: *always
+    ports: !reset []
+
+  api:
+    <<: *always
+    ports: !reset []
+    environment:
+      CORS_ORIGINS: '["https://${APP_DOMAIN}"]' # the websocket checks the page's Origin against it
+      COOKIE_SECURE: "true"
+      LIVEKIT_PUBLIC_URL: wss://${LIVEKIT_DOMAIN}
+      # Only Caddy can reach the api, so trust its X-Forwarded-For: sessions record the student's IP, not Caddy's
+      FORWARDED_ALLOW_IPS: "*"
+
+  web:
+    <<: *always
+    build:
+      args:
+        VITE_API_URL: "" # call /api on the page's own address (Caddy sends it to the api)
+    ports: !reset []
+    environment:
+      # The api is 'self'; the circles websocket and LiveKit are listed outright
+      CSP_CONNECT_SRC: wss://${APP_DOMAIN} wss://${LIVEKIT_DOMAIN} https://${LIVEKIT_DOMAIN}
+
+  livekit:
+    <<: *always
+    # Signalling (7880) goes through Caddy. Media comes straight in: browsers send it to LIVEKIT_NODE_IP (the
+    # Elastic IP), and AWS forwards that to the VM's private address. Both ports open in the security group.
+    ports: !override
+      - "7881:7881/tcp"
+      - "7882:7882/udp"
+
+  adminer:
+    profiles: ["tools"] # not started; see deploy/ec2/README.md to open it over SSH
+
+  grader-redis:
+    <<: *always
+
+  grader-api:
+    <<: *always
+    ports: !reset []
+
+  grader-coordinator:
+    <<: *always
+
+volumes:
+  caddy-data:
+  caddy-config:

@@ -1,0 +1,25 @@
+# The VM's front door (deploy/ec2/compose.prod.yml mounts it into the caddy service). Caddy gets and renews the
+# Let's Encrypt certificates itself, and sends http:// on to https://. Both names must already point at the VM's
+# Elastic IP (DNS A records) when it starts, or the certificate requests fail and are retried later.
+#
+#   https://{$APP_DOMAIN}       /api/* to the api (http, the circles websocket, streamed chat), the rest to web
+#   https://{$LIVEKIT_DOMAIN}   LiveKit's signalling websocket. Call media skips Caddy: 7881/tcp and 7882/udp
+#                               go straight to the livekit container.
+
+{$APP_DOMAIN} {
+	# The page and its api share one address, so the session cookie is first-party and needs no CORS
+	handle /api/* {
+		reverse_proxy api:8080 {
+			# Chat replies stream as they are written: pass every chunk on at once
+			flush_interval -1
+		}
+	}
+	# The built frontend. Its own nginx sets the CSP and the cross-origin isolation headers.
+	handle {
+		reverse_proxy web:80
+	}
+}
+
+{$LIVEKIT_DOMAIN} {
+	reverse_proxy livekit:7880
+}

@@ -19,7 +19,9 @@ The browser talks to the API, which holds every rule. Postgres keeps the facts, 
 the proposals, the question bank and the buddy's memory. Redis keeps login sessions, quizzes in progress and Study Circles' live updates.
 Code, SQL and engineering submissions go to a separate grader, which runs them in sandboxed executors with no
 network. The language model is reached through LiteLLM (GPT-5 by default) and only writes text. Study Together
-video calls run on the stack's own LiveKit server.
+video calls run on the stack's own LiveKit server. An assistant on the student's own computer can connect over MCP
+(`POST /mcp`, with a token from Profile): it gets the chat's read tools, and its change tools only store a preview
+that waits in the bell for the student.
 
 <!-- id: system -->
 ```mermaid
@@ -51,8 +53,10 @@ flowchart LR
   KB[["data/knowledge_base<br/>domains · catalogue · calendar<br/>question bank"]]
   LLM(["LLM via LiteLLM<br/>words only"])
   LK["LiveKit<br/>Study Together calls"]
+  AS["Student's own assistant<br/>any MCP client"]
 
   B -- "/api · lb_session cookie" --> R
+  AS -- "POST /mcp · token<br/>reads · previews only" --> R
   B <-->|WebRTC| LK
   R <--> PG
   R <--> RD
