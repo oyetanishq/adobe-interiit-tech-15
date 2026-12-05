@@ -96,37 +96,45 @@ td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 <p class="lead">Every fact about a student is written once. Mastery, the roadmap, the recommendation and the buddy's messages are all worked out from those facts each time they are read. Fixed rules make every decision. The language model only writes words, and every change to a plan is shown as a preview first and applied only when the student accepts it.</p>
 
 <h3>System</h3>
-<!--M:system--><div class="scroll mm"><pre class="mermaid">flowchart TB
-  WEB["Web app · React 19 + Vite"]
-  subgraph API["API · FastAPI"]
-    direction LR
-    ROUTES["Routes&lt;br/&gt;plan · practice · dashboard&lt;br/&gt;acads · chat · circles"]
-    COUNT["Counting rules"]
-    ENGINE["Roadmap engine&lt;br/&gt;pure function"]
-    MAST["Mastery&lt;br/&gt;topic · skill · goal"]
-    CHAT["Buddy chat&lt;br/&gt;tools · previews"]
+<!--M:system--><div class="scroll mm"><pre class="mermaid">flowchart LR
+  B["Browser&lt;br/&gt;web · React 19 + Vite · :5173"]
+  subgraph API["api · FastAPI · :8080"]
+    direction TB
+    R["Routes"]
+    ENG["Roadmap engine&lt;br/&gt;pure function + verifier"]
+    MAS["Mastery and checks&lt;br/&gt;evidence, BKT"]
+    CHAT["Buddy chat&lt;br/&gt;tools → previews"]
+    IS["Interview Studio"]
     PRO["Proactive loop&lt;br/&gt;every 15 min"]
+    R --&gt; ENG
+    R --&gt; MAS --&gt; ENG
+    R --&gt; CHAT --&gt; ENG
+    R --&gt; IS
   end
-  subgraph STORE["Storage and services"]
-    direction LR
-    PG[("Postgres&lt;br/&gt;facts · plans · proposals · memory")]
-    RD[("Redis&lt;br/&gt;sessions")]
-    KB[["Knowledge base&lt;br/&gt;seed files"]]
-    GR["Grader + sandboxed executor&lt;br/&gt;code · SQL · CAD"]
-    LLM(["Language model via LiteLLM&lt;br/&gt;words only"])
+  subgraph GR["grader · internal only"]
+    direction TB
+    GA["grader-api + coordinator"]
+    GRD[("grader Redis")]
+    EX["executors · no network&lt;br/&gt;C++ · Python, SQL, notebooks&lt;br/&gt;DWSIM · FreeCAD · OpenFOAM"]
+    GA --&gt; GRD
+    GA --&gt; EX
   end
-  WEB &lt;--&gt; ROUTES
-  ROUTES --&gt; COUNT --&gt; ENGINE
-  ROUTES --&gt; MAST --&gt; ENGINE
-  ROUTES --&gt; CHAT -- "change request" --&gt; ENGINE
-  ROUTES &lt;--&gt; RD
-  COUNT &lt;--&gt; PG
-  ROUTES -- "plans · proposals" --&gt; PG
-  ENGINE -. reads .-&gt; KB
-  ROUTES --&gt; GR
-  CHAT &lt;--&gt; LLM
-  PRO &lt;--&gt; LLM
-  PRO --&gt; PG</pre></div><!--/M:system-->
+  PG[("Postgres&lt;br/&gt;facts · plans · proposals&lt;br/&gt;questions · buddy memory")]
+  RD[("Redis&lt;br/&gt;sessions · quizzes · circles")]
+  KB[["data/knowledge_base&lt;br/&gt;domains · catalogue · calendar&lt;br/&gt;question bank"]]
+  LLM(["LLM via LiteLLM&lt;br/&gt;words only"])
+  LK["LiveKit&lt;br/&gt;Study Together calls"]
+
+  B -- "/api · lb_session cookie" --&gt; R
+  B &lt;--&gt;|WebRTC| LK
+  R &lt;--&gt; PG
+  R &lt;--&gt; RD
+  ENG -. "reads at startup" .-&gt; KB
+  R -- "submissions" --&gt; GA
+  GA -. "unpacks practicals at startup" .-&gt; KB
+  CHAT &amp; IS &amp; PRO --&gt; LLM
+  PRO --&gt; PG
+  R -- "tokens · webhooks" --&gt; LK</pre></div><!--/M:system-->
 <h3>How a fact travels</h3>
 <!--M:dataflow--><div class="scroll mm"><pre class="mermaid">flowchart TB
   subgraph DO["1 · The student does"]
@@ -204,13 +212,14 @@ td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
   classDef inst fill:#f1f2f4,stroke:#8a8f99,color:#10131a,font-style:italic
   classDef gap fill:#ffffff,stroke:#c1121f,stroke-dasharray:5 4,color:#6b7280
   classDef dec fill:#fffbe8,stroke:#10131a,color:#10131a
-  d1["Plans today in free time"]:::ru --&gt; d2["Bell reminder"]:::ai --&gt; d3["Studies · ticks done · logs time"]:::st --&gt; d4["Module check · 3 questions"]:::ru --&gt; d5{"Result"}:::dec
+  d1["Plans today in free time"]:::ru --&gt; d2["Bell reminder"]:::ai --&gt; d3["Studies · ticks done · logs time"]:::st --&gt; d4["Module check&lt;br/&gt;MCQs, then a written answer"]:::ru --&gt; d5{"Result"}:::dec
   d5 -- mastered --&gt; d6["Modules leave the plan&lt;br/&gt;re-check at 7/14/28 days"]:::ru
   d5 -- "weak, under 0.40" --&gt; d7["Prerequisite review&lt;br/&gt;goes first"]:::ru
   d5 -- "stuck, 10 answers" --&gt; d8["Offers a set or&lt;br/&gt;a worked example"]:::ai
+  d5 -- "two ways in, no gain" --&gt; d14["Escalates: another resource&lt;br/&gt;→ Study Circle → mentor"]:::ru
   d5 -- "check skipped" --&gt; d9["Ask again ·&lt;br/&gt;morning warm-up"]:::gap
   d5 -- "fast and strong" --&gt; d10["Skip a similar intro"]:::gap
-  d6 &amp; d7 &amp; d8 --&gt; d12["Evening check-in&lt;br/&gt;mood + reasons"]:::st --&gt; d13["Day record"]:::ru
+  d6 &amp; d7 &amp; d8 &amp; d14 --&gt; d12["Evening check-in&lt;br/&gt;mood + reasons"]:::st --&gt; d13["Day record"]:::ru
   d11["Doubt any time:&lt;br/&gt;Study Circle"]:::st</pre></div><!--/M:journey_day-->
 <h3>One week</h3>
 <!--M:journey_week--><div class="scroll mm"><pre class="mermaid">flowchart TB
@@ -220,8 +229,8 @@ td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
   classDef inst fill:#f1f2f4,stroke:#8a8f99,color:#10131a,font-style:italic
   classDef gap fill:#ffffff,stroke:#c1121f,stroke-dasharray:5 4,color:#6b7280
   classDef dec fill:#fffbe8,stroke:#10131a,color:#10131a
-  w1["Weekly check&lt;br/&gt;4 topics × 2 questions"]:::ru --&gt; w2{"2+ signals of one&lt;br/&gt;kind in 14 days?"}:::dec
-  w2 -- yes --&gt; w3["Asks: does that match?"]:::ai --&gt; w4["Fix for that cause&lt;br/&gt;re-checked after 7 days"]:::gap
+  w1["Weekly check&lt;br/&gt;4 topics: MCQs, then a written answer&lt;br/&gt;+ up to 3 due re-checks"]:::ru --&gt; w2{"2+ signals of one&lt;br/&gt;kind in 14 days?"}:::dec
+  w2 -- yes --&gt; w3["Asks: does that match?"]:::ai --&gt; w4["One small change to the next activity&lt;br/&gt;for that cause · undoable"]:::ru
   w2 -- no --&gt; w5{"Missed more than&lt;br/&gt;the spare time?"}:::dec
   w5 -- yes --&gt; w6["Goal date at risk&lt;br/&gt;shift · keep date · talk"]:::ai
   w5 -- no --&gt; w7["Fit it back in?&lt;br/&gt;shift · compress · myself"]:::ai
@@ -235,12 +244,14 @@ td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
   classDef inst fill:#f1f2f4,stroke:#8a8f99,color:#10131a,font-style:italic
   classDef gap fill:#ffffff,stroke:#c1121f,stroke-dasharray:5 4,color:#6b7280
   classDef dec fill:#fffbe8,stroke:#10131a,color:#10131a
-  s1["Academic calendar"]:::inst --&gt; s2["Exam weeks and 5 days before:&lt;br/&gt;100% college work"]:::ru
+  s1["Academic calendar"]:::inst --&gt; s2["Exam pause: no roadmap work&lt;br/&gt;7 days before and during exams&lt;br/&gt;2 rest days, then a ramp"]:::ru
   s3["Timed goal proofs&lt;br/&gt;mocks · interview sets"]:::st --&gt; s4["Ready-for-goal checks"]:::ru
   s5["Grades and CGPA"]:::inst --&gt; s6["Grade sets the start&lt;br/&gt;flags eligibility, credits"]:::ru --&gt; s7["Chooses an elective&lt;br/&gt;as a preview"]:::st --&gt; s8["Official registration"]:::inst
-  s9["60% restart after&lt;br/&gt;a silent week"]:::gap
-  s10["Next-semester&lt;br/&gt;recommendations"]:::gap
-  s11["Course clash check"]:::gap</pre></div><!--/M:journey_sem-->
+  s5 --&gt; s12["Minor or double major&lt;br/&gt;CGPA ≥ 8.0, in its window"]:::ru
+  s13["Registration window&lt;br/&gt;bell 14 and 3 days before"]:::ai --&gt; s7
+  s10["Electives ranked by goal fit&lt;br/&gt;past students' reviews · clash check"]:::ru --&gt; s7
+  s14["Welcome back after 4 days away&lt;br/&gt;one small first task"]:::ru
+  s9["60% restart after&lt;br/&gt;a silent week"]:::gap</pre></div><!--/M:journey_sem-->
 <h3>Next cycle · continuous</h3>
 <!--M:journey_next--><div class="scroll mm"><pre class="mermaid">flowchart TB
   classDef st fill:#ffffff,stroke:#5b6170,color:#10131a
@@ -277,95 +288,113 @@ td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 <tr><td data-l="Rule">The question was answered before</td><td data-l="Why">Only the first attempt measures what they knew</td><td data-l="Shown">"This time is practice"</td></tr>
 <tr><td data-l="Rule">A multiple-choice answer came in under 2 seconds</td><td data-l="Why">That's a guess. "I'm not sure yet" always counts, as wrong</td><td data-l="Shown">"Answered in under two seconds"</td></tr>
 <tr><td data-l="Rule">It was shown as a worked example first</td><td data-l="Why">They have seen the answer</td><td data-l="Shown">"You saw this as a worked example"</td></tr>
+<tr><td data-l="Rule">A written answer mostly pasted in (over 80%) or "typed" faster than 15 characters a second</td><td data-l="Why">It isn't the student's own writing</td><td data-l="Shown">"Most of this answer was pasted in"</td></tr>
+<tr><td data-l="Rule">A hands-on task submitted again within a day, or after it has counted three times</td><td data-l="Why">A task counts at its first full submit, then again a day later, up to three times</td><td data-l="Shown">"A hands-on task counts again a day after…"</td></tr>
 <tr><td data-l="Rule">A "run" in the code editor, or a submission the grader couldn't grade</td><td data-l="Why">That's not an answer</td><td data-l="Shown">Not listed as an answer</td></tr>
 </tbody></table></div>
-<p>A coding or written answer counts as correct from 70% of its marks. Code is run against hidden tests in a separate sandbox service. A written answer is marked against a guide: the model must quote the student's own words for each point (8 characters or more, found in the answer), and the code counts the points. So the model can't award a point for something the student didn't write.</p>
+<p>A hands-on task passes at 70% of its marks, a written answer at half its marks (3 of 6 checks). Below the pass mark an answer still moves the estimate by its marks (partial credit); the pass decides the "last three right" run and whether the topic has a produced answer. Code is run against hidden tests in a separate sandbox service. A written answer is marked against a guide: the model must quote the student's own words for each check it ticks (8 characters or more, found in the answer), and the code counts the points. Inside a check the answer is marked twice and a point counts only when both runs give it. So the model can't award a point for something the student didn't write. A right multiple-choice answer the student marked "Guessing" counts weakly; a wrong one marked "Certain" is recorded as a misconception, which the next check starts on with a written answer.</p>
 <div class="eng"><b>For engineers</b><code>answers.all_answers()</code> applies the rules on read; <code>answers.events()</code> turns counted answers into <code>answer</code> events. <code>engine.events()</code> = <code>learner_events</code> (started, finished, claim) + those answer events + <code>method</code> events. <code>score</code> rows still exist for history pages and the streak, but mastery doesn't read them. Plans are the one stored output: <code>save_plan</code> appends a version under a row lock.</div>
 
-<h2>2. How mastery is checked today</h2>
-<p><strong>Changed 3 Dec 2026:</strong> the quiz described below is replaced by <em>checks</em>, a ladder of multiple choice, a written answer and a hands-on task, with partial credit and a rule that a topic is mastered only after a written or hands-on answer at 70% or more. See <code>docs/assessment/mastery-checks.md</code>, section 9, for what was built.</p>
-<p>A student meets seven kinds of check. Four of them, the ones on the daily path, ask only multiple-choice questions. Written answers and hands-on tasks have their own graders, but the student reaches them from Practice or a timed set, not from the daily plan. Whatever the check, every answer goes through the same counting rules (section 1), and each counted answer becomes one step of the topic's estimate (section 3).</p>
+<h2>2. How mastery is checked: the check ladder</h2>
+<p>Since 3 Dec 2026 a <em>check</em> replaces the old multiple-choice quiz. It climbs a ladder, like a driving test: theory first, then driving with the examiner. Rung 1 <b>recognise</b> is multiple choice, marked by code. Rung 2 <b>explain</b> is a 150–300 word written answer, marked by the model against a guide. Rung 3 <b>do</b> is a hands-on task, run against hidden tests in the sandbox. A check's purpose decides how far up it may climb. Whatever the check, every answer goes through the same counting rules (section 1), and each counted answer becomes one step of the topic's estimate (section 3).</p>
 <!--M:assess--><div class="scroll mm"><pre class="mermaid">flowchart LR
   classDef st fill:#ffffff,stroke:#5b6170,color:#10131a
   classDef ai fill:#edf3f9,stroke:#0b4f8a,color:#10131a
   classDef ru fill:#fbeff0,stroke:#c1121f,color:#10131a
   subgraph WHERE["Where the student meets it"]
     direction TB
-    C1["Skill check · onboarding&lt;br/&gt;≤ 24 MCQ, adaptive by topic"]:::st
-    C2["Module check · daily task&lt;br/&gt;3 / 5 / 10 MCQ by session length"]:::st
-    C3["Weekly check&lt;br/&gt;4 topics × 2 MCQ&lt;br/&gt;+ up to 3 re-checks × 1 MCQ"]:::st
-    C4["Practise · Mastery page&lt;br/&gt;topic quiz, MCQ"]:::st
-    C5["Hands-on task · Practice&lt;br/&gt;code · SQL · notebook · CAD"]:::st
-    C6["Written answer · Practice"]:::st
+    C0["Skill check · onboarding&lt;br/&gt;≤ 24 MCQ, adaptive by topic"]:::st
+    C1["daily · Home&lt;br/&gt;rung 1: 3–4 MCQ"]:::st
+    C2["checkpoint · end of a module&lt;br/&gt;rung 1, then always rung 2"]:::st
+    C3["weekly · practice&lt;br/&gt;rungs 1–2 in the time"]:::st
+    C4["recheck&lt;br/&gt;one level-3 written item"]:::st
+    C5["prove it · roadmap step&lt;br/&gt;rung 3: one hands-on task"]:::st
+    C6["test-out · a passed course&lt;br/&gt;up to 6 MCQ, 70% to pass"]:::st
     C7["Timed sets&lt;br/&gt;coding mock · interview · SQL&lt;br/&gt;mixed · skill quiz"]:::st
   end
   subgraph GRADE["Graded by"]
     direction TB
     G1["Option match&lt;br/&gt;in the API"]:::ru
     G2["Grader + sandbox&lt;br/&gt;hidden tests, rubric %"]:::ru
-    G3["Model ticks checks with quotes&lt;br/&gt;code counts the points"]:::ai
+    G3["Model ticks checks with quotes, twice&lt;br/&gt;code counts points both runs gave"]:::ai
   end
   subgraph COUNT["Counting rules"]
     direction TB
-    K1{"First attempt?&lt;br/&gt;not rushed?&lt;br/&gt;not a worked example?"}:::ru
-    K2["score ≥ 0.70 → right&lt;br/&gt;else wrong"]:::ru
+    K1{"First attempt? not rushed?&lt;br/&gt;not a worked example? not pasted?"}:::ru
+    K2["pass: written ≥ half the marks&lt;br/&gt;hands-on ≥ 70%"]:::ru
   end
-  C1 &amp; C2 &amp; C3 &amp; C4 --&gt; G1
-  C7 --&gt; G1 &amp; G2 &amp; G3
+  C0 &amp; C1 &amp; C6 --&gt; G1
+  C2 &amp; C3 --&gt; G1 &amp; G3
+  C4 --&gt; G3
   C5 --&gt; G2
-  C6 --&gt; G3
-  G2 &amp; G3 --&gt; K2 --&gt; K1
-  G1 --&gt; K1
-  K1 -- yes --&gt; B["One BKT step on the topic&lt;br/&gt;guess 0.25 MCQ · 0.05 task"]:::ru
+  C7 --&gt; G1 &amp; G2 &amp; G3
+  G1 &amp; G2 &amp; G3 --&gt; K1
+  K1 -- yes --&gt; K2 --&gt; B["One BKT step by the marks&lt;br/&gt;guess 0.20–0.30 MCQ · 0.05 written · 0.03 task"]:::ru
   K1 -- no --&gt; P["Kept as practice"]:::st
   B --&gt; M["Topic state · level 2 or 3&lt;br/&gt;skill rules · goal gap"]:::ru
   C7 -- "set passed" --&gt; M</pre></div><!--/M:assess-->
 <div class="scroll"><table class="stack">
-<thead><tr><th>Check</th><th>Where</th><th>What it asks</th><th>Graded by</th><th>What it feeds</th></tr></thead>
+<thead><tr><th>Check</th><th>Opened from</th><th>What it asks</th><th>Graded by</th><th>What it feeds</th></tr></thead>
 <tbody>
 <tr><td data-l="Check"><b>Skill check</b></td><td data-l="Where">Onboarding, once per goal</td><td data-l="Asks">Up to <span class="red">24</span> MCQs, adaptive by topic (section 5)</td><td data-l="Graded">Option match in the API</td><td data-l="Feeds">A pass (3 of 3) makes the topic <i>provisional</i>; a miss marks a gap</td></tr>
-<tr><td data-l="Check"><b>Module check</b></td><td data-l="Where">Dashboard task, My Journey</td><td data-l="Asks"><span class="red">3 · 5 · 10</span> MCQs on the module's topic, by the student's session length (5 when unset)</td><td data-l="Graded">Option match</td><td data-l="Feeds">Counted answers; finishing it ticks the module</td></tr>
-<tr><td data-l="Check"><b>Weekly check</b></td><td data-l="Where">Dashboard, once a week</td><td data-l="Asks"><span class="red">4</span> of this week's topics × <span class="red">2</span> MCQs, plus up to <span class="red">3</span> due re-checks × 1 MCQ</td><td data-l="Graded">Option match</td><td data-l="Feeds">Counted answers; the week's result shapes today's recommendation. A wrong re-check loses mastery</td></tr>
-<tr><td data-l="Check"><b>Topic quiz</b></td><td data-l="Where">Mastery page "Practise", the 3-question check when no task stands out</td><td data-l="Asks">MCQs on one topic, 3 to 10</td><td data-l="Graded">Option match</td><td data-l="Feeds">Counted answers</td></tr>
-<tr><td data-l="Check"><b>Hands-on task</b></td><td data-l="Where">Practice → a topic's tasks</td><td data-l="Asks">Code (C++ or Python), SQL, a notebook, DWSIM, FreeCAD or OpenFOAM</td><td data-l="Graded">The grader: sandboxed run, hidden tests, rubric marks to a %</td><td data-l="Feeds">One answer, right from <span class="red">70%</span>. A right one is the "hands-on pass" that lifts a mastered topic to level 3</td></tr>
-<tr><td data-l="Check"><b>Written answer</b></td><td data-l="Where">Practice → a topic's tasks</td><td data-l="Asks">A 150–300 word answer to an interview-style task</td><td data-l="Graded">The model ticks the marking guide's checks, each with a word-for-word quote; code checks the quotes and counts the points</td><td data-l="Feeds">One answer, right from <span class="red">70%</span>; counts toward a skill's transfer rule</td></tr>
-<tr><td data-l="Check"><b>Timed sets</b></td><td data-l="Where">Mastery → Ready for the goal</td><td data-l="Asks">Coding mock (3 tasks, 60 min) · interview set (3 written, 45 min) · SQL set (3, 45 min) · mixed set (12 MCQ, 15 min) · skill quiz (10 MCQ, 12 min)</td><td data-l="Graded">The grader, the written-answer grader or option match, by item</td><td data-l="Feeds">Each answer counts like any other. The set's own bar (2 of 3 tasks solved, 75% rubric, 70%) is the goal's proof, and a skill quiz stands in for hands-on work where the bank has none</td></tr>
+<tr><td data-l="Check"><b>daily</b></td><td data-l="Where">Home's 3-question check</td><td data-l="Asks">Rung 1 only: <span class="red">3–4</span> MCQs in the module's band</td><td data-l="Graded">Option match</td><td data-l="Feeds">Counted answers</td></tr>
+<tr><td data-l="Check"><b>checkpoint</b></td><td data-l="Where">The end of a roadmap module, or a test the student added</td><td data-l="Asks">MCQs, then <b>always</b> one written answer, even when time is up</td><td data-l="Graded">Option match, then the written-answer marker</td><td data-l="Feeds">Counted answers. The module is ticked only after the written answer (or when its band has none)</td></tr>
+<tr><td data-l="Check"><b>weekly</b></td><td data-l="Where">Home, once a week: <span class="red">4</span> of this week's topics, plus up to <span class="red">3</span> due re-checks</td><td data-l="Asks">Rungs 1–2 inside its share of <span class="red">15</span> minutes</td><td data-l="Graded">Option match, written-answer marker</td><td data-l="Feeds">Counted answers; the week's result shapes today's recommendation</td></tr>
+<tr><td data-l="Check"><b>practice</b></td><td data-l="Where">Mastery, My Journey, Practice</td><td data-l="Asks">Rungs 1–2 inside the session length (7 · 10 · 15 min)</td><td data-l="Graded">Option match, written-answer marker</td><td data-l="Feeds">Counted answers</td></tr>
+<tr><td data-l="Check"><b>recheck</b></td><td data-l="Where">Mastery's "Re-check", or the weekly panel</td><td data-l="Asks">One written item at level 3 (a level-3 MCQ when none is left)</td><td data-l="Graded">Written-answer marker</td><td data-l="Feeds">A wrong re-check loses mastery</td></tr>
+<tr><td data-l="Check"><b>prove it</b></td><td data-l="Where">A roadmap step, booked when a level-3 goal topic reaches <span class="red">0.85</span> without a hands-on pass</td><td data-l="Asks">Rung 3: one hands-on task, 25–40 min (rung 2 when the topic has no task left)</td><td data-l="Graded">The grader: sandboxed run, hidden tests, rubric marks to a %</td><td data-l="Feeds">A pass at <span class="red">70%</span> lifts a mastered topic to level 3. Not passed, it is booked again, up to 3 times</td></tr>
+<tr><td data-l="Check"><b>test-out</b></td><td data-l="Where">A roadmap step for a topic a passed course covers</td><td data-l="Asks">Rung 1: up to <span class="red">6</span> MCQs, 15 min</td><td data-l="Graded">Option match</td><td data-l="Feeds"><span class="red">70%</span> right from 3 or more: the topic counts as known up to the level the grade vouches for</td></tr>
+<tr><td data-l="Check"><b>Timed sets</b></td><td data-l="Where">Mastery → Ready for the goal</td><td data-l="Asks">Coding mock (3 tasks, 60 min) · interview set (3 written, 45 min) · SQL set (3, 45 min) · mixed set (12 MCQ, 15 min) · skill quiz (10 MCQ, 12 min)</td><td data-l="Graded">The grader, the written-answer marker or option match, by item</td><td data-l="Feeds">Each answer counts like any other. The set's own bar (2 of 3 tasks solved, 75% rubric, 70%) is the goal's proof, and a skill quiz stands in for hands-on work where the bank has none</td></tr>
 </tbody></table></div>
-<h3>Which questions a check asks</h3>
-<p>A module's level (1–4) is how deep its whole topic sits in the domain, and every module of a topic shares it. A question's level (1–3) is difficulty inside the topic. So the module's <em>position</em> in its topic decides which question levels a check may ask: <code>lo = ⌊3·position/modules⌋ + 1</code>, <code>hi = ⌈3·(position+1)/modules⌉</code>. Six modules ask levels 1, 1, 2, 2, 3, 3; a one-module topic climbs from 1 to 3 in one check. A topic quiz or weekly check uses the first module the student hasn't finished; a re-check asks level 3 first. Nothing above the band is asked: new questions in the band come first (written for that module first, where its title named a concept), then new ones a level lower, then repeats as practice. The pick is seeded per student and asked easiest first (<code>api/question_levels.py</code>). The skill check keeps its own seeded shuffle.</p>
+<h3>How a check climbs</h3>
+<code class="f">rung 1   ask the unseen MCQ in the band whose chance of a right answer is closest to 0.70
+         after each answer the estimate p moves (section 3)
+stop     p &lt; 0.40 after 2+ answers            → end early; the prerequisite is reviewed
+climb    last 2 right and p ≥ 0.60            → rung 2 (checkpoint, weekly, practice)
+rung 2   one unseen written item at or below the band, the module's own first
+rung 3   one hands-on task (prove it); its first full submit is posted back to the check
+start    a topic with an open misconception or an unverified hands-on pass starts on rung 2
+skip     a rung with no item the student hasn't met is skipped; nothing is repeated as evidence</code>
+<p>An item's chance of a right answer comes from its difficulty: <code>P(right) = g + (1 − g) / (1 + e^−(θ − b))</code>, where θ is the student's ability on the topic and b the item's difficulty. b starts from the item's level (−1, 0, +1) and its kind of thinking; once an item has 30 first answers, an Elo update over every first answer measures it instead (recomputed at most once a day).</p>
+<h3>Which questions a check may ask</h3>
+<p>A module's level (1–4) is how deep its whole topic sits in the domain, and every module of a topic shares it. A question's level (1–3) is difficulty inside the topic. So the module's <em>position</em> in its topic decides the band of question levels a check may ask: <code>lo = ⌊3·position/modules⌋ + 1</code>, <code>hi = ⌈3·(position+1)/modules⌉</code>. Six modules ask levels 1, 1, 2, 2, 3, 3; a one-module topic climbs from 1 to 3 in one check. A check opened from a topic rather than a module uses the first module the student hasn't finished. Nothing above the band is asked (<code>api/question_levels.py</code>). The skill check keeps its own seeded shuffle.</p>
 <div class="scroll"><table>
-<thead><tr><th>In the bank (4,121 items, 150 topics)</th><th class="n">Items</th><th>Reached from the daily plan?</th></tr></thead>
+<thead><tr><th>In the bank (4,132 items, 151 topics)</th><th class="n">Items</th><th>Asked by</th></tr></thead>
 <tbody>
-<tr><td>Multiple choice, levels 1 · 2 · 3 (about 905 each; every AI-ML topic has 8 per level)</td><td class="n">2,720</td><td>Yes: every check on the daily path</td></tr>
-<tr><td>Hands-on: code 515 · notebook 204 · SQL 3 (every AI-ML topic has one per level)</td><td class="n">722</td><td>No: Practice and coding / SQL sets</td></tr>
-<tr><td>Written, with a marking guide (every AI-ML topic has one per module band and 3 level-3 re-checks)</td><td class="n">679</td><td>No: Practice and interview sets</td></tr>
+<tr><td>Multiple choice, levels 1 · 2 · 3 (about 905 each)</td><td class="n">2,720</td><td>Rung 1 of every check, the skill check, mixed sets and skill quizzes</td></tr>
+<tr><td>Written, with a marking guide</td><td class="n">679</td><td>Rung 2 (checkpoint, weekly, practice, recheck) and interview sets</td></tr>
+<tr><td>Hands-on: code 512 · notebook 203 · SQL 18</td><td class="n">733</td><td>Rung 3 (prove it), Practice, coding mocks and SQL sets</td></tr>
 </tbody></table></div>
 <h3>From a result to mastery</h3>
-<code class="f">MCQ                 right / wrong                         → one BKT step, guess 0.25
-hands-on, written   score = marks %;  right ⇔ score ≥ 0.70  → one BKT step, guess 0.05
-                    (a 0.69 and a blank are both "wrong": partial marks are not used)
+<code class="f">MCQ                 right / wrong                              → one BKT step, guess 0.20–0.30 by level
+written             score = marks %; right ⇔ score ≥ 0.50       → one BKT step by the score, guess 0.05
+hands-on            score = marks %; right ⇔ score ≥ 0.70       → one BKT step by the score, guess 0.03
 
 topic mastered      ≥ 3 counted answers, last 3 right, estimate ≥ 0.95 (0.98 gateway)
+                    and, where the bank has written or hands-on items, one of them passed
 level shown         2 when mastered
                     3 with a hands-on task passed as a counted answer,
                       or the 0.98 bar where the topic has no hands-on task
 skill transfer      hands-on + written tasks passed, smoothed ≥ 0.65 (3 of 4)
                       or a timed skill quiz ≥ 70% where the skill has no task
-re-check            1 new MCQ, 7 · 14 · 28 days after mastery</code>
-<p>The <code>score</code> rows a quiz leaves (its percentage) feed the history pages and the streak only; mastery reads the counted answers.</p>
-<div class="eng"><b>Known limits, and the plan to fix them</b><p>Four right multiple-choice answers from a fresh start master a topic (0.53, 0.82, 0.948, 0.987), at any question level, so recognition alone can reach "mastered". Questions now follow the module's place in its topic, but a topic has only about 4 per level, so new questions run out (AI-ML is being filled to 8 per level). Partial marks on tasks are thrown away, there is no confidence signal, and the hands-on work a skill's transfer rule needs is never put in the daily plan. <code>docs/assessment/mastery-checks.md</code> plans the replacement: a check that climbs from MCQ to a written answer to a hands-on task, picks questions by level, uses partial credit, and requires one written or hands-on result before a topic counts as mastered.</p></div>
-<div class="eng"><b>For engineers</b><p>Quizzes: <code>routes/practice.py</code> (<code>start_quiz</code>, <code>quiz_answer</code>; length from <code>QUIZ_LENGTH</code>). Weekly check and re-checks: <code>routes/dashboard.py</code> (<code>WEEKLY_TOPICS</code>, <code>WEEKLY_QUESTIONS</code>, <code>WEEKLY_RECHECKS</code>, <code>weekly_answer</code>). Skill check: <code>diagnostic.py</code>. Tasks: <code>routes/practice.py</code> (<code>submit</code>, <code>resolve_attempt</code>, <code>written</code>) with <code>grader.py</code> and <code>llm.grade_written</code> → <code>score_checks</code>. Sets: <code>sets.py</code>. Counting: <code>answers.py</code>. Estimate and level: <code>roadmap/evidence.py</code> (<code>add_answer</code>, <code>level</code>). Skill rules: <code>mastery.py</code> (<code>skill_rules</code>).</p></div>
+re-check            one level-3 written item, 7 · 14 · 28 days after mastery</code>
+<p>Mastery shows what each topic was <em>shown by</em>: recognise (a right MCQ), explain (a written answer at its pass mark) or do (a hands-on pass).</p>
+<div class="eng"><b>For engineers</b><p>The ladder: <code>checks.py</code> (pure: purposes, budgets, picking, climbing, skipping). Routes: <code>routes/checks.py</code> (<code>POST /api/me/checks</code>, <code>/checks/{id}/answer</code>, <code>/submit</code>, <code>/finish</code>). Difficulty: <code>difficulty.py</code>. Marking twice: <code>llm.grade_written_twice</code> → <code>agree</code> → <code>score_checks</code>. Counting: <code>answers.py</code> (<code>WRITTEN_PASS</code>, <code>PRACTICAL_PASS</code>, <code>practical_retry</code>, pasted). Estimate and level: <code>roadmap/evidence.py</code> (<code>guess_slip</code>, <code>bkt_soft</code>, <code>add_answer</code>, <code>level</code>). "Prove it" and test-out bookings: <code>roadmap/build.py</code>. Skill check: <code>diagnostic.py</code>. Sets: <code>sets.py</code>. Skill rules: <code>mastery.py</code>. The full design and its simulated results: <code>docs/assessment/mastery-checks.md</code>.</p></div>
 
 <h2>3. How learning is measured: one topic</h2>
 <p>Each topic has one number: the estimated chance that the student knows it. It starts low and moves with every counted answer. A right answer pushes it up, a wrong one pulls it down, and a lucky guess moves it less on a four-option question than on a coding task. This method is Bayesian knowledge tracing (BKT).</p>
 <code class="f">right:  q = p(1−s) / [ p(1−s) + (1−p)·g ]
 wrong:  q = p·s / [ p·s + (1−p)(1−g) ]
 then:   p′ = q + (1−q)·L
+partial credit (written, hands-on): the score x itself, so x = 1 is "right" and x = 0 is "wrong"
+        q = p·[x(1−s) + (1−x)s] / ( p·[x(1−s) + (1−x)s] + (1−p)·[x·g + (1−x)(1−g)] )
 
-s (slip) = 0.10   L (learn) = 0.10   g (guess) = 0.25 multiple choice · 0.05 code or written
-start p₀ = 0.20, or 0.45 after a strong course grade (A to B−)</code>
+L (learn) = 0.10
+g / s per item   MCQ level 1: 0.30 / 0.08 · level 2: 0.25 / 0.10 · level 3: 0.20 / 0.12
+                 written 0.05 / 0.10 · hands-on 0.03 / 0.10 · a right MCQ marked "Guessing": g = 0.5
+start p₀ = 0.20, or 0.45 after a strong course grade (A to B)</code>
 <div class="bk" id="bk"></div>
-<p class="mut" style="font-size:14px">Each bar is the estimate after one counted answer (blue right, red wrong). The dashed line is the 0.95 mastery bar.</p>
+<p class="mut" style="font-size:14px">Each bar is the estimate after one counted level-2 multiple-choice answer (blue right, red wrong). The dashed line is the 0.95 mastery bar. Where the bank has written or hands-on items for the topic, the bar alone isn't enough: one of them must pass too.</p>
 
 <h3>The six states</h3>
 <!--M:states--><div class="scroll mm"><pre class="mermaid">stateDiagram-v2
@@ -376,7 +405,7 @@ start p₀ = 0.20, or 0.45 after a strong course grade (A to B−)</code>
   Unknown --&gt; Learning: first answer
   Provisional --&gt; Learning: a wrong answer
   Provisional --&gt; Mastered: confirmed
-  Learning --&gt; Mastered: last 3 right, p ≥ 0.95
+  Learning --&gt; Mastered: last 3 right, p ≥ 0.95, one written or hands-on pass
   Learning --&gt; Stuck: 10 answers
   Stuck --&gt; Learning: worked example
   Mastered --&gt; Refresh: 7 / 14 / 28 days
@@ -389,16 +418,16 @@ start p₀ = 0.20, or 0.45 after a strong course grade (A to B−)</code>
 <tr><td data-l="State"><b>Unknown</b></td><td data-l="When">No evidence yet</td><td data-l="Roadmap">Plans every module the goal needs</td></tr>
 <tr><td data-l="State"><b>Provisional</b></td><td data-l="When">Skill check passed (3 of 3), a strong grade, or inferred from a harder topic passed. No wrong answer since</td><td data-l="Roadmap">Skips the topic's first module and keeps the rest, so the next module's check confirms it</td></tr>
 <tr><td data-l="State"><b>Learning</b></td><td data-l="When">Has answers, not mastered</td><td data-l="Roadmap">Keeps its modules. If the estimate is <span class="red">under 0.40 after 3 answers</span>, it adds a review of the prerequisite topic before it</td></tr>
-<tr><td data-l="State"><b>Mastered</b></td><td data-l="When">3+ answers, <span class="red">last three correct</span>, estimate ≥ <span class="red">0.95</span> (0.98 for gateway topics: 3+ topics depend on them)</td><td data-l="Roadmap">Drops its modules up to the level shown: level 2, or level 3 with a hands-on task passed on the first full submit</td></tr>
-<tr><td data-l="State"><b>Stuck</b></td><td data-l="When"><span class="red">10</span> counted answers without mastery</td><td data-l="Roadmap">The buddy offers another way in. A worked example puts the topic back to "learning"</td></tr>
-<tr><td data-l="State"><b>Needs refresh</b></td><td data-l="When">Mastered, and a re-check is due after <span class="red">7, then 14, then 28</span> days</td><td data-l="Roadmap">One new question. If it's wrong, mastery is lost, the interval halves, and one review of the last module is added</td></tr>
+<tr><td data-l="State"><b>Mastered</b></td><td data-l="When">3+ answers, <span class="red">last three correct</span>, estimate ≥ <span class="red">0.95</span> (0.98 for gateway topics: 3+ topics depend on them), and a written or hands-on answer passed where the bank has one</td><td data-l="Roadmap">Drops its modules up to the level shown: level 2, or level 3 with a hands-on task passed. A level-3 goal topic at 0.85 without one gets a "prove it" step</td></tr>
+<tr><td data-l="State"><b>Stuck</b></td><td data-l="When"><span class="red">10</span> counted answers without mastery</td><td data-l="Roadmap">The buddy offers a short set or a worked example, which puts the topic back to "learning". If two ways in measure no gain, it escalates: another resource, then a Study Circle, then a mentor</td></tr>
+<tr><td data-l="State"><b>Needs refresh</b></td><td data-l="When">Mastered, and a re-check is due after <span class="red">7, then 14, then 28</span> days</td><td data-l="Roadmap">One level-3 written item (an MCQ when none is left). If it's wrong, mastery is lost, the interval halves, and one review of the last module is added</td></tr>
 </tbody></table></div>
 
 <h2>4. Skill mastery and "ready for the goal"</h2>
 <p>A skill is mastered when four rules pass: every topic the goal needs is mastered, the topics it builds on have evidence, re-checks a week or more later went well, and hands-on work passed. Rates use a smoothed share, so one lucky answer can't read as 100%.</p>
 <code class="f">smoothed(right, asked) = (1 + right) / (2 + asked)
 retention ≥ 0.70  (3 of 3 re-checks, or 4 of 5)     needs ≥ 3 asked, else "evidence missing"
-transfer  ≥ 0.65  (3 of 4 hands-on tasks on the first full submit), or a timed skill quiz ≥ 70%
+transfer  ≥ 0.65  (3 of 4 hands-on and written tasks passed), or a timed skill quiz ≥ 70%
 
 skill shown  m_k = mean over its topics of  min(level shown, level needed) / level needed
 skill gap    g_k = 1 − m_k            weight  w_k = necessity_k / Σ necessity
@@ -441,7 +470,7 @@ bands        small < 0.20 ≤ moderate < 0.50 ≤ large</code>
   NEED --&gt; W["Weights&lt;br/&gt;own = skill necessity&lt;br/&gt;weight = max of own and its dependents&lt;br/&gt;MUST at least 75 · SHOULD at least 50 · COULD"]
   W --&gt; ORD["Study order&lt;br/&gt;in progress, weight, skill, topic, level&lt;br/&gt;always prerequisites first"]
   ORD --&gt; MIN["Minutes = module minutes x pace"]
-  CAP["Daily capacity&lt;br/&gt;college share: 50% teaching · 100% exams and 5 days before · 0% recess&lt;br/&gt;break days: 0"] --&gt; SCH
+  CAP["Daily capacity&lt;br/&gt;college share: 50% teaching · 0% recess&lt;br/&gt;exam pause: no roadmap work 7 days before and during exams&lt;br/&gt;2 rest days, then a ramp · break days: 0"] --&gt; SCH
   MIN --&gt; SCH["Schedule in order&lt;br/&gt;pieces of 30 min or more"]
   SCH --&gt; FIT{"Fits?&lt;br/&gt;spare time ≥ buffer"}
   FIT -- yes --&gt; VER["Verifier"]
@@ -453,7 +482,8 @@ bands        small < 0.20 ≤ moderate < 0.50 ≤ large</code>
   VER -- fails --&gt; REJ["Rejected, never saved"]
   PREV -- "student accepts" --&gt; SAVE[("New plan version")]</pre></div><!--/M:roadmap-->
 <h3>Which modules, and how important</h3>
-<p>The goal says which skills it needs, at what level, and how necessary each is (0–100). Every module up to the needed level that isn't already covered goes in, plus any prerequisite not yet satisfied. A module is covered when it's finished or claimed, its level is shown, or this term's courses teach it. A prerequisite is only as important as the most important thing that still needs it.</p>
+<p>A student picks one domain (AI &amp; ML, software engineering, chemical engineering, business &amp; finance) and a career goal in it. The goal says which skills it needs, at what level, and how necessary each is (0–100). Tracks (NLP, Backend, …) can be added on top at Basics, Working or Full depth, and single topics added or taken out. Every module up to the needed level that isn't already covered goes in, plus any prerequisite not yet satisfied. A module is covered when it's finished or claimed, its level is shown, or a course teaches it (below). A prerequisite is only as important as the most important thing that still needs it. A shared <code>core</code> domain holds skills several domains need (Python basics, SQL querying), so they are learned once.</p>
+<p><b>Several goals.</b> Other goals can be ranked beside the main one. Each gets its share of the week's goal minutes until its own date; the main goal keeps at least 20%. A module two goals need is planned once, in the lane of the goal due first.</p>
 <code class="f">own weight      = necessity of the module's skill (or the weak topic it reviews)
 weight          = max(own, weight of every dependent still in the roadmap)
 class           MUST ≥ 75 · SHOULD ≥ 50 · COULD below
@@ -465,11 +495,13 @@ study order     in progress first → higher weight → more necessary skill →
 <thead><tr><th>Day type</th><th class="n">Share to college work</th><th>Rest</th></tr></thead>
 <tbody>
 <tr><td>Teaching day, weekend, holiday</td><td class="n">50%</td><td>goal work</td></tr>
-<tr><td>Exam days and the 5 days before an exam</td><td class="n">100%</td><td>none</td></tr>
+<tr><td>Exam pause (on by default): the 7 days before an exam and the exam days</td><td class="n">college only</td><td>no roadmap tasks</td></tr>
+<tr><td>The 2 days after an exam</td><td class="n">—</td><td>no study at all</td></tr>
+<tr><td>Ramp: the next 5 days, and after a break of 3+ days</td><td class="n">usual share</td><td>a third of the usual time, growing to full</td></tr>
 <tr><td>Recess</td><td class="n">0%</td><td>all goal work</td></tr>
 <tr><td>Student's own break</td><td class="n">—</td><td>no work at all</td></tr>
 </tbody></table></div>
-<p>College units are placed against their own exam dates (units before mid-sem, then the rest). Goal modules are then laid out in order across each day's free goal minutes. A module may be split, but never into a piece under 30 minutes, and nothing is placed after a module that didn't fit.</p>
+<p>The student can change the pause (days before, rest, ramp) or turn it off. <b>A module a college course teaches belongs to that course:</b> it is studied once, as the course's own study blocks, split at the mid-sem and due the day before its half's exams. It goes to the earliest course that has it due on or before the goal's date; a goal date before that leaves it to the goal side. Goal modules are then laid out in order across each day's free goal minutes. A module may be split, but never into a piece under 30 minutes, and nothing is placed after a module that didn't fit. "Prove it" steps and test-out checks are booked like tests the student added.</p>
 <h3>Does it fit? The buffer</h3>
 <p>Real study time varies, so the plan must leave spare time before the target date. That spare time grows with how unpredictable this student's pace has been.</p>
 <code class="f">buffer B = max( 1.28 · √Σ (σ · mᵢ)² ,  0.10 · Σ mᵢ )     mᵢ = planned minutes, σ = spread (default 0.30)
@@ -486,6 +518,7 @@ spread = max(0.05, standard deviation of those ratios ÷ pace)</code>
 <li><b>Trim to fit (compress).</b> An exact optimiser (CP-SAT) decides for each module: keep in full, keep as a "one-shot" summary, or drop. It works in strict priority order: drop as little SHOULD work as possible, keep the most weighted SHOULD minutes, drop as little COULD work, keep the most weighted COULD minutes, then cut the latest work first. MUST modules are never cut, and no kept module loses its prerequisite.</li>
 </ul>
 <code class="f">one-shot length = max( r5(minutes × weight / 100),  ⌈0.40 × minutes⌉₅ )</code>
+<p><b>A lighter day.</b> The student can ask for one: today's optional work (not MUST, not course study) moves after the last remaining goal work, with everything that depends on it. It is a preview like any other change, and is marked not possible if it would eat the buffer.</p>
 <div class="eng"><b>For engineers · the verifier</b><p>Every plan, including each chat preview, passes <code>verify()</code> before it can be saved. It checks that days are in order and inside today…target date, that there's no work on break days, that minutes stay within each day's goal and total, that every module appears in the right form and at the right length, that prerequisites come first and none is dropped under a kept module, that nothing already finished, claimed, shown or covered is placed, that every needed MUST module is there in full, that "fits" really leaves the buffer free, and that credits per term stay inside the institute's limits.</p></div>
 
 <h2>7. How the plan adapts</h2>
@@ -498,10 +531,23 @@ spread = max(0.05, standard deviation of those ratios ÷ pace)</code>
 <tr><td data-l="Signal">Slower or faster than planned</td><td data-l="Rule">Pace and spread</td><td data-l="Change">Future modules are re-timed and the buffer resized</td></tr>
 <tr><td data-l="Signal">Planned work missed</td><td data-l="Rule">Before today, not finished</td><td data-l="Change"><b>Shift</b> (keep everything, later finish) or <b>compress</b> (keep the date, trim), each previewed with its cost</td></tr>
 <tr><td data-l="Signal">New evidence since the last version</td><td data-l="Rule">"Update roadmap"</td><td data-l="Change">Rebuild shown as a preview with a line per change: added, skipped, dropped, shortened, restored, re-timed, moved</td></tr>
-<tr><td data-l="Signal">Repeated reasons in check-ins</td><td data-l="Rule">2+ signals of one kind in 14 days</td><td data-l="Change">A card asks "does that match?" Kinds: time, difficulty, format, planning, getting started, goal fit</td></tr>
+<tr><td data-l="Signal">Repeated reasons in check-ins</td><td data-l="Rule">2+ signals of one kind in 14 days</td><td data-l="Change">A card (and the bell) asks "does that match?", then makes one small change to the next activity, which can be undone: a time-estimate check, a five-minute start, a worked-example step, a written walkthrough or a goal review</td></tr>
+<tr><td data-l="Signal">Back after 4+ days away</td><td data-l="Rule">No activity of any kind</td><td data-l="Change">A calm welcome-back card: an optional "what got in the way?", and one small first task (3–20 min) sized by which starts this student has finished before. No count of what was missed</td></tr>
+<tr><td data-l="Signal">Close to mastery, no hands-on pass</td><td data-l="Rule">Level-3 goal topic, estimate ≥ 0.85</td><td data-l="Change">A "prove it" step: one hands-on task after the topic's last module</td></tr>
+<tr><td data-l="Signal">A must-have topic still weak</td><td data-l="Rule">3 weeks after it turned weak; or the goal gap still large after two ways in</td><td data-l="Change">A short reassessment is offered; or a goal check-in that compares every goal's gap. The goal stays the student's</td></tr>
 </tbody></table></div>
 <h3>Today's recommendation</h3>
-<p>One task, with its reasons: work already started first, then a topic the weekly check showed as shaky, then must-have goal work, then the rest of today's plan. If the student said a task felt difficult, it suggests starting with the worked example. The weekly check is 4 topics × 2 questions, about 6 minutes. Optional practice on college topics is ranked by:</p>
+<p>Every open task gets one score, and the best one is shown with its reasons:</p>
+<code class="f">U = clip( 0.475 m + 0.275 g + 0.25 d − 0.125 c,  0, 1 )
+
+m  mastery gain: 1 − the topic's estimate (0.7 untested; halved when stuck)
+g  goal relevance: the module's necessity (MUST 1.0 · SHOULD 0.6 · other 0.3; course work 0.4)
+d  deadline: partly done today 1.0 · planned today 0.8 · course work up to 1.0 near its exam · later 0.1
+c  cost: where its minutes rank among the candidates (0 shortest, 1 longest)
+
+started work wins unless another beats it by 0.15
+U ≥ 0.70 one action · 0.45–0.70 adds the runner-up · under 0.45 a 3-question check instead of a guess</code>
+<p>If the student said a task felt difficult, it suggests starting with the worked example. Optional practice on college topics is ranked by:</p>
 <code class="f">score = 0.5 × (1 − estimate) + 0.3 × exam urgency (1 − days to exam / 30) + 0.2 × days since practised / 14 (capped at 14)</code>
 
 <h2>8. The buddy: what it can do</h2>
@@ -511,8 +557,8 @@ spread = max(0.05, standard deviation of those ratios ÷ pace)</code>
 <div class="scroll"><table>
 <thead><tr><th>Tool kind</th><th>Tools</th><th>Effect</th></tr></thead>
 <tbody>
-<tr><td>Read</td><td><code>get_plan · explain_module · find_topic · list_goals · list_electives · get_term_courses · get_course · get_calendar · get_progress · get_mastery · get_record · cgpa_what_if · get_my_calendar · get_notifications · memory_search · memory_read · memory_list</code></td><td>Answers only</td></tr>
-<tr><td>Plan changes</td><td><code>change_goal · change_deadline · set_hours · add_break · remove_break · add_test · remove_test · claim_known · set_college_courses · choose_elective · replan_missed · change_several</code></td><td>Preview card only</td></tr>
+<tr><td>Read</td><td><code>get_plan · get_mastery · explain_module · find_topic · list_goals · list_tracks · find_resources · list_electives · compare_goals · get_record · get_term_courses · get_course · get_calendar · get_progress · cgpa_what_if · get_my_calendar · get_notifications · memory_search · memory_read · memory_list</code></td><td>Answers only</td></tr>
+<tr><td>Plan changes</td><td><code>change_goal · set_goals · change_deadline · set_hours · add_break · remove_break · add_test · remove_test · claim_known · set_college_courses · choose_elective · add_track · remove_track · add_topic · remove_topic · focus_topic · move_course_module · replan_missed · change_several</code></td><td>Preview card only</td></tr>
 <tr><td>Direct actions</td><td><code>add_calendar_item · remember_this · forget_this</code></td><td>Act at once. They touch nothing the plan uses, and are easy to see and undo</td></tr>
 </tbody></table></div>
 <!--M:proposal--><div class="scroll mm"><pre class="mermaid">sequenceDiagram
@@ -551,7 +597,7 @@ spread = max(0.05, standard deviation of those ratios ÷ pace)</code>
  <div><b>6 · save</b>New plan version and settings</div>
 </div>
 <p>A change that doesn't fit is stored as <i>impossible</i>, with the fit options and a trimmed alternative, and it can never be applied. If the plan changed between the preview and the click, the card becomes <i>stale</i> and the student is asked to request a fresh one.</p>
-<p><b>Memory.</b> When a conversation ends, a separate model call turns the transcript into checked edits to the student's own note store. The chat model can only search and read memory. It never writes to it directly.</p>
+<p><b>Memory.</b> When a conversation ends, a separate model call turns the transcript into checked edits to the student's own note store (people, facts, preferences, decisions). The chat model can search and read memory, and changes it only through <code>remember_this</code> / <code>forget_this</code> when the student clearly asks. The buddy also reads the feeling in each message, opens its reply by acknowledging it, and shows the Tele-MANAS helpline beside its reply when a message speaks of self-harm.</p>
 
 <h3>The bell (proactive buddy)</h3>
 <p>Every 15 minutes, a background round checks students active in the last 14 days. When several reasons fire at once, the first in this order speaks:</p>
@@ -559,18 +605,24 @@ spread = max(0.05, standard deviation of those ratios ÷ pace)</code>
 <thead><tr><th>Trigger</th><th>Fires when</th><th>Offers</th></tr></thead>
 <tbody>
 <tr><td data-l="Trigger"><b>calendar</b></td><td data-l="When">An event or task starts in 30 min</td><td data-l="Offers">Reminder (doesn't count towards the daily cap)</td></tr>
+<tr><td data-l="Trigger"><b>comeback</b></td><td data-l="When">Back after 4+ days away</td><td data-l="Offers">A calm welcome back, pointing to Home's first small task. Goal-at-risk and missed-work nudges stay quiet meanwhile</td></tr>
 <tr><td data-l="Trigger"><b>goal</b></td><td data-l="When">Missed work is more than the plan's spare time</td><td data-l="Offers">Shift · Keep my finish date · Talk it through</td></tr>
 <tr><td data-l="Trigger"><b>missed</b></td><td data-l="When">Yesterday's work unfinished, date safe</td><td data-l="Offers">Shift · Compress · I'll catch up myself</td></tr>
+<tr><td data-l="Trigger"><b>window</b></td><td data-l="When">14 and 3 days before elective registration, or a saved opportunity's application, opens</td><td data-l="Offers">Add it to the calendar · Not now</td></tr>
 <tr><td data-l="Trigger"><b>mood</b></td><td data-l="When">Today's or yesterday's check-in felt draining or difficult</td><td data-l="Offers">A lighter day · I'm okay · Talk it through</td></tr>
-<tr><td data-l="Trigger"><b>stuck</b></td><td data-l="When">A topic is stuck (once a week)</td><td data-l="Offers">A short 3-question set · Explain differently</td></tr>
+<tr><td data-l="Trigger"><b>escalate</b></td><td data-l="When">Two ways in on a topic measured no gain</td><td data-l="Offers">The next step: another resource, a Study Circle, a mentor. Never the buddy explaining the topic</td></tr>
+<tr><td data-l="Trigger"><b>stuck</b></td><td data-l="When">A topic is stuck (once a week)</td><td data-l="Offers">A short 3-question set · classmates in Study Circles</td></tr>
+<tr><td data-l="Trigger"><b>pattern</b></td><td data-l="When">The same friction twice in 14 days</td><td data-l="Offers">One small change to the next activity (section 7)</td></tr>
+<tr><td data-l="Trigger"><b>reassess</b></td><td data-l="When">3 weeks after a must-have topic turned weak</td><td data-l="Offers">A 5-question check · Not now</td></tr>
+<tr><td data-l="Trigger"><b>rethink</b></td><td data-l="When">Goal gap still large, a must-have topic unmoved after two ways in</td><td data-l="Offers">Look at my options (opens chat) · Keep going</td></tr>
 <tr><td data-l="Trigger"><b>recheck</b></td><td data-l="When">A mastered topic's re-check is due</td><td data-l="Offers">Link to the one-question check</td></tr>
 <tr><td data-l="Trigger"><b>win</b></td><td data-l="When">A skill mastered in the last 7 days, or the goal is ready</td><td data-l="Offers">A short celebration</td></tr>
 </tbody></table></div>
 <!--M:proactive--><div class="scroll mm"><pre class="mermaid">flowchart TD
   L["Every 15 minutes&lt;br/&gt;students active in the last 14 days"] --&gt; TR["Collect triggers"]
-  TR --&gt; P["Keep the first in priority order&lt;br/&gt;calendar, goal at risk, missed, mood, stuck, re-check, win"]
+  TR --&gt; P["Keep the first in priority order&lt;br/&gt;calendar · welcome back · goal at risk · missed&lt;br/&gt;registration window · mood · escalate · stuck&lt;br/&gt;pattern · reassess · rethink · re-check · win"]
   P --&gt; LIM{"Allowed now?"}
-  LIM -- "asleep · daily cap reached (1 / 3 / 5)&lt;br/&gt;under 2 h since the last · same reason before&lt;br/&gt;this kind dismissed in the last 3 days" --&gt; SKIP["Stay quiet"]
+  LIM -- "asleep · daily cap reached (1 / 3 / 5)&lt;br/&gt;under 2 h since the last · same reason before&lt;br/&gt;this kind dismissed in the last 3 days&lt;br/&gt;a change turned down lately" --&gt; SKIP["Stay quiet"]
   LIM -- yes --&gt; W["Language model writes one short line&lt;br/&gt;from facts and memory"]
   W -- "model off or fails" --&gt; FB["Fixed fallback line"]
   W --&gt; BELL["Bell message with chips"]
@@ -579,23 +631,28 @@ spread = max(0.05, standard deviation of those ratios ÷ pace)</code>
   CH -- "Shift / Compress / Short set" --&gt; PR["Preview card&lt;br/&gt;same as chat"]
   CH -- "Talk it through" --&gt; CHAT["Opens chat"]
   CH -- "I'm fine / dismiss" --&gt; REST["That kind rests 3 days"]</pre></div><!--/M:proactive-->
-<p><b>So it never nags:</b> no messages during sleep hours. Daily cap: quiet 1, normal 3, chatty 5. At least 2 hours between messages. The same reason never speaks twice. A dismissed kind of message rests for 3 days. If the model is off or fails, a fixed line is used. A chip that changes the plan opens the same preview card as chat.</p>
+<p><b>So it never nags:</b> no messages during sleep hours, on the student's own timezone. Daily cap: quiet 1, normal 3, chatty 5. At least 2 hours between messages. The same reason never speaks twice. A dismissed kind of message rests for 3 days, and a change the student turned down lately isn't offered again. If the model is off or fails, a fixed line is used. A chip that changes the plan opens the same preview card as chat.</p>
 
-<h2>9. Every case, end to end</h2>
+<h2>9. Beyond the roadmap</h2>
+<p><b>Interview Studio.</b> Five modes: resume grill, HR round, job-description interview, opportunity interview and a timed DSA round. The model reads a resume or job description into a fixed shape, quoting every skill it finds; code checks the quotes and chooses the questions with a seed. Questions come from the bank, a seed of interview items (HR, motivation, pitch, situational) and templates whose slots are filled only with words from the resume. Every item's marking guide is written before any interview runs, so the report is counted by code.</p>
+<p><b>Semester Planning.</b> Electives are ranked by how much of the student's remaining goal gap they cover, beside what past students reported (a grade distribution only from enough answers), with each option's eligibility and timetable clash. A minor or double major needs a CGPA of 8.0, and its tab opens only in its window between semesters 4 and 5. Every academic rule is three-valued: met, not met, or unknown, and unknown is never approval.</p>
+<p><b>Study Circles.</b> Groups of 3 to 8 students from one college: a feed, a skill exchange, shared links and scheduled Study Together calls on the stack's own LiveKit server.</p>
+
+<h2>10. Every case, end to end</h2>
 <p class="mut">Rows 1–8 are the evaluation cases Adobe shared. ✅ built · 🟡 partly built · ❌ not yet.</p>
 <div class="scroll"><table class="stack">
 <thead><tr><th>#</th><th>Case</th><th>What the system does</th><th>The student sees</th></tr></thead>
 <tbody id="cases"></tbody></table></div>
 
-<h2>10. Not built yet</h2>
+<h2>11. Not built yet</h2>
 <ul>
-<li>A fix for each weekly cause (fewer tasks, easier practice, swap the resource type, a smaller step), each re-checked after 7 days. Today the cause is detected and asked about, but nothing acts on it.</li>
+<li>Measuring whether a pattern fix helped, 7 days on. Today the cause is detected, asked about and one small change is made, but its effect isn't checked.</li>
 <li>Catch-up slots: filling only 80–85% of free time each week. Today there's a statistical buffer before the target date.</li>
-<li>A lighter restart (60% for 3 days) after a silent week, and postponed topics first. Planned in <code>docs/roadmap/restart-and-postponed.md</code>.</li>
-<li>CGPA in the roadmap, editable course offering semesters, next-semester course recommendations with reasons, and advice drawn from semester patterns.</li>
-<li>A follow-up for a skipped check (ask again, then a morning warm-up), skipping an intro for a fast, strong student, an adaptive weekly test, and the student's own busy time shaping the roadmap.</li>
+<li>A lighter restart (60% for 3 days) after a silent week, and postponed topics first. Planned in <code>docs/roadmap/restart-and-postponed.md</code>. Today a student back after 4 days gets a welcome-back card with one small first task, and the roadmap ramps up after exams and breaks.</li>
+<li>CGPA in the roadmap, editable course offering semesters, and advice drawn from semester patterns.</li>
+<li>A follow-up for a skipped check (ask again, then a morning warm-up), skipping an intro for a fast, strong student, and the student's own busy time shaping the roadmap.</li>
 </ul>
-<p class="mut" style="font-size:14px">All thresholds are starting values to tune. The engine's numbers are in <code>apps/api/src/api/roadmap/policy.py</code> and <code>roadmap/evidence.py</code>. The mastery bars are in <code>api/mastery.py</code> and <code>api/sets.py</code>.</p>
+<p class="mut" style="font-size:14px">All thresholds are starting values to tune. The engine's numbers are in <code>apps/api/src/api/roadmap/policy.py</code>, <code>roadmap/daycap.py</code>, <code>roadmap/build.py</code> and <code>roadmap/evidence.py</code>. The counting rules are in <code>api/answers.py</code>, the check ladder in <code>api/checks.py</code>, the mastery bars in <code>api/mastery.py</code> and <code>api/sets.py</code>, the bell in <code>api/proactive.py</code>.</p>
 </div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js"></script>
@@ -613,10 +670,10 @@ document.getElementById("bk").innerHTML=seqs.map(([name,s,note])=>`<div class="b
 const cases=[
  ["1 ✅","Weekly study time reduced","set_hours rebuilds with the new daily minutes. If the goal no longer fits, the proposal is marked impossible, with the fit options and a trimmed plan","A card: before vs after, what moved, and ways to make it fit"],
  ["2 🟡","Fewer credits or elective slots","Credits per term are checked against institute limits. Electives are chosen through a preview. There's no change for \"drop a slot\" yet","Credit status on Acads. An elective choice as a preview"],
- ["3 ❌","CGPA crosses an eligibility threshold","Minor eligibility (CGPA minimum, backlogs, prerequisites) is recomputed. cgpa_what_if works out the SGPA needed. The roadmap doesn't read CGPA","The eligibility tick changes on Acads; the plan doesn't"],
+ ["3 ❌","CGPA crosses an eligibility threshold","Minor and double-major eligibility (CGPA 8.0 or more) is recomputed; no CGPA is \"unknown\", never eligible. cgpa_what_if works out the SGPA needed. The roadmap doesn't read CGPA","The eligibility tick changes in Semester Planning; the plan doesn't"],
  ["4 ❌","Offering semester of a course changes","A change to the catalogue seed file is followed on the next rebuild. There's no admin edit and no \"moved\" explanation","Nothing, until the seed file is edited"],
- ["5 ✅","Weak assessment score","The estimate falls. Under 0.40 after 3 answers → a prerequisite review goes before the topic","\"Update roadmap\" preview: review added, with its reason"],
- ["6 🟡","Stronger evidence from the same start","Correct answers on new questions raise the estimate. Mastery drops the topic's modules. Repeated questions are practice and don't count","Modules \"skipped\" with the reason; finish date earlier"],
+ ["5 ✅","Weak assessment score","The estimate falls by the answer's marks. A check stops early under 0.40; under 0.40 after 3 answers → a prerequisite review goes before the topic","\"Update roadmap\" preview: review added, with its reason"],
+ ["6 ✅","Stronger evidence from the same start","Right answers on new questions raise the estimate, and a check climbs to a written answer. Mastery (with one written or hands-on pass) drops the topic's modules. Repeated questions are practice and don't count","Modules \"skipped\" with the reason, \"shown by\" on Mastery; finish date earlier"],
  ["7 ✅","Goal changed","change_goal rebuilds for the new goal's skills and levels. The skill check restarts for the new goal","A card with the new plan; a new skill check"],
  ["8 ✅","No plan can satisfy the request","Status does_not_fit, shortfall in hours, the smallest extra minutes per day, the earliest date that fits, and a compress option. Never applied","\"Doesn't fit\" with three ways out"],
  ["9 ✅","Missed yesterday, date safe","Bell question; replan_missed shift or compress","\"Want me to fit it back in?\""],
@@ -624,13 +681,16 @@ const cases=[
  ["11 ✅","Stuck on a topic","10 answers without mastery → stuck. A worked example resets it to learning","Offer of a short set or another explanation"],
  ["12 ✅","Re-check due or failed","Due at 7/14/28 days. A wrong answer loses mastery, halves the interval, and adds one review","Nudge; review added to the plan"],
  ["13 ✅","Course grade recorded","A to B: start at 0.45 and provisional. B− to D: noted as a weak pass. Either covers the course's topics up to level 2 (A to B) or 1 (B− to D): tested out where the bank has questions, trusted where it hasn't","Reason on each topic"],
- ["14 ✅","Says \"I already know this\"","claim_known adds a 3-question check. A claim skips the module","A preview with the check task"],
+ ["14 ✅","Says \"I already know this\"","claim_known proposes a short check placed first; its answers count like any others","A preview with the check task"],
  ["15 ✅","Slower or faster than planned","Pace (median of the last 10 ratios) re-times future modules; the buffer follows the spread","Modules \"re-timed\""],
- ["16 ✅","Break or exam period","Break days get 0 minutes. Exams and the 5 days before them go 100% to college work","Calendar and plan around them"],
- ["17 ✅","Rushed, repeated or after an example","Saved, but practice","The reason, next to the answer"],
- ["18 ✅","Same reason keeps coming up","2+ check-in signals of one kind in 14 days","\"Does that match your experience?\""],
+ ["16 ✅","Break or exam period","Break days get 0 minutes. The exam pause: no roadmap tasks in the 7 days before and during exams, 2 rest days, then a 5-day ramp","Calendar and plan around them"],
+ ["17 ✅","Rushed, repeated, pasted or after an example","Saved, but practice","The reason, next to the answer"],
+ ["18 ✅","Same reason keeps coming up","2+ check-in signals of one kind in 14 days → one small change to the next activity, undoable","\"Does that match your experience?\""],
  ["19 ✅","Two tabs or a double click","Row lock on save. A proposal whose base version changed becomes stale","\"Ask again for a fresh preview\""],
- ["20 ✅","Proof for the goal","Timed sets: coding mock, interview set, SQL, mixed. An unbuildable set shows as \"evidence missing\"","Ready-for-goal checklist"]
+ ["20 ✅","Proof for the goal","Timed sets: coding mock, interview set, SQL, mixed. \"Prove it\" hands-on steps for level-3 topics. An unbuildable set shows as \"evidence missing\"","Ready-for-goal checklist"],
+ ["21 ✅","Back after days away","4+ days without activity → welcome-back card with one small first task; goal-at-risk nudges wait","\"Welcome back\", no count of what was missed"],
+ ["22 ✅","Several goals at once","Each other goal gets its share of goal time until its date; shared modules are planned once","One roadmap with a lane per goal"],
+ ["23 ✅","Passed a course with a grade","A test-out check (up to 6 MCQs, 70%) confirms the topics the grade vouches for","The topic counts as known up to that level"]
 ];
 try{
  const root=document.documentElement.dataset.theme;

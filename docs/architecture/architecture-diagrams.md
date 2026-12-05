@@ -15,44 +15,53 @@ Colours used in the flows:
 
 ## 1. System architecture
 
-The browser talks only to the API. The API holds every rule. Postgres keeps the facts, the saved plan
-versions, the proposals and the buddy's memory. Redis keeps login sessions. Coding, SQL and engineering
-submissions go to a separate grader, which runs them in sandboxes. The language model is reached through
-LiteLLM and only writes text.
+The browser talks to the API, which holds every rule. Postgres keeps the facts, every accepted plan version,
+the proposals, the question bank and the buddy's memory. Redis keeps login sessions, quizzes in progress and Study Circles' live updates.
+Code, SQL and engineering submissions go to a separate grader, which runs them in sandboxed executors with no
+network. The language model is reached through LiteLLM (GPT-5 by default) and only writes text. Study Together
+video calls run on the stack's own LiveKit server.
 
 <!-- id: system -->
 ```mermaid
-flowchart TB
-  WEB["Web app · React 19 + Vite"]
-  subgraph API["API · FastAPI"]
-    direction LR
-    ROUTES["Routes<br/>plan · practice · dashboard<br/>acads · chat · circles"]
-    COUNT["Counting rules"]
-    ENGINE["Roadmap engine<br/>pure function"]
-    MAST["Mastery<br/>topic · skill · goal"]
-    CHAT["Buddy chat<br/>tools · previews"]
+flowchart LR
+  B["Browser<br/>web · React 19 + Vite · :5173"]
+  subgraph API["api · FastAPI · :8080"]
+    direction TB
+    R["Routes"]
+    ENG["Roadmap engine<br/>pure function + verifier"]
+    MAS["Mastery and checks<br/>evidence, BKT"]
+    CHAT["Buddy chat<br/>tools → previews"]
+    IS["Interview Studio"]
     PRO["Proactive loop<br/>every 15 min"]
+    R --> ENG
+    R --> MAS --> ENG
+    R --> CHAT --> ENG
+    R --> IS
   end
-  subgraph STORE["Storage and services"]
-    direction LR
-    PG[("Postgres<br/>facts · plans · proposals · memory")]
-    RD[("Redis<br/>sessions")]
-    KB[["Knowledge base<br/>seed files"]]
-    GR["Grader + sandboxed executor<br/>code · SQL · CAD"]
-    LLM(["Language model via LiteLLM<br/>words only"])
+  subgraph GR["grader · internal only"]
+    direction TB
+    GA["grader-api + coordinator"]
+    GRD[("grader Redis")]
+    EX["executors · no network<br/>C++ · Python, SQL, notebooks<br/>DWSIM · FreeCAD · OpenFOAM"]
+    GA --> GRD
+    GA --> EX
   end
-  WEB <--> ROUTES
-  ROUTES --> COUNT --> ENGINE
-  ROUTES --> MAST --> ENGINE
-  ROUTES --> CHAT -- "change request" --> ENGINE
-  ROUTES <--> RD
-  COUNT <--> PG
-  ROUTES -- "plans · proposals" --> PG
-  ENGINE -. reads .-> KB
-  ROUTES --> GR
-  CHAT <--> LLM
-  PRO <--> LLM
+  PG[("Postgres<br/>facts · plans · proposals<br/>questions · buddy memory")]
+  RD[("Redis<br/>sessions · quizzes · circles")]
+  KB[["data/knowledge_base<br/>domains · catalogue · calendar<br/>question bank"]]
+  LLM(["LLM via LiteLLM<br/>words only"])
+  LK["LiveKit<br/>Study Together calls"]
+
+  B -- "/api · lb_session cookie" --> R
+  B <-->|WebRTC| LK
+  R <--> PG
+  R <--> RD
+  ENG -. "reads at startup" .-> KB
+  R -- "submissions" --> GA
+  GA -. "unpacks practicals at startup" .-> KB
+  CHAT & IS & PRO --> LLM
   PRO --> PG
+  R -- "tokens · webhooks" --> LK
 ```
 
 ---
@@ -109,8 +118,10 @@ flowchart TB
 ## 3. One topic: the six states
 
 Each topic has one estimate, the chance the student knows it. It moves with each counted answer
-(Bayesian knowledge tracing: slip 0.10, learn 0.10, guess 0.25 for multiple choice). The state decides
-what the roadmap does with the topic.
+(Bayesian knowledge tracing: learn 0.10; guess and slip per item, 0.25 / 0.10 for a level-2 multiple-choice
+question, 0.05 for a written answer, 0.03 for a hands-on task; written and hands-on answers move it by their
+partial marks). A topic the bank has written or hands-on items for is mastered only after one of them passed.
+The state decides what the roadmap does with the topic.
 
 <!-- id: states -->
 ```mermaid
@@ -122,7 +133,7 @@ stateDiagram-v2
   Unknown --> Learning: first answer
   Provisional --> Learning: a wrong answer
   Provisional --> Mastered: confirmed
-  Learning --> Mastered: last 3 right, p ≥ 0.95
+  Learning --> Mastered: last 3 right, p ≥ 0.95, one written or hands-on pass
   Learning --> Stuck: 10 answers
   Stuck --> Learning: worked example
   Mastered --> Refresh: 7 / 14 / 28 days
@@ -173,7 +184,7 @@ flowchart TD
   NEED --> W["Weights<br/>own = skill necessity<br/>weight = max of own and its dependents<br/>MUST at least 75 · SHOULD at least 50 · COULD"]
   W --> ORD["Study order<br/>in progress, weight, skill, topic, level<br/>always prerequisites first"]
   ORD --> MIN["Minutes = module minutes x pace"]
-  CAP["Daily capacity<br/>college share: 50% teaching · 100% exams and 5 days before · 0% recess<br/>break days: 0"] --> SCH
+  CAP["Daily capacity<br/>college share: 50% teaching · 0% recess<br/>exam pause: no roadmap work 7 days before and during exams<br/>2 rest days, then a ramp · break days: 0"] --> SCH
   MIN --> SCH["Schedule in order<br/>pieces of 30 min or more"]
   SCH --> FIT{"Fits?<br/>spare time ≥ buffer"}
   FIT -- yes --> VER["Verifier"]
@@ -235,9 +246,9 @@ if the model is off. A chip that would change the plan opens the same preview as
 ```mermaid
 flowchart TD
   L["Every 15 minutes<br/>students active in the last 14 days"] --> TR["Collect triggers"]
-  TR --> P["Keep the first in priority order<br/>calendar, goal at risk, missed, mood, stuck, re-check, win"]
+  TR --> P["Keep the first in priority order<br/>calendar · welcome back · goal at risk · missed<br/>registration window · mood · escalate · stuck<br/>pattern · reassess · rethink · re-check · win"]
   P --> LIM{"Allowed now?"}
-  LIM -- "asleep · daily cap reached (1 / 3 / 5)<br/>under 2 h since the last · same reason before<br/>this kind dismissed in the last 3 days" --> SKIP["Stay quiet"]
+  LIM -- "asleep · daily cap reached (1 / 3 / 5)<br/>under 2 h since the last · same reason before<br/>this kind dismissed in the last 3 days<br/>a change turned down lately" --> SKIP["Stay quiet"]
   LIM -- yes --> W["Language model writes one short line<br/>from facts and memory"]
   W -- "model off or fails" --> FB["Fixed fallback line"]
   W --> BELL["Bell message with chips"]
@@ -291,13 +302,14 @@ flowchart TB
   classDef inst fill:#f1f2f4,stroke:#8a8f99,color:#10131a,font-style:italic
   classDef gap fill:#ffffff,stroke:#c1121f,stroke-dasharray:5 4,color:#6b7280
   classDef dec fill:#fffbe8,stroke:#10131a,color:#10131a
-  d1["Plans today in free time"]:::ru --> d2["Bell reminder"]:::ai --> d3["Studies · ticks done · logs time"]:::st --> d4["Module check · 3 questions"]:::ru --> d5{"Result"}:::dec
+  d1["Plans today in free time"]:::ru --> d2["Bell reminder"]:::ai --> d3["Studies · ticks done · logs time"]:::st --> d4["Module check<br/>MCQs, then a written answer"]:::ru --> d5{"Result"}:::dec
   d5 -- mastered --> d6["Modules leave the plan<br/>re-check at 7/14/28 days"]:::ru
   d5 -- "weak, under 0.40" --> d7["Prerequisite review<br/>goes first"]:::ru
   d5 -- "stuck, 10 answers" --> d8["Offers a set or<br/>a worked example"]:::ai
+  d5 -- "two ways in, no gain" --> d14["Escalates: another resource<br/>→ Study Circle → mentor"]:::ru
   d5 -- "check skipped" --> d9["Ask again ·<br/>morning warm-up"]:::gap
   d5 -- "fast and strong" --> d10["Skip a similar intro"]:::gap
-  d6 & d7 & d8 --> d12["Evening check-in<br/>mood + reasons"]:::st --> d13["Day record"]:::ru
+  d6 & d7 & d8 & d14 --> d12["Evening check-in<br/>mood + reasons"]:::st --> d13["Day record"]:::ru
   d11["Doubt any time:<br/>Study Circle"]:::st
 ```
 
@@ -312,8 +324,8 @@ flowchart TB
   classDef inst fill:#f1f2f4,stroke:#8a8f99,color:#10131a,font-style:italic
   classDef gap fill:#ffffff,stroke:#c1121f,stroke-dasharray:5 4,color:#6b7280
   classDef dec fill:#fffbe8,stroke:#10131a,color:#10131a
-  w1["Weekly check<br/>4 topics × 2 questions"]:::ru --> w2{"2+ signals of one<br/>kind in 14 days?"}:::dec
-  w2 -- yes --> w3["Asks: does that match?"]:::ai --> w4["Fix for that cause<br/>re-checked after 7 days"]:::gap
+  w1["Weekly check<br/>4 topics: MCQs, then a written answer<br/>+ up to 3 due re-checks"]:::ru --> w2{"2+ signals of one<br/>kind in 14 days?"}:::dec
+  w2 -- yes --> w3["Asks: does that match?"]:::ai --> w4["One small change to the next activity<br/>for that cause · undoable"]:::ru
   w2 -- no --> w5{"Missed more than<br/>the spare time?"}:::dec
   w5 -- yes --> w6["Goal date at risk<br/>shift · keep date · talk"]:::ai
   w5 -- no --> w7["Fit it back in?<br/>shift · compress · myself"]:::ai
@@ -332,12 +344,14 @@ flowchart LR
   classDef inst fill:#f1f2f4,stroke:#8a8f99,color:#10131a,font-style:italic
   classDef gap fill:#ffffff,stroke:#c1121f,stroke-dasharray:5 4,color:#6b7280
   classDef dec fill:#fffbe8,stroke:#10131a,color:#10131a
-  s1["Academic calendar"]:::inst --> s2["Exam weeks and 5 days before:<br/>100% college work"]:::ru
+  s1["Academic calendar"]:::inst --> s2["Exam pause: no roadmap work<br/>7 days before and during exams<br/>2 rest days, then a ramp"]:::ru
   s3["Timed goal proofs<br/>mocks · interview sets"]:::st --> s4["Ready-for-goal checks"]:::ru
   s5["Grades and CGPA"]:::inst --> s6["Grade sets the start<br/>flags eligibility, credits"]:::ru --> s7["Chooses an elective<br/>as a preview"]:::st --> s8["Official registration"]:::inst
+  s5 --> s12["Minor or double major<br/>CGPA ≥ 8.0, in its window"]:::ru
+  s13["Registration window<br/>bell 14 and 3 days before"]:::ai --> s7
+  s10["Electives ranked by goal fit<br/>past students' reviews · clash check"]:::ru --> s7
+  s14["Welcome back after 4 days away<br/>one small first task"]:::ru
   s9["60% restart after<br/>a silent week"]:::gap
-  s10["Next-semester<br/>recommendations"]:::gap
-  s11["Course clash check"]:::gap
 ```
 
 ### 8.5 Next cycle · continuous
@@ -376,10 +390,11 @@ flowchart TB
 
 ## 9. How mastery is checked today
 
-Every check a student meets, the grader behind it, and where its answers go. All of them end as counted
-answers (one BKT step each, right or wrong) except the timed sets' own pass/fail, which feeds the goal's
-proof and a skill's transfer rule. Everything on the daily path is multiple choice; written and hands-on
-tasks are reached from Practice or a timed set.
+Since 3 Dec 2026 a *check* replaces the quiz. It climbs a ladder: recognise (multiple choice, marked by code),
+explain (a written answer, marked by the model against a guide, twice), do (a hands-on task, run against hidden
+tests in the sandbox). Its purpose decides how far up it may climb. Every answer goes through the same counting
+rules, and each counted answer moves the topic's estimate by its partial marks. The timed sets' own pass or fail
+feeds the goal's proof and a skill's transfer rule.
 
 <!-- id: assess -->
 ```mermaid
@@ -389,32 +404,33 @@ flowchart LR
   classDef ru fill:#fbeff0,stroke:#c1121f,color:#10131a
   subgraph WHERE["Where the student meets it"]
     direction TB
-    C1["Skill check · onboarding<br/>≤ 24 MCQ, adaptive by topic"]:::st
-    C2["Module check · daily task<br/>3 / 5 / 10 MCQ by session length"]:::st
-    C3["Weekly check<br/>4 topics × 2 MCQ<br/>+ up to 3 re-checks × 1 MCQ"]:::st
-    C4["Practise · Mastery page<br/>topic quiz, MCQ"]:::st
-    C5["Hands-on task · Practice<br/>code · SQL · notebook · CAD"]:::st
-    C6["Written answer · Practice"]:::st
+    C0["Skill check · onboarding<br/>≤ 24 MCQ, adaptive by topic"]:::st
+    C1["daily · Home<br/>rung 1: 3–4 MCQ"]:::st
+    C2["checkpoint · end of a module<br/>rung 1, then always rung 2"]:::st
+    C3["weekly · practice<br/>rungs 1–2 in the time"]:::st
+    C4["recheck<br/>one level-3 written item"]:::st
+    C5["prove it · roadmap step<br/>rung 3: one hands-on task"]:::st
+    C6["test-out · a passed course<br/>up to 6 MCQ, 70% to pass"]:::st
     C7["Timed sets<br/>coding mock · interview · SQL<br/>mixed · skill quiz"]:::st
   end
   subgraph GRADE["Graded by"]
     direction TB
     G1["Option match<br/>in the API"]:::ru
     G2["Grader + sandbox<br/>hidden tests, rubric %"]:::ru
-    G3["Model ticks checks with quotes<br/>code counts the points"]:::ai
+    G3["Model ticks checks with quotes, twice<br/>code counts points both runs gave"]:::ai
   end
   subgraph COUNT["Counting rules"]
     direction TB
-    K1{"First attempt?<br/>not rushed?<br/>not a worked example?"}:::ru
-    K2["score ≥ 0.70 → right<br/>else wrong"]:::ru
+    K1{"First attempt? not rushed?<br/>not a worked example? not pasted?"}:::ru
+    K2["pass: written ≥ half the marks<br/>hands-on ≥ 70%"]:::ru
   end
-  C1 & C2 & C3 & C4 --> G1
-  C7 --> G1 & G2 & G3
+  C0 & C1 & C6 --> G1
+  C2 & C3 --> G1 & G3
+  C4 --> G3
   C5 --> G2
-  C6 --> G3
-  G2 & G3 --> K2 --> K1
-  G1 --> K1
-  K1 -- yes --> B["One BKT step on the topic<br/>guess 0.25 MCQ · 0.05 task"]:::ru
+  C7 --> G1 & G2 & G3
+  G1 & G2 & G3 --> K1
+  K1 -- yes --> K2 --> B["One BKT step by the marks<br/>guess 0.20–0.30 MCQ · 0.05 written · 0.03 task"]:::ru
   K1 -- no --> P["Kept as practice"]:::st
   B --> M["Topic state · level 2 or 3<br/>skill rules · goal gap"]:::ru
   C7 -- "set passed" --> M
