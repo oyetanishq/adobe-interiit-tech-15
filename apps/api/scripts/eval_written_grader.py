@@ -45,9 +45,10 @@ def cases(questions: list[bank.Question] | None = None) -> list[dict[str, Any]]:
     return out
 
 
-def evaluate(items: list[dict[str, Any]], replies: dict[str, list[dict[str, Any]]], twice: bool = False) -> dict[str, Any]:
+def evaluate(items: list[dict[str, Any]], replies: dict[str, list[dict[str, Any]]], twice: bool = False, partial: bool = False) -> dict[str, Any]:
     """Count the recorded replies against the known ticks. `replies`: case key -> the model's replies (one, or two
-    for marking twice). Pure: no model is called."""
+    for marking twice). `partial`: half points counted (Interview Studio's items); the examples' ticks are whole, so a
+    half point is half an agreement whichever way the example went. Pure: no model is called."""
     agree = total = 0
     errors: list[float] = []
     disagreed = runs = 0
@@ -62,10 +63,10 @@ def evaluate(items: list[dict[str, Any]], replies: dict[str, list[dict[str, Any]
             runs += 1
             disagreed += bool(out["disagreed"])
         else:
-            out = llm.score_checks(c["guide"], c["answer"], got[0])
+            out = llm.score_checks(c["guide"], c["answer"], got[0], partial=partial)
         want = set(c["found"])
         for ch in out["checks"]:
-            agree += ch["found"] == (ch["id"] in want)
+            agree += 0.5 if ch.get("partly") else ch["found"] == (ch["id"] in want)
             total += 1
         known = len(want) / len(out["checks"]) if out["checks"] else 0.0
         errors.append(abs(out["score"] - known))

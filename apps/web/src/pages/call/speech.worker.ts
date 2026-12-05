@@ -16,9 +16,12 @@
  *
  * In:  {type: "load"}
  *      {type: "audio", frame: Float32Array (512 samples), at: ms} · {type: "flush"}
+ *      {type: "reset"}: forget what was heard so far, untranscribed (Interview Studio, while the interviewer spoke)
+ *      {type: "mark", id}: answered with "marked" once everything sent before it is done (an answer's last words)
  * Out: {type: "progress", value 0..1} · {type: "ready", threads}
  *      {type: "partial", text, start_ms} · {type: "final", text, start_ms, end_ms}
- *      {type: "behind", ms} (audio waiting to be processed) · {type: "error", message}
+ *      {type: "talking", value: boolean, at} (someone started or stopped talking; segmenter.ts `talking`)
+ *      {type: "marked", id} · {type: "behind", ms} (audio waiting to be processed) · {type: "error", message}
  */
 import { AutoModel, env, pipeline, Tensor, type AutomaticSpeechRecognitionPipeline, type PreTrainedModel } from "@huggingface/transformers";
 import { FRAME, RATE, Segmenter, type Piece } from "./segmenter";
@@ -36,7 +39,7 @@ if (onnx.wasm) {
 	onnx.wasm.numThreads = THREADS; // more than one needs shared memory, which needs the isolated page
 }
 
-type In = { type: "load" } | { type: "audio"; frame: Float32Array; at: number } | { type: "flush" };
+type In = { type: "load" } | { type: "audio"; frame: Float32Array; at: number } | { type: "flush" } | { type: "reset" } | { type: "mark"; id: number };
 
 const post = (m: unknown) => (self as unknown as Worker).postMessage(m);
 
@@ -49,6 +52,7 @@ const seg = new Segmenter();
 const queue: In[] = [];
 let busy = false;
 let partialsFrom = 0; // live captions wait until the last one has been paid for
+let talking = false; // as last told to the page
 
 async function load() {
 	const files = new Map<string, number>();
@@ -105,10 +109,25 @@ async function pump() {
 		while (queue.length) {
 			const m = queue.shift()!;
 			let pieces: Piece[] = [];
+			let at = 0;
 			if (m.type === "flush") {
 				pieces = seg.flush();
 				resetVad();
-			} else if (m.type === "audio") pieces = seg.push(m.frame, await speechProbability(m.frame), m.at);
+			} else if (m.type === "reset") {
+				seg.reset();
+				resetVad();
+			} else if (m.type === "mark") {
+				post({ type: "marked", id: m.id });
+				continue;
+			} else if (m.type === "audio") {
+				pieces = seg.push(m.frame, await speechProbability(m.frame), m.at);
+				at = m.at;
+			}
+			// before the transcription, which can take a while: the page reacts to the pause itself
+			if (seg.talking !== talking) {
+				talking = seg.talking;
+				post({ type: "talking", value: talking, at });
+			}
 			for (const p of pieces) await handle(p, queue.length);
 			if (queue.length > 60) post({ type: "behind", ms: Math.round(queue.length * ((FRAME / RATE) * 1000)) });
 		}

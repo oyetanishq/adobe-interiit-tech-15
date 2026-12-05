@@ -3,11 +3,11 @@ import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { resolve } from "path";
 
-// The call page is cross-origin isolated, so in-browser speech to text can use several CPU threads (shared memory).
-// Only that page's document gets the headers (the rest of the app may load other sites' images); everything it
-// loads (scripts, the worker, the model files) gets them too, which changes nothing for other pages. The nginx
-// configs do the same in the built image.
-const CALL_PAGE = /^\/study-circles\/\d+\/call\/\d+/;
+// The call page and the interview room are cross-origin isolated, so in-browser speech (to text, and the
+// interviewer's voice) can use several CPU threads (shared memory). Only those pages' documents get the headers (the
+// rest of the app may load other sites' images); everything they load (scripts, the workers, the model files) gets
+// them too, which changes nothing for other pages. The nginx configs do the same in the built image.
+const CALL_PAGE = /^\/(study-circles\/\d+\/call\/\d+|interview-studio\/\d+\/room)/;
 function crossOriginIsolation(): Plugin {
 	return {
 		name: "call-page-isolation",
@@ -36,8 +36,10 @@ export default defineConfig({
 	build: { cssTarget: ["chrome123", "edge123", "firefox120", "safari17.5"] },
 	// The speech worker (pages/call/speech.worker.ts) imports transformers.js as a module
 	worker: { format: "es" },
-	// Pre-bundled when the dev server starts: found later (when a call opens), Vite would reload the page mid-call
-	optimizeDeps: { include: ["@huggingface/transformers", "livekit-client", "@livekit/components-react"] },
+	// Pre-bundled when the dev server starts: found later (when a call opens), Vite would reload the page mid-call.
+	// phonon-tts (the interviewer's voice) is left as it is: pre-bundling would break the `new URL(..., import.meta.url)`
+	// that find its worker and WebAssembly files.
+	optimizeDeps: { include: ["@huggingface/transformers", "livekit-client", "@livekit/components-react"], exclude: ["phonon-tts"] },
 	resolve: {
 		alias: {
 			"@": resolve(__dirname, "src"),

@@ -48,6 +48,9 @@ class Question:
     # a chapter of a SQL story case (docs/sql-story-questions.md): case_id, case_title, chapter, chapters, clue and
     # hints for a practical; case_id, case_title and after_chapter for a written debrief. Clue and hints stay here.
     story: dict[str, Any] | None = None
+    # a practical's reference solution, written with it: never shown to a student; Interview Studio's "explain your
+    # solution" marker reads it (api/interview/run.py)
+    editorial_md: str | None = None
 
     @property
     def kind(self) -> str:
@@ -85,6 +88,7 @@ def from_record(r: dict[str, Any]) -> Question:
         marking=r.get("marking"),
         module_id=r.get("module_id"),
         story=r.get("story"),
+        editorial_md=r.get("editorial_md"),
     )
 
 

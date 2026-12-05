@@ -137,6 +137,30 @@ def test_a_point_needs_a_quote_that_is_really_in_the_answer():
     assert [c["found"] for c in out["checks"]] == [True, False, False, False]  # invented, empty and too short to prove anything
 
 
+def test_a_quote_may_differ_in_punctuation_and_fillers():
+    spoken = "Uh, the nightly test kept failing, so I, um, owned the retry module."
+    assert llm.quoted("the nightly test kept failing so I owned the retry module", spoken)
+    assert llm.quoted("“The nightly test kept failing… so I owned the retry module.”", spoken)
+
+
+def test_a_quote_shortened_with_dots_needs_every_piece_in_order():
+    said = "You create an account, then you link your GitHub repo. Whenever you open a new PR it searches for bugs and writes a summary."
+    assert llm.quoted("you create an account ... whenever you open a new PR ... it searches for bugs", said)
+    assert not llm.quoted("whenever you open a new PR ... you create an account", said)  # out of order
+    assert not llm.quoted("you create an account ... I built the bug finder", said)  # a piece that isn't there
+    assert not llm.quoted("you ... built ... the bug finder", said)  # single words picked out: never enough
+
+
+def test_half_points_only_where_the_marking_allows_them():
+    reply = {"checks": [{"id": "a.1", "found": True, "quote": "The nightly test kept failing"}, {"id": "a.2", "found": "partly", "quote": "I owned the retry module"},
+                        {"id": "b.1", "found": "partly", "quote": "I led the team"}, {"id": "b.2", "found": False, "quote": ""}]}
+    half = llm.score_checks(GUIDE, ANSWER, reply, partial=True)
+    assert [c["credit"] for c in half["checks"]] == [1.0, 0.5, 0.0, 0.0]  # b.1's quote isn't in the answer
+    assert (half["points"], half["score"]) == (1.5, 0.375) and half["checks"][1]["partly"] and not half["checks"][1]["found"]
+    assert [c["met"] for c in half["criteria"]] == ["partly", "no"] and "Only partly: Names their role." in half["criteria"][0]["comment"]
+    assert llm.score_checks(GUIDE, ANSWER, reply)["points"] == 1  # a bank task: "partly" is no point
+
+
 def test_a_check_the_model_left_out_is_not_found():
     assert llm.score_checks(GUIDE, ANSWER, {"checks": []})["points"] == 0
 

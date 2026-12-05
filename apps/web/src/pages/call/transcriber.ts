@@ -21,7 +21,7 @@ const RATE = 16000;
 
 /** A 16 kHz context, where the browser does the resampling properly. Firefox can't feed a microphone at another
  * rate into one ("different sample-rate"), so there it's the device's rate, and the worklet resamples. */
-async function captureGraph(track: MediaStreamTrack) {
+export async function captureGraph(track: MediaStreamTrack) {
 	let ctx = new AudioContext({ sampleRate: RATE });
 	let source: MediaStreamAudioSourceNode;
 	try {

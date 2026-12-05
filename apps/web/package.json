@@ -33,6 +33,7 @@
 		"livekit-client": "^2.26.2",
 		"lucide-react": "^1.17.0",
 		"mermaid": "^11.17.2",
+		"phonon-tts": "0.8.1",
 		"react": "^19.2.6",
 		"react-dom": "^19.2.6",
 		"react-markdown": "^10.1.0",

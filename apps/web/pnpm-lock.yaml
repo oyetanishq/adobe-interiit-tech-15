@@ -71,6 +71,9 @@ importers:
       mermaid:
         specifier: ^11.17.2
         version: 11.17.2
+      phonon-tts:
+        specifier: 0.8.1
+        version: 0.8.1
       react:
         specifier: ^19.2.6
         version: 19.3.1
@@ -2039,6 +2042,9 @@ packages:
   path-key@3.1.1:
     resolution: {integrity: sha512-ojmeN0qd+y0jszEtoY48r0Peq5dwMEkIlCOu6Q5f41lfkswXuKtYrhgoTpLnyIcHm24Uhqx+5Tqm2InSwLhE6Q==}
     engines: {node: '>=8'}
+
+  phonon-tts@0.8.1:
+    resolution: {integrity: sha512-3goNcrp2BManLqUPEM+Z+fLrPvS2mMRL09Gf5c+CDi9wEHIf76NAPhSc7dnj1UyOIJsYdQ5WGgtqmHaIExStEg==}
 
   picocolors@1.1.1:
     resolution: {integrity: sha512-xceH2snhtb5M9liqDsmEw56le376mTZkEX/jEb/RxNFyegNul7eNslCXP9FDj/Lcu0X8KEyMceP2ntpaHrDEVA==}
@@ -4576,6 +4582,8 @@ snapshots:
   path-exists@4.0.0: {}
 
   path-key@3.1.1: {}
+
+  phonon-tts@0.8.1: {}
 
   picocolors@1.1.1: {}
 

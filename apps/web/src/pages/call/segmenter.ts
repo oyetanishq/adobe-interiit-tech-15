@@ -121,6 +121,23 @@ export class Segmenter {
 		return this.speaking ? this.end() : [];
 	}
 
+	/** Someone is talking: past a cough's length of real speech (`minSpeechMs`), and not yet a long enough pause to
+	 * end it. Interview Studio uses this to know when the student starts and stops answering. */
+	get talking(): boolean {
+		return this.speaking && this.voiced >= frames(this.o.minSpeechMs);
+	}
+
+	/** Forget everything heard so far without transcribing it: what the microphone picked up while it was meant to be
+	 * deaf (the interviewer's own voice from the speakers). */
+	reset(): void {
+		this.pre = [];
+		this.cur = [];
+		this.speaking = false;
+		this.silent = 0;
+		this.voiced = 0;
+		this.partialAt = 0;
+	}
+
 	private end(): Piece[] {
 		// keep a little of the trailing silence, and carry the rest over as the next utterance's lead-in
 		const keep = this.cur.length - this.silent + Math.min(this.silent, frames(this.o.tailMs));

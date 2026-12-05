@@ -504,7 +504,8 @@ need to show it is consistent.
 1. **What already protects us:**
    - The model runs at temperature 0, its least random setting.
    - It only ticks checks; it never gives a number.
-   - Every tick needs a quote our code finds word for word in the answer.
+   - Every tick needs a quote our code finds word for word in the answer (ignoring punctuation and fillers such as
+     "uh"; a quote shortened with "…" counts only when every piece, of three words or more, is there in order).
    - Our code counts the points.
 2. **A test set we already have.** Every marking guide comes with example answers, and for each one we know
    which checks it should earn. A new script, `scripts/eval_written_grader.py`, marks all of them and reports:

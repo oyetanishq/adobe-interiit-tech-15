@@ -13,6 +13,7 @@ import "./styles/calendar.css";
 import "./styles/studio.css";
 import "./styles/opportunities.css";
 import "./styles/soon.css";
+import "./styles/interview.css";
 // The poster lettering, used by the login pages and the pages not yet in the FORK look
 import "@fontsource/londrina-solid/latin-400.css";
 import "@fontsource/londrina-solid/latin-900.css";
@@ -26,7 +27,8 @@ import AppLayout from "@/layouts/app-layout";
 import AuthLayout from "@/layouts/auth-layout";
 import SemesterPlanning from "@/pages/semester";
 import CalendarPage from "@/pages/calendar";
-import { InterviewStudio } from "@/pages/soon";
+import InterviewStudio from "@/pages/interview-studio";
+import InterviewSession from "@/pages/interview-studio/session";
 import StudyCircles from "@/pages/circles";
 import CircleRoom from "@/pages/circles/room";
 import Opportunities, { LegacyStudioRedirect } from "@/pages/opportunities";
@@ -57,6 +59,8 @@ import { useAuthStore } from "@/store/auth";
 
 // A Study Together call: loaded only when opened, so LiveKit and speech to text stay out of the main bundle
 const CallPage = lazy(() => import("@/pages/call"));
+// The interview room: the same, for the interviewer's voice and speech to text
+const InterviewRoom = lazy(() => import("@/pages/interview-studio/room"));
 
 // Check the session cookie once per page load (outside React, so StrictMode can't run it twice)
 void useAuthStore.getState().fetchUser();
@@ -85,6 +89,15 @@ createRoot(document.getElementById("root")!).render(
 							element={
 								<Suspense fallback={<div className="call-root" style={{ position: "fixed", inset: 0, background: "#0e0f11" }} />}>
 									<CallPage />
+								</Suspense>
+							}
+						/>
+						{/* An interview in progress: a call with the interviewer, full window (docs/ai-interviewer.md) */}
+						<Route
+							path="/interview-studio/:sessionId/room"
+							element={
+								<Suspense fallback={<div style={{ position: "fixed", inset: 0, background: "#0e0f11" }} />}>
+									<InterviewRoom />
 								</Suspense>
 							}
 						/>
@@ -120,6 +133,7 @@ createRoot(document.getElementById("root")!).render(
 							<Route path="/acads" element={<Navigate to="/semester" replace />} />
 							<Route path="/calendar" element={<CalendarPage />} />
 							<Route path="/interview-studio" element={<InterviewStudio />} />
+							<Route path="/interview-studio/:sessionId" element={<InterviewSession />} />
 							<Route path="/opportunities" element={<Opportunities />} />
 							<Route path="/opportunities/:id" element={<StudioItemPage />} />
 							{/* Project Studio's old address */}

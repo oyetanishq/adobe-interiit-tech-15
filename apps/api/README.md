@@ -42,6 +42,7 @@ Read from the environment, then the repo-root `.env` (see the root `.env.example
 | `SEED_DIR` | `data/seed` | What the database starts with, one CSV per table (defaults are resolved from the repo root, so any working directory works) |
 | `KB_DIR` | `data/kb` | The knowledge base and other files the app reads and never stores (opportunities, studio) |
 | `QUESTIONS_DIR` | `data/kb/questions` | The question bank (docs/question-bank.md) |
+| `INTERVIEW_DIR` | `<QUESTIONS_DIR>/interview` | Interview Studio's seed: HR, format and template items, and the technology names (docs/ai-interviewer.md) |
 | `CATALOGUE_DIR` | `data/kb` | Folder with `courses.csv` and `rules.json` (the grade scale): the roadmap engine's knowledge base, one copy |
 | `ENGINE_SEED_DIR` | `data/kb` | The roadmap engine's knowledge base (skills, topics, modules, goals, calendar, policy) |
 

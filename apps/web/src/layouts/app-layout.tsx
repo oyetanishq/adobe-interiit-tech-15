@@ -42,7 +42,7 @@ const NAV: Record<Role, NavSection[]> = {
 		{
 			title: "Beyond classes",
 			items: [
-				{ to: "/interview-studio", label: "Interview Studio", icon: "◳", soon: true },
+				{ to: "/interview-studio", label: "Interview Studio", icon: "◳" },
 				{ to: "/opportunities", label: "Opportunities", icon: "◫" },
 				{ to: "/study-circles", label: "Study Circles", icon: "◎" },
 			],
@@ -171,7 +171,7 @@ export default function AppLayout() {
 													path === "/playground" ||
 													path === "/mastery" ||
 													path === "/calendar" ||
-													path === "/interview-studio" ||
+													path.startsWith("/interview-studio") ||
 													path === "/study-circles" ||
 													path === "/opportunities" ||
 													path.startsWith("/opportunities/") ||

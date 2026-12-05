@@ -12,6 +12,7 @@ import { LiveKitRoom, useMediaDevices, usePreviewTracks, useTrackVolume } from "
 import { LocalAudioTrack, LocalVideoTrack, Track, VideoPresets, type RoomOptions } from "livekit-client";
 import { ArrowLeft, Captions, Mic, MicOff, Video, VideoOff } from "lucide-react";
 import { callsApi, whenText, type JoinInfo, type SessionDetail } from "@/lib/calls";
+import { useIsolatedDocument } from "@/lib/isolation";
 import { circlesApi, message, tone, type CircleDetail } from "@/lib/circles";
 import { useAuthStore } from "@/store/auth";
 import Stage from "./stage";
@@ -26,24 +27,6 @@ export interface Choices {
 }
 
 const SAVED = "kibo.call.choices";
-const ISOLATION = "kibo.call.isolation";
-let reloading = false;
-
-/**
- * Speech to text runs on several CPU threads only in a cross-origin isolated page, which the server makes the call
- * page (vite.config.ts, nginx). Arriving here by an in-app link keeps the document of the page before, which isn't,
- * so load this one fresh, once. If it still isn't (a server without the headers), carry on with one thread.
- */
-function useIsolatedDocument() {
-	useEffect(() => {
-		if (self.crossOriginIsolated) return void sessionStorage.removeItem(ISOLATION);
-		if (reloading) return;
-		if (sessionStorage.getItem(ISOLATION) === location.pathname) return void sessionStorage.removeItem(ISOLATION);
-		sessionStorage.setItem(ISOLATION, location.pathname);
-		reloading = true;
-		location.reload();
-	}, []);
-}
 
 function savedChoices(): Choices {
 	try {

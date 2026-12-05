@@ -62,6 +62,7 @@ export default function QuestionPage() {
 	const { questionId = "" } = useParams();
 	const [params] = useSearchParams();
 	const set = params.get("set"); // opened from a timed set: the way back leads there
+	const interview = params.get("interview"); // opened from a mock interview's hands-on question: back to it
 	const check = params.get("check") ? Number(params.get("check")) : null; // opened from a check (its "do" rung)
 	const [q, setQ] = useState<QuestionDetail | null>(null);
 	const [error, setError] = useState<string | null>(null);
@@ -91,6 +92,7 @@ export default function QuestionPage() {
 								q
 									? [
 											...(set ? [{ label: "Timed set", to: `/practice/set/${encodeURIComponent(set)}` }] : []),
+											...(interview ? [{ label: "Interview", to: `/interview-studio/${encodeURIComponent(interview)}` }] : []),
 											...topicCrumbs(q.skill_name, q.topic_name, q.topic_id),
 											{ label: `${eyebrow}${q.difficulty ? ` · ${q.difficulty}` : ""}` },
 										]
@@ -104,12 +106,16 @@ export default function QuestionPage() {
 							</p>
 						)}
 					</div>
-					<Link to={check ? `/check/${check}` : set ? `/practice/set/${encodeURIComponent(set)}` : caseId ? `/practice/cases/${encodeURIComponent(caseId)}` : "/journey"} className="btn ghost sm">
-						{check ? "Back to the check" : set ? "Back to the timed set" : caseId ? "Back to the case board" : "Back to My Journey"} <span className="arrow">↗</span>
+					<Link
+						to={check ? `/check/${check}` : set ? `/practice/set/${encodeURIComponent(set)}` : interview ? `/interview-studio/${encodeURIComponent(interview)}` : caseId ? `/practice/cases/${encodeURIComponent(caseId)}` : "/journey"}
+						className="btn ghost sm"
+					>
+						{check ? "Back to the check" : set ? "Back to the timed set" : interview ? "Back to the interview" : caseId ? "Back to the case board" : "Back to My Journey"} <span className="arrow">↗</span>
 					</Link>
 				</div>
 				{error && <Note alert>{error}</Note>}
 				{check && <Note>Part of a check: your next full submit is its answer. Run it in the editor as often as you like first.</Note>}
+				{interview && <Note>Part of a mock interview: submit it here, then go back to the interview’s tab and press “I’ve submitted it”. The best submission stands.</Note>}
 				{q?.story && <StoryStrip q={q} storyCase={storyCase} />}
 				{q && (
 					<StoryContext.Provider value={loadCase}>

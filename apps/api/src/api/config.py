@@ -54,6 +54,13 @@ class Settings(BaseSettings):
     # where api.bank reads questions: "db" (the questions table, always in the app) or "seed" (the files directly,
     # for tests and scripts that run without a database)
     questions_source: str = "db"
+    # Interview Studio's own seed (docs/ai-interviewer.md): HR, pitch, motivation, situational and format questions,
+    # templates with slots, and the technology-name list. Kept with the question bank, in data/kb/questions/interview
+    # (a folder, so the bank and the grader, which read only the top-level *.jsonl, skip it). Empty means that folder
+    # under questions_dir. Synced into interview_items at startup.
+    interview_dir: str = ""
+    # The largest resume or job description read, in characters (after a PDF becomes text)
+    interview_max_input: int = 12000
     # The practical grader (C++/Python, SQL, notebooks, DWSIM, FreeCAD, OpenFOAM). Empty disables practical submissions.
     grader_url: str = "http://127.0.0.1:8090"
 

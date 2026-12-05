@@ -92,3 +92,46 @@ test("muting mid-sentence (flush) still delivers what was said", () => {
 	assert.equal(out.length, 1);
 	assert.equal(out[0].kind, "final");
 });
+
+test("talking starts after a cough's length of speech and ends with the utterance", () => {
+	const seg = new Segmenter();
+	const states: boolean[] = [];
+	let n = 0;
+	for (const [p, ms] of [[Q, 500], [S, 100], [S, 400], [Q, 1200]] as [number, number][]) {
+		for (let i = 0; i < Math.round(ms / FRAME_MS); i++) {
+			n += 1;
+			seg.push(new Float32Array(FRAME), p, n * FRAME_MS);
+			states.push(seg.talking);
+		}
+	}
+	const first = states.indexOf(true);
+	assert.ok(first * FRAME_MS >= 500 + 200, "a burst shorter than minSpeechMs isn't talking");
+	assert.equal(states.at(-1), false, "a real pause ends it");
+});
+
+test("reset drops what was being said without a final, and the next utterance is clean", () => {
+	const seg = new Segmenter();
+	let n = 0;
+	const feed = (p: number, ms: number) => {
+		const out: Piece[] = [];
+		for (let i = 0; i < Math.round(ms / FRAME_MS); i++) {
+			n += 1;
+			out.push(...seg.push(new Float32Array(FRAME).fill(n), p, n * FRAME_MS));
+		}
+		return out;
+	};
+	feed(S, 1500); // the interviewer's voice from the speakers
+	seg.reset();
+	assert.equal(seg.talking, false);
+	assert.deepEqual(seg.flush(), []);
+	const finals = [...feed(Q, 400), ...feed(S, 1000), ...feed(Q, 1200)].filter((p) => p.kind === "final");
+	assert.equal(finals.length, 1);
+	const firstSample = finals[0].audio[0];
+	assert.ok(firstSample > Math.round(1500 / FRAME_MS), "nothing from before the reset is in it");
+});
+
+test("a word stuck three times or more is said once; twice is left alone", () => {
+	assert.equal(cleanText("I want to work on process process process process"), "I want to work on process");
+	assert.equal(cleanText("into a mod mod mod mod"), "into a mod");
+	assert.equal(cleanText("it was very very hard"), "it was very very hard");
+});

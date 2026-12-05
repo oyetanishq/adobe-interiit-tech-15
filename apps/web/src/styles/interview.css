@@ -1,0 +1,82 @@
+/* Interview Studio (pages/interview-studio): the picker reuses soon.css's hero and room cards, checking what was
+   read and the report the practice page's cards (practice.css, fork-page.css). Only what those don't have is here.
+   The interview itself, a full-window call, is styled by pages/interview-studio/room.css. */
+
+.fork-app .interview-hero { margin-bottom: 8px; }
+.fork-app .interview-warn { margin: 12px 0; padding: 11px 14px; border: 1px solid light-dark(#e6cf9a, #5a4b2a); border-radius: 12px; background: light-dark(#fbf5e6, #211d15); color: var(--ink); font-size: 12px; }
+
+/* the kind of interview: room cards that can be picked */
+.fork-app .interview-modes { grid-template-columns: repeat(4, minmax(0px, 1fr)); }
+.fork-app .interview-modes .room-card { cursor: pointer; font: inherit; }
+.fork-app .interview-modes .room-card.is-picked { border-color: var(--cw-forest, light-dark(#243b35, #b1ccc4)); box-shadow: inset 0 0 0 1px var(--cw-forest, light-dark(#243b35, #b1ccc4)); }
+@media (max-width: 900px) { .fork-app .interview-modes { grid-template-columns: repeat(2, minmax(0px, 1fr)); } }
+
+.fork-app .interview-start { margin-top: 18px; }
+.fork-app .iv-field { display: grid; gap: 9px; margin-top: 16px; }
+.fork-app .iv-field:first-child { margin-top: 0; }
+.fork-app .iv-field .annot { margin: 0; }
+.fork-app .iv-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.fork-app .iv-chips .pill { cursor: pointer; font: inherit; font-size: 10.5px; font-weight: 600; }
+.fork-app .iv-chips .pill.is-on { border-color: var(--ink); background: var(--ink); color: light-dark(white, #161616); }
+.fork-app .iv-input { width: 100%; max-width: 520px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; background: light-dark(white, #161616); color: var(--ink); font: 13px/1.4 var(--sans); }
+/* the resume's file: a box to click or drop on, then the file chosen */
+.fork-app .iv-drop { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border: 1.5px dashed light-dark(#c9cacf, #3a3b3f); border-radius: 14px; background: light-dark(white, #161616); cursor: pointer; transition: border-color .15s, background-color .15s; }
+.fork-app .iv-drop:hover, .fork-app .iv-drop.is-over { border-color: var(--ink); background: var(--surface); }
+.fork-app .iv-drop.has-file { border-style: solid; border-color: var(--line); background: light-dark(white, #161616); cursor: default; }
+.fork-app .iv-drop-icon { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 10px; background: var(--surface); color: var(--ink); }
+.fork-app .iv-drop:hover .iv-drop-icon, .fork-app .iv-drop.is-over .iv-drop-icon { background: light-dark(white, #161616); }
+.fork-app .iv-drop-text { display: grid; gap: 2px; flex: 1; min-width: 0; }
+.fork-app .iv-drop-text b { overflow: hidden; color: var(--ink); font-size: 13px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.fork-app .iv-drop-text small { color: var(--muted); font-size: 11.5px; line-height: 1.4; }
+.fork-app .iv-drop .btn { flex: none; gap: 6px; }
+.fork-app .iv-drop-problem { margin: 0; color: light-dark(#a4442f, #e07a63); font-size: 12px; font-weight: 600; }
+@media (max-width: 560px) { .fork-app .iv-drop { flex-wrap: wrap; } .fork-app .iv-drop .btn { width: 100%; } }
+.fork-app .iv-history { padding: 8px 22px; }
+
+/* checking what was read */
+.fork-app .iv-review .sub { margin: 12px 0 6px; }
+.fork-app .iv-h { margin: 20px 0 8px; font-size: 12px; font-weight: 700; color: var(--deep); letter-spacing: .02em; text-transform: uppercase; }
+.fork-app .iv-group { margin-bottom: 8px; }
+.fork-app .iv-sub { display: grid; gap: 4px; margin: 4px 0 0 24px; }
+.fork-app .iv-inline { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-left: 0; }
+.fork-app .iv-keep { display: flex; align-items: baseline; gap: 8px; font-size: 13px; line-height: 1.45; cursor: pointer; }
+.fork-app .iv-keep input { flex: none; accent-color: var(--ink); }
+.fork-app .iv-keep small { color: var(--muted); font-size: 11px; }
+.fork-app .iv-keep.is-off > span { color: var(--muted); text-decoration: line-through; }
+.fork-app .iv-dropped { margin-top: 18px; font-size: 12px; color: var(--muted); }
+.fork-app .iv-dropped summary { cursor: pointer; }
+.fork-app .iv-dropped ul { margin: 6px 0 0 18px; list-style: disc; }
+
+
+/* the report */
+.fork-app .iv-report .grid3 { margin-top: 23px; }
+.fork-app .iv-section { margin-top: 18px; }
+.fork-app .iv-section > .iv-h:first-child { margin-top: 0; }
+.fork-app .iv-bar { display: grid; grid-template-columns: minmax(120px, 220px) 1fr 46px; align-items: center; gap: 4px 12px; padding: 6px 0; font-size: 12.5px; }
+.fork-app .iv-bar-track { height: 8px; border-radius: 99px; background: light-dark(#ececf0, #232325); overflow: hidden; }
+.fork-app .iv-bar-fill { display: block; height: 100%; border-radius: 99px; background: light-dark(#c0533b, #cf6148); }
+.fork-app .iv-bar-fill.is-mid { background: light-dark(#c99a3c, #d1a54a); }
+.fork-app .iv-bar-fill.is-high { background: light-dark(#4f8f6a, #51916c); }
+.fork-app .iv-bar-num { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+.fork-app .iv-bar-note { grid-column: 1 / -1; margin-top: -4px; }
+.fork-app .iv-report .check.is-right { background: light-dark(#4f8f6a, #51916c); }
+.fork-app .iv-report .check.is-wrong { background: light-dark(#c0533b, #cf6148); }
+.fork-app .iv-report .check.is-faint { opacity: .45; }
+.fork-app .iv-q { border-top: 1px solid var(--line); }
+.fork-app .iv-q:first-of-type { border-top: 0; }
+.fork-app .iv-q summary { display: flex; align-items: center; gap: 12px; padding: 12px 0; cursor: pointer; list-style: none; }
+.fork-app .iv-q summary::-webkit-details-marker { display: none; }
+.fork-app .iv-q-title { display: grid; gap: 2px; }
+.fork-app .iv-q-title b { font-size: 12.5px; }
+.fork-app .iv-q-body { display: grid; gap: 8px; padding: 0 0 16px 42px; font-size: 12.5px; }
+.fork-app .iv-q-body .caption { margin-top: 4px; }
+.fork-app .iv-q-body .btn { justify-self: start; }
+.fork-app .iv-checks { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.fork-app .iv-checks li { padding-left: 18px; position: relative; line-height: 1.5; }
+.fork-app .iv-checks li::before { position: absolute; left: 0; font-weight: 700; }
+.fork-app .iv-checks li.is-right::before { content: "✓"; color: light-dark(#2f6b4b, #76b390); }
+.fork-app .iv-checks li.is-wrong::before { content: "✕"; color: light-dark(#a4442f, #e07a63); }
+.fork-app .iv-checks small { color: var(--muted); }
+.fork-app .iv-checks q { display: block; margin-top: 2px; color: var(--muted); font-style: italic; }
+.fork-app .iv-feedback { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--surface); line-height: 1.55; }
+.fork-app .iv-notes { margin: 0 0 0 16px; color: var(--muted); list-style: disc; }

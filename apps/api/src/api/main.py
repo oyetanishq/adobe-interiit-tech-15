@@ -15,7 +15,8 @@ from api.migrate import run_migrations
 from api.bank import bank, reload as reload_bank
 from api.engine import kb
 from api import proactive, questions, seed, shared_topics
-from api.routes import acads, admin, auth, calendar, chat, checks, circle_calls, circles, dashboard, health, learner_model, mastery, notifications, onboarding, opportunities, plan, playground, practice, profile, reviews, sessions, sets, studio, tracks
+from api.interview import items as interview_items
+from api.routes import acads, admin, auth, calendar, chat, checks, circle_calls, circles, dashboard, health, interview, learner_model, mastery, notifications, onboarding, opportunities, plan, playground, practice, profile, reviews, sessions, sets, studio, tracks
 
 
 @asynccontextmanager
@@ -27,8 +28,10 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         if (added := seed.load_if_empty(db)) is not None:
             log.info("loaded the seed: %d rows", sum(added.values()))
         questions.sync(db)  # the question seed into its table (only what changed)
+        interview_items.sync(db)  # Interview Studio's own seed (docs/ai-interviewer.md), the same way
         shared_topics.apply(db)  # rows saved before a topic merge get the current ids (docs/shared-skills.md)
     reload_bank()
+    interview_items.reload()
     redis_client.ping()
     kb()  # load and validate the engine's seed once
     bank()  # and the question bank
@@ -80,6 +83,7 @@ def create_app() -> FastAPI:
     app.include_router(playground.router)
     app.include_router(mastery.router)
     app.include_router(sets.router)
+    app.include_router(interview.router)
     app.include_router(chat.router)
     app.include_router(acads.router)
     app.include_router(calendar.router)
