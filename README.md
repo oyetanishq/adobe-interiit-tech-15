@@ -2,20 +2,40 @@
 
 <h1 align="center">Kibo</h1>
 
-Kibo is a personalised learning buddy for college students. A student picks a domain (AI & ML, software
-engineering, chemical engineering, business & finance) and a career goal. Kibo then builds a week-by-week
-roadmap that fits around their semester and exams. It tests what they can really do with checks, practicals and
-mock interviews, and replans as the evidence comes in. Rules decide; the language model only writes words, and
-every change it suggests is a preview the student accepts or rejects.
+Kibo is a personalised learning buddy for college students. A student picks a direction (AI & machine learning,
+software engineering, chemical engineering, or business & finance) and a career goal in it, such as *Data
+scientist* or *Backend developer*. Kibo builds a week-by-week roadmap that fits around their semester and exams,
+tests what they can really do, and replans as the evidence comes in.
+
+One rule runs through the whole system: **code decides, the language model only writes words.** Code chooses
+the questions, counts the points, builds and verifies the plan. The model explains, words a nudge, or ticks
+the checks of a marking guide, quoting the answer as proof. Every change to a plan, whoever suggests it, is shown
+as a preview that the student accepts or rejects.
+
+## What a student can do
+
+| Page | What it does |
+| --- | --- |
+| **Onboarding** | Confirm the academic record, pick a direction and a career goal, set study time per weekday and a target date. The date is checked live; if the plan doesn't fit, it offers more minutes a day, the earliest date that fits, or trimming optional work. |
+| **Skill check** | At most 24 multiple-choice questions that adapt by topic, starting where the student's own rating points. A pass moves deeper, a miss moves back. |
+| **Dashboard** | Today's work, missed-work replans (shift or compress), and previews when recent results change the roadmap. |
+| **My Journey** | The roadmap week by week, the tracks added on top of the goal (at Basics, Working or Full depth), what was trimmed, and every plan version with the reason it changed. |
+| **Mastery** | Three levels: each topic's state and estimate, each skill's four rules, and the goal's readiness list with its timed sets. "Completed" (modules done) is kept apart from "demonstrated" (what the answers support). |
+| **Practice** | Every question in the bank, with search and filters: quizzes, written answers, hands-on tasks (code, SQL, notebooks, process simulation, CAD, CFD) and SQL detective cases. |
+| **My Buddy** | A chat that answers from the roadmap, mastery and long-term memory, and can change the goal, date, hours, breaks, tests, courses and electives. It also speaks first, through the bell. |
+| **Calendar, Semester Planning** | College courses, exams and electives, sharing time with the roadmap. Around exams the roadmap pauses. |
+| **Interview Studio** | Mock interviews: resume grill, HR round, job-description interview, opportunity interview and DSA round, with graded technical rounds. |
+| **Opportunities** | A catalogue of opportunities, each listing the skills and levels it needs. |
+| **Study Circles** | Small groups (3 to 8 students) from the same college: a feed, a skill exchange, shared links, and scheduled group video calls. |
 
 ## Architecture
 
-### Runtime
+### 1. The system
 
-The browser talks to the api. The api holds every rule: the roadmap engine, mastery, checks, the buddy chat and
-Interview Studio. Postgres keeps the facts and every accepted plan version; Redis keeps login sessions. Code, SQL
-and engineering submissions go to a separate grader, which runs them in sandboxed executors with no network. The
-language model is reached through LiteLLM. Study Together video calls run on our own LiveKit server.
+The browser talks to the api, which holds every rule. Postgres keeps the facts and every accepted plan version;
+Redis keeps login sessions and quizzes in progress. Code, SQL and engineering submissions go to a separate grader,
+which runs them in sandboxed executors with no network. The model is reached through LiteLLM. Study Together video
+calls run on our own LiveKit server.
 
 ```mermaid
 flowchart LR
@@ -59,28 +79,12 @@ flowchart LR
   R -- "tokens · webhooks" --> LK
 ```
 
-### The evidence loop
+### 2. Where the content comes from
 
-Each fact is written once. Mastery, the student's state and the roadmap are worked out again on every read, so a
-rule change, a reset or an admin correction is just a recompute. The only output that is stored is the plan
-version the student accepts.
-
-```mermaid
-flowchart LR
-  DO["Student answers,<br/>finishes a module,<br/>sets hours or a goal"] --> F[("attempts · learner_events<br/>learner_settings · student_courses")]
-  F --> C["Which answers count"] --> S["Student state<br/>BKT · pace · spread"]
-  S --> M["Mastery<br/>topic · skill · goal"]
-  S --> RM["Roadmap engine<br/>order · schedule · fit · compress"]
-  RM --> V{"Verifier"}
-  V -- "passes" --> P["Preview<br/>one line per change"]
-  V -- "fails" --> X["Rejected, never saved"]
-  P -- "student accepts" --> PL[("plans<br/>accepted versions")]
-  CH["Buddy chat or the bell"] -- "change request" --> RM
-```
-
-### Where the content comes from
-
-The knowledge base and the question bank are built offline, checked by code, and committed under `data/`.
+The knowledge base and the question bank are built offline by tools in this repo, checked by code, and committed
+under `data/`. `goals-to-modules` builds each domain's skill-prerequisite graph from course sheets and their text:
+skills are nodes, and an edge "A before B" is accepted only on evidence (teaching order across courses,
+back-reference quotes, curated judgement). The question generators write items with verified solutions.
 
 ```mermaid
 flowchart LR
@@ -102,13 +106,256 @@ flowchart LR
   Q --> GRA["grader: practicals"]
 ```
 
-The detailed diagrams (topic states, the skill check, building the roadmap, chat proposals, the proactive buddy,
-a student's day and week) are in [docs/architecture/architecture-diagrams.md](docs/architecture/architecture-diagrams.md).
-The illustrated explainer is `docs/architecture/how-it-works.html`.
+### 3. The evidence loop: written once, worked out on read
+
+Each fact is written once. Mastery, the student's state and the roadmap are worked out again on every read and
+never saved, so a rule change, a reset or an admin correction is just a recompute. The only output that is stored
+is the plan version the student accepts.
+
+```mermaid
+flowchart TB
+  subgraph DO["1 · The student does"]
+    direction LR
+    A1["Answers a question"]
+    A2["Finishes a module"]
+    A3["Says I know this"]
+    A4["Opens a worked example"]
+    A5["Sets goal, hours, breaks"]
+  end
+  subgraph FACTS["2 · Facts, written once"]
+    direction LR
+    T1[("attempts")]
+    T2[("learner_events")]
+    T3[("dashboard_state")]
+    T4[("learner_settings<br/>student_courses")]
+  end
+  subgraph RULES["3 · Worked out on every read, never stored"]
+    direction LR
+    R1["Which answers count"] --> R2["One event log"] --> R3["Student state<br/>BKT · pace · spread"]
+  end
+  subgraph OUT["4 · What the student sees"]
+    direction LR
+    O1["Roadmap"]
+    O2["Mastery"]
+    O3["Recommendation"]
+    O4["Buddy chat and bell"]
+  end
+  P[("plans<br/>accepted versions only")]
+  A1 --> T1
+  A2 & A3 --> T2
+  A4 --> T3
+  A5 --> T4
+  T1 --> R1
+  T2 & T3 --> R2
+  T4 --> R3
+  R3 --> O1 & O2 & O3 & O4
+  O1 -- "on accept" --> P
+```
+
+### 4. One topic: six states
+
+Each topic has one estimate, the chance the student knows it, moved by each counted answer with Bayesian knowledge
+tracing (slip 0.10, learn 0.10; guess 0.25 for a multiple-choice question, lower for written and hands-on work).
+The state decides what the roadmap does with the topic.
+
+```mermaid
+stateDiagram-v2
+  direction LR
+  state "Needs refresh" as Refresh
+  [*] --> Unknown
+  Unknown --> Provisional: check 3/3 or strong grade
+  Unknown --> Learning: first answer
+  Provisional --> Learning: a wrong answer
+  Provisional --> Mastered: confirmed
+  Learning --> Mastered: last 3 right, p ≥ 0.95
+  Learning --> Stuck: 10 answers
+  Stuck --> Learning: worked example
+  Mastered --> Refresh: 7 / 14 / 28 days
+  Refresh --> Mastered: right
+  Refresh --> Learning: wrong
+  Mastered --> Learning: p under 0.40
+```
+
+### 5. The skill check at onboarding
+
+It probes must-have skills on 3 topics, should-have on 2 and could-have on 1, taking turns across skills. Where it
+starts depends on the student's own rating; each result moves it halfway up or down. Questions come from a
+shuffle seeded per student, so another round never repeats one.
+
+```mermaid
+flowchart TD
+  S["Next skill's turn<br/>most necessary first"] --> ST["Start topic from the rating<br/>On my own: middle · Can teach: last · lower: first"]
+  ST --> Q["Ask a question this student has never met"]
+  Q --> RU{"Under 2 seconds?"}
+  RU -- "yes, up to 3 times" --> Q
+  RU -- no --> R{"Result on this topic"}
+  R -- "3 correct" --> PASS["Pass: topic provisional<br/>earlier, easier topics inferred"]
+  R -- "a wrong answer takes it under 0.40" --> MISS["Miss: the topic is a gap"]
+  R -- "not decided yet" --> Q
+  PASS --> UP["Move halfway towards the hardest topic"]
+  MISS --> DOWN["Move halfway back towards the first"]
+  UP --> END{"24 questions asked<br/>or every skill done?"}
+  DOWN --> END
+  END -- no --> S
+  END -- yes --> PLAN["Build the first roadmap"]
+```
+
+### 6. A check: recognise, explain, do
+
+After a module, a check climbs a ladder like a driving test: theory first, then driving with the examiner. Each
+rung has its own grader, and only a first, unrushed attempt counts as evidence.
+
+```mermaid
+flowchart TD
+  S(["Start a check<br/>topic · minutes · seed"]) --> R1["Rung 1 · RECOGNISE<br/>MCQ with P(right) closest to 0.7<br/>marked by code"]
+  R1 --> U1["p ← BKT(p, answer)"]
+  U1 --> D1{"p < 0.40<br/>after 2+ answers?"}
+  D1 -- yes --> STOP["Stop early<br/>review the prerequisite"]
+  D1 -- no --> D2{"Last 2 right<br/>and p ≥ 0.60?"}
+  D2 -- "no, time left" --> R1
+  D2 -- yes --> R2["Rung 2 · EXPLAIN<br/>written answer, 150–300 words"]
+  R2 --> A2["Model ticks each check with a quote, 3 times<br/>code verifies the quotes and counts the points"]
+  A2 --> D3{"Time for rung 3?"}
+  D3 -- yes --> R3["Rung 3 · DO<br/>code · SQL · notebook · CAD"]
+  R3 --> A3["Grader runs hidden tests in the sandbox<br/>score = rubric %"]
+  A3 --> DONE(["Topic state updated"])
+  D3 -- no --> DONE
+```
+
+### 7. Building the roadmap
+
+A pure function: knowledge base, profile, event log and today in, a plan out. Every plan passes an independent
+verifier before it can be saved.
+
+```mermaid
+flowchart TD
+  IN["Profile + event log + today"] --> ST["Student state<br/>levels, weak topics, pace, spread"]
+  ST --> NEED["Needed modules<br/>up to the goal's level, not done, shown or covered<br/>+ prerequisites + reviews for weak topics"]
+  NEED --> W["Weights<br/>MUST at least 75 · SHOULD at least 50 · COULD<br/>a module weighs as much as what depends on it"]
+  W --> ORD["Study order<br/>always prerequisites first"]
+  ORD --> MIN["Minutes = module minutes × pace"]
+  CAP["Daily capacity<br/>college share: 50% teaching · 100% exams and 5 days before<br/>break days: 0"] --> SCH
+  MIN --> SCH["Schedule in order<br/>pieces of 30 min or more"]
+  SCH --> FIT{"Fits?<br/>spare time ≥ buffer"}
+  FIT -- yes --> VER["Verifier"]
+  FIT -- no --> OPT["Three ways out<br/>more minutes a day · later date · compress"]
+  OPT --> CMP["Compress: exact optimiser<br/>MUST never cut · SHOULD kept before COULD<br/>shorten before drop · prerequisites kept"]
+  CMP --> VER
+  VER -- passes --> PREV["Preview with a line per change"]
+  VER -- fails --> REJ["Rejected, never saved"]
+  PREV -- "student accepts" --> SAVE[("New plan version")]
+```
+
+### 8. A change from chat: preview, then accept
+
+The chat model can't change the plan. It calls a tool, which builds a preview and stores it as a proposal. Only
+the student's click applies it, and only if nothing has moved underneath it in the meantime.
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor S as Student
+  participant B as Buddy chat (LLM)
+  participant T as Plan tools
+  participant E as Roadmap engine
+  participant D as Postgres
+  S->>B: I can only do 1 hour on weekdays
+  B->>T: set_hours for Monday to Friday
+  T->>E: build with the new hours, then verify
+  alt fits and passes the checks
+    T->>D: proposal, pending, with a hash
+  else does not fit or fails a check
+    T->>E: fit options and a compressed plan
+    T->>D: proposal, impossible, with alternatives
+  end
+  B-->>S: preview card, before and after
+  S->>T: Accept
+  T->>D: lock the student, re-check version, hash, rules
+  alt nothing changed
+    T->>D: save settings and the new plan version
+  else the plan moved meanwhile
+    T-->>S: proposal is stale, ask again
+  end
+```
+
+### 9. The proactive buddy
+
+Code decides when to speak and what is true. The model only words the message, and a fixed line is used if the
+model is off. A button that would change the plan opens the same preview as chat.
+
+```mermaid
+flowchart TD
+  L["Every 15 minutes<br/>students active in the last 14 days"] --> TR["Collect triggers"]
+  TR --> P["Keep the first in priority order<br/>calendar, goal at risk, missed, mood, stuck, re-check, win"]
+  P --> LIM{"Allowed now?"}
+  LIM -- "asleep · daily cap reached · under 2 h since the last<br/>same reason before · dismissed in the last 3 days" --> SKIP["Stay quiet"]
+  LIM -- yes --> W["Model writes one short line<br/>from facts and memory"]
+  W -- "model off or fails" --> FB["Fixed fallback line"]
+  W --> BELL["Bell message with buttons"]
+  FB --> BELL
+  BELL --> CH{"Student taps"}
+  CH -- "Shift · Compress · Short set" --> PR["Preview card, same as chat"]
+  CH -- "Talk it through" --> CHAT["Opens chat"]
+  CH -- "I'm fine · dismiss" --> REST["That kind rests 3 days"]
+```
+
+## How it works
+
+**Knowledge base.** Four domains, each a graph of skills, topics and modules: AI & ML (82 topics, 312 modules),
+software engineering (79 topics, 496 modules), chemical engineering (98 topics, 442 modules) and business & finance
+(79 topics, 202 modules). A shared `core` domain holds the skills several domains need (Python basics, SQL querying),
+so a student learns them once. Each domain has 10 or 11 tracks (Classical ML, NLP, Backend, ...) and 3 to 5 career
+goals. A goal says which topics it needs, how much each matters (MUST, SHOULD or COULD) and how deep to go;
+tracks are add-ons on top of it. Every module links to its learning resources, with the student's favourite
+formats first.
+
+**Mastery at three levels.** A *topic* is mastered when the estimate reaches 0.95 with the last three counted
+answers right, and is re-checked 7, 14 and 28 days later. A *skill* is mastered when every needed topic is
+mastered, nothing it builds on has a gap, re-checks a week or more later were passed, and hands-on work was passed
+(or a timed quiz, where the bank has no hands-on task). The *goal* is ready when the gap is small, nothing is
+unknown, the must-have skills are mastered, the plan passes the academic rules, and the goal's own timed evidence
+is in: a coding mock, a mock-interview set, a timed SQL or mixed set. Missing evidence is shown as "unknown",
+never as zero.
+
+**What counts as evidence.** Only the first attempt at a question counts. A repeat, an answer given in under two
+seconds, or a question the student saw as a worked example is kept as practice. "I'm not sure yet" counts as a
+wrong answer. A college grade of B or better makes a topic provisional, and a later module still confirms it.
+
+**Grading.** Multiple-choice answers are marked by code, and their answers never leave the api. A written answer
+is marked against a guide of checks, each worth one point. The model must quote the student's words for every
+check it ticks; code verifies the quote and counts the points. This runs three times, and gradings more than one
+point apart are shown but not counted. Hands-on tasks run in the grader against hidden tests with a fixed rubric.
+
+**The roadmap engine.** Planning is a pure function, checked by an independent verifier. College time comes first:
+half the day's capacity during teaching weeks, all of it in exam weeks and the five days before, none on break
+days. A module a college course teaches belongs to that course: it is studied once, as the course's own study
+blocks, paced to mid-sems and end-sems. When the plan doesn't fit, compression is an exact optimiser that never
+cuts MUST work, keeps SHOULD before COULD, and shortens before it drops. "A lighter day" moves today's optional
+work later, and a student back after a break gets a calm welcome-back card with one small first task.
+
+**The buddy.** The chat answers from the roadmap, mastery and a long-term memory of notes (people, facts,
+preferences, decisions) kept per student. Its tools can change the goal, date, hours, breaks, tests, courses and
+electives, but each change is a proposal: a preview the student accepts, re-checked at the moment of acceptance.
+The proactive loop speaks first when a goal is at risk, work was missed, a topic is stuck or a re-check is due.
+
+**Interview Studio.** Five modes: resume grill, HR round, job-description interview, opportunity interview and a
+timed DSA round. The model reads a resume or job description into a fixed format, quoting every skill it finds;
+code checks the quotes and chooses the questions. Questions come from the question bank, a seed of interview items
+(HR, motivation, pitch, situational) and templates whose slots are filled only with words from the resume. Every
+item has its marking guide written before any interview runs, so the report is counted by code.
+
+**Question bank.** 4,132 items across the domains: 2,720 multiple-choice questions, 679 written items and 733
+hands-on tasks, each with a verified solution, plus two SQL detective cases told over nine chapters. One JSON line
+per question in `data/kb/questions/` is the only source; the api loads it into Postgres and the grader unpacks its
+practicals from the same files.
+
+**Study Circles.** Open circles appear in Discover, ranked by how close their goal is to yours and whether their
+members can help with what you need. Private circles grow by invitation. Members plan Study Together sessions,
+which show in everyone's calendar; the call has chat, screen share, optional in-browser captions and a summary
+afterwards.
 
 **Deployment.** `deploy/cloudrun/` builds every image and deploys them as one Cloud Run service: web (nginx, which
-also proxies `/api`), api, Postgres, Redis, the grader and the five executors as containers of that service. LiveKit
-runs on its own VM. The deploy is usually run by hand from the GitHub Actions workflow.
+also proxies `/api`), api, Postgres, Redis, the grader and the five executors. LiveKit runs on its own VM.
 
 ## Repository structure
 
@@ -118,172 +365,74 @@ adobe-interiit-tech-15/
 │   ├── api/                       # Backend (FastAPI + uv) — :8080. Roadmap engine in src/api/roadmap/
 │   ├── web/                       # Frontend (React 19 + Vite) — :5173
 │   ├── grader/                    # Practical grader: api + coordinator (own services, internal only)
-│   └── executor/                  # Sandboxed C++/Python (+ SQL, notebooks)/DWSIM/FreeCAD/OpenFOAM runners for the grader
-├── data/                          # Seed data and knowledge base, in git
+│   └── executor/                  # Sandboxed C++/Python (+ SQL, notebooks)/DWSIM/FreeCAD/OpenFOAM runners
+├── data/
 │   ├── seed/                      # What goes into the database: accounts, student records (public/, memory/)
-│   └── kb/                        # Knowledge base (domains, course catalogue, calendar) and the question bank (questions/)
-├── goals-to-modules/              # Offline: builds each domain's skill-prerequisite graph and career goals
+│   └── kb/                        # Knowledge base (domains, course catalogue, calendar) and the question bank
+├── goals-to-modules/              # Offline: each domain's skill-prerequisite graph and career goals
 ├── questions-generator/           # Offline: part-a question bank, part-b SQL story cases, part-c interview items
 ├── deploy/cloudrun/               # Build and deploy to Cloud Run
-├── docs/                          # Design docs by topic (see docs/README.md) and the research report
-├── docker-compose.yml             # the whole app (see below)
+├── docker-compose.yml             # The whole app
 └── Makefile                       # dev, reset, seed, grader, migrations
 ```
 
 ## Getting started
 
-Needs Docker Desktop running. The `data/` folder (seed files and question bank) comes with the clone; the api, its
-tests, the database migrations and the executor image builds all read from it.
-
-### Run everything in Docker
+Needs Docker Desktop running. `data/` comes with the clone.
 
 ```bash
-cp .env.example .env         # the only env file; set LLM_MODEL, LLM_API_KEY, LLM_API_BASE for the chat
+cp .env.example .env         # the only env file; set LLM_MODEL, LLM_API_KEY, LLM_API_BASE for the model
 docker compose up --build    # web on :5173, api on :8080, Adminer on :8088
 ```
 
-The stack: Postgres, Redis, the api and web, the grader (its api, coordinator, Redis and one executor each for C++, Python (which also runs SQL and notebooks), DWSIM, FreeCAD and OpenFOAM; the questions come from `data/kb/questions`: the api loads them into Postgres, the grader reads the same files and unpacks its practicals at startup),
-and Adminer on http://localhost:8088 (server `db`, user, password and database `buddy`). The first build is slow: the FreeCAD and
-OpenFOAM executors download large toolchains while building (the finished images are about 1.6 GB for the grader
-and 1.4 GB for the api). Add `-d` to run it in the background; `docker compose down` stops it.
+The first build is slow: the FreeCAD and OpenFOAM executors download large toolchains. `docker compose down`
+stops the stack and keeps the data; `make reset` wipes every volume and starts again from the seed.
 
-`make reset` wipes every volume and starts again from the seed files: accounts, roadmaps, answers and chat memory.
+Every model call goes through LiteLLM, configured only by `LLM_MODEL`, `LLM_API_KEY` and `LLM_API_BASE`. Without
+them the chat and written-answer grading are off and the bell uses its fixed lines; everything else works.
 
-**LLM.** Every model call goes through LiteLLM, configured only by `LLM_MODEL`, `LLM_API_KEY` and `LLM_API_BASE`
-(nothing is hard-coded). Tested with `openai.gpt-oss-120b-1:0` on an OpenAI-compatible endpoint. Without them
-the chat, written-answer grading and the grader's written feedback are off; everything else works.
-
-### Develop with hot reload
+**Develop with hot reload:**
 
 ```bash
-cp .env.example .env   # if not done yet: the same root file serves Docker, the api and the web app
 make install   # pnpm install + uv sync
-make dev       # starts Postgres + Redis, then web on :5173 and api on :8080 (Ctrl+C stops web and api)
+make dev       # Postgres, Redis, Adminer, LiveKit and the grader in Docker; web on :5173 and api on :8080
 ```
 
-The practical grader only runs in Docker: `make grader` starts it on 127.0.0.1:8090 for the
-api on the host. `make web` or `make api` starts just one. `make up` starts only the Postgres and Redis containers; `make down` stops
-all containers. Don't run `make dev` while the full Docker stack is up: both use ports 5173 and 8080.
+`make web` or `make api` starts just one; `make seed` empties the dev database and loads the seed again. Don't run
+`make dev` while the full Docker stack is up: both use ports 5173 and 8080.
+
+**Tests:** `cd apps/api && uv run pytest` for the api; `cd apps/web && pnpm test` and `npx tsc -b` for the web app.
+
+**Migrations:** `make migration m="add courses"` creates a numbered file in `apps/api/src/api/migrations/versions/`;
+the api applies pending migrations when it starts (`make migrate` does it by hand).
 
 ### Using the app
 
-Either way, open **http://localhost:5173** (use `localhost`, not `127.0.0.1`: the API only accepts that origin, and the
-login cookie is tied to the hostname):
-
-The database starts with these seeded accounts (synthetic people). The api loads them from `data/seed` into a new,
-empty database (`api/seed.py`); `make seed` empties the dev database and loads them again.
+Open **http://localhost:5173** (use `localhost`, not `127.0.0.1`: the login cookie is tied to the hostname).
 
 | Role | Email | Password |
-|---|---|---|
+| --- | --- | --- |
 | Admin | `admin@mycollege.edu` (from `.env`: `SEED_ADMIN_*`) | `admin12345` |
-| Students | the 212 in `data/seed/public/users.csv`, e.g. `nikhil.kulkarni@mycollege.edu` | `student123` (`SEED_STUDENT_PASSWORD`) |
+| Students | the 212 in `data/seed/public/users.csv`, e.g. `nikhil.kulkarni@mycollege.edu` | `student123` |
 
-Admins can also create more admins at `/register` (open to anyone for now) and add or delete students on the
-Students page (`/admin`). A student's name there opens their profile and academic record, where the admin edits
-the profile and records courses, grades, elective choices and retakes. Students log in at `/login` and see
-their own record, read-only, at `/profile`.
+All 212 seed students are synthetic B.Tech Chemical students with full academic records. The first 20 have six
+weeks of use behind them: a goal, a roadmap, checks and their mastery, buddy conversations and memory, calendar
+items, and five Study Circles with posts and video calls. Good starting points are
+`nikhil.kulkarni@mycollege.edu` (AI-ML), `tanvi.deshpande@mycollege.edu` (placements DSA),
+`harsh.agarwal@mycollege.edu` (finance) and `kavya.reddy@mycollege.edu` (chemical design). `ayesha.siddiqui`
+joined three days ago and shows a newcomer; most of the others have not onboarded yet, so their first login opens
+onboarding. Admins manage students and their academic records at `/admin`.
 
-The 212 students are B.Tech Chemical (the only programme in the catalogue so far). 200 are in the three batches with a
-finished semester behind them (semesters 3, 5 and 7, roll numbers S1001 to S1200). Twelve more are in semester 4
-(S1201 to S1212, e.g. `kavya.hegde@mycollege.edu`): semesters 1 to 3 graded and semester 4's flexi course
-registered, with CGPAs from 6.25 to 9.21 on both sides of the 8.0 that minors and double majors need (Kavya 8.02,
-`siddharth.rawat` 7.97), one active backlog (`ritika.saxena`) and one cleared retake (`harshvardhan.rathore`). Their
-Minors & double majors tab opens once semester 4 ends (api/pathways.py). Each has the record of every
-semester they finished (failed courses taken again the next semester) and this semester's electives, and has
-reviewed at least three courses they passed (Semester Planning's course details are worked out from these). The
-first 20 (S1001 to S1020) also have six weeks of use: a goal across the four domains, a roadmap, quizzes and
-checks with their mastery, check-ins, buddy conversations and what the buddy remembers about them, calendar items,
-and five Study Circles with posts, shared links, and a past video call (transcript and summary) and a coming one each.
-For example `nikhil.kulkarni@mycollege.edu` (AI-ML), `tanvi.deshpande@mycollege.edu` (placements DSA),
-`harsh.agarwal@mycollege.edu` (finance), `kavya.reddy@mycollege.edu` (chemical design). The four who joined three
-days ago (`ayesha.siddiqui`, `dev.menon`, `yash.tiwari`, `rahul.mishra`) show a newcomer; the other 192 have not
-onboarded yet.
-
-### The student journey
-
-A student's **first login** goes to onboarding (`/onboarding`), then into the app:
-
-1. **Onboarding.** Confirm the academic record, pick a direction (AI & machine learning, Software engineering,
-   Chemical engineering, Business & finance) and a career goal in it, such as *Data scientist* or *Backend
-   developer* ([docs/roadmap/career-goals.md](docs/roadmap/career-goals.md)). Then choose whether to plan this
-   semester's courses too, set study time for each weekday, and pick a target date. The date is checked live: the screen says whether everything fits, and if not, offers more
-   minutes a day, the earliest date that fits, or keeping the date and trimming optional work.
-2. **Skill check.** Up to 24 multiple-choice questions that adapt by topic: each skill starts at the topic the
-   student's own rating points to, a pass moves deeper and a miss moves back. Three correct of three on a topic
-   makes it provisional: its first module is skipped and the rest stay to confirm it. It can be skipped and taken
-   later from the dashboard, or taken again (`/skill-check`); it never repeats a question.
-3. **Dashboard** (`/`). Today's work, mark it done, missed-work replans (shift or compress), and "your recent
-   results change your roadmap" previews. The app runs on the real date ([docs/roadmap/one-clock.md](docs/roadmap/one-clock.md)).
-4. **My Journey** (`/journey`). The roadmap week by week, the tracks added on top of the goal, what was trimmed,
-   and every version with why it changed. Around exams the roadmap pauses
-   ([docs/roadmap/exam-pause.md](docs/roadmap/exam-pause.md)).
-5. **Mastery** (`/mastery`). Three levels. Each topic has one estimate and one of six states (unknown, provisional,
-   learning, mastered, stuck, needs refresh) with the reason behind it. Each skill has four rules. The goal has
-   its own list of checks, with timed sets (a coding mock, a mock-interview set, a timed quiz) as its evidence.
-   "Completed" (modules done) is kept apart from "demonstrated" (what the answers support). The rules are in
-   [`docs/personalisation`](docs/personalisation/README.md).
-6. **Practice** (`/practice`). Every question in the bank, with search and filters: topic quizzes, practicals
-   checked by the grader, SQL story cases in the case room, and written answers graded three times by the LLM
-   against their rubric. Only a first attempt at a question counts as evidence; a repeat, a rushed answer or a
-   question seen as a worked example is saved as practice
-   ([docs/assessment/practice-library.md](docs/assessment/practice-library.md)).
-7. **Buddy** (the chat button on every page, and **My Buddy**). It answers from the roadmap, mastery and long-term
-   memory, and can change the goal, date, weekday hours, breaks, tests, college courses and electives, or replan.
-   Every change comes as a preview card that the student accepts or rejects; nothing changes without that. It also
-   speaks first, through the bell ([docs/community/proactive-buddy.md](docs/community/proactive-buddy.md)).
-8. **Academics.** The **Calendar** (`/calendar`) and **Semester Planning** (`/semester`): college courses,
-   electives and how they share time with the roadmap
-   ([docs/roadmap/semester-and-roadmap.md](docs/roadmap/semester-and-roadmap.md)).
-9. **Beyond classes.** **Interview Studio** (`/interview-studio`): mock interviews with graded technical rounds
-   ([docs/assessment/ai-interviewer.md](docs/assessment/ai-interviewer.md)). **Opportunities** (`/opportunities`).
-   **Study Circles** (`/study-circles`): small groups from the same college, with group video calls
-   ([docs/community/study-circles.md](docs/community/study-circles.md)).
-
-### Where the data lives
+## Where the data lives
 
 | Data | Where |
-|---|---|
-| Accounts (admins and students) | Postgres, table `users`. The schema is Alembic migrations in `apps/api/src/api/migrations/versions/`; the seed is one CSV per table in `data/seed/<schema>/` (`public`, `memory`), loaded by `api/seed.py`. |
-| Course catalogue | Postgres: `departments`, `programmes`, `courses`, `grade_scale`. Seeded from `data/seed/public/departments.csv` and `programmes.csv`, and from the knowledge base's `courses.csv`, `open_electives.json` and `rules.json` in `data/kb/`, so there is one copy of the catalogue. |
-| Student profiles | Postgres: `students` (roll number, programme, admission year, current semester, honours) and `student_courses` (one row per attempt at a course: semester taken, elective slot filled, grade). Seeded from `data/seed/public/students.csv` and `student_courses.csv`. |
-| CGPA, SGPA, credits, backlogs | Not stored. The API works them out from `student_courses` on every read, so an edit shows straight away. |
-| Login sessions | Redis: `session:<sid>` (user id, login time, browser, IP) and `user_sessions:<user id>` (that user's sids), expiring after 7 days. `sid` is the SHA-256 of the cookie token. Kept in memory only, so restarting Redis logs everyone out. |
-| Knowledge base (domains: skills, topics, modules, prerequisites, tracks; the course catalogue, calendar, timetable, rules) | Files in `data/kb/`, read by the api at startup; never stored in the database |
-| Question bank | JSON in `data/kb/questions/`, loaded into the `questions` table; the grader gets folders made from it (docs/assessment/question-bank.md). MCQ answers never leave the api. |
-| Onboarding answers and study settings | Postgres `learner_settings`: goal, target date, mode, weekday minutes, breaks, added tests, college courses on or off, elective picks |
-| Evidence | Postgres `learner_events` (append-only scores, finished work, claims) and `attempts` (every answer and submission, with grader results copied in). Mastery and the engine's state are recomputed from them on every read. |
-| Roadmaps | Postgres `plans`: every accepted version with its reason and change list. An admin edit to a student's record rebuilds it straight away. |
-| Chat | Postgres `chat_sessions`, `chat_messages` and `proposals` (each previewed change and the student's decision); long-term memory (`api.memory`) in the Postgres `memory` schema: `notes` (people, facts, preferences, decisions, workstreams) with `note_facts`, `note_aliases` and `note_links`, plus `profiles`, `transcripts` and the change history (`events`, `note_revisions`, `profile_revisions`), all keyed by `user_id` |
-| Quizzes in progress | Redis `quiz:<id>`, one day |
-| Practical submissions | The grader's own Redis and the `grader-jobs` volume, kept 24 hours |
-| In the browser | Only the HttpOnly `lb_session` cookie holding the token |
-
-The API applies any pending migrations when it starts. `docker compose down` keeps the accounts;
-`docker compose down -v` wipes everything, and the next API start recreates the tables and seed accounts.
-
-### Database migrations
-
-```bash
-make migration m="add courses"   # new numbered file in apps/api/src/api/migrations/versions/ (write raw SQL in it)
-make migrate                     # apply pending migrations (the API also does this on startup)
-cd apps/api && uv run alembic downgrade -1   # undo the last one; `uv run alembic history` lists them
-```
-
-## Documentation
-
-The design docs are in [`docs/`](docs/README.md), grouped by topic. Each feature doc is the plan, followed by
-what was built.
-
-| Folder | What is in it |
 | --- | --- |
-| [docs/architecture](docs/architecture/) | Architecture diagrams, the how-it-works page, the user journey, the first prototype plan |
-| [docs/roadmap](docs/roadmap/) | Domains and tracks, career goals, shared skills, semester planning, exam pause, restarts, the clock |
-| [docs/assessment](docs/assessment/) | The question bank, mastery checks, Practice, SQL story cases, Interview Studio |
-| [docs/community](docs/community/) | Study Circles, Study Together video calls, the proactive buddy |
-| [docs/personalisation](docs/personalisation/README.md) | The mastery model and its rules, trade-offs and adaptation, the strategy report |
-| [docs/research-report](docs/research-report/README.md) | The research report, the requirements checklist and research notes |
-| [docs/reference](docs/reference/) | The problem statement and other outside inputs |
-
-Each app has its own README too: [api](apps/api/README.md), [grader](apps/grader/README.md),
-[executor](apps/executor/README.md), and the roadmap engine's [rules](apps/api/src/api/roadmap/README.md).
-
+| Accounts, student profiles, course records | Postgres (`users`, `students`, `student_courses`), seeded from `data/seed/public/`. CGPA, credits and backlogs are worked out on every read, never stored. |
+| Knowledge base and course catalogue | Files in `data/kb/`, read by the api at startup |
+| Question bank | `data/kb/questions/*.jsonl`, loaded into the `questions` table and unpacked by the grader |
+| Settings | Postgres `learner_settings`: goal, tracks, target date, weekday minutes, breaks, tests, courses, electives |
+| Evidence | Postgres `attempts` (every answer and submission) and `learner_events` (append-only), recomputed into mastery on every read |
+| Roadmaps | Postgres `plans`: every accepted version with its reason and change list |
+| Chat and memory | Postgres `chat_sessions`, `chat_messages`, `proposals`; long-term memory in the `memory` schema |
+| Login sessions, quizzes in progress | Redis, 7 days and 1 day; in the browser only the HttpOnly `lb_session` cookie |
+| Practical submissions | The grader's own Redis and job volume, kept 24 hours |
