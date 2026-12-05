@@ -41,3 +41,5 @@ editorial_md: |
   `ORDER BY private_score DESC, sub_id` sorts by score, highest first, and breaks ties by id; `LIMIT 10` keeps
   the first ten rows of that order. Without the second key, tied rows could come out in any order.
 clue: "Two of the top submissions belong to T-117, and its best is far ahead of everyone else's."
+clue_title: "Far ahead of the field"
+clue_note: "A team a week old, miles clear of everyone. How?"

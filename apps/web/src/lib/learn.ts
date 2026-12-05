@@ -190,7 +190,7 @@ export interface Question {
 	languages?: string[];
 	statement_md: string;
 	options: { id: string; text: string }[];
-	/** A chapter (or a written debrief) of a SQL story case (docs/sql-story-questions.md) */
+	/** A chapter (or a written debrief) of a SQL story case (docs/sql-game/sql-story-questions.md) */
 	story?: StoryPlace | null;
 }
 
@@ -202,12 +202,25 @@ export interface StoryPlace {
 	chapters?: number;
 	/** A written debrief: the chapter it follows */
 	after_chapter?: number;
+	/** A chapter's text for the case room (also in its statement) */
+	story_md?: string;
+	task_md?: string;
+	columns?: string[];
+	ordered_rows?: boolean;
+	tables?: string[];
+	concepts?: string[];
+	/** e.g. "CTE + LAG" */
+	concept_label?: string;
 }
 
 export interface StoryCase {
 	case_id: string;
 	title: string;
 	topic_id: string;
+	/** From the case's brief, for the folder on the list */
+	case_no?: string | null;
+	tagline?: string | null;
+	org?: string | null;
 	chapters: { id: string; chapter: number; title: string; level: number | null; state: "new" | "tried" | "solved"; clue: string | null }[];
 	debriefs: { id: string; after_chapter: number | null; title: string; level: number | null; state: "new" | "done" }[];
 	solved: number;
@@ -216,10 +229,132 @@ export interface StoryCase {
 	closed: boolean;
 }
 
-/** After a story chapter's run or submit that didn't match: what differs on the sample, and the next hint */
+/** A story chapter's hints: those revealed so far (one more on request), and how many there are */
+export interface StoryHints {
+	shown: string[];
+	total: number;
+}
+
+/** After a story chapter's run or submit that didn't match: what differs on the sample, the known mistake its
+ * sample result is exactly (one of the chapter's traps), and the hints revealed so far */
 export interface StoryHelp {
 	diagnosis: string | null;
-	hint: { text: string; step: number; of: number } | null;
+	nudge: string | null;
+	hints: StoryHints | null;
+}
+
+/** The case room (docs/sql-game/sql-case-room.md): one case for one student, gated by what they have solved */
+export interface CaseRoom {
+	case_id: string;
+	title: string;
+	topic_id: string;
+	/** For the window's caption, e.g. "Campus" */
+	setting: string;
+	intro_md: string;
+	brief: CaseBrief;
+	chapters: RoomChapter[];
+	tables: RoomTable[];
+	debriefs: StoryCase["debriefs"];
+	solved: number;
+	total: number;
+	/** The first chapter not solved yet */
+	next: string | null;
+	closed: boolean;
+	people: RoomPerson[];
+	board: { items: BoardItem[]; links: { from: string; to: string; after: number | "v"; style: string }[] };
+	/** Only once every chapter is solved */
+	verdict: Verdict | null;
+	score: { xp: number; max: number; rank: string | null; best_rank: string; rules: { base: number; hint: number; miss: number; floor: number } };
+}
+
+export interface CaseBrief {
+	case_no?: string;
+	tag?: string;
+	tagline?: string;
+	when?: string;
+	lines?: string[];
+	last?: string;
+	org?: string;
+	stamp?: string;
+	facts?: [string, string][];
+	objective?: string;
+	cards?: { k: string; q: string }[];
+}
+
+export interface RoomChapter {
+	id: string;
+	chapter: number;
+	title: string;
+	short_title: string;
+	level: number | null;
+	concept: string;
+	state: "new" | "tried" | "solved";
+	open: boolean;
+	tables: string[];
+	clue: { title: string; text: string; note: string } | null;
+	hints: string[];
+	hints_total: number;
+	/** Hints revealed before the chapter was solved: they cost score */
+	hints_paid: number;
+	misses: number;
+	xp: number;
+	seconds: number | null;
+	solved_at: string | null;
+}
+
+export interface RoomTable {
+	name: string;
+	about: string;
+	/** Released: an open chapter uses it */
+	open: boolean;
+	/** The chapter whose sample files hold it */
+	file_from: string;
+	columns: { name: string; meaning: string }[];
+}
+
+export interface RoomPerson {
+	key: string;
+	name: string;
+	role: string;
+	statement?: string | null;
+	facts: string[];
+	status: { text: string; tone: string };
+	look: Record<string, string | boolean>;
+}
+
+export interface BoardItem {
+	id: string;
+	after: number | "v";
+	kind: "photo" | "doc" | "note" | "log" | "receipt";
+	x: number;
+	y: number;
+	w: number;
+	tilt?: number;
+	person?: string;
+	cap?: string;
+	sub?: string;
+	head?: string;
+	title?: string;
+	body?: string;
+	hand?: string;
+	color?: string;
+	rows?: string[][];
+	lines?: string[];
+	stamp: { text: string; tone: string } | null;
+	ring: boolean;
+}
+
+export interface Verdict {
+	culprit: string;
+	question: string;
+	name: string;
+	short?: string;
+	role?: string;
+	intro: string;
+	chain: { chapter: number; text: string }[];
+	motive: string;
+	motive_short?: string;
+	timeline: { t: string; e: string }[];
 }
 
 export type Language = "cpp" | "python";
@@ -595,6 +730,8 @@ export interface QuestionDetail extends Question {
 	skill_name: string;
 	grader: { available: boolean; reason?: string | null; formats?: string[]; max_size_mb?: number; rubric?: { id: string; label: string; marks: number; description?: string }[]; files?: { name: string; size?: number }[] } | null;
 	attempts: { id: number; status: string; score: number | null; created_at: string }[];
+	/** A SQL story chapter: its hints revealed so far */
+	story_hints?: StoryHints | null;
 }
 
 export interface AttemptView {
@@ -961,6 +1098,16 @@ export const learnApi = {
 	practiceTopic: (id: string) => request<TopicPractice>(`/api/me/practice/topics/${encodeURIComponent(id)}`),
 	/** The SQL story cases, each chapter with this student's state and the clues of solved ones */
 	cases: () => request<StoryCase[]>("/api/me/practice/cases"),
+	/** One case's room: chapters, tables, and what solving them has revealed */
+	caseRoom: (caseId: string) => request<CaseRoom>(`/api/me/practice/cases/${encodeURIComponent(caseId)}`),
+	/** A story chapter's next hint (it lowers the case score until the chapter is solved) */
+	revealHint: (questionId: string) => request<StoryHints>(`/api/me/questions/${encodeURIComponent(questionId)}/hint`, { method: "POST" }),
+	/** A task's downloadable file as text (the room's Peek reads a table's sample CSV) */
+	fileText: async (id: string, name: string): Promise<string> => {
+		const res = await fetch(`${BASE_URL}/api/me/questions/${encodeURIComponent(id)}/files/${encodeURIComponent(name)}`, { credentials: "include" });
+		if (!res.ok) throw new ApiError(res.status, `Couldn't load ${name} (${res.status})`);
+		return res.text();
+	},
 	/** Without `count`, the student's session length (onboarding's practice settings) decides */
 	startQuiz: (topic_id: string, count?: number, task_id?: string) => request<Quiz>("/api/me/quiz", { method: "POST", body: { topic_id, count, task_id } }),
 	answerQuiz: (quiz_id: string, question_id: string, option_id: string, response_ms: number) =>

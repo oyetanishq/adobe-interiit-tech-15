@@ -41,6 +41,8 @@ editorial_md: |
   A single filter does it. `>=` keeps the boundary second, and no upper limit is needed: no team can register
   after the competition ends.
 clue: "T-117 registered at the very first second of the final week, along with a handful of other late teams. Late, but not proof of anything."
+clue_title: "Late, but not proof"
+clue_note: "The first second of the final week. Keen, or planned?"
 alternates:
   - why: "an upper bound at the end of 15 March"
     sql: |

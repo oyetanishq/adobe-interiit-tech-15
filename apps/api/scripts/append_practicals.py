@@ -88,7 +88,7 @@ def build(folder: Path) -> dict[str, Any]:
     assert r is not None
     r["module_id"] = module_id
     r["domain"] = domain  # questions_to_seed only knows the generator's four domains; "core" is ours
-    if q.get("story"):  # a chapter of a SQL story case (docs/sql-story-questions.md); its hints stay on the server
+    if q.get("story"):  # a chapter of a SQL story case (docs/sql-game/sql-story-questions.md); its hints stay on the server
         r["story"] = q["story"]
     r["version"] = 1
     r["grading"]["challenge"]["version"] = 1

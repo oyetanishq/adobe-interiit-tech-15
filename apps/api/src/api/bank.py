@@ -45,8 +45,10 @@ class Question:
     marking: dict[str, Any] | None = None
     # the roadmap module a question was written for, when its title named a concept (None: the whole topic)
     module_id: str | None = None
-    # a chapter of a SQL story case (docs/sql-story-questions.md): case_id, case_title, chapter, chapters, clue and
-    # hints for a practical; case_id, case_title and after_chapter for a written debrief. Clue and hints stay here.
+    # a chapter of a SQL story case (docs/sql-game/sql-story-questions.md): case_id, case_title, chapter, chapters, its
+    # story and task, clue and hints for a practical, the traps' result fingerprints and the case block (people, board,
+    # verdict: docs/sql-game/sql-case-room.md); case_id, case_title and after_chapter for a written debrief.
+    # Only STORY_PUBLIC leaves the server.
     story: dict[str, Any] | None = None
     # a practical's reference solution, written with it: never shown to a student; Interview Studio's "explain your
     # solution" marker reads it (api/interview/run.py)
@@ -158,7 +160,10 @@ def public(q: Question) -> dict[str, Any]:
     }
 
 
-STORY_PUBLIC = ("case_id", "case_title", "chapter", "chapters", "after_chapter")
+# what the statement already shows, split out for the case room (docs/sql-game/sql-case-room.md); never the clue,
+# the hints, the traps or the case block (people, board, verdict)
+STORY_PUBLIC = ("case_id", "case_title", "chapter", "chapters", "after_chapter",
+                "story_md", "task_md", "columns", "ordered_rows", "tables", "concepts", "concept_label")
 
 
 def public_story(q: Question) -> dict[str, Any] | None:

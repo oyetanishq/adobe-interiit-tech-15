@@ -65,6 +65,8 @@ editorial_md: |
   Ranking the right set matters as much as the window: the rule is about Zentro's interviewees, not the
   college.
 clue: "Exactly one offer breaks Zentro's rule: Sahil Verma's. His CGPA of 7.12 puts him far below the top three in EE."
+clue_title: "The offer that breaks the rule"
+clue_note: "Zentro didn't make this offer. So who put it there?"
 alternates:
   - why: "only students whose current C-07 status is offer"
     sql: |

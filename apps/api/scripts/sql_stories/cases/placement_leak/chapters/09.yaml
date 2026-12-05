@@ -73,6 +73,8 @@ editorial_md: |
   walk from the round-2 interview to the person on its panel. Each part removes a different innocent: the
   date removes the announced fast-track offer, the anti-join removes everyone who went through round 3.
 clue: "Case closed. Sahil Verma's Zentro offer was entered at three minutes past ten on results day, with no final round. The only person who ever interviewed him for Zentro was Varun Pillai."
+clue_title: "The missing round"
+clue_note: "No final round. One interviewer. The trail ends with Varun."
 alternates:
   - why: "LEFT JOINs to the round-2 interviewer"
     sql: |

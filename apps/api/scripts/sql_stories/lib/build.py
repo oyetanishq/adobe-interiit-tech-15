@@ -4,7 +4,7 @@ A case folder holds:
 
     case.yaml          id, title, topic, intro, the tables' descriptions
     world.py           build(variant) -> {table: world.Table} for variant "sample" and "hidden"
-    chapters/NN.yaml   one SQL practical each (docs/sql-story-questions.md, section 4)
+    chapters/NN.yaml   one SQL practical each (docs/sql-game/sql-story-questions.md, section 4)
     written.json       rung-2 written items for append_written.py (optional)
 
 Task folders go to sql_stories/out/<id>/ in the question generator's bank layout.
@@ -21,12 +21,23 @@ from typing import Any
 
 import yaml
 
+from api.stories import fingerprint
+
 from . import validate
 
 HERE = Path(__file__).resolve().parents[1]
 CASES = HERE / "cases"
 OUT = HERE / "out"
 DIFFICULTY = {1: "beginner", 2: "beginner-intermediate", 3: "intermediate"}
+# a chapter's concepts as the case room labels them (docs/sql-game/sql-case-room.md), e.g. "CTE + LAG"
+CONCEPT_LABEL = {
+    "where": "WHERE", "order_by": "ORDER BY", "limit": "LIMIT", "group_by": "GROUP BY", "having": "HAVING",
+    "join": "JOIN", "join3": "3-table JOIN", "left_join": "LEFT JOIN", "anti_join": "Anti-join", "subquery": "Subquery",
+    "count_distinct": "COUNT DISTINCT", "exists": "EXISTS", "cte": "CTE", "lag": "LAG", "rank": "RANK",
+    "row_number": "ROW_NUMBER", "case": "CASE",
+}
+# the case block every chapter carries (server only: api/stories.room reads it and gates what it reveals)
+CASE_KEYS = ("intro_md", "setting", "brief", "tables", "people", "board", "verdict")
 VARIANTS = ("sample", "hidden")
 FOOTER = (
     "Your query runs in DuckDB, which speaks standard SQL: `JOIN`, `GROUP BY`, `HAVING`, subqueries, `WITH` and "
@@ -70,6 +81,9 @@ def check(case: str, only: set[int] | None = None) -> tuple[dict[str, Any], list
     print(f"   data: sample {size['sample'] // 1024} KB, hidden {size['hidden'] // 1024} KB")
     if dup:
         print(f"FAIL duplicate chapter ids {sorted(dup)}")
+        ok = False
+    for err in validate.case_errors(c["meta"], c["chapters"], c["worlds"]["sample"]):
+        print(f"FAIL case: {err}")
         ok = False
     if sum(size.values()) > 1_500_000:
         print("FAIL the case's data is over 1.5 MB (the grader allows 4 MB a job; keep plenty of room)")
@@ -139,6 +153,41 @@ def _csv(r: validate.Result) -> str:
     return buf.getvalue()
 
 
+def concept_label(ch: dict[str, Any]) -> str:
+    return ch.get("concept_label") or " + ".join(CONCEPT_LABEL.get(x, x.replace("_", " ").upper()) for x in ch.get("concepts") or [])
+
+
+def story(c: dict[str, Any], ch: dict[str, Any]) -> dict[str, Any]:
+    """The question's `story`: its place in the case and its text for the case room (public, bank.STORY_PUBLIC);
+    the clue, hints, traps and the case block stay on the server."""
+    meta = c["meta"]
+    con = validate.connect({t: c["worlds"]["sample"][t] for t in ch["tables"]})
+    traps = []
+    for t in ch.get("traps") or []:  # recognised by its sample result, when the grader shows all of it
+        r = validate.run(con, t["sql"])
+        if not r.error:
+            traps.append({"why": t["why"].strip(), **fingerprint(r.columns, r.rows)})
+    return {
+        "case_id": meta["id"],
+        "case_title": meta["title"],
+        "chapter": ch["chapter"],
+        "chapters": len(c["chapters"]),
+        "story_md": ch["story_md"].strip(),
+        "task_md": ch["task_md"].strip(),
+        "columns": list(ch["columns"]),
+        "ordered_rows": bool(ch.get("ordered_rows")),
+        "tables": list(ch["tables"]),
+        "concepts": list(ch.get("concepts") or []),
+        "concept_label": concept_label(ch),
+        "clue": ch["clue"].strip(),
+        "clue_title": (ch.get("clue_title") or "").strip(),
+        "clue_note": (ch.get("clue_note") or "").strip(),
+        "hints": [h.strip() for h in ch["hints"]],
+        "traps": traps,
+        "case": {k: meta[k] for k in CASE_KEYS if k in meta},
+    }
+
+
 def write_folder(c: dict[str, Any], chk: validate.Checked) -> Path:
     ch = chk.chapter
     meta = c["meta"]
@@ -169,14 +218,7 @@ def write_folder(c: dict[str, Any], chk: validate.Checked) -> Path:
         "objective": ch["objective"],
         "cognitive_action": ch["cognitive_action"],
         "references": [],
-        "story": {
-            "case_id": meta["id"],
-            "case_title": meta["title"],
-            "chapter": ch["chapter"],
-            "chapters": len(c["chapters"]),
-            "clue": ch["clue"].strip(),
-            "hints": [h.strip() for h in ch["hints"]],
-        },
+        "story": story(c, ch),
         "files": {"statement": "statement.md", "challenge": "challenge.yaml", "solution": "reference/solution.sql"},
     }
     challenge = {

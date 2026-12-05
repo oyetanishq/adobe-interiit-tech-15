@@ -36,3 +36,5 @@ editorial_md: |
   The subquery picks the companies; the outer query counts each student once. `COUNT(*)` would count every
   round of every application, and the rows the portal recorded twice.
 clue: "Hundreds of students applied to the big-package companies. Whoever leaked Zentro's results didn't hurt just one person."
+clue_title: "Hundreds of applicants"
+clue_note: "Not one victim. A whole batch was waiting on that file."

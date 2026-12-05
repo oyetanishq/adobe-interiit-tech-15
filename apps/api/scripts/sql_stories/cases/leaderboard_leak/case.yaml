@@ -51,3 +51,166 @@ tables:
     columns:
       ip_prefix: the first three parts of the lab's IP addresses, such as 10.52.4
       lab_name: the lab's name
+# The case room (docs/sql-game/sql-case-room.md, section 3). `after` is the chapter whose solve reveals a piece
+# (0 = known from the start, "v" = once the case is closed). Every fact, number and time below is planted in
+# world.py and the same in the sample and hidden worlds.
+setting: Campus
+brief:
+  case_no: "002"
+  tag: "CASE 002 — MONSOON CUP — 15.03.2026 — 23:59"
+  tagline: "Every upload has an owner. Every file remembers who opened it."
+  when: "15 March 2026. 23:59."
+  lines:
+    - "The ML club's Monsoon Cup ran from 2 to 15 March. A public board scored every upload on part of the test set."
+    - "The final ranking used the rest, scored against private labels kept in one restricted file on the club's drive."
+    - "On the last day, team T-117, Gradient Descent, leapt to first place with a private score nobody believed."
+    - "The club's secretary has handed you the database: teams, members, uploads, the drive and its access log."
+  last: "The records are waiting. Find out how they won."
+  org: "ML CLUB · MONSOON CUP"
+  stamp: "Integrity"
+  facts:
+    - ["Competition", "Monsoon Cup, ML club"]
+    - ["Dates", "2 to 15 March 2026"]
+    - ["Final ranking", "Private leaderboard, scored on restricted labels"]
+    - ["Flagged team", "T-117, Gradient Descent"]
+    - ["Raised by", "Nandini Bhatt, club secretary"]
+  objective: "Find out how team T-117 reached first place on the private leaderboard, and who is responsible, using the club's database."
+  cards:
+    - {k: "FLAGGED · TEAM T-117", q: "Gradient Descent. First on the private leaderboard, on the last day."}
+    - {k: "STATEMENT · CLUB SECRETARY", q: "Winners climb the board. They don't appear at the top on the last day."}
+    - {k: "RESTRICTED · PRIVATE LABELS", q: "One file held the answers. Only the organisers were meant to open it."}
+people:
+  - key: nandini
+    name: Nandini Bhatt
+    role: "Secretary, ML club"
+    after: 0
+    statement: "Winners climb the board. They don't appear at the top on the last day."
+    facts: [[0, "Flagged T-117's last-day leap to first place."], [0, "Handed you the club's database."]]
+    status: [[0, "Raised the flag", ""]]
+    look: {skin: "#b59372", hair: "#3a2a20", bob: true, ear: true}
+  - key: kabir
+    name: Kabir Menon
+    id: S-2041
+    role: "Competitor, team T-117 · CSE, 3rd year"
+    after: 5
+    statement: "We'd been climbing all week. The last day was just our best model."
+    facts:
+      - [5, "Opened labels_private.csv, the file of private labels only the organisers were meant to open."]
+      - [6, "One of only two T-117 members who ever uploaded. The other is Riya Desai."]
+      - [7, "His team sat tied outside the top twenty on 14 March, and first on 15 March."]
+      - [8, "Opened the labels 95 seconds after the leaderboard snapshot, with nothing in between."]
+      - [8, "Now says he opened the file by accident, \"while browsing the drive\"."]
+      - [9, "Opened it from 49.36.118.7, an address outside every campus lab."]
+      - [9, "Uploaded T-117's winning file himself, exactly 30 minutes later: 0.99 private, 0.80 public."]
+      - ["v", "His last upload before that, at 21:40 on 14 March, scored 0.684 private."]
+    status: [[5, "Person of interest", ""], [7, "Under suspicion", "red"], [8, "Prime suspect", "red"], ["v", "Responsible", "red"]]
+    look: {skin: "#b08d68", hair: "#1c1612", slick: true, glasses: true}
+  - key: meera
+    name: Meera Iyer
+    id: S-1310
+    role: "Competitor, team T-133"
+    after: 5
+    statement: "I was only checking that the test files were in order."
+    facts:
+      - [5, "Opened labels_private.csv twice, about three minutes apart."]
+      - [7, "Her team, T-133, didn't jump on the last day."]
+      - [8, "Her first open came about seven minutes after her previous file."]
+      - [9, "Both opens came from 10.52.7.44, the Data Lab, on campus."]
+      - ["v", "Uploaded twelve minutes after her first open. It scored 0.62 private, about her team's usual."]
+    status: [[5, "Person of interest", ""], [7, "Lower priority", "teal"], [9, "Ruled out", "grey"]]
+    look: {skin: "#a98463", hair: "#1c1612", long: true, glasses: true}
+  - key: rohan
+    name: Rohan Ghosh
+    id: S-1422
+    role: "Competitor, team T-162"
+    after: 5
+    statement: "I wanted the public labels and clicked the wrong file."
+    facts:
+      - [5, "Opened labels_private.csv once."]
+      - [7, "His team, T-162, didn't jump on the last day."]
+      - [8, "Opened it 18 minutes after his previous file."]
+      - [9, "Opened it from 157.48.20.9, outside every campus lab."]
+      - [9, "His next upload came 31 minutes later, outside the half hour. It scored 0.657 private."]
+      - ["v", "The file he opened 18 minutes earlier was labels_public.csv."]
+    status: [[5, "Person of interest", ""], [7, "Lower priority", "teal"], [9, "Ruled out", "grey"]]
+    look: {skin: "#b8946c", hair: "#1e1914", beard: true}
+  - key: riya
+    name: Riya Desai
+    id: S-2042
+    role: "Competitor, team T-117 · MnC, 3rd year"
+    after: 6
+    statement: "I uploaded for the team. I never opened the private labels."
+    facts:
+      - [6, "One of only two T-117 members who ever uploaded. The other is Kabir Menon."]
+      - [6, "Not among the competitors who opened labels_private.csv."]
+      - ["v", "Her upload at 15:02 on 14 March was T-117's best that day: 0.712 private."]
+      - ["v", "On the morning of 15 March she uploaded again: 0.962 private, 0.79 public."]
+    status: [[6, "Never opened the file", "teal"]]
+    look: {skin: "#c29c74", hair: "#241a14", long: true, ear: true}
+board:
+  items:
+    # top row: the documents
+    - {id: late, after: 1, kind: log, x: 26, y: 30, w: 265, tilt: -1.5, head: "TEAMS · CREATED IN THE FINAL WEEK", rows: [["T-117", "09.03 00:00:00"], ["T-301", "15.03 18:20:00"], ["+ others", "09.03 – 14.03"]], hand: "The very first second. Late, but not proof."}
+    - {id: top, after: 2, kind: receipt, x: 318, y: 24, w: 210, tilt: 2, head: "PRIVATE BOARD · TOP", lines: ["1. T-117 ....... 0.99", "2. T-117 ...... 0.962", "3. T-205 ...... 0.90+", "rest ...... below 0.89"], hand: "Nobody else is near."}
+    - {id: gap, after: 4, kind: note, color: pink, x: 552, y: 40, w: 175, tilt: -3, hand: "15.03 · T-117\nbest private **0.99**\nbest public **0.80**\nHonest models don't do that."}
+    - {id: motive, after: "v", kind: doc, x: 748, y: 26, w: 215, tilt: -2, head: "14.03 · THE NIGHT BEFORE", title: "T-117, tied outside the top 20", body: "Best private score that day: 0.712. Kabir's own last upload, at 21:40, scored 0.684. One day left.", hand: "Not enough to win."}
+    - {id: ninety5, after: 8, kind: log, x: 990, y: 30, w: 262, tilt: 1.5, head: "F-07 · TIME SINCE THE PREVIOUS FILE", rows: [["S-2041", "K. Menon", "95 s"], ["S-1310", "M. Iyer", "7 min"], ["S-1422", "R. Ghosh", "18 min"]], hand: "Kabir: the leaderboard, then straight to the labels."}
+    # middle row: the team, the boards, the vault
+    - {id: roster, after: 6, kind: doc, x: 26, y: 232, w: 225, tilt: 1.5, head: "TEAM T-117 · UPLOADS BY MEMBER", title: "Two names", body: "Kabir Menon and Riya Desai. No one else on the team ever uploaded a thing.", hand: "Did the others know?"}
+    - {id: models, after: 3, kind: note, color: yellow, x: 280, y: 244, w: 160, tilt: -3, hand: "Six model types,\nsome uploads blank.\n**None explains 0.99.**"}
+    - {id: t117, after: 0, kind: doc, x: 468, y: 228, w: 240, tilt: -1, head: "ML CLUB · MONSOON CUP · FLAGGED", title: "T-117 · GRADIENT DESCENT", body: "First on the private leaderboard on 15 March, the last day. A leap nobody believed.", hand: "Raised by the club secretary."}
+    - {id: jump, after: 7, kind: log, x: 735, y: 236, w: 250, tilt: 1, head: "DAILY BOARD · BEST PRIVATE", rows: [["team", "14.03", "15.03"], ["T-117", "0.712 tied", "1st"], ["T-205", "0.712 tied", "2nd"]], hand: "Both tied outside the top 20, then a leap. Only T-205's public score agrees."}
+    - {id: vault, after: 5, kind: log, x: 1005, y: 228, w: 248, tilt: -1.5, head: "DRIVE LOG · F-07 labels_private.csv", rows: [["S-2041", "Kabir Menon", "T-117"], ["S-1310", "Meera Iyer", "T-133"], ["S-1422", "Rohan Ghosh", "T-162"]], hand: "Competitors, in a restricted file."}
+    # bottom row: the people, with notes between
+    - {id: home, after: 9, kind: receipt, x: 24, y: 496, w: 192, tilt: -3, head: "NETWORK CHECK · F-07", lines: ["S-2041 · K. MENON", "IP 49.36.118.7", "LAB MATCH ...... NONE", "OPEN F-07 .... +00:00", "UPLOAD ....... +30:00", "PRIVATE ........ 0.99"], hand: "Exactly thirty minutes."}
+    - {id: riya, after: 6, kind: photo, person: riya, x: 238, y: 488, w: 140, tilt: 2, cap: "Riya Desai", sub: "T-117 · S-2042", stamps: [{after: 6, text: "Never opened F-07", tone: teal}]}
+    - {id: climb, after: 7, kind: note, color: pink, x: 398, y: 520, w: 160, tilt: 3, hand: "\"Climbing all week\"?\nTied outside the top 20,\nthen **first** overnight."}
+    - {id: kabir, after: 5, kind: photo, person: kabir, x: 575, y: 482, w: 150, tilt: -2, cap: "Kabir Menon", sub: "T-117 · S-2041", stamps: [{after: 7, text: "Under suspicion", tone: red}, {after: 8, text: "Prime suspect", tone: red}, {after: "v", text: "Responsible", tone: red}], ring: 9}
+    - {id: browse, after: 8, kind: note, color: cream, x: 745, y: 526, w: 155, tilt: -3, hand: "\"By accident, while browsing the drive.\"\nNo trail. **95 seconds.**"}
+    - {id: meera, after: 5, kind: photo, person: meera, x: 920, y: 490, w: 140, tilt: 2, cap: "Meera Iyer", sub: "T-133 · S-1310", stamps: [{after: 7, text: "No jump", tone: teal}, {after: 9, text: "Ruled out", tone: grey}]}
+    - {id: rohan, after: 5, kind: photo, person: rohan, x: 1100, y: 486, w: 140, tilt: -2, cap: "Rohan Ghosh", sub: "T-162 · S-1422", stamps: [{after: 7, text: "No jump", tone: teal}, {after: 9, text: "Ruled out", tone: grey}]}
+  links:
+    - [t117, late, 1, ""]
+    - [t117, top, 2, ""]
+    - [t117, models, 3, grey]
+    - [t117, gap, 4, ""]
+    - [t117, kabir, 5, ""]
+    - [vault, kabir, 5, ""]
+    - [vault, meera, 5, ""]
+    - [vault, rohan, 5, ""]
+    - [roster, kabir, 6, ""]
+    - [roster, riya, 6, ""]
+    - [t117, jump, 7, ""]
+    - [jump, climb, 7, dash]
+    - [kabir, climb, 7, ""]
+    - [kabir, ninety5, 8, ""]
+    - [ninety5, vault, 8, dash]
+    - [kabir, browse, 8, ""]
+    - [kabir, home, 9, ""]
+    - [kabir, motive, "v", ""]
+verdict:
+  culprit: kabir
+  question: "WHO USED THE PRIVATE LABELS?"
+  name: Kabir Menon
+  short: K. Menon
+  role: "Competitor, team T-117 · CSE, 3rd year"
+  intro: "Competitor on team T-117, third-year CSE. He told the club his team had been climbing all week, and later that he opened the labels file by accident. The records tell a different story."
+  chain:
+    - {chapter: 1, text: "T-117 registered at 00:00:00 on 9 March, the first second of the final week."}
+    - {chapter: 2, text: "Its best private score, 0.99, sat far ahead of every other upload."}
+    - {chapter: 4, text: "On the last day its best private score was almost 0.19 above its best public score. Honest models don't split like that."}
+    - {chapter: 5, text: "Kabir Menon, of T-117, opened labels_private.csv, a file only the organisers were meant to open."}
+    - {chapter: 6, text: "Only Kabir and Riya Desai ever uploaded for the team."}
+    - {chapter: 7, text: "T-117 didn't climb: tied outside the top twenty on 14 March, first on 15 March. T-205 jumped too, but its public and private scores agree."}
+    - {chapter: 8, text: "He opened the labels 95 seconds after the leaderboard snapshot: no browsing, straight to the file."}
+    - {chapter: 9, text: "He opened them from outside every campus lab, and his own account uploaded the winning file exactly thirty minutes later."}
+  motive: "The records show what he did, not why. The likely reason is on the 14 March board: T-117 sat tied outside the top twenty at 0.712, and Kabir's own last upload that night scored 0.684. With one day left, an honest model was a long way from first."
+  motive_short: "Tied outside the top twenty, with one day left."
+  timeline:
+    - {t: "9 Mar · 00:00:00", e: "T-117, Gradient Descent, registers in the first second of the final week."}
+    - {t: "14 Mar · 15:02", e: "Riya Desai uploads T-117's best of the day: 0.712 private. T-205 posted the same 0.712 that morning."}
+    - {t: "14 Mar · 21:40", e: "Kabir uploads: 0.684 private, 0.69 public. His last upload before the jump."}
+    - {t: "15 Mar · past 01:00", e: "From 49.36.118.7, outside every lab, Kabir opens the leaderboard snapshot, then labels_private.csv 95 seconds later."}
+    - {t: "30 min later", e: "Kabir's account uploads T-117's winning file: 0.99 private, 0.80 public."}
+    - {t: "15 Mar · morning", e: "Riya Desai uploads for T-117: 0.962 private, 0.79 public. She never opened the labels file."}
+    - {t: "15 Mar · 16:40", e: "T-205 uploads its best: about 0.90, public and private alike. An honest jump to second."}

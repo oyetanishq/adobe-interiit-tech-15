@@ -55,3 +55,5 @@ editorial_md: |
   The LEFT JOIN keeps every open and adds a role where there is one; the student's row keeps a NULL role. The
   time window has two ends: the start of results day and the release, which is excluded.
 clue: "Six people opened results.pdf early: four staff from offices or labs, one student coordinator, and one student, R-2210, with no staff role at all."
+clue_title: "Six opens before ten"
+clue_note: "A student with no staff role in the log. How did R-2210 get in?"

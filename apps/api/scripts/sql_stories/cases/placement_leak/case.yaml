@@ -65,3 +65,168 @@ tables:
       ip_prefix: the first three parts of the network's IP addresses, such as 10.45.4
       place: where the network is
       kind: hostel, office or lab
+setting: Campus
+brief:
+  case_no: "003"
+  tag: "CASE 003 — DECEMBER DRIVE — 14.12.2026 — 09:30"
+  tagline: "The results were due at ten. Someone saw them first."
+  when: "14 December 2026. 09:30."
+  lines:
+    - "Results of the December placement drive were due at 10:00, when the placement cell would publish results.pdf on its portal."
+    - "By 09:30 a screenshot of a Zentro Labs offer was already going round a hostel group."
+    - "The cell keeps everything: students, companies, every application and interview, its panels and staff, and a log of every file opened on the portal."
+    - "You are the cell's new analyst. The database is yours to query."
+  last: "The records are waiting. Find out how the results got out."
+  org: "PLACEMENT CELL · DECEMBER DRIVE"
+  stamp: "Leak"
+  facts:
+    - ["Drive", "December placement drive"]
+    - ["Results due", "10:00, 14 December 2026"]
+    - ["File", "results.pdf, on the placement portal"]
+    - ["Leaked", "A Zentro Labs offer"]
+    - ["Seen", "In a hostel group, by 09:30"]
+    - ["Reported by", "Deepa Kulkarni, placement officer"]
+  objective: "Find out who let the results out before the 10:00 release, and how, using the placement cell's database."
+  cards:
+    - {k: "SCREENSHOT · HOSTEL GROUP · 09:30", q: "A Zentro Labs offer, half an hour before any result was out."}
+    - {k: "NOTICE · PLACEMENT CELL", q: "December drive results: results.pdf, on the portal, at 10:00 on 14 December."}
+    - {k: "STATEMENT · PLACEMENT OFFICER", q: "No student should have seen that file before ten."}
+people:
+  - key: deepa
+    name: Deepa Kulkarni
+    id: ST-01
+    role: "Placement officer, placement cell"
+    after: 0
+    statement: "results.pdf went up on the portal the evening before. I checked it that night and again this morning. No student should have seen it before ten."
+    facts:
+      - [4, "Opened results.pdf before ten on results day, as she said."]
+      - [4, "Also opened it the evening before, at 18:30 on 13 December, and results_draft.xlsx at 08:00 on results day."]
+      - [5, "Every one of her opens came from the placement office's network."]
+    status:
+      - [0, "Reported the leak", ""]
+      - [4, "Opened it early", ""]
+      - [5, "From her office", "teal"]
+      - ["v", "Cleared", "grey"]
+    look: {skin: "#b08f6a", hair: "#241a14", bob: true, glasses: true, ear: true}
+  - key: varun
+    name: Varun Pillai
+    id: ST-31
+    role: "Student coordinator, placement cell (CSE)"
+    after: 5
+    statement: "I checked the file from the placement office before it went out. That's part of the job."
+    facts:
+      - [5, "The first to open results.pdf on results day, about two hours before the release."]
+      - [5, "Opened it from hostel H4's network: the only staff member to open it early from a hostel."]
+      - [6, "Sits on two interview panels, P-09 and P-19."]
+      - [6, "His panels interviewed Sahil Verma, R-2210, three times or more."]
+      - [9, "The only person who interviewed Sahil for Zentro: round 2, on 28 November."]
+    status:
+      - [5, "Person of interest", ""]
+      - [6, "Under suspicion", "red"]
+      - [9, "Prime suspect", "red"]
+      - ["v", "Responsible", "red"]
+    look: {skin: "#a88660", hair: "#1c1612", slick: true, glasses: true}
+  - key: nikhil
+    name: Nikhil Saxena
+    id: ST-08
+    role: "Faculty coordinator, EE"
+    after: 5
+    statement: "I was in the admin block that morning. I opened it on the guest Wi-Fi."
+    facts:
+      - [5, "Opened results.pdf before ten on results day, from 10.45.12.40: the admin block's guest Wi-Fi."]
+      - [5, "Match the prefix without the dot and 10.45.12.40 passes for hostel H1's 10.45.1. It isn't."]
+    status:
+      - [5, "Ruled out: admin block", "grey"]
+    look: {skin: "#b4946e", hair: "#3a3129", slick: true, beard: true, tie: true}
+  - key: kavya
+    name: Kavya Nair
+    id: ST-52
+    role: "Faculty coordinator, CSE"
+    after: 5
+    statement: "I opened it once, from the ML lab."
+    facts:
+      - [5, "Opened results.pdf once, before ten on results day, from the ML lab's network."]
+    status:
+      - [5, "Ruled out: a lab, not a hostel", "grey"]
+    look: {skin: "#a6845e", hair: "#1e1510", long: true, ear: true}
+  - key: sahil
+    name: Sahil Verma
+    id: R-2210
+    role: "Student, EE, hostel H4"
+    after: 6
+    statement: "I opened the results when they came out at ten, like everyone else."
+    facts:
+      - [6, "Opened results.pdf minutes before the 10:00 release, from hostel H4's network: Varun's network."]
+      - [6, "Interviewed by Varun's panels three times or more."]
+      - [7, "His Zentro offer sits on his round-2 row, recorded on results day. All but three current offers came from round 3."]
+      - [8, "CGPA 7.12: far below the top three Zentro interviewed in EE. His is the only offer that breaks Zentro's rule."]
+      - [9, "Never had a round-3 interview for Zentro. The offer was recorded minutes after ten."]
+    status:
+      - [6, "Person of interest", ""]
+      - [7, "Odd offer", "red"]
+      - [8, "Offer breaks the rule", "red"]
+      - ["v", "Beneficiary", "red"]
+    look: {skin: "#a4825c", hair: "#16100c", slick: true}
+board:
+  items:
+    - {id: notice, after: 0, kind: doc, x: 28, y: 24, w: 250, tilt: -1.5, head: "PLACEMENT CELL · NOTICE", title: "DECEMBER DRIVE — RESULTS", body: "Results of the December placement drive will be published on the portal as results.pdf at 10:00 on 14 December 2026.", hand: "Someone didn't wait."}
+    - {id: screenshot, after: 0, kind: receipt, x: 420, y: 252, w: 196, tilt: -2, head: "HOSTEL GROUP · SCREENSHOT", lines: ["14/12/26  09:30", "ZENTRO LABS", "Offer · December drive", "Results due: 10:00"], hand: "Half an hour early."}
+    - {id: deepa_photo, after: 0, kind: photo, person: deepa, x: 34, y: 500, w: 140, tilt: -2, cap: "Deepa Kulkarni", sub: "Placement officer · ST-01", stamps: [{after: 4, text: "Opened it early", tone: ""}, {after: 5, text: "Office network", tone: teal}, {after: "v", text: "Cleared", tone: grey}]}
+    - {id: packages, after: 1, kind: doc, x: 306, y: 40, w: 230, tilt: 2, head: "CASE FILE 1 · COMPANIES", title: "Zentro Labs, C-07 — 32 LPA", body: "One of the biggest packages of the drive. Northwind Analytics, C-12, offers exactly 20: not more than 20."}
+    - {id: stakes, after: 2, kind: note, color: yellow, x: 34, y: 238, w: 160, tilt: -3, hand: "**Hundreds** applied to the\nbig-package companies.\nNot one victim. A batch."}
+    - {id: branches, after: 3, kind: note, color: cream, x: 214, y: 250, w: 176, tilt: 2.5, hand: "Zentro's applicants:\n**every branch**, EE too.\nBranch won't narrow it."}
+    - {id: earlylog, after: 4, kind: log, x: 568, y: 22, w: 300, tilt: -1, head: "PORTAL LOG · results.pdf · 14.12 · BEFORE 10:00", rows: [["1", "ST-31", "student coordinator"], ["2", "ST-01", "placement officer"], ["3", "ST-52", "faculty coordinator"], ["4", "ST-44", "clerk"], ["5", "ST-08", "faculty coordinator"], ["6", "R-2210", "no staff role"]], hand: "First open soon after 08:00. Last, minutes before ten."}
+    - {id: r2210, after: 4, kind: note, color: pink, x: 972, y: 420, w: 170, tilt: 3, hand: "**R-2210**\nA student. No staff role.\nHow, before ten?"}
+    - {id: netlog, after: 5, kind: log, x: 646, y: 266, w: 300, tilt: 1.5, head: "STAFF OPENS BEFORE 10:00 · BY NETWORK", rows: [["ST-31", "10.45.4", "Hostel H4"], ["ST-01 · ST-44", "10.90.2", "Placement Office"], ["ST-52", "10.52.4", "ML Lab"], ["ST-08", "10.45.12", "Admin guest Wi-Fi"]], hand: "One from a hostel."}
+    - {id: dotnote, after: 5, kind: note, color: pink, x: 200, y: 432, w: 176, tilt: -2, hand: "10.45.12 is not 10.45.1.\nAdmin block guest Wi-Fi,\n**not hostel H1**."}
+    - {id: varun_photo, after: 5, kind: photo, person: varun, x: 420, y: 492, w: 150, tilt: -2, cap: "Varun Pillai", sub: "Student coordinator · ST-31", stamps: [{after: 5, text: "Hostel H4", tone: ""}, {after: 6, text: "Under suspicion", tone: red}, {after: 9, text: "Prime suspect", tone: red}, {after: "v", text: "Responsible", tone: red}], ring: 9}
+    - {id: panelnote, after: 6, kind: note, color: yellow, x: 604, y: 520, w: 172, tilt: 2, hand: "Varun's panels: **P-09, P-19**.\nSahil faced them\n3 times or more."}
+    - {id: sahil_photo, after: 6, kind: photo, person: sahil, x: 806, y: 492, w: 150, tilt: 2.5, cap: "Sahil Verma", sub: "EE · hostel H4 · R-2210", stamps: [{after: 7, text: "Odd offer", tone: red}, {after: 8, text: "Breaks the rule", tone: red}, {after: "v", text: "Beneficiary", tone: red}]}
+    - {id: offers, after: 7, kind: log, x: 904, y: 30, w: 340, tilt: 1.2, head: "ZENTRO · CURRENT OFFERS NOT FROM ROUND 3", rows: [["R-1777", "round 1", "pre-placement · 20 Nov"], ["R-1888", "round 2", "fast-track · 10 Dec"], ["R-2210", "round 2", "results day"]], hand: "Every other offer: round 3."}
+    - {id: eerank, after: 8, kind: log, x: 978, y: 214, w: 266, tilt: -1.5, head: "ZENTRO · EE INTERVIEWEES · BY CGPA", rows: [["1", "G. Hegde", "9.71"], ["2", "M. Chandra", "9.55"], ["3", "J. Reddy", "9.40"], ["3", "E. Sinha", "9.40"], ["…", "S. Verma", "7.12"]], hand: "Top three get offers. Ties share third."}
+    - {id: missing, after: 9, kind: doc, x: 990, y: 556, w: 256, tilt: -1.5, head: "CASE FILE 9 · ZENTRO · 14.12", title: "OFFER WITHOUT A FINAL ROUND", body: "Sahil Verma's offer, recorded minutes after ten on his round-2 row. No round-3 interview. His only Zentro interviewer: Varun Pillai."}
+    - {id: motive, after: "v", kind: note, color: cream, x: 214, y: 598, w: 180, tilt: -2.5, hand: "Same hostel network.\nHis panels, again and again.\n**A favour?**"}
+  links:
+    - [notice, screenshot, 0, dash]
+    - [deepa_photo, notice, 0, ""]
+    - [packages, screenshot, 1, ""]
+    - [stakes, packages, 2, ""]
+    - [branches, screenshot, 3, dash]
+    - [earlylog, deepa_photo, 4, ""]
+    - [earlylog, r2210, 4, ""]
+    - [earlylog, netlog, 5, ""]
+    - [netlog, varun_photo, 5, ""]
+    - [dotnote, netlog, 5, grey]
+    - [r2210, sahil_photo, 6, ""]
+    - [varun_photo, panelnote, 6, ""]
+    - [panelnote, sahil_photo, 6, ""]
+    - [offers, sahil_photo, 7, ""]
+    - [eerank, sahil_photo, 8, ""]
+    - [missing, sahil_photo, 9, ""]
+    - [missing, varun_photo, 9, ""]
+    - [motive, varun_photo, "v", ""]
+    - [varun_photo, screenshot, "v", dash]
+verdict:
+  culprit: varun
+  question: "WHO LEAKED THE RESULTS?"
+  name: "Varun Pillai"
+  short: "V. Pillai"
+  role: "Student coordinator, placement cell"
+  intro: "Student coordinator in the placement cell, from CSE, and a member of two interview panels. He told the cell he checked the file from the placement office. The log puts his open on hostel H4's network, about two hours before the release."
+  chain:
+    - {chapter: 4, text: "Six people opened results.pdf before 10:00 on results day. The first, soon after 08:00, was a student coordinator, ST-31; the last, minutes before ten, a student with no staff role, R-2210."}
+    - {chapter: 5, text: "Only one staff member opened it from a hostel: Varun Pillai, on hostel H4's network. The admin block's 10.45.12 only looks like hostel H1."}
+    - {chapter: 6, text: "Varun's panels, P-09 and P-19, interviewed one student three times or more: Sahil Verma, R-2210, of hostel H4, who opened the file early from the same network."}
+    - {chapter: 7, text: "All but three current Zentro offers come from round 3. Sahil's sits on his round-2 row and was recorded on results day."}
+    - {chapter: 8, text: "Zentro offers only the top three CGPAs per branch among those it interviewed. Sahil's 7.12 is far below EE's top three: his is the one offer that breaks the rule."}
+    - {chapter: 9, text: "The offer was recorded minutes after ten, with no round-3 interview. The only person who ever interviewed Sahil for Zentro was Varun Pillai."}
+  motive: "The records don't say why. They show a student coordinator opening the results early from hostel H4's network, and a student from H4 whom his panels interviewed again and again, holding an offer that breaks Zentro's rule. The likely reason is a favour for a student he knew."
+  motive_short: "most likely a favour: Sahil Verma, of hostel H4, had faced Varun's panels again and again."
+  timeline:
+    - {t: "28 Nov · 15:00", e: "Varun's panel P-09 interviews Sahil Verma for Zentro, round 2. At 18:00 Sahil is recorded as cleared."}
+    - {t: "13 Dec · 18:30", e: "The placement officer opens results.pdf from the placement office. The file is on the portal."}
+    - {t: "14 Dec · 08:00–08:15", e: "Varun opens results.pdf from hostel H4's network: the first open of the file that day."}
+    - {t: "14 Dec · 09:30", e: "A screenshot of a Zentro Labs offer is going round a hostel group."}
+    - {t: "14 Dec · 09:50–10:00", e: "Sahil opens results.pdf from hostel H4's network, minutes before the release."}
+    - {t: "14 Dec · 10:00", e: "results.pdf is released."}
+    - {t: "14 Dec · 10:00–10:15", e: "A Zentro offer is recorded on Sahil's round-2 row. He never had a round 3."}

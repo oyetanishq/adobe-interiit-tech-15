@@ -48,5 +48,14 @@ def grade(folder: Path, query: str) -> dict[str, Any]:
     return sql_facts({"results": results}, ch)
 
 
+def sample_print(folder: Path, query: str) -> dict[str, Any]:
+    """A query's sample result as the executor returns it, fingerprinted as the case room matches traps."""
+    from api.stories import fingerprint
+
+    ch = load_challenge(folder)
+    out = kernel(ch.datasets["sample"], query, int(ch.definition.engine.get("max_rows", 1000)))
+    return fingerprint(out.get("columns") or [], out.get("rows") or [])
+
+
 def full_marks(f: dict[str, Any]) -> bool:
     return bool(f["sql.runs"] and f["sql.columns"] and f["sql.rows"]["passed"] == f["sql.rows"]["total"])

@@ -47,3 +47,5 @@ editorial_md: |
   The LEFT JOIN keeps every member; those with no submission get NULLs, and `s.sub_id IS NULL` keeps exactly
   them. `NOT EXISTS (SELECT 1 FROM submissions s WHERE s.student_id = m.student_id)` is the other safe way.
 clue: "Only Kabir Menon and Riya Desai ever uploaded for T-117. The others never submitted a thing."
+clue_title: "Two hands on the keyboard"
+clue_note: "The rest of T-117 never uploaded. Did they even know?"

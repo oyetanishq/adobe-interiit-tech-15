@@ -52,6 +52,8 @@ editorial_md: |
   counts per student, and HAVING keeps those with three or more. Joining through `panels` matters because
   Varun sat on more than one.
 clue: "One student faced Varun's panels again and again: Sahil Verma, R-2210, who also opened results.pdf before ten, from the same hostel network as Varun."
+clue_title: "A familiar face"
+clue_note: "R-2210 has a name now. Same hostel network as Varun."
 alternates:
   - why: "panel ids picked in a subquery"
     sql: |

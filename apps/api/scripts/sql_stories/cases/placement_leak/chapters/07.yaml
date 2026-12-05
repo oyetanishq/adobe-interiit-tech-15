@@ -55,3 +55,5 @@ editorial_md: |
   says `offer`. Both sort keys matter: round first, so the glitch's late round-1 rows don't count as current,
   then time, so a later revocation in the same round wins.
 clue: "Every current Zentro offer comes from round 3, the final interview, except three: an intern's pre-placement offer from round 1, a fast-track offer recorded on 10 December, and Sahil Verma's, recorded on his round-2 row on results day."
+clue_title: "Three offers off the usual path"
+clue_note: "An intern, a fast-track, and Sahil. Only Sahil's appeared on results day."

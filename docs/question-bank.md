@@ -60,7 +60,7 @@ AI-ML's P4E topic, and SDE's query-writing SQL items. Each moved record has a ne
 grader. `scripts/apply_shared_topics.py` does the move and is idempotent; `questions_to_seed.py` runs it after a
 rebuild, so the generator's per-domain tags don't bring the old topics back.
 
-**Changed 5 Dec 2026 (docs/sql-story-questions.md):** `core_data.sql_querying`'s practicals are now 18 SQL
+**Changed 5 Dec 2026 (docs/sql-game/sql-story-questions.md):** `core_data.sql_querying`'s practicals are now 18 SQL
 story chapters, two cases of nine ("The Leaderboard Leak", "The Placement Leak"), 6 per level, each a
 `software: sql` practical graded by the SQL runner on a sample and a hidden dataset. They replace 7 items that
 didn't run SQL or couldn't pass (3 Python programs, 1 notebook, CS50's 3 `favorites` queries including an INSERT

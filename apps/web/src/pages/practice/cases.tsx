@@ -1,10 +1,10 @@
 /**
- * The SQL story cases (docs/sql-story-questions.md): each case is a set of SQL practicals told as chapters of one
- * investigation. The board shows the chapters in order with this student's state, the clue each solved chapter
- * revealed, and the written debriefs that follow them. Chapters open in any order; the board points to the next.
+ * The SQL story cases (docs/sql-game/sql-story-questions.md): each case is a set of SQL practicals told as chapters of one
+ * investigation. Here each case is a folder on the desk: its number, its line, how far this student has got, and its
+ * case files in order. A case is played in the case room (pages/case-room, docs/sql-game/sql-case-room.md), full window.
  */
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router";
+import { Link } from "react-router";
 import { Breadcrumb } from "@/components/breadcrumb";
 import { Note } from "@/components/work-ui";
 import { learnApi, type StoryCase } from "@/lib/learn";
@@ -13,7 +13,6 @@ const two = (n: number) => String(n).padStart(2, "0");
 const STATE: Record<string, string> = { solved: "Solved", tried: "In progress", new: "Not started" };
 
 export default function CasesPage() {
-	const { caseId } = useParams();
 	const [cases, setCases] = useState<StoryCase[] | null>(null);
 	const [error, setError] = useState<string | null>(null);
 
@@ -21,16 +20,16 @@ export default function CasesPage() {
 		learnApi.cases().then(setCases, (e: Error) => setError(e.message));
 	}, []);
 
-	const shown = cases && caseId ? cases.filter((c) => c.case_id === caseId) : cases;
 	return (
 		<div className="fork-container">
 			<div className="fork-page practice-page">
 				<div className="view-header">
 					<div>
-						<Breadcrumb items={[{ label: "Practice", to: "/mastery" }, ...(caseId && shown?.[0] ? [{ label: "SQL cases", to: "/practice/cases" }, { label: shown[0].title }] : [{ label: "SQL cases" }])]} />
-						<h1 className="h1">{caseId && shown?.[0] ? shown[0].title : "SQL cases"}</h1>
+						<Breadcrumb items={[{ label: "Practice", to: "/mastery" }, { label: "SQL cases" }]} />
+						<h1 className="h1">SQL cases</h1>
 						<p className="sub" style={{ margin: "4px 0 8px" }}>
-							Each case is an investigation told in nine case files. Every file is one SQL query on the case's data; solve it and it reveals the next clue. Your queries are checked on the sample data you see and on a hidden dataset from the same story.
+							Each case is an investigation told in nine case files, played in its own case room. Every file is one SQL query on the case's records; solve it and it pins the next clue
+							to the evidence board. Your queries are checked on the sample records you see and on hidden records from the same story.
 						</p>
 					</div>
 					<Link to="/mastery" className="btn ghost sm">
@@ -38,69 +37,49 @@ export default function CasesPage() {
 					</Link>
 				</div>
 				{error && <Note alert>{error}</Note>}
-				{shown && shown.length === 0 && <Note>{caseId ? "There's no such case." : "There are no SQL cases in the question bank yet."}</Note>}
-				{shown?.map((c) => (
-					<CaseCard key={c.case_id} c={c} open={Boolean(caseId) || shown.length === 1} />
-				))}
+				{cases && cases.length === 0 && <Note>There are no SQL cases in the question bank yet.</Note>}
+				<div className="case-folders">
+					{cases?.map((c) => (
+						<CaseFolder key={c.case_id} c={c} />
+					))}
+				</div>
 			</div>
 		</div>
 	);
 }
 
-function CaseCard({ c, open }: { c: StoryCase; open: boolean }) {
+function CaseFolder({ c }: { c: StoryCase }) {
+	const room = `/practice/cases/${encodeURIComponent(c.case_id)}`;
 	const next = c.chapters.find((ch) => ch.id === c.next);
+	const pending = c.debriefs.filter((d) => d.state !== "done" && c.chapters.some((ch) => ch.chapter === d.after_chapter && ch.state === "solved"));
 	return (
-		<section className="card practice-card story-case">
-			<div className="spaced">
+		<section className="case-folder">
+			<span className="case-folder-tab">CASE FILE #{c.case_no ?? "—"}</span>
+			<div className="case-folder-head">
 				<div>
-					<span className="pill">{c.closed ? "CASE CLOSED" : `${two(c.solved)} OF ${two(c.chapters.length)} SOLVED`}</span>{" "}
-					{!open && (
-						<Link to={`/practice/cases/${encodeURIComponent(c.case_id)}`} className="link">
-							<b>{c.title}</b>
-						</Link>
-					)}
+					<div className="case-folder-org">{c.org ?? "SQL case"}</div>
+					<h2>{c.title}</h2>
+					{c.tagline && <p className="case-folder-line">{c.tagline}</p>}
 				</div>
-				{next && (
-					<Link to={`/practice/q/${encodeURIComponent(next.id)}`} className="btn sm">
-						{c.solved === 0 && next.chapter === 1 ? "Open the case" : `Continue: case file ${next.chapter}`} <span className="arrow">↗</span>
-					</Link>
-				)}
+				<span className={`case-folder-stamp ${c.closed ? "is-closed" : ""}`}>{c.closed ? "Closed" : c.solved ? "Open" : "New"}</span>
 			</div>
-			<ol className="story-board">
-				{c.chapters.map((ch) => {
-					const debriefs = c.debriefs.filter((d) => d.after_chapter === ch.chapter);
-					return (
-						<li key={ch.id} className={`is-${ch.state}${ch.id === c.next ? " is-next" : ""}`}>
-							<div className="listline set-task">
-								<span className={ch.state === "solved" ? "check is-right" : ch.state === "tried" ? "check is-wrong" : "opencheck"}>{two(ch.chapter)}</span>
-								<div>
-									<b>{ch.title.replace(/^Case file \d+: /, "")}</b>
-									<div className="tiny muted">
-										{STATE[ch.state]}
-										{ch.level ? ` · level ${ch.level}` : ""}
-									</div>
-									{ch.clue && <p className="story-clue">{ch.clue}</p>}
-								</div>
-								<Link to={`/practice/q/${encodeURIComponent(ch.id)}`} className="btn ghost sm">
-									{ch.state === "solved" ? "Open again" : ch.state === "tried" ? "Keep going" : "Open"} <span className="arrow">↗</span>
-								</Link>
-							</div>
-							{debriefs.map((d) => (
-								<div className="listline set-task story-debrief" key={d.id}>
-									<span className={d.state === "done" ? "check is-right" : "opencheck"}>✎</span>
-									<div>
-										<b>{d.title}</b>
-										<div className="tiny muted">Debrief: explain it in writing{d.level ? ` · level ${d.level}` : ""}</div>
-									</div>
-									<Link to={`/practice/q/${encodeURIComponent(d.id)}`} className="btn ghost sm">
-										{d.state === "done" ? "Open again" : "Write it"} <span className="arrow">↗</span>
-									</Link>
-								</div>
-							))}
-						</li>
-					);
-				})}
+			<ol className="case-folder-files" aria-label="Case files">
+				{c.chapters.map((ch) => (
+					<li key={ch.id} className={`is-${ch.state}${ch.id === c.next ? " is-next" : ""}`} title={`${ch.title.replace(/^Case file \d+: /, "")} · ${STATE[ch.state]}`}>
+						{two(ch.chapter)}
+					</li>
+				))}
 			</ol>
+			<div className="case-folder-foot">
+				<span className="tiny muted">
+					{two(c.solved)} of {two(c.chapters.length)} case files solved
+					{next ? ` · next: ${next.title.replace(/^Case file \d+: /, "")}` : ""}
+					{pending.length ? ` · ${pending.length} debrief${pending.length > 1 ? "s" : ""} to write` : ""}
+				</span>
+				<Link to={room} className="btn sm">
+					{c.closed ? "Open the case file" : c.solved === 0 ? "Open the case" : "Back to the case room"} <span className="arrow">↗</span>
+				</Link>
+			</div>
 		</section>
 	);
 }

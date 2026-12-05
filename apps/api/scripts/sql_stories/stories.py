@@ -1,4 +1,4 @@
-"""SQL story cases (docs/sql-story-questions.md): check them, build their task folders, try a query.
+"""SQL story cases (docs/sql-game/sql-story-questions.md): check them, build their task folders, try a query.
 
     uv run python scripts/sql_stories/stories.py check [CASE ...] [--chapter N ...]
     uv run python scripts/sql_stories/stories.py build [CASE ...]      # validate, then write sql_stories/out/<id>/
@@ -15,6 +15,8 @@ from __future__ import annotations
 import argparse
 import sys
 from pathlib import Path
+
+import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from lib import build as b  # noqa: E402
@@ -62,10 +64,20 @@ def main() -> None:
                 trap_marks = [e2e.grade(folder, t["sql"]) for t in ch.get("traps") or []]
                 caught = [f["sql.rows"]["passed"] != f["sql.rows"]["total"] for f in trap_marks]
                 alts = [e2e.full_marks(e2e.grade(folder, x["sql"])) for x in ch.get("alternates") or []]
-                good = ok_ref and all(caught) and all(alts)
+                # the case room names a trap by its sample result: the executor's must match the fingerprint built offline.
+                # A trap of more than TRAP_ROWS rows has no digest and is never named (the executor also caps its rows)
+                stored = {t["why"]: t for t in yaml.safe_load((folder / "question.yaml").read_text())["story"].get("traps") or []}
+
+                def same_print(t: dict, folder: Path = folder, stored: dict = stored) -> bool:
+                    got, want = e2e.sample_print(folder, t["sql"]), stored.get(t["why"].strip(), {})
+                    return got["digest"] == want.get("digest") and (want.get("digest") is None or got["rows"] == want.get("rows"))
+
+                prints = [same_print(t) for t in ch.get("traps") or []]
+                good = ok_ref and all(caught) and all(alts) and all(prints)
                 bad += not good
                 print(f"{'ok ' if good else 'FAIL'} {ch['id']:<32} reference {'full marks' if ok_ref else ref['sql.rows.detail']}"
-                      f" · traps caught {sum(caught)}/{len(caught)} · alternates full {sum(alts)}/{len(alts)}")
+                      f" · traps caught {sum(caught)}/{len(caught)} · alternates full {sum(alts)}/{len(alts)}"
+                      f" · trap prints {sum(prints)}/{len(prints)}")
         raise SystemExit(1 if bad else 0)
     if a.cmd == "grade":  # someone else's queries (a blind solve) against the references, as the grader compares
         folder, bad = Path(a.args[0]), 0

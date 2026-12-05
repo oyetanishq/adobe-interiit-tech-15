@@ -38,3 +38,5 @@ editorial_md: |
   `GROUP BY model_type` puts all the NULLs in one group. `COUNT(*)` counts that group's rows;
   `COUNT(model_type)` counts only non-NULL values, so it reports 0 for the NULL group.
 clue: "Gradient boosting dominates, and plenty of uploads named no model at all. Nothing here explains a jump to 0.99."
+clue_title: "No magic model"
+clue_note: "Same tools as everyone else. The score came from somewhere else."

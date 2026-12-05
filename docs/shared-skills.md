@@ -79,7 +79,7 @@ Stat 110). They became **10 related pairs** instead (`core/related.csv`), which 
   not removed yet; a person should pick which to keep.
 - **More merges** when someone has reviewed them: Git and the command line, data structures, and, if the
   courses converge, statistics. Add them to `shared_topics.json` and run the apply script.
-- **The SQL story plan** (`docs/sql-story-questions.md`) now needs one case, for `core_data.sql_querying`.
+- **The SQL story plan** (`docs/sql-game/sql-story-questions.md`) now needs one case, for `core_data.sql_querying`.
 
 ---
 
@@ -132,7 +132,7 @@ AI-ML student strong in SQL and an SDE student stuck on SQL have different keys,
 
 **Problem 3: double upkeep.**
 Two question sets, two resource lists and two sets of practicals for the same skill. The SQL story plan
-(`docs/sql-story-questions.md`) already has to write two whole cases, one per copy.
+(`docs/sql-game/sql-story-questions.md`) already has to write two whole cases, one per copy.
 
 ### 1.2 Why it happened
 
@@ -397,7 +397,7 @@ Each phase can be merged on its own and leaves the app working.
 | **4. Several goals** | union of topics across goals, mastery page shows all goals' topics | a student with AI-ML + SDE goals sees each shared topic once |
 | **5. Related links** | head start (higher starting estimate + first module skipped) and `concept` matching in circles | a test shows the head start applies only when the related topic is mastered |
 | **6. The rest** | migrate the other approved merges; remove duplicate questions; check the level spread | every core topic has questions at levels 1–3 for each kind |
-| **7. Docs** | update `docs/domain-roadmaps/README.md`, `docs/question-bank.md`, `docs/study-circles.md`, `docs/sql-story-questions.md` (one case) | |
+| **7. Docs** | update `docs/domain-roadmaps/README.md`, `docs/question-bank.md`, `docs/study-circles.md`, `docs/sql-game/sql-story-questions.md` (one case) | |
 
 Do **phase 3 before writing the SQL story questions**, so the story is written once, for the core topic.
 

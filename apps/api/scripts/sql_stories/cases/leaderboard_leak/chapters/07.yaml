@@ -71,3 +71,5 @@ editorial_md: |
   partitioned by day), and a self-join that puts each team's two ranks on one row. RANK() is what the task
   asks for: with ROW_NUMBER() one of two tied teams would get a worse place than it earned.
 clue: "Two teams jumped more than ten places overnight: T-117 and T-205. T-205's public and private scores agree; T-117's don't."
+clue_title: "A jump, not a climb"
+clue_note: '"Climbing all week"? The boards say T-117 jumped.'

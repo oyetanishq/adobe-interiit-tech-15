@@ -10,7 +10,8 @@ import { Download, FolderOpen, Play, RotateCcw, Send, Upload } from "lucide-reac
 import { Markdown } from "@/components/markdown";
 import { NotebookCells } from "@/components/notebook-cells";
 import { Box, Note, Tag, type Tone } from "@/components/work-ui";
-import { learnApi, passMark, type AttemptView, type Language, type QuestionDetail, type SqlDataset, type SqlTable, type StoryCase, type StoryHelp, type WrittenGrade } from "@/lib/learn";
+import { learnApi, passMark, type AttemptView, type Language, type QuestionDetail, type SqlDataset, type SqlTable, type StoryCase, type StoryHelp, type StoryHints, type WrittenGrade } from "@/lib/learn";
+import { useGraderAttempt } from "@/lib/attempt";
 import { fromIpynb, toIpynb } from "@/lib/notebook";
 import { useTypingSignals } from "@/lib/typing";
 import { LANGUAGE_LABEL, LANGUAGE_PREF, loadDraft, STAGE, startLanguage, store, TEMPLATES } from "@/lib/code-drafts";
@@ -37,9 +38,16 @@ export default function QuestionPage() {
 	const [q, setQ] = useState<QuestionDetail | null>(null);
 	const [error, setError] = useState<string | null>(null);
 	const [loadedCase, setLoadedCase] = useState<StoryCase | null>(null);
+	const [hints, setHints] = useState<{ id: string; hints: StoryHints } | null>(null);
 
 	useEffect(() => {
-		learnApi.question(questionId).then(setQ).catch((e: Error) => setError(e.message));
+		learnApi
+			.question(questionId)
+			.then((d) => {
+				setQ(d);
+				setHints(d.story_hints ? { id: d.id, hints: d.story_hints } : null);
+			})
+			.catch((e: Error) => setError(e.message));
 	}, [questionId]);
 
 	// a chapter of a SQL story case: its place in the case, reloaded after each graded submit
@@ -80,13 +88,13 @@ export default function QuestionPage() {
 						to={check ? `/check/${check}` : set ? `/practice/set/${encodeURIComponent(set)}` : interview ? `/interview-studio/${encodeURIComponent(interview)}` : caseId ? `/practice/cases/${encodeURIComponent(caseId)}` : "/journey"}
 						className="btn ghost sm"
 					>
-						{check ? "Back to the check" : set ? "Back to the timed set" : interview ? "Back to the interview" : caseId ? "Back to the case board" : "Back to My Journey"} <span className="arrow">↗</span>
+						{check ? "Back to the check" : set ? "Back to the timed set" : interview ? "Back to the interview" : caseId ? "Back to the case room" : "Back to My Journey"} <span className="arrow">↗</span>
 					</Link>
 				</div>
 				{error && <Note alert>{error}</Note>}
 				{check && <Note>Part of a check: your next full submit is its answer. Run it in the editor as often as you like first.</Note>}
 				{interview && <Note>Part of a mock interview: submit it here, then go back to the interview’s tab and press “I’ve submitted it”. The best submission stands.</Note>}
-				{q?.story && <StoryStrip q={q} storyCase={storyCase} />}
+				{q?.story && <StoryStrip q={q} storyCase={storyCase} hints={hints?.id === q.id ? hints.hints : null} onHints={(h) => setHints({ id: q.id, hints: h })} />}
 				{q && (
 					<StoryContext.Provider value={loadCase}>
 					<CheckContext.Provider value={check}>
@@ -109,8 +117,9 @@ export default function QuestionPage() {
 /** Reloads the story case after a graded submit, so a solved chapter shows its clue and the way on. */
 const StoryContext = createContext<() => void>(() => undefined);
 
-/** A story chapter's place in its case: the chapters as dots, and, once solved, the clue and the next chapter. */
-function StoryStrip({ q, storyCase }: { q: QuestionDetail; storyCase: StoryCase | null }) {
+/** A story chapter's place in its case: the chapters as dots, its hints (one more on request), and, once solved,
+ * the clue and the next chapter. The case room (pages/case-room) is the same chapter in the case's own look. */
+function StoryStrip({ q, storyCase, hints, onHints }: { q: QuestionDetail; storyCase: StoryCase | null; hints: StoryHints | null; onHints(h: StoryHints): void }) {
 	const story = q.story!;
 	const board = `/practice/cases/${encodeURIComponent(story.case_id)}`;
 	if (!story.chapter) {
@@ -123,6 +132,7 @@ function StoryStrip({ q, storyCase }: { q: QuestionDetail; storyCase: StoryCase 
 	}
 	const me = storyCase?.chapters.find((c) => c.id === q.id);
 	const next = storyCase?.next && storyCase.next !== q.id ? storyCase.next : null;
+	const room = `${board}/ch-${story.chapter}`;
 	return (
 		<section className="card story-strip">
 			<div className="spaced">
@@ -130,6 +140,9 @@ function StoryStrip({ q, storyCase }: { q: QuestionDetail; storyCase: StoryCase 
 					<span className="pill">CASE FILE {String(story.chapter).padStart(2, "0")} OF {String(story.chapters ?? 0).padStart(2, "0")}</span>{" "}
 					<Link to={board} className="link">
 						{story.case_title}
+					</Link>{" "}
+					<Link to={room} className="link tiny">
+						Open it in the case room ↗
 					</Link>
 				</div>
 				{storyCase && (
@@ -150,8 +163,8 @@ function StoryStrip({ q, storyCase }: { q: QuestionDetail; storyCase: StoryCase 
 						<b>Solved.</b> {me.clue}
 					</p>
 					{storyCase?.closed ? (
-						<Link to={board} className="btn sm">
-							Case closed: see the board <span className="arrow">↗</span>
+						<Link to={`${board}/verdict`} className="btn sm">
+							Case closed: the verdict <span className="arrow">↗</span>
 						</Link>
 					) : (
 						next && (
@@ -162,76 +175,75 @@ function StoryStrip({ q, storyCase }: { q: QuestionDetail; storyCase: StoryCase 
 					)}
 				</div>
 			)}
+			{hints && hints.total > 0 && <StoryHintsView q={q} hints={hints} solved={me?.state === "solved"} onHints={onHints} />}
 		</section>
 	);
 }
 
-/** After a story chapter's run or submit that didn't match: what differs on the sample, and one more hint. */
-function StoryHelpView({ help }: { help: StoryHelp }) {
-	if (!help.diagnosis && !help.hint) return null;
+/** A story chapter's hints: those revealed so far, and a button for the next. Before the chapter is solved each
+ * one lowers its case score (docs/sql-game/sql-case-room.md). */
+function StoryHintsView({ q, hints, solved, onHints }: { q: QuestionDetail; hints: StoryHints; solved: boolean; onHints(h: StoryHints): void }) {
+	const [busy, setBusy] = useState(false);
+	const [error, setError] = useState<string | null>(null);
+	const reveal = () => {
+		setBusy(true);
+		setError(null);
+		learnApi
+			.revealHint(q.id)
+			.then(onHints, (e: Error) => setError(e.message))
+			.finally(() => setBusy(false));
+	};
 	return (
 		<div className="story-help">
-			{help.diagnosis && <p>{help.diagnosis}</p>}
-			{help.hint && (
-				<p>
+			{hints.shown.map((h, i) => (
+				<p key={i}>
 					<b>
-						Hint {help.hint.step} of {help.hint.of}:
+						Hint {i + 1} of {hints.total}:
 					</b>{" "}
-					{help.hint.text}
+					{h}
 				</p>
+			))}
+			{hints.shown.length < hints.total && (
+				<button type="button" className="link tiny" onClick={reveal} disabled={busy} style={{ alignSelf: "flex-start" }}>
+					{busy ? "Revealing…" : `Show hint ${hints.shown.length + 1} of ${hints.total}${solved ? "" : " (costs 20 of this chapter’s case points)"}`}
+				</button>
 			)}
+			{error && <span className="tiny">{error}</span>}
 		</div>
 	);
 }
 
-/** Asks for an attempt every 1.2 s until the grader has graded it. */
-function pollAttempt(id: number, timer: { current: number | null }, onUpdate: (a: AttemptView) => void, onError: (msg: string) => void) {
-	learnApi
-		.attempt(id)
-		.then((a) => {
-			onUpdate(a);
-			if (a.status === "pending") timer.current = window.setTimeout(() => pollAttempt(id, timer, onUpdate, onError), 1200);
-		})
-		.catch((e: Error) => onError(e.message));
+/** After a story chapter's run or submit that didn't match: what differs on the sample, and the known mistake it is. */
+function StoryHelpView({ help }: { help: StoryHelp }) {
+	if (!help.diagnosis && !help.nudge) return null;
+	return (
+		<div className="story-help">
+			{help.nudge && (
+				<p>
+					<b>A known slip:</b> {help.nudge}.
+				</p>
+			)}
+			{help.diagnosis && <p>{help.diagnosis}</p>}
+			{help.hints && help.hints.shown.length < help.hints.total && <p className="tiny muted">Stuck? The hints are at the top of the page, one at a time.</p>}
+		</div>
+	);
 }
 
 /** The check this task was opened from (`?check=`): a full submit becomes that check's answer (rung 3). */
 const CheckContext = createContext<number | null>(null);
 
-/** Sends work to the grader and follows it until it is graded. */
+/** Sends work to the grader and follows it until it is graded (lib/attempt.ts). */
 function useAttempt() {
 	const check = useContext(CheckContext);
 	const refreshStory = useContext(StoryContext);
-	const [attempt, setAttempt] = useState<AttemptView | null>(null);
-	const [error, setError] = useState<string | null>(null);
-	const timer = useRef<number | null>(null);
-
-	useEffect(
-		() => () => {
-			if (timer.current) window.clearTimeout(timer.current);
+	const { attempt, error, start, busy } = useGraderAttempt({
+		// a full submit from a check becomes that check's answer; the task page still shows the result
+		afterSend: (id, run) => (check && !run ? learnApi.submitCheck(check, id) : Promise.resolve()),
+		onGraded: (_a, run) => {
+			if (!run) refreshStory(); // a solved story chapter reveals its clue
 		},
-		[],
-	);
-
-	const start = useCallback(async (send: () => Promise<{ attempt_id: number }>, run: boolean) => {
-		if (timer.current) window.clearTimeout(timer.current);
-		setError(null);
-		setAttempt({ id: 0, status: "pending", stage: "sending", run });
-		try {
-			const { attempt_id } = await send();
-			if (check && !run) await learnApi.submitCheck(check, attempt_id).catch(() => undefined); // the task page still shows the result
-			const update = (a: AttemptView) => {
-				setAttempt(a);
-				if (!run && a.status === "graded") refreshStory(); // a solved story chapter reveals its clue
-			};
-			pollAttempt(attempt_id, timer, update, setError);
-		} catch (e) {
-			setAttempt(null);
-			setError(e instanceof Error ? e.message : "Could not send it to the grader");
-		}
-	}, [check, refreshStory]);
-
-	return { attempt, error, start, busy: attempt?.status === "pending" };
+	});
+	return { attempt, error, start, busy };
 }
 
 

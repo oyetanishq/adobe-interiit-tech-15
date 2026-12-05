@@ -205,7 +205,27 @@ def question(qid: str, user: CurrentStudent, db: Db) -> dict[str, Any]:
         (user["id"], qid),
     ).fetchall()
     out["attempts"] = engine.to_json(rows)
+    if q.story and q.kind == "practical":  # a SQL story chapter: its hints revealed so far (more on request)
+        out["story_hints"] = stories.hint_state(q, len(_hint_times(db, user["id"], [qid]).get(qid, [])))
     return out
+
+
+@router.post("/questions/{qid}/hint")
+def reveal_hint(qid: str, user: CurrentStudent, db: Db) -> dict[str, Any]:
+    """A SQL story chapter's next hint, one at a time (docs/sql-game/sql-case-room.md). Before the chapter is solved
+    each one lowers its case score; after, they're free."""
+    q = _question(qid)
+    if not q.story or q.kind != "practical":
+        raise HTTPException(status.HTTP_409_CONFLICT, "This task has no hints")
+    total = len(q.story.get("hints") or [])
+    have = len(_hint_times(db, user["id"], [qid]).get(qid, []))
+    if have < total:
+        db.execute(
+            "INSERT INTO story_hints (user_id, question_id, step, at) VALUES (%s, %s, %s, %s) ON CONFLICT DO NOTHING",
+            (user["id"], qid, have + 1, engine.engine_now(db, user["id"])),
+        )
+        have += 1
+    return stories.hint_state(q, have) or {"shown": [], "total": 0}
 
 
 @router.get("/questions/{qid}/files/{name}")
@@ -287,7 +307,8 @@ def attempt(attempt_id: int, user: CurrentStudent, db: Db) -> dict[str, Any]:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Unknown attempt")
     a = resolve_attempt(db, uid, a)
     if a["status"] == "pending":
-        return {"id": a["id"], "status": "pending", "stage": a.get("stage"), **({"detail": a["detail"]} if a.get("detail") else {})}
+        return {"id": a["id"], "status": "pending", "run": a["context"] == "run", "stage": a.get("stage"),
+                **({"detail": a["detail"]} if a.get("detail") else {})}
     help_ = _story_help(db, uid, a)
     if a["context"] == "run":
         return engine.to_json({"id": a["id"], "status": a["status"], "run": True, "score": None, "result": _samples_only(a["result"]), "story_help": help_})
@@ -300,22 +321,51 @@ def attempt(attempt_id: int, user: CurrentStudent, db: Db) -> dict[str, Any]:
 
 
 def _story_help(db: Db, uid: int, a: dict[str, Any]) -> dict[str, Any] | None:
-    """A story chapter's run or submit that missed: what differs on the sample, and the next hint (api/stories.py).
-    The hint steps up with each miss so far, runs included."""
+    """A story chapter's run or submit that missed: what differs on the sample, the known mistake it matches, and
+    the hints revealed so far (api/stories.py)."""
     q = bank.get(a["question_id"])
     if q is None or not q.story or not stories.missed(a):
         return None
-    tries = db.execute(
-        "SELECT context, status, score, result FROM attempts WHERE user_id = %s AND question_id = %s AND status = 'graded' AND id <= %s",
-        (uid, q.id, a["id"]),
+    return stories.story_help(q, a["result"], len(_hint_times(db, uid, [q.id]).get(q.id, [])))
+
+
+def _story_history(db: Db, uid: int, qids: list[str]) -> dict[str, list[dict[str, Any]]]:
+    """Each story question's attempts by this student, runs included, in order (api/stories.record)."""
+    rows = db.execute(
+        "SELECT id, question_id, context, status, score, at FROM attempts WHERE user_id = %s AND question_id = ANY(%s) ORDER BY id",
+        (uid, qids),
     ).fetchall()
-    return stories.story_help(q, a["result"], sum(1 for t in tries if stories.missed(t)))
+    out: dict[str, list[dict[str, Any]]] = {}
+    for r in rows:
+        out.setdefault(r["question_id"], []).append(r)
+    return out
+
+
+def _hint_times(db: Db, uid: int, qids: list[str]) -> dict[str, list[Any]]:
+    rows = db.execute(
+        "SELECT question_id, at FROM story_hints WHERE user_id = %s AND question_id = ANY(%s) ORDER BY step", (uid, qids)
+    ).fetchall()
+    out: dict[str, list[Any]] = {}
+    for r in rows:
+        out.setdefault(r["question_id"], []).append(r["at"])
+    return out
 
 
 @router.get("/practice/cases")
 def cases(user: CurrentStudent, db: Db) -> list[dict[str, Any]]:
-    """The SQL story cases (docs/sql-story-questions.md): chapters in order, each with this student's state."""
-    return stories.board(_attempted(db, user["id"]))
+    """The SQL story cases (docs/sql-game/sql-story-questions.md): chapters in order, each with this student's state."""
+    qids = [q.id for qs in stories.case_questions().values() for q in qs]
+    return stories.board(_story_history(db, user["id"], qids))
+
+
+@router.get("/practice/cases/{case_id}")
+def case_room(case_id: str, user: CurrentStudent, db: Db) -> dict[str, Any]:
+    """One case's room (docs/sql-game/sql-case-room.md): chapters, tables, and what solving them has revealed."""
+    qids = [q.id for q in stories.case_questions().get(case_id, [])]
+    room = stories.room(case_id, _story_history(db, user["id"], qids), _hint_times(db, user["id"], qids))
+    if room is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "There's no such case")
+    return engine.to_json(room)
 
 
 def _samples_only(result: dict[str, Any] | None) -> dict[str, Any] | None:

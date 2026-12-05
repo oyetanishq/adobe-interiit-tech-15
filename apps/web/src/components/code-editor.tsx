@@ -33,13 +33,42 @@ const highlight = HighlightStyle.define([
 	{ tag: [tags.function(tags.variableName)], color: "light-dark(#202123, #d7d8db)", fontWeight: "650" },
 ]);
 
+/** The SQL case room's look (pages/case-room): lamp-lit ink on charcoal, the template's mono and colours. */
+const caseTheme = EditorView.theme(
+	{
+		"&": { backgroundColor: "#0f0e0d", color: "#e9e1d2", fontSize: "15px", height: "100%" },
+		".cm-scroller": { fontFamily: '"IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace', lineHeight: "1.6" },
+		".cm-content": { caretColor: "#f0c27b", padding: "12px 0" },
+		".cm-gutters": { backgroundColor: "#12100e", color: "#5f574c", border: "none", borderRight: "1px solid #2a241d" },
+		".cm-activeLine": { backgroundColor: "#171411" },
+		".cm-activeLineGutter": { backgroundColor: "#1d1915", color: "#ab9f8c" },
+		"&.cm-focused": { outline: "none", boxShadow: "inset 0 0 0 1px #d9a25a" },
+		"&.cm-focused .cm-cursor": { borderLeftColor: "#f0c27b", borderLeftWidth: "2px" },
+		".cm-selectionBackground, &.cm-focused .cm-selectionBackground, ::selection": { backgroundColor: "rgba(217, 162, 90, 0.3)" },
+		".cm-matchingBracket": { backgroundColor: "rgba(217, 162, 90, 0.25)", outline: "none" },
+		".cm-placeholder": { color: "#6d6356" },
+		".cm-tooltip": { backgroundColor: "#1c1915", border: "1px solid #3a3128", color: "#efe7d7" },
+		".cm-tooltip-autocomplete ul li[aria-selected]": { backgroundColor: "#3b2a1d", color: "#f0c27b" },
+	},
+	{ dark: true },
+);
+
+const caseHighlight = HighlightStyle.define([
+	{ tag: [tags.keyword, tags.controlKeyword, tags.modifier, tags.operatorKeyword], color: "#f0c27b", fontWeight: "500" },
+	{ tag: [tags.typeName, tags.standard(tags.typeName)], color: "#c9b6f0" },
+	{ tag: [tags.string, tags.character], color: "#9ed1c8" },
+	{ tag: [tags.number, tags.bool, tags.null], color: "#e7a08f" },
+	{ tag: [tags.comment, tags.lineComment, tags.blockComment], color: "#7d7262", fontStyle: "italic" },
+	{ tag: [tags.function(tags.variableName), tags.standard(tags.name)], color: "#c9b6f0" },
+]);
+
 export type EditorLanguage = "cpp" | "python" | "sql";
 
 const LANGUAGES = { cpp, python, sql };
 
 /** A code editor (C++, Python or SQL). Uncontrolled: `value` seeds it once per `docKey`; edits come back
  * through `onChange`. `compact` grows with the code instead of filling its box (notebook cells). `readOnly` shows
- * the code without letting it change (a timed problem whose time is up). */
+ * the code without letting it change (a timed problem whose time is up). `look="case"` is the SQL case room's. */
 export default function CodeEditor({
 	docKey,
 	value,
@@ -48,6 +77,7 @@ export default function CodeEditor({
 	language = "cpp",
 	compact = false,
 	readOnly = false,
+	look = "fork",
 }: {
 	docKey: string;
 	value: string;
@@ -56,6 +86,7 @@ export default function CodeEditor({
 	language?: EditorLanguage;
 	compact?: boolean;
 	readOnly?: boolean;
+	look?: "fork" | "case";
 }) {
 	const host = useRef<HTMLDivElement>(null);
 	const latest = useRef({ onChange, onRun });
@@ -72,8 +103,8 @@ export default function CodeEditor({
 				extensions: [
 					basicSetup,
 					LANGUAGES[language](),
-					theme,
-					syntaxHighlighting(highlight),
+					look === "case" ? caseTheme : theme,
+					syntaxHighlighting(look === "case" ? caseHighlight : highlight),
 					EditorState.tabSize.of(4),
 					EditorState.readOnly.of(readOnly),
 					keymap.of([
@@ -94,7 +125,7 @@ export default function CodeEditor({
 		});
 		return () => view.destroy();
 		// eslint-disable-next-line react-hooks/exhaustive-deps -- seeded once per document
-	}, [docKey, language, readOnly]);
+	}, [docKey, language, readOnly, look]);
 
 	return <div ref={host} className={compact ? "min-h-[4.5rem] overflow-hidden" : "h-full min-h-[16rem] overflow-hidden"} />;
 }

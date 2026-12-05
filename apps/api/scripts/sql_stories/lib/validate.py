@@ -1,4 +1,4 @@
-"""Checks a case's chapters before any task folder is written (docs/sql-story-questions.md, 5.2).
+"""Checks a case's chapters before any task folder is written (docs/sql-game/sql-story-questions.md, 5.2).
 
 Every query runs the way the grader runs it: the CSVs are loaded with DuckDB's read_csv (so the column types
 are the ones a student gets), the same lockdown is set, cells are converted by the executor's own `cell`, and
@@ -251,3 +251,144 @@ def report(checked: list[Checked]) -> bool:
             ok = False
             print(f"     - {err}")
     return ok
+
+
+# ------------------------------------------------------------------------------- the case room's content
+
+BOARD_W, BOARD_H = 1280, 760
+KINDS = {"photo": ("person", "cap"), "doc": ("head", "title"), "note": ("hand",), "log": ("head", "rows"), "receipt": ("head", "lines")}
+TONES = {"", "red", "teal", "grey"}
+LOOKS = {"skin", "hair", "bob", "long", "slick", "bald", "hat", "glasses", "beard", "mous", "tie", "bow", "ear"}
+HTML = re.compile(r"<[a-z/][^>]*>", re.IGNORECASE)
+
+
+def case_errors(meta: dict[str, Any], chapters: list[dict[str, Any]], sample: dict[str, Any]) -> list[str]:
+    """The briefing, people, board and verdict of case.yaml (docs/sql-game/sql-case-room.md, section 3). Each
+    piece is revealed by a chapter (`after`: its number, 0 from the start, "v" once the case is closed), so every
+    `after` must name a chapter, and nothing may appear before what it depends on. People in the data must be in
+    the sample world under the id and name the dossier gives."""
+    e: list[str] = []
+    n = len(chapters)
+    cells = {str(v) for t in sample.values() for r in t.rows for v in r}
+
+    def after_ok(a: Any, where: str) -> Any:
+        if a == "v" or (isinstance(a, int) and 0 <= a <= n):
+            return a
+        e.append(f"{where}: after {a!r} is not 0..{n} or 'v'")
+        return 0
+
+    def order(a: Any) -> float:  # "v" comes after every chapter
+        return n + 1 if a == "v" else float(a)
+
+    def text(v: Any, where: str) -> None:
+        for s in v if isinstance(v, list) else [v]:
+            if isinstance(s, list):
+                text(s, where)
+            elif isinstance(s, str) and HTML.search(s):
+                e.append(f"{where}: no HTML in case text ({s[:40]!r})")
+
+    brief = meta.get("brief")
+    if brief is not None:
+        for k in ("case_no", "tag", "lines", "org", "facts", "objective", "cards"):
+            if not brief.get(k):
+                e.append(f"brief: missing {k}")
+        if len(brief.get("cards") or []) != 3:
+            e.append("brief: exactly 3 cards for the intro screen")
+        text(list(brief.values()), "brief")
+
+    people = {p.get("key"): p for p in meta.get("people") or []}
+    if len(people) != len(meta.get("people") or []):
+        e.append("people: duplicate keys")
+    for key, p in people.items():
+        w = f"person {key}"
+        if not re.fullmatch(r"[a-z0-9_]+", str(key)):
+            e.append(f"{w}: key must be [a-z0-9_]+")
+        for k in ("name", "role"):
+            if not p.get(k):
+                e.append(f"{w}: missing {k}")
+        pa = after_ok(p.get("after", 0), w)
+        for f in p.get("facts") or []:
+            fa = after_ok(f[0], f"{w} fact")
+            if order(fa) < order(pa):
+                e.append(f"{w}: fact {f[1][:40]!r} is revealed before the person is")
+        for st in p.get("status") or []:
+            sa = after_ok(st[0], f"{w} status")
+            if order(sa) < order(pa):
+                e.append(f"{w}: status {st[1]!r} is revealed before the person is")
+            if len(st) > 2 and st[2] not in TONES:
+                e.append(f"{w}: status tone {st[2]!r} (one of {sorted(TONES)})")
+        if p.get("id") is not None:
+            if str(p["id"]) not in cells:
+                e.append(f"{w}: id {p['id']!r} is not in the sample data")
+            if str(p["name"]) not in cells:
+                e.append(f"{w}: name {p['name']!r} is not in the sample data, though the person has an id")
+        bad_look = set(p.get("look") or {}) - LOOKS
+        if bad_look:
+            e.append(f"{w}: unknown look options {sorted(bad_look)}")
+        text([p.get("name"), p.get("role"), p.get("statement"), p.get("facts"), p.get("status")], w)
+    if people and not any(p.get("after", 0) == 0 for p in people.values()):
+        e.append("people: nobody is known from the start (after: 0); the dossier would open empty")
+
+    board = meta.get("board") or {}
+    items = {i.get("id"): i for i in board.get("items") or []}
+    if len(items) != len(board.get("items") or []):
+        e.append("board: duplicate item ids")
+    for iid, i in items.items():
+        w = f"board item {iid}"
+        ia = after_ok(i.get("after", 0), w)
+        kind = i.get("kind")
+        if kind not in KINDS:
+            e.append(f"{w}: kind {kind!r} (one of {sorted(KINDS)})")
+            continue
+        for k in KINDS[kind]:
+            if not i.get(k):
+                e.append(f"{w}: a {kind} needs {k}")
+        x, y, wd = i.get("x"), i.get("y"), i.get("w")
+        if not all(isinstance(v, (int, float)) for v in (x, y, wd)) or x < 0 or y < 0 or x + wd > BOARD_W - 4 or y > BOARD_H - 90:
+            e.append(f"{w}: x {x}, y {y}, w {wd} is off the {BOARD_W} x {BOARD_H} board")
+        if abs(float(i.get("tilt", 0))) > 6:
+            e.append(f"{w}: tilt {i.get('tilt')} (keep within ±6)")
+        if kind == "photo":
+            p = people.get(i.get("person"))
+            if p is None:
+                e.append(f"{w}: person {i.get('person')!r} isn't in people")
+            elif order(ia) < order(p.get("after", 0)):
+                e.append(f"{w}: the photo is pinned before the person is revealed")
+            for s in i.get("stamps") or []:
+                if order(after_ok(s.get("after", 0), f"{w} stamp")) < order(ia):
+                    e.append(f"{w}: stamp {s.get('text')!r} comes before the photo")
+                if (s.get("tone") or "") not in TONES:
+                    e.append(f"{w}: stamp tone {s.get('tone')!r}")
+            if i.get("ring") is not None:
+                after_ok(i["ring"], f"{w} ring")
+        if kind == "note" and i.get("color") not in (None, "yellow", "pink", "cream"):
+            e.append(f"{w}: note color {i.get('color')!r} (yellow, pink or cream)")
+        text([v for k, v in i.items() if isinstance(v, (str, list))], w)
+    for lk in board.get("links") or []:
+        if len(lk) < 3 or lk[0] not in items or lk[1] not in items:
+            e.append(f"board link {lk}: both ends must be board items")
+            continue
+        la = after_ok(lk[2], f"board link {lk[0]}-{lk[1]}")
+        if order(la) < max(order(items[lk[0]].get("after", 0)), order(items[lk[1]].get("after", 0))):
+            e.append(f"board link {lk[0]}-{lk[1]}: the string appears before one of its ends")
+        if len(lk) > 3 and lk[3] not in ("", "dash", "grey"):
+            e.append(f"board link {lk[0]}-{lk[1]}: style {lk[3]!r} ('', dash or grey)")
+
+    v = meta.get("verdict")
+    if v is not None:
+        if v.get("culprit") not in people:
+            e.append(f"verdict: culprit {v.get('culprit')!r} isn't in people")
+        for k in ("question", "name", "intro", "chain", "motive", "timeline"):
+            if not v.get(k):
+                e.append(f"verdict: missing {k}")
+        for link in v.get("chain") or []:
+            if not isinstance(link.get("chapter"), int) or not 1 <= link["chapter"] <= n:
+                e.append(f"verdict: chain cites chapter {link.get('chapter')!r}")
+        text(list(v.values()), "verdict")
+
+    for ch in chapters:
+        note = ch.get("clue_note") or ""
+        if len(note) > 90:
+            e.append(f"chapter {ch['chapter']}: clue_note is {len(note)} characters (90 at most)")
+        text([ch.get("clue_title"), note], f"chapter {ch['chapter']}")
+    return e

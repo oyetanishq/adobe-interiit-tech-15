@@ -55,3 +55,5 @@ editorial_md: |
   `JOIN networks n ON a.ip LIKE n.ip_prefix || '.%'` matches each IP to the network it belongs to. The dot
   matters: without it a prefix also matches longer prefixes that begin with the same digits.
 clue: "Student coordinator Varun Pillai opened results.pdf at 08:12 from hostel H4's network, two hours before the release."
+clue_title: "Opened from a hostel"
+clue_note: "Staff look at results from their offices. Varun opened this one from hostel H4."

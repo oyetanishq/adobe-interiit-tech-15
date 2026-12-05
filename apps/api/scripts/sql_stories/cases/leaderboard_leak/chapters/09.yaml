@@ -71,6 +71,8 @@ editorial_md: |
   The CTE finds the off-campus opens: NOT EXISTS checks every lab's prefix at once, and adding the dot stops
   `10.52.4` from matching `10.52.40`. The final join then needs a range condition, not just equal keys.
 clue: "Case closed. Kabir Menon opened the private labels from his home connection and uploaded T-117's winning submission exactly thirty minutes later."
+clue_title: "Thirty minutes. Case closed."
+clue_note: "From home, straight to the labels, then straight to the board."
 alternates:
   - why: "a submission strictly after the open"
     sql: |

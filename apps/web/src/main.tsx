@@ -61,6 +61,8 @@ import { useAuthStore } from "@/store/auth";
 const CallPage = lazy(() => import("@/pages/call"));
 // The interview room: the same, for the interviewer's voice and speech to text
 const InterviewRoom = lazy(() => import("@/pages/interview-studio/room"));
+// The SQL case room: its fonts, art and styles load only when a case is opened
+const CaseRoom = lazy(() => import("@/pages/case-room"));
 
 // Check the session cookie once per page load (outside React, so StrictMode can't run it twice)
 void useAuthStore.getState().fetchUser();
@@ -101,6 +103,18 @@ createRoot(document.getElementById("root")!).render(
 								</Suspense>
 							}
 						/>
+						{/* A SQL case, played in the case room, full window (docs/sql-game/sql-case-room.md) */}
+						{["/practice/cases/:caseId", "/practice/cases/:caseId/:view"].map((path) => (
+							<Route
+								key={path}
+								path={path}
+								element={
+									<Suspense fallback={<div style={{ position: "fixed", inset: 0, background: "#0f0e0c" }} />}>
+										<CaseRoom />
+									</Suspense>
+								}
+							/>
+						))}
 					</Route>
 					<Route element={<AppLayout />}>
 						<Route element={<RequireAuth role="student" />}>
@@ -122,9 +136,8 @@ createRoot(document.getElementById("root")!).render(
 							<Route path="/practice/set/:setId" element={<SetPage />} />
 							{/* A topic's hands-on and written tasks, as a list */}
 							<Route path="/practice/tasks/:topicId" element={<TopicTasks />} />
-							{/* SQL story cases: chapters of one investigation (docs/sql-story-questions.md) */}
+							{/* SQL story cases: the list; each case opens in the case room above (docs/sql-game/sql-story-questions.md) */}
 							<Route path="/practice/cases" element={<CasesPage />} />
-							<Route path="/practice/cases/:caseId" element={<CasesPage />} />
 							<Route path="/practice" element={<Navigate to="/journey" replace />} />
 							<Route path="/practice/:topicId" element={<TopicQuiz />} />
 							<Route path="/playground" element={<PlaygroundPage />} />

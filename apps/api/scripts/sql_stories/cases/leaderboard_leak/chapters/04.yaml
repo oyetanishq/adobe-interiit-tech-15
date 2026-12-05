@@ -55,6 +55,8 @@ editorial_md: |
   WHERE keeps the last day's rows; GROUP BY makes one row per team; HAVING compares the team's two maxima.
   A condition on one submission (in WHERE) asks a different question: did any single upload have a big gap?
 clue: "One team stands out: T-117's best private score on the last day is almost 0.19 above its best public score. Honest models don't do that."
+clue_title: "Too good to be private"
+clue_note: "Honest models score alike on both halves. Who could see the answers?"
 alternates:
   - why: "the gap as private > public + 0.15"
     sql: |

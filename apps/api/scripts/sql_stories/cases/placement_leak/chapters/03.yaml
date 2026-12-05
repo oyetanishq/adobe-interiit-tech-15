@@ -48,3 +48,5 @@ editorial_md: |
   Join to get each application's branch, keep Zentro's rows, group by branch and count distinct students.
   The second sort key makes the order unique when two branches tie.
 clue: "Zentro's applicants come from every branch, EE among them. The hostel group can't be narrowed down by branch alone."
+clue_title: "Every branch applied"
+clue_note: "The branch won't narrow it down. I need another way in."

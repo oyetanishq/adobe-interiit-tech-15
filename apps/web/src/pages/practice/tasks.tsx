@@ -46,7 +46,7 @@ export default function TopicTasks() {
 							<span className="pill">{`${two(topic.items.length)} TASKS`}</span>
 							{topic.items.some((i) => i.story) && (
 								<Link to="/practice/cases" className="link">
-									Open the SQL case board ↗
+									Open the SQL cases ↗
 								</Link>
 							)}
 							{topic.mcq_count > 0 && (

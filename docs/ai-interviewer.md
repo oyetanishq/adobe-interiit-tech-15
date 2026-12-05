@@ -73,7 +73,7 @@ Code's jobs:
 | Opportunity formats (proposal pitch, case interview and others) | **0** | About 24 items over 8 formats |
 | An "explain your solution" guide for each practical | **0** | One per practical used in interviews. Start with about 300 DSA items. |
 | Written technical items outside AI-ML | SDE 33, CBF 32, Chemical 25 | Enough for at least 2 per must-have skill |
-| SQL practicals that are really graded as SQL | **3** | Comes from `docs/sql-story-questions.md`. Until then, the SQL round is off. |
+| SQL practicals that are really graded as SQL | **3** | Comes from `docs/sql-game/sql-story-questions.md`. Until then, the SQL round is off. |
 | A list of technology names mapped to skill ids (e.g. "Redis" to `sde_systems_and_databases`) | **none** | About 300 entries, so code does most of the mapping instead of the model |
 
 ---
@@ -419,7 +419,7 @@ Which practical comes from which bank, by track:
 |---|---|---|
 | SDE | CSES DSA (`cses.jsonl`, C++ or Python) and SDE code tasks | 300 DSA tasks are ready now |
 | AI-ML | AI-ML code and notebook tasks (126 code, 148 notebook) | ML written items for the explain part |
-| SQL (any track) | `software: sql` practicals | Off until `docs/sql-story-questions.md` is built: today only 3 exist, and one cannot pass |
+| SQL (any track) | `software: sql` practicals | Off until `docs/sql-game/sql-story-questions.md` is built: today only 3 exist, and one cannot pass |
 | Chemical core | Numerical code and notebook tasks (48) | DWSIM is too slow for a live interview; use it only in the opportunity mode's design review |
 | Finance, Business | `cbf` notebook tasks (26), plus a case item with numbers | |
 

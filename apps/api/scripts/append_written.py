@@ -138,7 +138,7 @@ def record(it: dict[str, Any], topic: dict[str, str], qid: str) -> dict[str, Any
         "sources": ["written from the topic name, description and module titles"],
         "grading": None,
     }
-    if it.get("story"):  # set in a SQL story case (docs/sql-story-questions.md): {case_id, case_title, after_chapter}
+    if it.get("story"):  # set in a SQL story case (docs/sql-game/sql-story-questions.md): {case_id, case_title, after_chapter}
         r["story"] = it["story"]
     r["hash"] = content_hash(r)
     return r

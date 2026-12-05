@@ -50,6 +50,8 @@ editorial_md: |
   Two joins link the log to the file's path and to the person's name. The organisers' own opens drop out on
   their own, because their ORG- accounts are not in `members`.
 clue: "A few competitors opened the private labels. One of them is Kabir Menon, of team T-117."
+clue_title: "Someone opened the vault"
+clue_note: "One of the names is on T-117. Why would a competitor need this file?"
 alternates:
   - why: "IN with a subquery instead of a join"
     sql: |

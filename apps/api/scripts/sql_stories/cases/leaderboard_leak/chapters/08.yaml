@@ -63,6 +63,8 @@ editorial_md: |
   ordered by time; only then are the labels-file rows kept. Filtering first would make each open's
   "previous" the previous open of the same file.
 clue: "Kabir opened the private labels 95 seconds after looking at the leaderboard snapshot: no browsing trail, straight to the file."
+clue_title: "Ninety-five seconds, no trail"
+clue_note: "Nobody browses that fast. He knew where the file was."
 alternates:
   - why: "date_diff for the seconds"
     sql: |

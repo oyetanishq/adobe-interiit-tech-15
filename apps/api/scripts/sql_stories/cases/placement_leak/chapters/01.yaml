@@ -38,3 +38,5 @@ editorial_md: |
   a comparison with NULL is never true, so they drop out by themselves. `ORDER BY ctc_lpa DESC, company_id`
   gives one fixed order even when two packages are equal.
 clue: "Zentro Labs, C-07, offers 32 LPA: one of the biggest packages of the drive."
+clue_title: "A 32 LPA package"
+clue_note: "Big money. A big reason to want an early look."

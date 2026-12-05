@@ -46,15 +46,20 @@ out/                        built task folders (gitignored)
 **Where it differs from the plan:**
 
 - **No migration.** The `questions` table keeps the whole record (minus grading) as JSON, so `story` rides
-  along. `bank.public()` sends only `case_id`, `case_title`, `chapter`, `chapters` and `after_chapter`: never
-  the hints or the clue.
+  along. `bank.public()` sends only `STORY_PUBLIC` (`case_id`, `case_title`, `chapter`, `chapters`,
+  `after_chapter`, and since the case room also `story_md`, `task_md`, `columns`, `ordered_rows`, `tables`,
+  `concepts`, `concept_label`, all already in the statement): never the hints, the clue, the traps or the
+  case's people and verdict. (The case room later added one table, `story_hints`: see below.)
 - **API:** `GET /api/me/practice/cases` (`api/stories.py`): each case's chapters in order with the student's
   state (new, tried, solved = a graded attempt at full marks), the clue of each solved chapter, the debriefs
   and the next chapter. The topic's task list also carries each item's `story`.
 - **Hints (phase 5) are code only.** After a graded run or submit of a chapter that isn't full marks, the
   attempt response carries `story_help`: a diagnosis worked out from the *sample* comparison the student
-  already sees (missing or extra columns, too many rows with repeats, too few, none, NULLs) and the chapter's
-  next hint (`hints[k]`, k = failed attempts so far). No model, no reference, no hidden data.
+  already sees (missing or extra columns, too many rows with repeats, too few, none, NULLs). No model, no
+  reference, no hidden data. **Since the case room (sql-case-room.md) hints are on demand**, not one per miss:
+  `POST /api/me/questions/{qid}/hint` reveals the next one and stores it in `story_hints` (migration 0046), so
+  the task page and the room share one count; `story_help` is `{diagnosis, nudge, hints}`, where `nudge` names a
+  known trap when the sample result is exactly that trap's (fingerprint built offline, checked by `e2e`).
 - **Alternates.** The blind solve (5.4.4) reached full marks on all 18, but listed places a different fair
   reading could have failed on hidden data (an upper date bound, `a - b > 0.15` vs `a > b + 0.15`, the first
   vs every submission in a window, an offer later revoked, LEFT vs INNER where no row is lost). Each chapter
@@ -67,10 +72,12 @@ out/                        built task folders (gitignored)
   gets every fact, every trap loses `sql.rows`, every alternate gets full marks. Only the queue and the
   container are skipped.
 
-**Web.** `/practice/cases` and `/practice/cases/:caseId` (`pages/practice/cases.tsx`): the case board.
-`pages/practice/question.tsx`: a "Case file N of 9" strip with the chapters as dots; after a full-marks submit,
-the clue and a **Next case file** button; after a miss, the diagnosis and hint under the result. The topic's
-task list links to the board.
+**Web.** `/practice/cases` (`pages/practice/cases.tsx`): the cases as folders. A case is played in the case
+room, `/practice/cases/:caseId` (`pages/case-room`, full window: see sql-case-room.md).
+`pages/practice/question.tsx`: a "Case file N of 9" strip with the chapters as dots and a link to the same file
+in the room; hints one at a time on request; after a full-marks submit, the clue and a **Next case file**
+button; after a miss, the diagnosis (and the known slip, if it is one) under the result. The topic's task list
+links to the cases.
 
 **Rebuild and re-append** (after `questions_to_seed.py`, as for every append):
 

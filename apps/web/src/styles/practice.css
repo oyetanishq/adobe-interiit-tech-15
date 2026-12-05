@@ -237,8 +237,19 @@
 .fork-app .fork-page .story-solved { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 12.5px; line-height: 1.6; }
 .fork-app .fork-page .story-solved p { flex: 1 1 20rem; margin: 0; }
 .fork-app .fork-page .story-help { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: light-dark(#fbfaf5, #1a1916); }
-.fork-app .fork-page .story-case { margin-bottom: 14px; }
-.fork-app .fork-page .story-board { margin: 8px 0 0; padding: 0; list-style: none; }
-.fork-app .fork-page .story-board > li.is-next > .listline b { text-decoration: underline; text-underline-offset: 3px; }
-.fork-app .fork-page .story-clue { margin: 6px 0 0; padding-left: 10px; border-left: 2px solid light-dark(#c9e0d1, #26362c); font-size: 12px; line-height: 1.6; }
-.fork-app .fork-page .story-debrief { padding-left: 28px; }
+/* the case list: each case a manila folder (the room itself is styles/case-room.css) */
+.fork-app .fork-page .case-folders { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 25rem), 1fr)); gap: 26px 18px; margin-top: 22px; }
+.fork-app .fork-page .case-folder { position: relative; display: flex; flex-direction: column; gap: 14px; padding: 20px 20px 16px; border: 1px solid light-dark(#dccfae, #3a3226); border-radius: 0 8px 8px 8px; background: light-dark(#f4ead2, #1d1a15); box-shadow: 0 6px 18px light-dark(rgba(90, 70, 30, 0.12), rgba(0, 0, 0, 0.4)); }
+.fork-app .fork-page .case-folder-tab { position: absolute; left: -1px; top: -21px; padding: 3px 12px 2px; border: 1px solid light-dark(#dccfae, #3a3226); border-bottom: 0; border-radius: 6px 6px 0 0; background: light-dark(#f4ead2, #1d1a15); font: 600 10.5px/1.4 ui-monospace, Menlo, monospace; letter-spacing: 0.08em; color: light-dark(#8a2a1d, #d8735f); }
+.fork-app .fork-page .case-folder-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.fork-app .fork-page .case-folder-head h2 { margin: 2px 0 0; font-size: 19px; font-weight: 650; color: light-dark(#2a2116, #efe5d1); }
+.fork-app .fork-page .case-folder-org { font: 600 10.5px/1.4 ui-monospace, Menlo, monospace; letter-spacing: 0.08em; text-transform: uppercase; color: light-dark(#7a6a4c, #a1957f); }
+.fork-app .fork-page .case-folder-line { margin: 6px 0 0; font-size: 13px; line-height: 1.55; color: light-dark(#4d4232, #cfc4ae); }
+.fork-app .fork-page .case-folder-stamp { flex: none; padding: 3px 9px; border: 2px solid currentColor; border-radius: 3px; transform: rotate(-4deg); font: 700 11px/1.2 ui-monospace, Menlo, monospace; letter-spacing: 0.14em; text-transform: uppercase; color: light-dark(#9a3322, #e07a63); opacity: 0.85; }
+.fork-app .fork-page .case-folder-stamp.is-closed { color: light-dark(#2f6b4b, #76b390); }
+.fork-app .fork-page .case-folder-files { display: flex; flex-wrap: wrap; gap: 5px; margin: 0; padding: 0; list-style: none; }
+.fork-app .fork-page .case-folder-files li { display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid light-dark(#d3c5a2, #3a3226); border-radius: 4px; background: light-dark(#fbf5e6, #15130f); color: light-dark(#8b7d62, #8f846f); font: 600 11px/1 ui-monospace, Menlo, monospace; }
+.fork-app .fork-page .case-folder-files .is-tried { border-color: light-dark(#e3b9ab, #5a3229); color: light-dark(#a4442f, #e07a63); }
+.fork-app .fork-page .case-folder-files .is-solved { border-color: light-dark(#b9d6c4, #2d4636); background: light-dark(#e6f1e9, #18211b); color: light-dark(#2f6b4b, #76b390); }
+.fork-app .fork-page .case-folder-files .is-next { outline: 2px solid light-dark(#2a2116, #efe5d1); outline-offset: 1px; }
+.fork-app .fork-page .case-folder-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding-top: 12px; border-top: 1px dashed light-dark(#d3c5a2, #3a3226); }
