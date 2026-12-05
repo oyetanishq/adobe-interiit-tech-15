@@ -354,8 +354,11 @@ members can help with what you need. Private circles grow by invitation. Members
 which show in everyone's calendar; the call has chat, screen share, optional in-browser captions and a summary
 afterwards.
 
-**Deployment.** `deploy/cloudrun/` builds every image and deploys them as one Cloud Run service: web (nginx, which
-also proxies `/api`), api, Postgres, Redis, the grader and the five executors. LiveKit runs on its own VM.
+**Runs on its own.** `docker compose up` starts everything locally: web, api, Postgres, Redis, Adminer, LiveKit,
+the grader and its five executors. Nothing calls out of the stack except model calls, through LiteLLM, to the
+configured provider: the executors have no network at all, LiteLLM's price map is read from the package, and video
+calls go through the LiveKit server in the stack. (`deploy/cloudrun/` is our own hosting of the same images on
+Cloud Run; `docker compose up` doesn't use it.)
 
 ## Repository structure
 
@@ -371,25 +374,53 @@ adobe-interiit-tech-15/
 │   └── kb/                        # Knowledge base (domains, course catalogue, calendar) and the question bank
 ├── goals-to-modules/              # Offline: each domain's skill-prerequisite graph and career goals
 ├── questions-generator/           # Offline: part-a question bank, part-b SQL story cases, part-c interview items
-├── deploy/cloudrun/               # Build and deploy to Cloud Run
+├── deploy/cloudrun/               # Our own hosting on Cloud Run (not used by docker compose)
 ├── docker-compose.yml             # The whole app
 └── Makefile                       # dev, reset, seed, grader, migrations
 ```
 
 ## Getting started
 
-Needs Docker Desktop running. `data/` comes with the clone.
+Needs Docker with Compose v2 and no GPU. Built and run on linux/arm64 (8 CPU cores). `data/` comes with the clone.
 
 ```bash
-cp .env.example .env         # the only env file; set LLM_MODEL, LLM_API_KEY, LLM_API_BASE for the model
-docker compose up --build    # web on :5173, api on :8080, Adminer on :8088
+cp .env.example .env   # set LLM_API_KEY; the model defaults to openai/gpt-5
+docker compose up      # web on :5173, api on :8080, Adminer on :8088
 ```
 
-The first build is slow: the FreeCAD and OpenFOAM executors download large toolchains. `docker compose down`
-stops the stack and keeps the data; `make reset` wipes every volume and starts again from the seed.
+`docker compose up` needs no arguments. It builds any image that is missing, the api applies its migrations, and
+an empty database is loaded from the seed. All images together are 4.3 GB (measured on linux/arm64): the api is
+0.9 GB, the grader 0.8 GB and its five executors 1.8 GB. The first start takes longest, because it builds the images and the
+FreeCAD and OpenFOAM executors install large toolchains; later starts reuse them. The seed data is 65 MB.
 
-Every model call goes through LiteLLM, configured only by `LLM_MODEL`, `LLM_API_KEY` and `LLM_API_BASE`. Without
-them the chat and written-answer grading are off and the bell uses its fixed lines; everything else works.
+**Reset to the original state:**
+
+```bash
+docker compose down -v && docker compose up   # the same as: make reset
+```
+
+`down -v` deletes every volume (accounts, answers, roadmaps, chat and memory). On the next start the api loads
+`data/seed/` into the new, empty database. `docker compose down` without `-v` stops the stack and keeps the data.
+
+### The model
+
+| | Model |
+| --- | --- |
+| LLM | `openai/gpt-5`, the default `LLM_MODEL` in `.env.example` |
+| Embeddings | None: the buddy's long-term memory is searched by matching words, so `EMBEDDING_MODEL` is not read |
+
+Every model call goes through the LiteLLM library: the buddy chat, written-answer grading, Interview Studio, the
+bell's wording, memory notes, and the grader's feedback on practicals. It is configured only by `LLM_MODEL`,
+`LLM_API_KEY` and `LLM_API_BASE` (empty for OpenAI; set it for Azure, Bedrock or any OpenAI-compatible endpoint).
+No model name, key or endpoint is in the code or the images. Without a key the chat and written-answer grading are
+off and the bell uses its fixed lines; everything else works.
+
+The prompts and token budgets were tuned on `gpt-oss-120b`, a reasoning model like GPT-5, through an
+OpenAI-compatible endpoint. For GPT-5 we checked against a stand-in endpoint that LiteLLM 1.111.0 sends what GPT-5
+accepts: `max_completion_tokens` in place of `max_tokens`, no `temperature` (GPT-5 takes only its default, and
+LiteLLM drops ours), JSON replies, tool calls and streaming. Because GPT-5 can't be run at temperature 0, a written
+answer that decides mastery is marked twice and a point counts only when both markings give it, each with a quote
+that code finds in the answer.
 
 **Develop with hot reload:**
 
@@ -421,14 +452,53 @@ items, and five Study Circles with posts and video calls. Good starting points a
 `nikhil.kulkarni@mycollege.edu` (AI-ML), `tanvi.deshpande@mycollege.edu` (placements DSA),
 `harsh.agarwal@mycollege.edu` (finance) and `kavya.reddy@mycollege.edu` (chemical design). `ayesha.siddiqui`
 joined three days ago and shows a newcomer; most of the others have not onboarded yet, so their first login opens
-onboarding. Admins manage students and their academic records at `/admin`.
+onboarding.
+
+### Admin and data control
+
+- **Admin page:** http://localhost:5173/admin, as the admin above. Add, edit and remove students, their academic
+  profile (programme, semester, roll number) and their recorded courses and grades.
+- **Admin API:** the same under `/api/admin/` (`/students`, `/students/{id}`, `/students/{id}/courses`,
+  `/catalogue`). Every endpoint is documented at http://localhost:8080/docs.
+- **Database viewer:** Adminer at http://localhost:8088. Use system *PostgreSQL*, server `db`, user `buddy`,
+  password `buddy`, database `buddy`.
+- **What an edit does:** nothing derived is stored. Mastery, CGPA, credits, backlogs and the student's state are
+  worked out again on every read, so an edit shows on the next page load. The roadmap is never replaced behind the
+  student's back. An edit on the admin page builds a new roadmap and puts it in the student's bell as a preview.
+  After an edit made straight in the database, Home offers *Update my roadmap*, with the same preview, on the
+  student's next visit.
+- **Course data:** the catalogue, academic rules and calendar are files in `data/kb/`, read when the api starts.
+  Edit them and run `docker compose restart api`; for a changed question bank, restart `grader-api` and
+  `grader-coordinator` too.
+
+### Seeing adaptation
+
+The same student's roadmap after a strong and after a weak result:
+
+1. Log in as `nikhil.kulkarni@mycollege.edu` (AI-ML, with a roadmap). On **Mastery**, pick a topic still ahead on
+   the roadmap and choose *Take a check*.
+2. Answer well: the multiple-choice questions right and the written answer at half its marks or more. The topic
+   becomes mastered, and **Home** offers *Update my roadmap*: a preview that skips the topic's remaining modules
+   and brings the finish date forward, with a reason on every change.
+3. Reset (`docker compose down -v && docker compose up`), log in again, take the same check and answer badly. The
+   topic is marked weak and keeps all its modules. A review of what it builds on is added unless that is already
+   ahead in the plan; when nothing changes, Home offers no update.
+
+Scores can also be set as admin: change a course grade on `/admin` and the student's bell shows the update preview.
+Accept a preview and **My Journey** lists the new plan version with the reason it changed. Recorded scenarios
+run on the roadmap engine (strong vs weak mid-semester quiz, hours cut, exam weeks, a fast and a struggling learner,
+a rejected recommendation, a goal change, impossible requests) are in
+`docs/personalisation/tradeoffs_and_adaptation.md`.
 
 ## Where the data lives
 
 | Data | Where |
 | --- | --- |
 | Accounts, student profiles, course records | Postgres (`users`, `students`, `student_courses`), seeded from `data/seed/public/`. CGPA, credits and backlogs are worked out on every read, never stored. |
-| Knowledge base and course catalogue | Files in `data/kb/`, read by the api at startup |
+| Seed data | Plain CSV, JSON and JSONL under `data/`, loaded at startup: students and their records in `data/seed/public/`, the buddy's memory in `data/seed/memory/`, the knowledge base in `data/kb/` |
+| Course catalogue and academic rules | `data/kb/`: `courses.csv`, `course_topics.csv`, `course_links.json` (prerequisites), `rules.json` (grades, programme rules), `minors.json`, `open_electives.json`, `calendar.json`, `timetable.json`, `policy.json`; read by the api at startup |
+| Skill graph, goals and learning resources | `data/kb/domains/<domain>/`: skills, topics, modules, prerequisites, tracks, goals and `resources.csv`. Precomputed by `goals-to-modules/` (`skill_graph_to_seed.py`, `goals_to_seed.py`) |
+| Sources of collected data | `data/sources.csv`: every source with its URL, licence and the date it is accurate as of (`record_as_of`) |
 | Question bank | `data/kb/questions/*.jsonl`, loaded into the `questions` table and unpacked by the grader |
 | Settings | Postgres `learner_settings`: goal, tracks, target date, weekday minutes, breaks, tests, courses, electives |
 | Evidence | Postgres `attempts` (every answer and submission) and `learner_events` (append-only), recomputed into mastery on every read |

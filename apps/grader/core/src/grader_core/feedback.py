@@ -1,8 +1,9 @@
 """LLM feedback (PRD §10): explanations only, never marks.
 
-Uses any OpenAI-compatible endpoint (OpenAI, AWS Bedrock's OpenAI-compatible
-endpoint, local servers) configured by ``LLM_BASE_URL``, ``LLM_API_KEY`` and
-``LLM_MODEL``. The reply is validated against :class:`Feedback`; the schema
+Every call goes through LiteLLM, like the api's, configured by ``LLM_MODEL``,
+``LLM_API_KEY`` and (optional) ``LLM_BASE_URL``, so any provider works without code
+changes. Parameters a model does not take (GPT-5 accepts only the default
+temperature) are dropped by LiteLLM. The reply is validated against :class:`Feedback`; the schema
 has no marks fields, and anything about passed criteria is dropped. Any failure
 raises :class:`FeedbackError` and the caller returns the deterministic report
 without AI feedback.
@@ -49,7 +50,7 @@ class Feedback(_Lenient):
 
 @dataclass(frozen=True)
 class LLMConfig:
-	base_url: str
+	base_url: str | None
 	api_key: str
 	model: str
 	timeout_s: float = 45.0
@@ -58,10 +59,10 @@ class LLMConfig:
 	@classmethod
 	def from_env(cls) -> "LLMConfig | None":
 		base_url, api_key, model = os.environ.get("LLM_BASE_URL"), os.environ.get("LLM_API_KEY"), os.environ.get("LLM_MODEL")
-		if not (base_url and api_key and model):
+		if not (api_key and model):
 			return None
 		return cls(
-			base_url=base_url,
+			base_url=base_url.rstrip("/") if base_url else None,
 			api_key=api_key,
 			model=model,
 			timeout_s=float(os.environ.get("LLM_TIMEOUT_S", "45")),
@@ -175,13 +176,19 @@ def parse_feedback(content: str, report: Report) -> Feedback:
 	return fb
 
 
-def generate_feedback(cfg: LLMConfig, challenge: LoadedChallenge, report: Report, client: Any = None, model: dict[str, Any] | None = None) -> Feedback:
+def _completion(cfg: LLMConfig, **kwargs: Any) -> Any:
+	"""One chat completion through LiteLLM. A bare model name is an OpenAI-compatible one."""
+	os.environ.setdefault("LITELLM_LOCAL_MODEL_COST_MAP", "True")  # no network fetch of the price map
+	import litellm
+
+	litellm.drop_params = True
+	litellm.suppress_debug_info = True
+	model = cfg.model if "/" in cfg.model else f"openai/{cfg.model}"
+	return litellm.completion(model=model, api_key=cfg.api_key, api_base=cfg.base_url, timeout=cfg.timeout_s, num_retries=cfg.max_retries, **kwargs)
+
+
+def generate_feedback(cfg: LLMConfig, challenge: LoadedChallenge, report: Report, model: dict[str, Any] | None = None) -> Feedback:
 	"""Call the LLM and return validated feedback. Raises FeedbackError on any failure."""
-	if client is None:
-		from openai import OpenAI
-
-		client = OpenAI(base_url=cfg.base_url, api_key=cfg.api_key, timeout=cfg.timeout_s, max_retries=cfg.max_retries)
-
 	messages: list[dict[str, str]] = [
 		{"role": "system", "content": SYSTEM_PROMPT},
 		{"role": "user", "content": json.dumps(build_payload(challenge, report, model), ensure_ascii=False)},
@@ -190,10 +197,11 @@ def generate_feedback(cfg: LLMConfig, challenge: LoadedChallenge, report: Report
 	last_error: Exception | None = None
 	for _attempt in range(2):
 		try:
-			kwargs: dict[str, Any] = {"model": cfg.model, "messages": messages, "temperature": 0.2, "max_tokens": 1800}
+			# A ceiling, not a target: a reasoning model's thinking counts toward it
+			kwargs: dict[str, Any] = {"messages": messages, "temperature": 0.2, "max_tokens": 4000}
 			if use_json_mode:
 				kwargs["response_format"] = {"type": "json_object"}
-			resp = client.chat.completions.create(**kwargs)
+			resp = _completion(cfg, **kwargs)
 		except Exception as e:
 			# Some OpenAI-compatible providers reject response_format; retry once without it.
 			if use_json_mode and "response_format" in str(e).lower():
