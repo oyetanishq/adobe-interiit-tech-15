@@ -1,0 +1,2911 @@
+{
+ "status": "Seed catalogue (2 Dec 2026): about half are real public programmes, linked to their official pages, with typical months only; students should confirm dates and rules there. The rest (campus and self-directed items, source 'Illustrative institute calendar') are made up. Replace or extend with the institute's own list.",
+ "domains": {
+  "aiml": "AI & machine learning",
+  "sde": "Software engineering",
+  "cbf": "Business & finance",
+  "chemical": "Chemical engineering"
+ },
+ "opportunities": [
+  {
+   "id": "AIML-01",
+   "name": "Google Summer of Code (ML organisations)",
+   "domain": "aiml",
+   "type": "Open-source programme",
+   "location": "Online",
+   "about": "Write a proposal for a project at a participating open-source organisation, such as a machine-learning library, and build it over the summer with a mentor. Start early by reading the organisation's ideas list and fixing one small issue first.",
+   "required": {
+    "aiml_python_data": 3,
+    "aiml_classical_ml": 2
+   },
+   "exercises": [
+    "aiml_python_data",
+    "aiml_classical_ml",
+    "aiml_mlops_ml_systems"
+   ],
+   "effort": {
+    "prep": 900,
+    "weekly": 900,
+    "weeks": 12
+   },
+   "eligibility": {
+    "age": 18,
+    "note": "Google has contributor and residency rules. Confirm dates and rules on the official site."
+   },
+   "window": {
+    "kind": "annual",
+    "months": [
+     3,
+     4
+    ]
+   },
+   "source": {
+    "name": "Google",
+    "url": "https://summerofcode.withgoogle.com",
+    "checked": "2026-12-02"
+   }
+  },
+  {
+   "id": "AIML-02",
+   "name": "Kaggle competitions",
+   "domain": "aiml",
+   "type": "Coding competition",
+   "location": "Online",
+   "about": "Pick an open Kaggle competition, ideally a Playground or tabular one, and submit a model to the public leaderboard. Read the top public notebooks after you submit and write down what they did differently.",
+   "required": {
+    "aiml_python_data": 2,
+    "aiml_classical_ml": 1
+   },
+   "exercises": [
+    "aiml_python_data",
+    "aiml_classical_ml",
+    "aiml_math_statistics"
+   ],
+   "effort": {
+    "prep": 120,
+    "weekly": 300,
+    "weeks": 4
+   },
+   "eligibility": {
+    "note": "Each competition has its own rules and deadlines. Confirm them on the competition page."
+   },
+   "window": {
+    "kind": "ongoing"
+   },
+   "source": {
+    "name": "Kaggle",
+    "url": "https://www.kaggle.com/competitions",
+    "checked": "2026-12-02"
+   }
+  },
+  {
+   "id": "AIML-03",
+   "name": "Smart India Hackathon",
+   "domain": "aiml",
+   "type": "Hackathon",
+   "location": "Regional contest",
+   "about": "Teams pick a problem statement set by a ministry or industry body and build a working solution. Many problem statements ask for ML models on real public data, so a team with one strong data person does well.",
+   "required": {
+    "aiml_python_data": 2,
+    "aiml_classical_ml": 2
+   },
+   "exercises": [
+    "aiml_classical_ml",
+    "aiml_mlops_ml_systems",
+    "aiml_computer_vision"
+   ],
+   "effort": {
+    "prep": 600,
+    "weekly": 480,
+    "weeks": 6
+   },
+   "eligibility": {
+    "team": [
+     6,
+     6
+    ],
+    "note": "Teams usually go through an internal round at the institute first. Confirm dates and rules on the official site."
+   },
+   "window": {
+    "kind": "announced",
+    "note": "The organisers announce each edition and its problem statements on the official site"
+   },
+   "source": {
+    "name": "Ministry of Education's Innovation Cell",
+    "url": "https://sih.gov.in",
+    "checked": "2026-12-02"
+   }
+  },
+  {
+   "id": "AIML-04",
+   "name": "NPTEL online course in machine learning",
+   "domain": "aiml",
+   "type": "Online course",
+   "location": "Online",
+   "about": "Enrol in an NPTEL machine-learning or deep-learning course taught by IIT faculty and do the weekly assignments. You can take the optional proctored exam for a certificate and, at many institutes, for credit.",
+   "required": {
+    "aiml_math_statistics": 1,
+    "aiml_python_data": 1
+   },
+   "exercises": [
+    "aiml_math_statistics",
+    "aiml_classical_ml",
+    "aiml_deep_learning"
+   ],
+   "effort": {
+    "prep": 60,
+    "weekly": 240,
+    "weeks": 12
+   },
+   "eligibility": {
+    "note": "Check credit transfer rules with your department. Confirm dates and exam fees on the official site."
+   },
+   "window": {
+    "kind": "announced",
+    "note": "NPTEL opens enrolment before each January and July semester"
+   },
+   "source": {
+    "name": "NPTEL",
+    "url": "https://nptel.ac.in",
+    "checked": "2026-12-02"
+   }
+  },
+  {
+   "id": "AIML-05",
+   "name": "MLH Fellowship",
+   "domain": "aiml",
+   "type": "Fellowship",
+   "location": "Online",
+   "about": "Work in a small remote cohort with mentors on open-source or project tracks over about twelve weeks. Showing one finished Python project in your application helps.",
+   "required": {
+    "aiml_python_data": 2,
+    "aiml_mlops_ml_systems": 1
+   },
+   "exercises": [
+    "aiml_python_data",
+    "aiml_mlops_ml_systems",
+    "aiml_llm_apps_agents"
+   ],
+   "effort": {
+    "prep": 480,
+    "weekly": 1200,
+    "weeks": 12
+   },
+   "eligibility": {
+    "age": 18,
+    "note": "Confirm batch dates and cohort requirements on the official site."
+   },
+   "window": {
+    "kind": "announced",
+    "note": "MLH announces batches throughout the year"
+   },
+   "source": {
+    "name": "Major League Hacking",
+    "url": "https://fellowship.mlh.com/programs/open-source",
+    "checked": "2026-12-02"
+   }
+  },
+  {
+   "id": "AIML-06",
+   "name": "Outreachy internship",
+   "domain": "aiml",
+   "type": "Open-source programme",
+   "location": "Online",
+   "about": "Outreachy runs paid remote internships in open-source projects for people under-represented in tech. Some projects each round involve data or ML tools, and you must make small contributions during the application period.",
+   "required": {
+    "aiml_python_data": 2
+   },
+   "exercises": [
+    "aiml_python_data",
+    "aiml_mlops_ml_systems",
+    "aiml_responsible_ai_career"
+   ],
+   "effort": {
+    "prep": 1200,
+    "weekly": 1800,
+    "weeks": 12
+   },
+   "eligibility": {
+    "note": "Outreachy has detailed eligibility and time-commitment rules. Confirm them and the round dates on the official site."
+   },
+   "window": {
+    "kind": "announced",
+    "note": "Outreachy runs two rounds a year and posts each round's dates on its site"
+   },
+   "source": {
+    "name": "Outreachy",
+    "url": "https://www.outreachy.org",
+    "checked": "2026-12-02"
+   }
+  },
+  {
+   "id": "AIML-07",
+   "name": "LFX Mentorship",
+   "domain": "aiml",
+   "type": "Open-source programme",
+   "location": "Online",
+   "about": "Apply to a mentored project in a Linux Foundation community, including AI and data projects. Each project lists its own skills and a small task to finish with your application.",
+   "required": {
+    "aiml_python_data": 2,
+    "aiml_mlops_ml_systems": 1
+   },
+   "exercises": [
+    "aiml_mlops_ml_systems",
+    "aiml_python_data",
+    "aiml_gpu_systems"
+   ],
+   "effort": {
+    "prep": 600,
+    "weekly": 900,
+    "weeks": 12
+   },
+   "eligibility": {
+    "note": "Each project sets its own requirements. Confirm term dates and rules on the official site."
+   },
+   "window": {
+    "kind": "announced",
+    "note": "The Linux Foundation runs several mentorship terms a year and lists open projects on the site"
+   },
+   "source": {
+    "name": "The Linux Foundation",
+    "url": "https://mentorship.lfx.linuxfoundation.org",
+    "checked": "2026-12-02"
+   }
+  },
+  {
+   "id": "AIML-08",
+   "name": "Hugging Face Learn courses",
+   "domain": "aiml",
+   "type": "Online course",
+   "location": "Self-paced",
+   "about": "Work through a free Hugging Face course, such as the LLM course or the agents course, with notebooks you can run in the browser. Finish by sharing one small model or demo on the Hub.",
+   "required": {
+    "aiml_python_data": 2,
+    "aiml_deep_learning": 1
+   },
+   "exercises": [
+    "aiml_nlp_llms",
+    "aiml_llm_apps_agents",
+    "aiml_deep_learning"
+   ],
+   "effort": {
+    "prep": 30,
+    "weekly": 240,
+    "weeks": 6
+   },
+   "eligibility": {
+    "note": "Courses are free and open. Confirm the current course list on the official site."
+   },
+   "window": {
+    "kind": "ongoing"
+   },
+   "source": {
+    "name": "Hugging Face",
+    "url": "https://huggingface.co/learn",
+    "checked": "2026-12-02"
+   }
+  },
+  {
+   "id": "AIML-09",
+   "name": "Virtual Labs experiments",
+   "domain": "aiml",
+   "type": "Virtual lab",
+   "location": "Online",
+   "about": "Virtual Labs is a Government of India initiative with free online lab experiments from IITs and other institutes. Pick the computer science and data experiments to practise ideas like regression, clustering and image processing step by step.",
+   "required": {
+    "aiml_math_statistics": 1
+   },
+   "exercises": [
+    "aiml_math_statistics",
+    "aiml_classical_ml",
+    "aiml_computer_vision"
+   ],
+   "effort": {
+    "prep": 15,
+    "weekly": 120,
+    "weeks": 3
+   },
+   "eligibility": {
+    "note": "Free to use. Confirm which experiments are available on the official site."
+   },
+   "window": {
+    "kind": "ongoing"
+   },
+   "source": {
+    "name": "Ministry of Education, Virtual Labs",
+    "url": "https://www.vlab.co.in",
+    "checked": "2026-12-02"
+   }
+  },
+  {
+   "id": "AIML-10",
+   "name": "Summer Research Fellowship of the science academies",
+   "domain": "aiml",
+   "type": "Research programme",
+   "location": "Research institutes across India",
+   "about": "The science academies place students with a research guide at an Indian institute for about eight weeks in summer. Data science and ML guides take students each year, and a clear statement of purpose matters most.",
+   "required": {
+    "aiml_math_statistics": 2,
+    "aiml_python_data": 2
+   },
+   "exercises": [
+    "aiml_math_statistics",
+    "aiml_classical_ml",
+    "aiml_probabilistic_ml"
+   ],
+   "effort": {
+    "prep": 300,
+    "weekly": 2400,
+    "weeks": 8
+   },
+   "eligibility": {
+    "note": "There are year and marks rules. Confirm the application dates and rules on the official site."
+   },
+   "window": {
+    "kind": "announced",
+    "note": "Applications usually open late in the year for the next summer; check the academy's announcements"
+   },
+   "source": {
+    "name": "Indian Academy of Sciences",
+    "url": "https://www.ias.ac.in",
+    "checked": "2026-12-02"
+   }
+  },
+  {
+   "id": "AIML-11",
+   "name": "Plant data hackathon",
+   "domain": "aiml",
+   "type": "Hackathon",
+   "location": "On campus",
+   "about": "Teams of three get two years of anonymised logs from a pilot distillation unit and 36 hours to predict an off-spec batch before it happens. Judges score the model and how clearly the team explains its warnings.",
+   "required": {
+    "aiml_python_data": 2,
+    "aiml_classical_ml": 1
+   },
+   "exercises": [
+    "aiml_classical_ml",
+    "aiml_python_data",
+    "aiml_math_statistics"
+   ],
+   "effort": {
+    "prep": 240,
+    "weekly": 600,
+    "weeks": 2
+   },
+   "eligibility": {
+    "year": 2,
+    "team": [
+     3,
+     3
+    ],
+    "note": "Open to all branches. Each team needs at least one member who has done Process Dynamics and Control."
+   },
+   "window": {
+    "kind": "annual",
+    "months": [
+     1,
+     2
+    ],
+    "confirmed": {
+     "opens": "2027-01-11",
+     "closes": "2027-02-05",
+     "starts": "2027-02-20",
+     "ends": "2027-02-21"
+    }
+   },
+   "source": {
+    "name": "Illustrative institute calendar",
+    "checked": "2026-12-02"
+   }
+  },
+  {
+   "id": "AIML-12",
+   "name": "Soft sensor from a public process dataset",
+   "domain": "aiml",
+   "type": "Portfolio project",
+   "location": "Self-paced",
+   "about": "Use a public chemical process dataset, such as the Tennessee Eastman benchmark, to predict a hard-to-measure output from routine sensor readings. Publish the notebook with a short note on where the model fails.",
+   "required": {
+    "aiml_python_data": 2,
+    "aiml_classical_ml": 1
+   },
+   "exercises": [
+    "aiml_classical_ml",
+    "aiml_python_data",
+    "aiml_math_statistics"
+   ],
+   "effort": {
+    "prep": 60,
+    "weekly": 240,
+    "weeks": 4
+   },
+   "window": {
+    "kind": "ongoing"
+   },
+   "source": {
+    "name": "Illustrative institute calendar",
+    "checked": "2026-12-02"
+   }
+  },
+  {
+   "id": "AIML-13",
+   "name": "Deep learning reading group",
+   "domain": "aiml",
+   "type": "Study group",
+   "location": "On campus",
+   "about": "A student-run group meets every Saturday to read one well-known deep learning paper and re-run its main result on a small dataset. Each member presents one paper in the semester.",
+   "required": {
+    "aiml_deep_learning": 1,
+    "aiml_math_statistics": 2
+   },
+   "exercises": [
+    "aiml_deep_learning",
+    "aiml_math_statistics",
+    "aiml_computer_vision"
+   ],
+   "effort": {
+    "prep": 60,
+    "weekly": 180,
+    "weeks": 12
+   },
+   "eligibility": {
+    "year": 2,
+    "note": "Bring a laptop that can run small PyTorch models, or use a free cloud notebook."
+   },
+   "window": {
+    "kind": "annual",
+    "months": [
+     1,
+     1
+    ],
+    "confirmed": {
+     "opens": "2027-01-04",
+     "closes": "2027-01-15",
+     "starts": "2027-01-16",
+     "ends": "2027-04-10"
+    }
+   },
+   "source": {
+    "name": "Illustrative institute calendar",
+    "checked": "2026-12-02"
+   }
+  },
+  {
+   "id": "AIML-14",
+   "name": "Summer research internship in the department",
+   "domain": "aiml",
+   "type": "Institute project",
+   "location": "On campus",
+   "about": "Spend eight weeks of the summer in a faculty group working on ML for process data, spectra or images. Faculty post their projects in March, and you apply with a CV and a one-page plan.",
+   "required": {
+    "aiml_python_data": 2,
+    "aiml_classical_ml": 2
+   },
+   "exercises": [
+    "aiml_classical_ml",
+    "aiml_deep_learning",
+    "aiml_responsible_ai_career"
+   ],
+   "effort": {
+    "prep": 240,
+    "weekly": 1800,
+    "weeks": 8
+   },
+   "eligibility": {
+    "year": 3,
+    "note": "A CGPA of 7.0 or above is preferred."
+   },
+   "window": {
+    "kind": "annual",
+    "months": [
+     3,
+     4
+    ],
+    "confirmed": {
+     "opens": "2027-03-08",
+     "closes": "2027-04-02",
+     "starts": "2027-05-17",
+     "ends": "2027-07-09"
+    }
+   },
+   "source": {
+    "name": "Illustrative institute calendar",
+    "checked": "2026-12-02"
+   }
+  },
+  {
+   "id": "AIML-15",
+   "name": "Inter-hostel prediction contest",
+   "domain": "aiml",
+   "type": "Coding competition",
+   "location": "On campus",
+   "about": "Each hostel enters a team that predicts the campus mess's daily food demand from three years of anonymised counts. The lowest error on a hidden test month wins, and the mess may use the winning model.",
+   "required": {
+    "aiml_python_data": 1,
+    "aiml_classical_ml": 1
+   },
+   "exercises": [
+    "aiml_classical_ml",
+    "aiml_python_data",
+    "aiml_recommenders_data_mining"
+   ],
+   "effort": {
+    "prep": 60,
+    "weekly": 300,
+    "weeks": 3
+   },
+   "eligibility": {
+    "year": 1,
+    "team": [
+     4,
+     4
+    ]
+   },
+   "window": {
+    "kind": "annual",
+    "months": [
+     8,
+     9
+    ],
+    "confirmed": {
+     "opens": "2027-08-16",
+     "closes": "2027-08-27",
+     "starts": "2027-09-01",
+     "ends": "2027-09-22"
+    }
+   },
+   "source": {
+    "name": "Illustrative institute calendar",
+    "checked": "2026-12-02"
+   }
+  },
+  {
+   "id": "AIML-16",
+   "name": "Question answerer over your own course notes",
+   "domain": "aiml",
+   "type": "Portfolio project",
+   "location": "Self-paced",
+   "about": "Build a small retrieval-augmented app that answers questions from your Mass Transfer notes and shows the page it used. Test it on twenty questions you already know the answers to.",
+   "required": {
+    "aiml_python_data": 2,
+    "aiml_nlp_llms": 1
+   },
+   "exercises": [
+    "aiml_llm_apps_agents",
+    "aiml_nlp_llms",
+    "aiml_responsible_ai_career"
+   ],
+   "effort": {
+    "prep": 60,
+    "weekly": 240,
+    "weeks": 3
+   },
+   "window": {
+    "kind": "ongoing"
+   },
+   "source": {
+    "name": "Illustrative institute calendar",
+    "checked": "2026-12-02"
+   }
+  },
+  {
+   "id": "AIML-17",
+   "name": "Bubble and droplet image classifier",
+   "domain": "aiml",
+   "type": "Portfolio project",
+   "location": "Self-paced",
+   "about": "Train a small convolutional network to sort photos from a bubble column into flow regimes. Use transfer learning on a few hundred labelled images and report the confusion matrix.",
+   "required": {
+    "aiml_python_data": 2,
+    "aiml_deep_learning": 1
+   },
+   "exercises": [
+    "aiml_computer_vision",
+    "aiml_deep_learning",
+    "aiml_gpu_systems"
+   ],
+   "effort": {
+    "prep": 90,
+    "weekly": 300,
+    "weeks": 4
+   },
+   "window": {
+    "kind": "ongoing"
+   },
+   "source": {
+    "name": "Illustrative institute calendar",
+    "checked": "2026-12-02"
+   }
+  },
+  {
+   "id": "AIML-18",
+   "name": "Summer school on probabilistic ML",
+   "domain": "aiml",
+   "type": "Workshop",
+   "location": "On campus",
+   "about": "A one-week school by the Mathematics and Data Science faculty on Bayesian regression, Gaussian processes and uncertainty. Afternoons are hands-on labs on small engineering datasets.",
+   "required": {
+    "aiml_math_statistics": 2,
+    "aiml_python_data": 1
+   },
+   "exercises": [
+    "aiml_probabilistic_ml",
+    "aiml_math_statistics"
+   ],
+   "effort": {
+    "prep": 180,
+    "weekly": 2100,
+    "weeks": 1
+   },
+   "eligibility": {
+    "year": 2,
+    "note": "Seats are limited to 60 and go first to students who submit the short pre-test."
+   },
+   "window": {
+    "kind": "annual",
+    "months": [
+     4,
+     5
+    ],
+    "confirmed": {
+     "opens": "2027-04-12",
+     "closes": "2027-05-07",
+     "starts": "2027-06-07",
+     "ends": "2027-06-12"
+    }
+   },
+   "source": {
+    "name": "Illustrative institute calendar",
+    "checked": "2026-12-02"
+   }
+  },
+  {
+   "id": "AIML-19",
+   "name": "Spectra classification with the analysis lab",
+   "domain": "aiml",
+   "type": "Institute project",
+   "location": "On campus",
+   "about": "Help the Instrumental Analysis lab classify fuel and oil samples from their infrared spectra. You clean the spectra, try PCA with a simple classifier and hand over a tested script.",
+   "required": {
+    "aiml_python_data": 2,
+    "aiml_math_statistics": 1
+   },
+   "exercises": [
+    "aiml_classical_ml",
+    "aiml_math_statistics",
+    "aiml_python_data"
+   ],
+   "effort": {
+    "prep": 120,
+    "weekly": 360,
+    "weeks": 6
+   },
+   "eligibility": {
+    "year": 3,
+    "branch": "Chemical"
+   },
+   "window": {
+    "kind": "annual",
+    "months": [
+     7,
+     8
+    ],
+    "confirmed": {
+     "opens": "2027-07-26",
+     "closes": "2027-08-06",
+     "starts": "2027-08-16",
+     "ends": "2027-09-24"
+    }
+   },
+   "source": {
+    "name": "Illustrative institute calendar",
+    "checked": "2026-12-02"
+   }
+  },
+  {
+   "id": "AIML-20",
+   "name": "Reinforcement learning for a simulated tank",
+   "domain": "aiml",
+   "type": "Portfolio project",
+   "location": "Self-paced",
+   "about": "Write a simple two-tank level simulator in Python and train an RL agent to hold the level steady. Compare it with a tuned PI controller on the same disturbances.",
+   "required": {
+    "aiml_python_data": 2,
+    "aiml_math_statistics": 2
+   },
+   "exercises": [
+    "aiml_reinforcement_learning",
+    "aiml_deep_learning",
+    "aiml_python_data"
+   ],
+   "effort": {
+    "prep": 120,
+    "weekly": 300,
+    "weeks": 5
+   },
+   "window": {
+    "kind": "ongoing"
+   },
+   "source": {
+    "name": "Illustrative institute calendar",
+    "checked": "2026-12-02"
+   }
+  },
+  {
+   "id": "SDE-01",
+   "name": "Google Summer of Code",
+   "domain": "sde",
+   "type": "Open-source programme",
+   "location": "Online",
+   "about": "Write a project proposal for an open-source organisation and build it over the summer with a mentor from that project. Start talking to the organisation and fixing small issues well before applications open.",
+   "required": {
+    "sde_programming": 3,
+    "sde_software_engineering": 2
+   },
+   "exercises": [
+    "sde_programming",
+    "sde_software_engineering",
+    "sde_web_development"
+   ],
+   "effort": {
+    "prep": 1200,
+    "weekly": 900,
+    "weeks": 12
+   },
+   "eligibility": {
+    "age": 18,
+    "note": "Confirm the timeline, contributor rules and residency limits on the official GSoC site."
+   },
+   "window": {
+    "kind": "annual",
+    "months": [
+     3,
+     4
+    ]
+   },
+   "source": {
+    "name": "Google Summer of Code",
+    "url": "https://summerofcode.withgoogle.com/",
+    "checked": "2026-12-02"
+   }
+  },
+  {
+   "id": "SDE-02",
+   "name": "ICPC regional contests",
+   "domain": "sde",
+   "type": "Coding competition",
+   "location": "Regional contest",
+   "about": "Teams of three students from the same institute solve algorithm problems against the clock. Indian teams usually go through an online preliminary round before the regional contests.",
+   "required": {
+    "sde_data_structures_and_algorithms": 2,
+    "sde_programming": 2
+   },
+   "exercises": [
+    "sde_data_structures_and_algorithms",
+    "sde_programming"
+   ],
+   "effort": {
+    "prep": 1800,
+    "weekly": 480,
+    "weeks": 10
+   },
+   "eligibility": {
+    "team": [
+     3,
+     3
+    ],
+    "note": "Confirm age, year-of-study and registration rules for the Indian regionals on the ICPC site."
+   },
+   "window": {
+    "kind": "announced",
+    "note": "Each region announces its own registration and contest dates, usually in the second half of the year"
+   },
+   "source": {
+    "name": "ICPC Foundation",
+    "url": "https://icpc.global/",
+    "checked": "2026-12-02"
+   }
+  },
+  {
+   "id": "SDE-03",
+   "name": "Smart India Hackathon",
+   "domain": "sde",
+   "type": "Hackathon",
+   "location": "On campus, then national finale",
+   "about": "Pick a problem statement set by a ministry or company and build a working solution with your team. Teams are first selected inside the institute, then shortlisted for the national finale.",
+   "required": {
+    "sde_programming": 2,
+    "sde_web_development": 1
+   },
+   "exercises": [
+    "sde_web_development",
+    "sde_software_engineering",
+    "sde_systems_and_databases"
+   ],
+   "effort": {
+    "prep": 600,
+    "weekly": 360,
+    "weeks": 6
+   },
+   "eligibility": {
+    "team": [
+     6,
+     6
+    ],
+    "note": "Confirm team rules, problem statements and dates on the official SIH site and with your institute's SIH coordinator."
+   },
+   "window": {
+    "kind": "announced",
+    "note": "Problem statements and dates are announced on the SIH portal each edition"
+   },
+   "source": {
+    "name": "Ministry of Education Innovation Cell",
+    "url": "https://sih.gov.in/",
+    "checked": "2026-12-02"
+   }
+  },
+  {
+   "id": "SDE-04",
+   "name": "Hacktoberfest",
+   "domain": "sde",
+   "type": "Open-source project",
+   "location": "Online",
+   "about": "During October, make a few accepted pull requests to public open-source repositories that take part. It is a gentle first step into reading other people's code and following their review process.",
+   "required": {
+    "sde_programming": 1
+   },
+   "exercises": [
+    "sde_software_engineering",
+    "sde_programming"
+   ],
+   "effort": {
+    "prep": 120,
+    "weekly": 180,
+    "weeks": 4
+   },
+   "eligibility": {
+    "note": "Confirm this year's participation rules and which repositories count on the Hacktoberfest site."
+   },
+   "window": {
+    "kind": "annual",
+    "months": [
+     10,
+     10
+    ]
+   },
+   "source": {
+    "name": "DigitalOcean Hacktoberfest",
+    "url": "https://hacktoberfest.com/",
+    "checked": "2026-12-02"
+   }
+  },
+  {
+   "id": "SDE-05",
+   "name": "MLH Fellowship",
+   "domain": "sde",
+   "type": "Fellowship",
+   "location": "Online",
+   "about": "Join a small remote pod of students and work on real software projects with a mentor for about twelve weeks. Tracks include open-source work and software engineering projects.",
+   "required": {
+    "sde_programming": 2,
+    "sde_software_engineering": 2,
+    "sde_web_development": 1
+   },
+   "exercises": [
+    "sde_software_engineering",
+    "sde_web_development",
+    "sde_programming"
+   ],
+   "effort": {
+    "prep": 480,
+    "weekly": 1200,
+    "weeks": 12
+   },
+   "eligibility": {
+    "age": 18,
+    "note": "Confirm batch dates, time commitment and eligibility with MLH before applying."
+   },
+   "window": {
+    "kind": "announced",
+    "note": "MLH runs several batches a year and announces each one on its site"
+   },
+   "source": {
+    "name": "Major League Hacking",
+    "url": "https://fellowship.mlh.com/",
+    "checked": "2026-12-02"
+   }
+  },
+  {
+   "id": "SDE-06",
+   "name": "Outreachy internships",
+   "domain": "sde",
+   "type": "Open-source programme",
+   "location": "Online",
+   "about": "Paid remote internships in open-source projects for people from groups that are under-represented in tech. Applicants first fill an initial form, then make small contributions to a project before the final application.",
+   "required": {
+    "sde_programming": 2
+   },
+   "exercises": [
+    "sde_programming",
+    "sde_software_engineering"
+   ],
+   "effort": {
+    "prep": 900,
+    "weekly": 1800,
+    "weeks": 13
+   },
+   "eligibility": {
+    "note": "Outreachy has specific eligibility and time-availability rules. Read them on the official site before you apply."
+   },
+   "window": {
+    "kind": "announced",
+    "note": "Two cohorts a year; initial applications open a few months before each cohort"
+   },
+   "source": {
+    "name": "Outreachy",
+    "url": "https://www.outreachy.org/",
+    "checked": "2026-12-02"
+   }
+  },
+  {
+   "id": "SDE-07",
+   "name": "LFX Mentorship",
+   "domain": "sde",
+   "type": "Open-source programme",
+   "location": "Online",
+   "about": "Work on a Linux Foundation or CNCF project with a maintainer as your mentor for one term. Many projects are about cloud tools, networking and developer infrastructure.",
+   "required": {
+    "sde_programming": 2,
+    "sde_operating_systems": 1
+   },
+   "exercises": [
+    "sde_software_engineering",
+    "sde_operating_systems",
+    "sde_computer_networks"
+   ],
+   "effort": {
+    "prep": 600,
+    "weekly": 900,
+    "weeks": 12
+   },
+   "eligibility": {
+    "note": "Each project lists its own tasks and requirements. Confirm term dates and rules on the LFX Mentorship site."
+   },
+   "window": {
+    "kind": "announced",
+    "note": "Several terms a year; projects are listed shortly before each term opens"
+   },
+   "source": {
+    "name": "The Linux Foundation",
+    "url": "https://mentorship.lfx.linuxfoundation.org/",
+    "checked": "2026-12-02"
+   }
+  },
+  {
+   "id": "SDE-08",
+   "name": "Codeforces rated rounds",
+   "domain": "sde",
+   "type": "Coding competition",
+   "location": "Online",
+   "about": "Take part in short timed contests that run almost every week and earn a public rating. Solving the problems you missed after each round is where most of the learning happens.",
+   "required": {
+    "sde_programming": 2,
+    "sde_data_structures_and_algorithms": 1
+   },
+   "exercises": [
+    "sde_data_structures_and_algorithms",
+    "sde_programming"
+   ],
+   "effort": {
+    "prep": 60,
+    "weekly": 300,
+    "weeks": 8
+   },
+   "eligibility": {
+    "note": "Anyone can register. Check the contest calendar and rules on Codeforces."
+   },
+   "window": {
+    "kind": "ongoing"
+   },
+   "source": {
+    "name": "Codeforces",
+    "url": "https://codeforces.com/",
+    "checked": "2026-12-02"
+   }
+  },
+  {
+   "id": "SDE-09",
+   "name": "CodeChef Starters",
+   "domain": "sde",
+   "type": "Coding competition",
+   "location": "Online",
+   "about": "Weekly contests with problems split by rating, so beginners and experienced coders both find something to solve. A good place to build a habit before trying harder rounds.",
+   "required": {
+    "sde_programming": 1
+   },
+   "exercises": [
+    "sde_data_structures_and_algorithms",
+    "sde_programming"
+   ],
+   "effort": {
+    "prep": 30,
+    "weekly": 180,
+    "weeks": 8
+   },
+   "eligibility": {
+    "note": "Free to join. Check the contest schedule and rules on CodeChef."
+   },
+   "window": {
+    "kind": "ongoing"
+   },
+   "source": {
+    "name": "CodeChef",
+    "url": "https://www.codechef.com/",
+    "checked": "2026-12-02"
+   }
+  },
+  {
+   "id": "SDE-10",
+   "name": "NPTEL online course on data structures or databases",
+   "domain": "sde",
+   "type": "Online course",
+   "location": "Online",
+   "about": "Take a twelve-week NPTEL course in a core computing subject, such as data structures, databases or operating systems. You can sit an optional proctored exam for a certificate, and some institutes accept it for credit.",
+   "required": {
+    "sde_programming": 1
+   },
+   "exercises": [
+    "sde_data_structures_and_algorithms",
+    "sde_systems_and_databases",
+    "sde_operating_systems"
+   ],
+   "effort": {
+    "prep": 60,
+    "weekly": 300,
+    "weeks": 12
+   },
+   "eligibility": {
+    "note": "Confirm the course list, enrolment dates and exam fees on the NPTEL site, and ask your department about credit transfer."
+   },
+   "window": {
+    "kind": "announced",
+    "note": "NPTEL runs a January and a July semester; enrolment opens a few weeks before each"
+   },
+   "source": {
+    "name": "NPTEL",
+    "url": "https://nptel.ac.in/",
+    "checked": "2026-12-02"
+   }
+  },
+  {
+   "id": "SDE-11",
+   "name": "Build a task-tracker API with tests",
+   "domain": "sde",
+   "type": "Portfolio project",
+   "location": "Self-paced",
+   "about": "Build a small REST API that stores tasks in a real database and has automated tests for every endpoint. Put it on GitHub with a clear README so a recruiter can run it in five minutes.",
+   "required": {
+    "sde_programming": 2
+   },
+   "exercises": [
+    "sde_web_development",
+    "sde_systems_and_databases",
+    "sde_software_engineering"
+   ],
+   "effort": {
+    "prep": 120,
+    "weekly": 300,
+    "weeks": 4
+   },
+   "window": {
+    "kind": "ongoing"
+   },
+   "source": {
+    "name": "Illustrative institute calendar",
+    "checked": "2026-12-02"
+   }
+  },
+  {
+   "id": "SDE-12",
+   "name": "Write a tiny Unix shell in C",
+   "domain": "sde",
+   "type": "Portfolio project",
+   "location": "Self-paced",
+   "about": "Write a shell that runs commands, handles pipes and redirects output to files. It teaches how processes, file descriptors and system calls really work.",
+   "required": {
+    "sde_programming": 2,
+    "sde_operating_systems": 1
+   },
+   "exercises": [
+    "sde_operating_systems",
+    "sde_programming",
+    "sde_data_structures_and_algorithms"
+   ],
+   "effort": {
+    "prep": 180,
+    "weekly": 360,
+    "weeks": 3
+   },
+   "window": {
+    "kind": "ongoing"
+   },
+   "source": {
+    "name": "Illustrative institute calendar",
+    "checked": "2026-12-02"
+   }
+  },
+  {
+   "id": "SDE-13",
+   "name": "Socket chat server for the hostel network",
+   "domain": "sde",
+   "type": "Portfolio project",
+   "location": "Self-paced",
+   "about": "Build a chat server and client that talk over TCP sockets and support many users at once. Measure what happens to delay when fifty fake clients connect together.",
+   "required": {
+    "sde_programming": 2,
+    "sde_computer_networks": 1
+   },
+   "exercises": [
+    "sde_computer_networks",
+    "sde_parallel_computing",
+    "sde_programming"
+   ],
+   "effort": {
+    "prep": 120,
+    "weekly": 300,
+    "weeks": 3
+   },
+   "window": {
+    "kind": "ongoing"
+   },
+   "source": {
+    "name": "Illustrative institute calendar",
+    "checked": "2026-12-02"
+   }
+  },
+  {
+   "id": "SDE-14",
+   "name": "Lab equipment booking app for the Chemical department",
+   "domain": "sde",
+   "type": "Institute project",
+   "location": "On campus",
+   "about": "Replace the paper register for the department's shared instruments with a small web app for booking slots. A faculty mentor and the lab staff act as your users and review each release.",
+   "required": {
+    "sde_programming": 2,
+    "sde_web_development": 1
+   },
+   "exercises": [
+    "sde_web_development",
+    "sde_systems_and_databases",
+    "sde_software_engineering"
+   ],
+   "effort": {
+    "prep": 120,
+    "weekly": 360,
+    "weeks": 8
+   },
+   "eligibility": {
+    "note": "Open to third-year students of any branch. Selection is by a short interview with the mentor."
+   },
+   "window": {
+    "kind": "annual",
+    "months": [
+     1,
+     1
+    ],
+    "confirmed": {
+     "opens": "2027-01-04",
+     "closes": "2027-01-15",
+     "starts": "2027-01-25",
+     "ends": "2027-03-21"
+    }
+   },
+   "source": {
+    "name": "Illustrative institute calendar",
+    "checked": "2026-12-02"
+   }
+  },
+  {
+   "id": "SDE-15",
+   "name": "Campus 36-hour hackathon",
+   "domain": "sde",
+   "type": "Hackathon",
+   "location": "On campus",
+   "about": "Teams of two to four build a working prototype in 36 hours on themes set by the student technical council. Mentors from the faculty and senior students walk around to help with bugs and demos.",
+   "required": {
+    "sde_programming": 1
+   },
+   "exercises": [
+    "sde_web_development",
+    "sde_software_engineering",
+    "sde_programming"
+   ],
+   "effort": {
+    "prep": 240,
+    "weekly": 1080,
+    "weeks": 1
+   },
+   "eligibility": {
+    "team": [
+     4,
+     4
+    ],
+    "note": "Teams of two to four students from the institute."
+   },
+   "window": {
+    "kind": "annual",
+    "months": [
+     2,
+     3
+    ],
+    "confirmed": {
+     "opens": "2027-02-08",
+     "closes": "2027-02-26",
+     "starts": "2027-03-06",
+     "ends": "2027-03-07"
+    }
+   },
+   "source": {
+    "name": "Illustrative institute calendar",
+    "checked": "2026-12-02"
+   }
+  },
+  {
+   "id": "SDE-16",
+   "name": "Department coding ladder",
+   "domain": "sde",
+   "type": "Coding competition",
+   "location": "On campus",
+   "about": "A two-hour contest every second Saturday in the computer centre, with a running leaderboard over the semester. Problems start easy, and each round ends with a short talk on the solutions.",
+   "required": {
+    "sde_programming": 1
+   },
+   "exercises": [
+    "sde_data_structures_and_algorithms",
+    "sde_programming"
+   ],
+   "effort": {
+    "prep": 60,
+    "weekly": 90,
+    "weeks": 12
+   },
+   "window": {
+    "kind": "annual",
+    "months": [
+     1,
+     1
+    ],
+    "confirmed": {
+     "opens": "2027-01-06",
+     "closes": "2027-01-20",
+     "starts": "2027-01-23",
+     "ends": "2027-04-17"
+    }
+   },
+   "source": {
+    "name": "Illustrative institute calendar",
+    "checked": "2026-12-02"
+   }
+  },
+  {
+   "id": "SDE-17",
+   "name": "Computer Programming lab teaching fellowship",
+   "domain": "sde",
+   "type": "Fellowship",
+   "location": "On campus",
+   "about": "Help first-year students in the Computer Programming lab for one semester by answering doubts and checking their code. You get a small honorarium and a letter from the course coordinator.",
+   "required": {
+    "sde_programming": 3,
+    "sde_data_structures_and_algorithms": 1
+   },
+   "exercises": [
+    "sde_programming",
+    "sde_software_engineering"
+   ],
+   "effort": {
+    "prep": 120,
+    "weekly": 240,
+    "weeks": 14
+   },
+   "eligibility": {
+    "note": "Students who scored an A or above in Computer Programming. Selection is by a short coding test."
+   },
+   "window": {
+    "kind": "annual",
+    "months": [
+     6,
+     7
+    ],
+    "confirmed": {
+     "opens": "2027-06-14",
+     "closes": "2027-07-02",
+     "starts": "2027-07-26",
+     "ends": "2027-11-19"
+    }
+   },
+   "source": {
+    "name": "Illustrative institute calendar",
+    "checked": "2026-12-02"
+   }
+  },
+  {
+   "id": "SDE-18",
+   "name": "Data logger for the heat transfer lab",
+   "domain": "sde",
+   "type": "Institute project",
+   "location": "On campus",
+   "about": "Read thermocouple values from the heat exchanger rig every second and save them with correct timestamps. Then show a live plot so students stop copying readings by hand.",
+   "required": {
+    "sde_programming": 2
+   },
+   "exercises": [
+    "sde_real_time_systems",
+    "sde_systems_and_databases",
+    "sde_programming"
+   ],
+   "effort": {
+    "prep": 180,
+    "weekly": 300,
+    "weeks": 6
+   },
+   "eligibility": {
+    "note": "Third-year Chemical or Electrical students who have done the Heat Transfer Operations lab or Process Instrumentation."
+   },
+   "window": {
+    "kind": "annual",
+    "months": [
+     1,
+     2
+    ],
+    "confirmed": {
+     "opens": "2027-01-11",
+     "closes": "2027-02-01",
+     "starts": "2027-02-08",
+     "ends": "2027-03-28"
+    }
+   },
+   "source": {
+    "name": "Illustrative institute calendar",
+    "checked": "2026-12-02"
+   }
+  },
+  {
+   "id": "SDE-19",
+   "name": "Security self-audit of a login page",
+   "domain": "sde",
+   "type": "Portfolio project",
+   "location": "Self-paced",
+   "about": "Build a simple login page, then attack your own copy with common mistakes like SQL injection and weak password storage. Fix each problem and write a short report on what you changed and why.",
+   "required": {
+    "sde_web_development": 1,
+    "sde_programming": 2
+   },
+   "exercises": [
+    "sde_security",
+    "sde_web_development",
+    "sde_systems_and_databases"
+   ],
+   "effort": {
+    "prep": 120,
+    "weekly": 240,
+    "weeks": 3
+   },
+   "window": {
+    "kind": "ongoing"
+   },
+   "source": {
+    "name": "Illustrative institute calendar",
+    "checked": "2026-12-02"
+   }
+  },
+  {
+   "id": "SDE-20",
+   "name": "Speed up a reactor simulation with parallel code",
+   "domain": "sde",
+   "type": "Institute project",
+   "location": "On campus",
+   "about": "Take a slow Python model of a packed-bed reactor and make it run faster using vectorised code and several CPU cores. Report the speed-up you get on the department's workstation and where it stops improving.",
+   "required": {
+    "sde_programming": 2,
+    "sde_data_structures_and_algorithms": 1
+   },
+   "exercises": [
+    "sde_parallel_computing",
+    "sde_programming",
+    "sde_operating_systems"
+   ],
+   "effort": {
+    "prep": 240,
+    "weekly": 480,
+    "weeks": 8
+   },
+   "eligibility": {
+    "note": "Fifth or sixth semester students who have passed Numerical Techniques."
+   },
+   "window": {
+    "kind": "annual",
+    "months": [
+     4,
+     5
+    ],
+    "confirmed": {
+     "opens": "2027-04-12",
+     "closes": "2027-04-30",
+     "starts": "2027-05-17",
+     "ends": "2027-07-09"
+    }
+   },
+   "source": {
+    "name": "Illustrative institute calendar",
+    "checked": "2026-12-02"
+   }
+  },
+  {
+   "id": "CBF-01",
+   "name": "CFA Institute Research Challenge",
+   "domain": "cbf",
+   "type": "Investment challenge",
+   "location": "Regional contest",
+   "about": "University teams research one listed company, write an equity research report and present a buy, hold or sell call to a panel. Local CFA societies run the rounds, and winners move up to regional finals.",
+   "required": {
+    "cbf_financial_accounting": 2,
+    "cbf_corporate_finance": 2
+   },
+   "exercises": [
+    "cbf_corporate_finance",
+    "cbf_investments_markets",
+    "cbf_financial_accounting",
+    "cbf_quantitative_methods"
+   ],
+   "effort": {
+    "prep": 600,
+    "weekly": 480,
+    "weeks": 16
+   },
+   "eligibility": {
+    "note": "Teams register through their university and a local CFA society. Confirm team size, dates and rules on the CFA Institute site."
+   },
+   "window": {
+    "kind": "announced",
+    "note": "Local CFA societies announce each year's round and team registration in the autumn"
+   },
+   "source": {
+    "name": "CFA Institute",
+    "url": "https://www.cfainstitute.org",
+    "checked": "2026-12-02"
+   }
+  },
+  {
+   "id": "CBF-02",
+   "name": "NPTEL course in financial accounting or financial management",
+   "domain": "cbf",
+   "type": "Online course",
+   "location": "Online",
+   "about": "Take a 12-week NPTEL course taught by IIT or IIM faculty, with weekly assignments and an optional proctored exam for a certificate. Pick a course on accounting, corporate finance or managerial economics from the current list.",
+   "required": {
+    "cbf_quantitative_methods": 1
+   },
+   "exercises": [
+    "cbf_financial_accounting",
+    "cbf_corporate_finance",
+    "cbf_managerial_accounting"
+   ],
+   "effort": {
+    "prep": 60,
+    "weekly": 180,
+    "weeks": 12
+   },
+   "eligibility": {
+    "note": "Courses and exam dates change each semester. Check the current list and exam fee on the NPTEL site."
+   },
+   "window": {
+    "kind": "announced",
+    "note": "Enrolment opens before the January and July semesters"
+   },
+   "source": {
+    "name": "NPTEL",
+    "url": "https://nptel.ac.in",
+    "checked": "2026-12-02"
+   }
+  },
+  {
+   "id": "CBF-03",
+   "name": "NISM certification exam",
+   "domain": "cbf",
+   "type": "Certification",
+   "location": "Online",
+   "about": "Prepare for an entry-level NISM certification, such as the mutual fund distributors or equity derivatives module, using the free workbook. Passing shows you know Indian market rules and products.",
+   "required": {
+    "cbf_personal_finance_trading": 1
+   },
+   "exercises": [
+    "cbf_investments_markets",
+    "cbf_personal_finance_trading",
+    "cbf_business_ethics_esg"
+   ],
+   "effort": {
+    "prep": 120,
+    "weekly": 240,
+    "weeks": 6
+   },
+   "eligibility": {
+    "note": "Check the current module list, exam fee and test-centre booking on the NISM site."
+   },
+   "window": {
+    "kind": "ongoing"
+   },
+   "source": {
+    "name": "National Institute of Securities Markets",
+    "url": "https://www.nism.ac.in",
+    "checked": "2026-12-02"
+   }
+  },
+  {
+   "id": "CBF-04",
+   "name": "SEBI investor education material",
+   "domain": "cbf",
+   "type": "Self-study",
+   "location": "Self-paced",
+   "about": "Read SEBI's investor education pages on shares, mutual funds, KYC and investor rights. It is a free way to learn how Indian markets are regulated before you invest or trade.",
+   "required": {
+    "cbf_personal_finance_trading": 1
+   },
+   "exercises": [
+    "cbf_personal_finance_trading",
+    "cbf_investments_markets",
+    "cbf_business_ethics_esg"
+   ],
+   "effort": {
+    "prep": 0,
+    "weekly": 90,
+    "weeks": 4
+   },
+   "eligibility": {
+    "note": "Free and open to all. Use the official SEBI site for current rules."
+   },
+   "window": {
+    "kind": "ongoing"
+   },
+   "source": {
+    "name": "Securities and Exchange Board of India",
+    "url": "https://www.sebi.gov.in",
+    "checked": "2026-12-02"
+   }
+  },
+  {
+   "id": "CBF-05",
+   "name": "Financial Markets (Yale) on Coursera",
+   "domain": "cbf",
+   "type": "Online course",
+   "location": "Online",
+   "about": "Robert Shiller's course covers how stocks, bonds, insurance and banks work and why markets behave as they do. You can audit the videos for free and pay only if you want a certificate.",
+   "required": {
+    "cbf_quantitative_methods": 1
+   },
+   "exercises": [
+    "cbf_investments_markets",
+    "cbf_corporate_finance",
+    "cbf_business_ethics_esg"
+   ],
+   "effort": {
+    "prep": 30,
+    "weekly": 240,
+    "weeks": 7
+   },
+   "eligibility": {
+    "note": "Check on Coursera whether audit mode and financial aid are available for your account."
+   },
+   "window": {
+    "kind": "ongoing"
+   },
+   "source": {
+    "name": "Coursera",
+    "url": "https://www.coursera.org/learn/financial-markets-global",
+    "checked": "2026-12-02"
+   }
+  },
+  {
+   "id": "CBF-06",
+   "name": "MIT OpenCourseWare: Finance Theory I",
+   "domain": "cbf",
+   "type": "Online course",
+   "location": "Self-paced",
+   "about": "Work through the lecture videos, notes and problem sets of MIT's first finance course (15.401). It covers present value, bonds, stocks, risk and capital budgeting.",
+   "required": {
+    "cbf_quantitative_methods": 2
+   },
+   "exercises": [
+    "cbf_corporate_finance",
+    "cbf_investments_markets",
+    "cbf_quantitative_methods"
+   ],
+   "effort": {
+    "prep": 30,
+    "weekly": 300,
+    "weeks": 10
+   },
+   "eligibility": {
+    "note": "Free with no sign-up. Search the course number 15.401 on the OCW site."
+   },
+   "window": {
+    "kind": "ongoing"
+   },
+   "source": {
+    "name": "MIT OpenCourseWare",
+    "url": "https://ocw.mit.edu",
+    "checked": "2026-12-02"
+   }
+  },
+  {
+   "id": "CBF-07",
+   "name": "Aswath Damodaran's free valuation classes",
+   "domain": "cbf",
+   "type": "Online course",
+   "location": "Self-paced",
+   "about": "NYU Stern professor Aswath Damodaran posts his full valuation and corporate finance classes, slides and spreadsheets for free. Follow the valuation class and value one company alongside it.",
+   "required": {
+    "cbf_financial_accounting": 2,
+    "cbf_quantitative_methods": 1
+   },
+   "exercises": [
+    "cbf_corporate_finance",
+    "cbf_financial_accounting",
+    "cbf_investments_markets"
+   ],
+   "effort": {
+    "prep": 60,
+    "weekly": 300,
+    "weeks": 12
+   },
+   "eligibility": {
+    "note": "Free. Class schedules follow the NYU semester, but recordings stay online."
+   },
+   "window": {
+    "kind": "ongoing"
+   },
+   "source": {
+    "name": "Aswath Damodaran, NYU Stern",
+    "url": "https://pages.stern.nyu.edu/~adamodar/",
+    "checked": "2026-12-02"
+   }
+  },
+  {
+   "id": "CBF-08",
+   "name": "Hult Prize",
+   "domain": "cbf",
+   "type": "Business plan competition",
+   "location": "Regional contest",
+   "about": "Student teams build a social business around a yearly challenge theme and pitch it, starting with a round on their own campus. Strong teams go on to later rounds and an accelerator.",
+   "required": {
+    "cbf_management_strategy": 1,
+    "cbf_consulting_problem_solving": 1
+   },
+   "exercises": [
+    "cbf_management_strategy",
+    "cbf_marketing",
+    "cbf_business_ethics_esg",
+    "cbf_corporate_finance"
+   ],
+   "effort": {
+    "prep": 480,
+    "weekly": 360,
+    "weeks": 12
+   },
+   "eligibility": {
+    "note": "Your campus needs a registered organiser. Confirm team rules and dates on the Hult Prize site."
+   },
+   "window": {
+    "kind": "announced",
+    "note": "The yearly theme and campus rounds are announced in the autumn"
+   },
+   "source": {
+    "name": "Hult Prize Foundation",
+    "url": "https://www.hultprize.org",
+    "checked": "2026-12-02"
+   }
+  },
+  {
+   "id": "CBF-09",
+   "name": "NITI Aayog internship scheme",
+   "domain": "cbf",
+   "type": "Government internship",
+   "location": "New Delhi or remote",
+   "about": "Students intern with a NITI Aayog division, such as energy, industry or economics, and help with research and policy notes. It is unpaid but gives close sight of how policy is made.",
+   "required": {
+    "cbf_quantitative_methods": 2,
+    "cbf_consulting_problem_solving": 1
+   },
+   "exercises": [
+    "cbf_consulting_problem_solving",
+    "cbf_quantitative_methods",
+    "cbf_management_strategy"
+   ],
+   "effort": {
+    "prep": 180,
+    "weekly": 1800,
+    "weeks": 6
+   },
+   "eligibility": {
+    "note": "Year of study, marks and application dates have rules. Read the current internship guidelines on the NITI Aayog site."
+   },
+   "window": {
+    "kind": "announced",
+    "note": "Applications open online at set times each month"
+   },
+   "source": {
+    "name": "NITI Aayog",
+    "url": "https://www.niti.gov.in",
+    "checked": "2026-12-02"
+   }
+  },
+  {
+   "id": "CBF-10",
+   "name": "Khan Academy: Finance and capital markets",
+   "domain": "cbf",
+   "type": "Online course",
+   "location": "Self-paced",
+   "about": "Short free videos on interest, balance sheets, stocks, bonds and how banks work. A good first pass before a harder finance course.",
+   "required": {
+    "cbf_quantitative_methods": 1
+   },
+   "exercises": [
+    "cbf_financial_accounting",
+    "cbf_personal_finance_trading",
+    "cbf_investments_markets"
+   ],
+   "effort": {
+    "prep": 0,
+    "weekly": 120,
+    "weeks": 4
+   },
+   "eligibility": {
+    "note": "Free. Content is US-focused, so check Indian rules separately."
+   },
+   "window": {
+    "kind": "ongoing"
+   },
+   "source": {
+    "name": "Khan Academy",
+    "url": "https://www.khanacademy.org",
+    "checked": "2026-12-02"
+   }
+  },
+  {
+   "id": "CBF-11",
+   "name": "Inter-hall case competition",
+   "domain": "cbf",
+   "type": "Case competition",
+   "location": "On campus",
+   "about": "Teams of three crack a business case in 48 hours and present to a panel of faculty and alumni. This year's case is on a chemical firm deciding whether to enter specialty coatings.",
+   "required": {
+    "cbf_consulting_problem_solving": 1
+   },
+   "exercises": [
+    "cbf_consulting_problem_solving",
+    "cbf_management_strategy",
+    "cbf_marketing"
+   ],
+   "effort": {
+    "prep": 120,
+    "weekly": 600,
+    "weeks": 2
+   },
+   "eligibility": {
+    "year": 2,
+    "team": [
+     3,
+     3
+    ]
+   },
+   "window": {
+    "kind": "annual",
+    "months": [
+     1,
+     2
+    ],
+    "confirmed": {
+     "opens": "2027-01-11",
+     "closes": "2027-01-29",
+     "starts": "2027-02-06",
+     "ends": "2027-02-14"
+    }
+   },
+   "source": {
+    "name": "Illustrative institute calendar",
+    "checked": "2026-12-02"
+   }
+  },
+  {
+   "id": "CBF-12",
+   "name": "E-cell business plan contest",
+   "domain": "cbf",
+   "type": "Business plan competition",
+   "location": "On campus",
+   "about": "Write a ten-page business plan with a market estimate, a simple three-year financial model and a pitch deck. Shortlisted teams pitch to alumni founders at the spring summit.",
+   "required": {
+    "cbf_management_strategy": 1,
+    "cbf_financial_accounting": 1
+   },
+   "exercises": [
+    "cbf_management_strategy",
+    "cbf_marketing",
+    "cbf_corporate_finance",
+    "cbf_managerial_accounting"
+   ],
+   "effort": {
+    "prep": 240,
+    "weekly": 360,
+    "weeks": 6
+   },
+   "eligibility": {
+    "year": 2
+   },
+   "window": {
+    "kind": "annual",
+    "months": [
+     1,
+     2
+    ],
+    "confirmed": {
+     "opens": "2027-01-18",
+     "closes": "2027-02-12",
+     "starts": "2027-02-15",
+     "ends": "2027-03-28"
+    }
+   },
+   "source": {
+    "name": "Illustrative institute calendar",
+    "checked": "2026-12-02"
+   }
+  },
+  {
+   "id": "CBF-13",
+   "name": "Consulting club pro-bono project",
+   "domain": "cbf",
+   "type": "Consulting club project",
+   "location": "On campus",
+   "about": "Work in a team of four with a local small business, such as a print shop or a dairy, on one clear problem like pricing or stock control. You end with a short report and a meeting with the owner.",
+   "required": {
+    "cbf_consulting_problem_solving": 1,
+    "cbf_quantitative_methods": 1
+   },
+   "exercises": [
+    "cbf_consulting_problem_solving",
+    "cbf_operations_technology",
+    "cbf_managerial_accounting",
+    "cbf_organizational_behavior"
+   ],
+   "effort": {
+    "prep": 60,
+    "weekly": 300,
+    "weeks": 8
+   },
+   "eligibility": {
+    "year": 2,
+    "team": [
+     4,
+     4
+    ]
+   },
+   "window": {
+    "kind": "annual",
+    "months": [
+     1,
+     1
+    ],
+    "confirmed": {
+     "opens": "2027-01-04",
+     "closes": "2027-01-15",
+     "starts": "2027-01-25",
+     "ends": "2027-03-21"
+    }
+   },
+   "source": {
+    "name": "Illustrative institute calendar",
+    "checked": "2026-12-02"
+   }
+  },
+  {
+   "id": "CBF-14",
+   "name": "Paper-trading portfolio project",
+   "domain": "cbf",
+   "type": "Portfolio project",
+   "location": "Self-paced",
+   "about": "Build a mock portfolio of ten Indian stocks and funds, write down why you bought each, and track it for twelve weeks. At the end, compare it with the Nifty 50 and explain what went right and wrong.",
+   "required": {
+    "cbf_personal_finance_trading": 1
+   },
+   "exercises": [
+    "cbf_personal_finance_trading",
+    "cbf_investments_markets",
+    "cbf_quantitative_methods"
+   ],
+   "effort": {
+    "prep": 90,
+    "weekly": 120,
+    "weeks": 12
+   },
+   "window": {
+    "kind": "ongoing"
+   },
+   "source": {
+    "name": "Illustrative institute calendar",
+    "checked": "2026-12-02"
+   }
+  },
+  {
+   "id": "CBF-15",
+   "name": "Valuation of a listed Indian chemical company",
+   "domain": "cbf",
+   "type": "Portfolio project",
+   "location": "Self-paced",
+   "about": "Pick one listed chemical company, read three years of its annual reports and build a discounted cash flow model in Excel. Write a two-page note with your value range and the two assumptions that matter most.",
+   "required": {
+    "cbf_financial_accounting": 2,
+    "cbf_corporate_finance": 1
+   },
+   "exercises": [
+    "cbf_corporate_finance",
+    "cbf_financial_accounting",
+    "cbf_quantitative_methods",
+    "cbf_investments_markets"
+   ],
+   "effort": {
+    "prep": 120,
+    "weekly": 240,
+    "weeks": 6
+   },
+   "window": {
+    "kind": "ongoing"
+   },
+   "source": {
+    "name": "Illustrative institute calendar",
+    "checked": "2026-12-02"
+   }
+  },
+  {
+   "id": "CBF-16",
+   "name": "Finance club stock-pitch contest",
+   "domain": "cbf",
+   "type": "Investment challenge",
+   "location": "On campus",
+   "about": "Pitch one stock in eight minutes with a written thesis, two risks and a target price. Judges are faculty and alumni who work in investing.",
+   "required": {
+    "cbf_financial_accounting": 1,
+    "cbf_investments_markets": 1
+   },
+   "exercises": [
+    "cbf_investments_markets",
+    "cbf_corporate_finance",
+    "cbf_financial_accounting"
+   ],
+   "effort": {
+    "prep": 180,
+    "weekly": 240,
+    "weeks": 4
+   },
+   "eligibility": {
+    "year": 2
+   },
+   "window": {
+    "kind": "annual",
+    "months": [
+     8,
+     9
+    ],
+    "confirmed": {
+     "opens": "2027-08-16",
+     "closes": "2027-09-03",
+     "starts": "2027-09-11",
+     "ends": "2027-10-02"
+    }
+   },
+   "source": {
+    "name": "Illustrative institute calendar",
+    "checked": "2026-12-02"
+   }
+  },
+  {
+   "id": "CBF-17",
+   "name": "Plant cost estimate for a small chemical unit",
+   "domain": "cbf",
+   "type": "Institute project",
+   "location": "On campus",
+   "about": "With a faculty mentor, estimate the capital and operating cost of a small plant, such as a 10,000-tonne-a-year ethyl acetate unit. Then work out its payback period and how it changes with feed price.",
+   "required": {
+    "cbf_managerial_accounting": 1,
+    "cbf_quantitative_methods": 2
+   },
+   "exercises": [
+    "cbf_corporate_finance",
+    "cbf_managerial_accounting",
+    "cbf_operations_technology",
+    "cbf_quantitative_methods"
+   ],
+   "effort": {
+    "prep": 120,
+    "weekly": 300,
+    "weeks": 8
+   },
+   "eligibility": {
+    "year": 3,
+    "branch": "Chemical"
+   },
+   "window": {
+    "kind": "annual",
+    "months": [
+     1,
+     2
+    ],
+    "confirmed": {
+     "opens": "2027-01-04",
+     "closes": "2027-01-22",
+     "starts": "2027-02-01",
+     "ends": "2027-03-28"
+    }
+   },
+   "source": {
+    "name": "Illustrative institute calendar",
+    "checked": "2026-12-02"
+   }
+  },
+  {
+   "id": "CBF-18",
+   "name": "ESG report reading circle",
+   "domain": "cbf",
+   "type": "Study group",
+   "location": "On campus",
+   "about": "Meet once a week to read the sustainability report of one Indian manufacturing firm and score it against a simple checklist. By the end, each member writes a one-page review of one company.",
+   "required": {
+    "cbf_business_ethics_esg": 1
+   },
+   "exercises": [
+    "cbf_business_ethics_esg",
+    "cbf_financial_accounting",
+    "cbf_management_strategy"
+   ],
+   "effort": {
+    "prep": 30,
+    "weekly": 120,
+    "weeks": 6
+   },
+   "window": {
+    "kind": "annual",
+    "months": [
+     2,
+     2
+    ],
+    "confirmed": {
+     "opens": "2027-02-01",
+     "closes": "2027-02-12",
+     "starts": "2027-02-17",
+     "ends": "2027-03-31"
+    }
+   },
+   "source": {
+    "name": "Illustrative institute calendar",
+    "checked": "2026-12-02"
+   }
+  },
+  {
+   "id": "CBF-19",
+   "name": "Market-sizing sprint",
+   "domain": "cbf",
+   "type": "Case competition",
+   "location": "Online",
+   "about": "Every weekend for four weeks, solve one market-sizing question, such as how many solar water heaters are sold in Maharashtra a year. Post your logic tree and compare it with a classmate's.",
+   "required": {
+    "cbf_quantitative_methods": 1
+   },
+   "exercises": [
+    "cbf_consulting_problem_solving",
+    "cbf_quantitative_methods",
+    "cbf_marketing"
+   ],
+   "effort": {
+    "prep": 30,
+    "weekly": 150,
+    "weeks": 4
+   },
+   "window": {
+    "kind": "ongoing"
+   },
+   "source": {
+    "name": "Illustrative institute calendar",
+    "checked": "2026-12-02"
+   }
+  },
+  {
+   "id": "CBF-20",
+   "name": "Mess and canteen operations study",
+   "domain": "cbf",
+   "type": "Research programme",
+   "location": "On campus",
+   "about": "Study waiting times, food waste and stock ordering in one hostel mess for six weeks. Suggest two changes, test one, and present the results to the mess committee.",
+   "required": {
+    "cbf_quantitative_methods": 1,
+    "cbf_consulting_problem_solving": 1
+   },
+   "exercises": [
+    "cbf_operations_technology",
+    "cbf_consulting_problem_solving",
+    "cbf_quantitative_methods",
+    "cbf_organizational_behavior"
+   ],
+   "effort": {
+    "prep": 60,
+    "weekly": 240,
+    "weeks": 6
+   },
+   "eligibility": {
+    "year": 2
+   },
+   "window": {
+    "kind": "annual",
+    "months": [
+     7,
+     8
+    ],
+    "confirmed": {
+     "opens": "2027-07-26",
+     "closes": "2027-08-06",
+     "starts": "2027-08-16",
+     "ends": "2027-09-26"
+    }
+   },
+   "source": {
+    "name": "Illustrative institute calendar",
+    "checked": "2026-12-02"
+   }
+  },
+  {
+   "id": "CHEMICAL-01",
+   "name": "AIChE Chem-E-Car Competition",
+   "domain": "chemical",
+   "type": "Design competition",
+   "location": "Regional contest",
+   "about": "Teams design and build a small car that runs on a chemical reaction and must stop at a set distance. The stopping is controlled by a second reaction, so the team has to measure and tune kinetics carefully.",
+   "required": {
+    "chemical_reaction": 2,
+    "chemical_safety": 1
+   },
+   "exercises": [
+    "chemical_reaction",
+    "chemical_safety",
+    "chemical_energy",
+    "chemical_chemistry"
+   ],
+   "effort": {
+    "prep": 600,
+    "weekly": 360,
+    "weeks": 16
+   },
+   "eligibility": {
+    "note": "Teams compete through an AIChE student chapter and must pass AIChE's Chem-E-Car safety training. Confirm the current rules, regional dates and chapter requirements on the AIChE site."
+   },
+   "window": {
+    "kind": "announced",
+    "note": "Regional contests run in the spring; finals are held at the AIChE Annual Student Conference. AIChE posts each year's dates."
+   },
+   "source": {
+    "name": "American Institute of Chemical Engineers (AIChE)",
+    "url": "https://www.aiche.org/students/chem-e-car-competitionr",
+    "checked": "2026-12-02"
+   }
+  },
+  {
+   "id": "CHEMICAL-02",
+   "name": "AIChE Student Design Competition",
+   "domain": "chemical",
+   "type": "Plant-design contest",
+   "location": "Online",
+   "about": "Each year a company sets one open-ended plant design problem, and students submit a full design report. You size equipment, close the mass and energy balances and justify the economics.",
+   "required": {
+    "chemical_process": 3,
+    "chemical_design": 2,
+    "chemical_simulation": 1
+   },
+   "exercises": [
+    "chemical_design",
+    "chemical_simulation",
+    "chemical_economics",
+    "chemical_safety"
+   ],
+   "effort": {
+    "prep": 480,
+    "weekly": 480,
+    "weeks": 10
+   },
+   "eligibility": {
+    "note": "Entries go through AIChE student membership and a faculty adviser. Check the current year's problem, entry form and deadline on the AIChE site."
+   },
+   "window": {
+    "kind": "annual",
+    "months": [
+     1,
+     6
+    ]
+   },
+   "source": {
+    "name": "American Institute of Chemical Engineers (AIChE)",
+    "url": "https://www.aiche.org/community/awards/student-design-competition-team",
+    "checked": "2026-12-02"
+   }
+  },
+  {
+   "id": "CHEMICAL-03",
+   "name": "Science Academies' Summer Research Fellowship Programme",
+   "domain": "chemical",
+   "type": "Fellowship",
+   "location": "Host institute in India",
+   "about": "The three Indian science academies place students with a scientist or faculty guide for a summer research project. Chemical engineering guides from IITs, IISc and national labs usually take part.",
+   "required": {
+    "chemical_transport": 2,
+    "chemical_math": 2
+   },
+   "exercises": [
+    "chemical_transport",
+    "chemical_numerics",
+    "chemical_reaction"
+   ],
+   "effort": {
+    "prep": 300,
+    "weekly": 2400,
+    "weeks": 8
+   },
+   "eligibility": {
+    "note": "Student applicants need a teacher's reference. Confirm eligibility, dates and the guide list on the Indian Academy of Sciences site."
+   },
+   "window": {
+    "kind": "annual",
+    "months": [
+     10,
+     11
+    ]
+   },
+   "source": {
+    "name": "Indian Academy of Sciences",
+    "url": "https://www.ias.ac.in",
+    "checked": "2026-12-02"
+   }
+  },
+  {
+   "id": "CHEMICAL-04",
+   "name": "SURGE summer research at IIT Kanpur",
+   "domain": "chemical",
+   "type": "Research programme",
+   "location": "IIT Kanpur",
+   "about": "SURGE is an eight-week summer research programme where undergraduates work under an IIT Kanpur faculty member. Chemical engineering projects range from transport modelling to catalysis.",
+   "required": {
+    "chemical_transport": 2,
+    "chemical_computing": 1
+   },
+   "exercises": [
+    "chemical_transport",
+    "chemical_numerics",
+    "chemical_computing"
+   ],
+   "effort": {
+    "prep": 240,
+    "weekly": 2400,
+    "weeks": 8
+   },
+   "eligibility": {
+    "note": "Confirm the eligible years, CGPA rules and application dates on the SURGE website."
+   },
+   "window": {
+    "kind": "announced",
+    "note": "IIT Kanpur announces the application window on the SURGE site, usually early in the year for the summer."
+   },
+   "source": {
+    "name": "IIT Kanpur SURGE",
+    "url": "https://surge.iitk.ac.in",
+    "checked": "2026-12-02"
+   }
+  },
+  {
+   "id": "CHEMICAL-05",
+   "name": "Virtual Labs: chemical engineering experiments",
+   "domain": "chemical",
+   "type": "Virtual lab",
+   "location": "Online",
+   "about": "Run simulated chemical engineering lab experiments in the browser, such as heat exchangers, reactors and distillation. Use it to revise a lab before you do it on campus.",
+   "required": {
+    "chemical_process": 1
+   },
+   "exercises": [
+    "chemical_heat",
+    "chemical_reaction",
+    "chemical_separation"
+   ],
+   "effort": {
+    "prep": 20,
+    "weekly": 90,
+    "weeks": 4
+   },
+   "eligibility": {
+    "note": "Free and open to all. Check the site for which experiments are currently available."
+   },
+   "window": {
+    "kind": "ongoing"
+   },
+   "source": {
+    "name": "Virtual Labs, Ministry of Education",
+    "url": "https://www.vlab.co.in",
+    "checked": "2026-12-02"
+   }
+  },
+  {
+   "id": "CHEMICAL-06",
+   "name": "NPTEL course in mass transfer or process control",
+   "domain": "chemical",
+   "type": "Online course",
+   "location": "Online",
+   "about": "Take a twelve-week NPTEL course taught by IIT faculty, with weekly assignments and an optional proctored exam. Mass transfer and process control courses pair well with semester 5 and 6.",
+   "required": {
+    "chemical_math": 1,
+    "chemical_process": 2
+   },
+   "exercises": [
+    "chemical_mass_transfer",
+    "chemical_control",
+    "chemical_separation"
+   ],
+   "effort": {
+    "prep": 30,
+    "weekly": 240,
+    "weeks": 12
+   },
+   "eligibility": {
+    "note": "Enrolment is free; the certificate exam has a fee. Confirm course list, dates and exam fee on the NPTEL site."
+   },
+   "window": {
+    "kind": "announced",
+    "note": "NPTEL opens enrolment before each January and July semester."
+   },
+   "source": {
+    "name": "NPTEL",
+    "url": "https://nptel.ac.in",
+    "checked": "2026-12-02"
+   }
+  },
+  {
+   "id": "CHEMICAL-07",
+   "name": "FOSSEE DWSIM Flowsheeting Project",
+   "domain": "chemical",
+   "type": "Simulation challenge",
+   "location": "Online",
+   "about": "Take a flowsheet from a textbook, paper or old project report and rebuild it in the open-source simulator DWSIM. FOSSEE at IIT Bombay reviews the submission and gives a certificate if it is accepted.",
+   "required": {
+    "chemical_process": 2,
+    "chemical_thermo": 2
+   },
+   "exercises": [
+    "chemical_simulation",
+    "chemical_design",
+    "chemical_thermo"
+   ],
+   "effort": {
+    "prep": 240,
+    "weekly": 240,
+    "weeks": 6
+   },
+   "eligibility": {
+    "note": "Check that your flowsheet is not already completed or in progress, and confirm the current submission rules on the FOSSEE page."
+   },
+   "window": {
+    "kind": "ongoing"
+   },
+   "source": {
+    "name": "FOSSEE, IIT Bombay",
+    "url": "https://dwsim.fossee.in/flowsheeting-project",
+    "checked": "2026-12-02"
+   }
+  },
+  {
+   "id": "CHEMICAL-08",
+   "name": "FOSSEE OpenFOAM Case Study Project",
+   "domain": "chemical",
+   "type": "Simulation challenge",
+   "location": "Online",
+   "about": "Set up and solve a flow or heat transfer case in OpenFOAM and submit the case files with a short report. Accepted case studies are published on the FOSSEE CFD site.",
+   "required": {
+    "chemical_fluid": 2,
+    "chemical_computing": 2
+   },
+   "exercises": [
+    "chemical_cfd",
+    "chemical_fluid",
+    "chemical_heat",
+    "chemical_numerics"
+   ],
+   "effort": {
+    "prep": 600,
+    "weekly": 300,
+    "weeks": 8
+   },
+   "eligibility": {
+    "note": "Confirm the proposal steps and current terms on the FOSSEE CFD site before you start."
+   },
+   "window": {
+    "kind": "ongoing"
+   },
+   "source": {
+    "name": "FOSSEE, IIT Bombay",
+    "url": "https://cfd.fossee.in",
+    "checked": "2026-12-02"
+   }
+  },
+  {
+   "id": "CHEMICAL-09",
+   "name": "MIT OpenCourseWare reaction engineering course",
+   "domain": "chemical",
+   "type": "Online course",
+   "location": "Self-paced",
+   "about": "Work through the lecture notes and problem sets of an MIT chemical engineering course on reaction engineering. Solve the problem sets in Python to build both theory and coding practice.",
+   "required": {
+    "chemical_reaction": 2,
+    "chemical_math": 2
+   },
+   "exercises": [
+    "chemical_reaction",
+    "chemical_reactor",
+    "chemical_numerics"
+   ],
+   "effort": {
+    "prep": 30,
+    "weekly": 240,
+    "weeks": 10
+   },
+   "eligibility": {
+    "note": "Free, with no sign-up. Check which course materials are currently posted on the OCW site."
+   },
+   "window": {
+    "kind": "ongoing"
+   },
+   "source": {
+    "name": "MIT OpenCourseWare",
+    "url": "https://ocw.mit.edu",
+    "checked": "2026-12-02"
+   }
+  },
+  {
+   "id": "CHEMICAL-10",
+   "name": "Spoken Tutorial series on DWSIM",
+   "domain": "chemical",
+   "type": "Online course",
+   "location": "Self-paced",
+   "about": "Learn DWSIM step by step through short screen-recorded tutorials from IIT Bombay. Each tutorial builds one small flowsheet, from a mixer to a distillation column.",
+   "required": {
+    "chemical_process": 1
+   },
+   "exercises": [
+    "chemical_simulation",
+    "chemical_thermo",
+    "chemical_separation"
+   ],
+   "effort": {
+    "prep": 15,
+    "weekly": 120,
+    "weeks": 4
+   },
+   "eligibility": {
+    "note": "Free to watch. Confirm the current tutorial list and any certificate test on the Spoken Tutorial site."
+   },
+   "window": {
+    "kind": "ongoing"
+   },
+   "source": {
+    "name": "Spoken Tutorial, IIT Bombay",
+    "url": "https://spoken-tutorial.org",
+    "checked": "2026-12-02"
+   }
+  },
+  {
+   "id": "CHEMICAL-11",
+   "name": "Department plant-design contest",
+   "domain": "chemical",
+   "type": "Plant-design contest",
+   "location": "On campus",
+   "about": "Teams of three design a 50 tonne-per-day ethyl acetate plant and present a flowsheet, equipment list and cost estimate. A panel of faculty and alumni judges the designs.",
+   "required": {
+    "chemical_process": 2,
+    "chemical_design": 1
+   },
+   "exercises": [
+    "chemical_design",
+    "chemical_simulation",
+    "chemical_economics"
+   ],
+   "effort": {
+    "prep": 120,
+    "weekly": 300,
+    "weeks": 5
+   },
+   "eligibility": {
+    "year": 3,
+    "branch": "Chemical",
+    "team": [
+     3,
+     4
+    ]
+   },
+   "window": {
+    "kind": "annual",
+    "months": [
+     1,
+     2
+    ],
+    "confirmed": {
+     "opens": "2027-01-11",
+     "closes": "2027-01-29",
+     "starts": "2027-02-01",
+     "ends": "2027-03-07"
+    }
+   },
+   "source": {
+    "name": "Illustrative institute calendar",
+    "checked": "2026-12-02"
+   }
+  },
+  {
+   "id": "CHEMICAL-12",
+   "name": "Shell-and-tube exchanger rating sprint",
+   "domain": "chemical",
+   "type": "Simulation challenge",
+   "location": "On campus",
+   "about": "Rate a given shell-and-tube exchanger by hand with the Kern method, then check your answer in DWSIM. The closest answer with the clearest working wins.",
+   "required": {
+    "chemical_heat": 2,
+    "chemical_fluid": 1
+   },
+   "exercises": [
+    "chemical_heat",
+    "chemical_simulation",
+    "chemical_fluid"
+   ],
+   "effort": {
+    "prep": 60,
+    "weekly": 180,
+    "weeks": 2
+   },
+   "eligibility": {
+    "year": 3,
+    "branch": "Chemical"
+   },
+   "window": {
+    "kind": "annual",
+    "months": [
+     2,
+     3
+    ],
+    "confirmed": {
+     "opens": "2027-02-15",
+     "closes": "2027-02-26",
+     "starts": "2027-03-01",
+     "ends": "2027-03-14"
+    }
+   },
+   "source": {
+    "name": "Illustrative institute calendar",
+    "checked": "2026-12-02"
+   }
+  },
+  {
+   "id": "CHEMICAL-13",
+   "name": "Pilot distillation column study",
+   "domain": "chemical",
+   "type": "Institute project",
+   "location": "On campus",
+   "about": "Run the department's pilot packed column with a methanol-water mix at three reflux ratios. Compare the measured top purity with a McCabe-Thiele estimate.",
+   "required": {
+    "chemical_mass_transfer": 2,
+    "chemical_thermo": 2
+   },
+   "exercises": [
+    "chemical_separation",
+    "chemical_mass_transfer",
+    "chemical_safety"
+   ],
+   "effort": {
+    "prep": 90,
+    "weekly": 240,
+    "weeks": 6
+   },
+   "eligibility": {
+    "year": 3,
+    "branch": "Chemical"
+   },
+   "window": {
+    "kind": "annual",
+    "months": [
+     1,
+     2
+    ],
+    "confirmed": {
+     "opens": "2027-01-18",
+     "closes": "2027-01-29",
+     "starts": "2027-02-08",
+     "ends": "2027-03-21"
+    }
+   },
+   "source": {
+    "name": "Illustrative institute calendar",
+    "checked": "2026-12-02"
+   }
+  },
+  {
+   "id": "CHEMICAL-14",
+   "name": "Python model of a jacketed CSTR",
+   "domain": "chemical",
+   "type": "Portfolio project",
+   "location": "Self-paced",
+   "about": "Write a Python model of an exothermic CSTR with a cooling jacket and find its steady states. Add a PI controller on jacket flow and show how it handles a feed temperature step.",
+   "required": {
+    "chemical_reaction": 2,
+    "chemical_computing": 1
+   },
+   "exercises": [
+    "chemical_reactor",
+    "chemical_control",
+    "chemical_numerics",
+    "chemical_computing"
+   ],
+   "effort": {
+    "prep": 60,
+    "weekly": 180,
+    "weeks": 4
+   },
+   "window": {
+    "kind": "ongoing"
+   },
+   "source": {
+    "name": "Illustrative institute calendar",
+    "checked": "2026-12-02"
+   }
+  },
+  {
+   "id": "CHEMICAL-15",
+   "name": "HAZOP workshop on the pilot reactor rig",
+   "domain": "chemical",
+   "type": "Workshop",
+   "location": "On campus",
+   "about": "Learn guide words and deviation tables, then run a real HAZOP session on the department's batch reactor rig. Each team writes up its worksheet and three safety recommendations.",
+   "required": {
+    "chemical_safety": 1,
+    "chemical_process": 1
+   },
+   "exercises": [
+    "chemical_safety",
+    "chemical_design",
+    "chemical_reactor"
+   ],
+   "effort": {
+    "prep": 45,
+    "weekly": 240,
+    "weeks": 2
+   },
+   "eligibility": {
+    "year": 3,
+    "branch": "Chemical"
+   },
+   "window": {
+    "kind": "annual",
+    "months": [
+     3,
+     4
+    ],
+    "confirmed": {
+     "opens": "2027-03-15",
+     "closes": "2027-03-26",
+     "starts": "2027-04-03",
+     "ends": "2027-04-11"
+    }
+   },
+   "source": {
+    "name": "Illustrative institute calendar",
+    "checked": "2026-12-02"
+   }
+  },
+  {
+   "id": "CHEMICAL-16",
+   "name": "Kinetics data-fitting challenge",
+   "domain": "chemical",
+   "type": "Simulation challenge",
+   "location": "Online",
+   "about": "You get noisy concentration-time data from a batch reactor and must find the rate law and Arrhenius constants. Entries are scored on parameter error and on how well you explain your method.",
+   "required": {
+    "chemical_reaction": 2,
+    "chemical_numerics": 1
+   },
+   "exercises": [
+    "chemical_reaction",
+    "chemical_data_science",
+    "chemical_numerics"
+   ],
+   "effort": {
+    "prep": 60,
+    "weekly": 240,
+    "weeks": 2
+   },
+   "eligibility": {
+    "year": 2,
+    "branch": "Chemical"
+   },
+   "window": {
+    "kind": "annual",
+    "months": [
+     8,
+     9
+    ],
+    "confirmed": {
+     "opens": "2027-08-16",
+     "closes": "2027-08-27",
+     "starts": "2027-08-30",
+     "ends": "2027-09-12"
+    }
+   },
+   "source": {
+    "name": "Illustrative institute calendar",
+    "checked": "2026-12-02"
+   }
+  },
+  {
+   "id": "CHEMICAL-17",
+   "name": "Campus sewage treatment plant study",
+   "domain": "chemical",
+   "type": "Institute project",
+   "location": "On campus",
+   "about": "Sample the campus sewage treatment plant weekly and measure BOD, COD and suspended solids. Find which unit removes the most load and suggest one change to the aeration schedule.",
+   "required": {
+    "chemical_chemistry": 2,
+    "chemical_process": 1
+   },
+   "exercises": [
+    "chemical_environment",
+    "chemical_bioprocess",
+    "chemical_mass_transfer"
+   ],
+   "effort": {
+    "prep": 60,
+    "weekly": 240,
+    "weeks": 8
+   },
+   "eligibility": {
+    "year": 3,
+    "branch": "Chemical"
+   },
+   "window": {
+    "kind": "annual",
+    "months": [
+     1,
+     1
+    ],
+    "confirmed": {
+     "opens": "2027-01-04",
+     "closes": "2027-01-15",
+     "starts": "2027-01-25",
+     "ends": "2027-03-21"
+    }
+   },
+   "source": {
+    "name": "Illustrative institute calendar",
+    "checked": "2026-12-02"
+   }
+  },
+  {
+   "id": "CHEMICAL-18",
+   "name": "Energy audit of the hostel hot-water boilers",
+   "domain": "chemical",
+   "type": "Institute project",
+   "location": "On campus",
+   "about": "Measure fuel use, flue gas temperature and water flow on the hostel boilers to estimate their efficiency. Propose a heat recovery step and its payback time.",
+   "required": {
+    "chemical_heat": 2,
+    "chemical_thermo": 1
+   },
+   "exercises": [
+    "chemical_energy",
+    "chemical_heat",
+    "chemical_economics"
+   ],
+   "effort": {
+    "prep": 60,
+    "weekly": 180,
+    "weeks": 6
+   },
+   "eligibility": {
+    "year": 3,
+    "branch": "Chemical"
+   },
+   "window": {
+    "kind": "annual",
+    "months": [
+     7,
+     8
+    ],
+    "confirmed": {
+     "opens": "2027-07-26",
+     "closes": "2027-08-06",
+     "starts": "2027-08-16",
+     "ends": "2027-09-26"
+    }
+   },
+   "source": {
+    "name": "Illustrative institute calendar",
+    "checked": "2026-12-02"
+   }
+  },
+  {
+   "id": "CHEMICAL-19",
+   "name": "Cost estimate for a small biodiesel plant",
+   "domain": "chemical",
+   "type": "Portfolio project",
+   "location": "Self-paced",
+   "about": "Build a spreadsheet cost model for a 10 tonne-per-day biodiesel plant using used cooking oil. Show capital cost, operating cost and how the profit changes with oil price.",
+   "required": {
+    "chemical_process": 2
+   },
+   "exercises": [
+    "chemical_economics",
+    "chemical_design",
+    "chemical_optimization"
+   ],
+   "effort": {
+    "prep": 45,
+    "weekly": 150,
+    "weeks": 4
+   },
+   "window": {
+    "kind": "ongoing"
+   },
+   "source": {
+    "name": "Illustrative institute calendar",
+    "checked": "2026-12-02"
+   }
+  },
+  {
+   "id": "CHEMICAL-20",
+   "name": "Summer research in the catalysis lab",
+   "domain": "chemical",
+   "type": "Research programme",
+   "location": "On campus",
+   "about": "Spend the summer in the department's catalysis lab preparing and testing a supported metal catalyst. You will learn catalyst synthesis, a fixed-bed test and basic gas chromatography.",
+   "required": {
+    "chemical_chemistry": 2,
+    "chemical_reaction": 2
+   },
+   "exercises": [
+    "chemical_catalysis",
+    "chemical_reaction",
+    "chemical_materials"
+   ],
+   "effort": {
+    "prep": 180,
+    "weekly": 1800,
+    "weeks": 8
+   },
+   "eligibility": {
+    "year": 3,
+    "branch": "Chemical"
+   },
+   "window": {
+    "kind": "annual",
+    "months": [
+     2,
+     3
+    ],
+    "confirmed": {
+     "opens": "2027-02-22",
+     "closes": "2027-03-12",
+     "starts": "2027-05-17",
+     "ends": "2027-07-09"
+    }
+   },
+   "source": {
+    "name": "Illustrative institute calendar",
+    "checked": "2026-12-02"
+   }
+  }
+ ]
+}

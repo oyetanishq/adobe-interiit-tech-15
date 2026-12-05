@@ -1,0 +1,152 @@
+# Question seed report
+
+From `/Users/tanishqsingh/Documents/projects/adobe-final-boss/question-generation/out/bank`.
+
+| Domain | MCQ | Written | Practical | Topics |
+|---|---|---|---|---|
+| aiml | 909 | 104 | 161 | 76 |
+| cbf | 238 | 32 | 42 | 20 |
+| chemical | 239 | 25 | 48 | 20 |
+| sde | 252 | 33 | 44 | 21 |
+
+Skipped (no options or no answer): 0
+
+## Questions per topic
+
+- `aiml_classical_ml.ab_testing`: 16
+- `aiml_classical_ml.decision_trees_ensembles`: 16
+- `aiml_classical_ml.dimensionality_reduction_pca`: 14
+- `aiml_classical_ml.glm_generative_classifiers`: 15
+- `aiml_classical_ml.gradient_descent`: 16
+- `aiml_classical_ml.linear_regression`: 16
+- `aiml_classical_ml.logistic_regression`: 16
+- `aiml_classical_ml.ml_fundamentals`: 16
+- `aiml_classical_ml.model_evaluation_selection`: 16
+- `aiml_classical_ml.regularization`: 16
+- `aiml_classical_ml.svm_kernels`: 15
+- `aiml_classical_ml.time_series_forecasting`: 16
+- `aiml_classical_ml.unsupervised_clustering`: 16
+- `aiml_computer_vision.classical_computer_vision`: 14
+- `aiml_computer_vision.multimodal_vision_language`: 15
+- `aiml_computer_vision.object_detection_segmentation`: 14
+- `aiml_computer_vision.vision_advanced_topics`: 16
+- `aiml_deep_learning.attention_transformers`: 14
+- `aiml_deep_learning.backpropagation_autodiff`: 16
+- `aiml_deep_learning.cnn`: 16
+- `aiml_deep_learning.dl_framework_internals`: 16
+- `aiml_deep_learning.generative_models_deep`: 15
+- `aiml_deep_learning.neural_network_basics`: 15
+- `aiml_deep_learning.practical_deep_learning`: 16
+- `aiml_deep_learning.pytorch_framework`: 16
+- `aiml_deep_learning.rnn_sequence_models`: 15
+- `aiml_deep_learning.training_deep_networks`: 16
+- `aiml_gpu_systems.distributed_training_parallelism`: 14
+- `aiml_gpu_systems.gpu_cuda_fundamentals`: 15
+- `aiml_gpu_systems.gpu_kernel_optimization`: 15
+- `aiml_graph_ml.gnn_advanced`: 14
+- `aiml_graph_ml.gnn_basics`: 16
+- `aiml_graph_ml.graph_fundamentals_features`: 16
+- `aiml_graph_ml.graph_mining_community`: 16
+- `aiml_graph_ml.knowledge_graphs`: 16
+- `aiml_graph_ml.node_embeddings_pagerank`: 15
+- `aiml_llm_apps_agents.llm_agents_tool_use`: 16
+- `aiml_llm_apps_agents.llm_application_development`: 14
+- `aiml_llm_apps_agents.prompt_engineering`: 15
+- `aiml_llm_apps_agents.rag_vector_search`: 16
+- `aiml_math_statistics.eigen_decomposition`: 15
+- `aiml_math_statistics.linear_algebra_core`: 14
+- `aiml_math_statistics.markov_chains`: 15
+- `aiml_math_statistics.multivariable_calculus`: 15
+- `aiml_math_statistics.probability_distributions`: 16
+- `aiml_math_statistics.svd_matrix_decomp`: 16
+- `aiml_mlops_ml_systems.ml_engineering_practices`: 16
+- `aiml_mlops_ml_systems.ml_system_design`: 16
+- `aiml_mlops_ml_systems.mlops_experiment_pipelines`: 16
+- `aiml_mlops_ml_systems.model_deployment_monitoring`: 16
+- `aiml_nlp_llms.classical_nlp`: 16
+- `aiml_nlp_llms.fine_tuning_llms`: 13
+- `aiml_nlp_llms.llm_evaluation_monitoring`: 16
+- `aiml_nlp_llms.llm_inference_efficiency`: 15
+- `aiml_nlp_llms.llm_post_training_alignment`: 14
+- `aiml_nlp_llms.llm_pretraining_scaling`: 14
+- `aiml_nlp_llms.word_embeddings_lm`: 16
+- `aiml_probabilistic_ml.approximate_inference`: 16
+- `aiml_probabilistic_ml.latent_variable_em`: 15
+- `aiml_python_data.data_visualization`: 15
+- `aiml_python_data.numpy_scientific_python`: 16
+- `aiml_python_data.pandas_data_wrangling`: 16
+- `aiml_python_data.python_programming`: 16
+- `aiml_python_data.sql_databases`: 16
+- `aiml_recommenders_data_mining.data_mining_massive_data`: 16
+- `aiml_recommenders_data_mining.recommender_systems`: 15
+- `aiml_reinforcement_learning.policy_gradient_rl`: 16
+- `aiml_reinforcement_learning.rl_advanced`: 15
+- `aiml_reinforcement_learning.rl_foundations_mdp`: 16
+- `aiml_reinforcement_learning.value_based_rl`: 16
+- `aiml_responsible_ai_career.applied_practice_projects`: 16
+- `aiml_responsible_ai_career.ml_interview_prep`: 16
+- `aiml_responsible_ai_career.model_interpretability`: 16
+- `aiml_responsible_ai_career.open_source_contribution`: 16
+- `aiml_responsible_ai_career.research_skills`: 15
+- `aiml_responsible_ai_career.responsible_ai_fairness`: 16
+- `cbf_business_ethics_esg.employment_ethics_rights`: 16
+- `cbf_consulting_problem_solving.case_interview_structuring`: 16
+- `cbf_corporate_finance.capital_budgeting_npv_irr`: 16
+- `cbf_corporate_finance.corporate_structure_governance`: 15
+- `cbf_corporate_finance.cost_of_capital_and_raising_capital`: 15
+- `cbf_corporate_finance.dcf_valuation_damodaran`: 16
+- `cbf_financial_accounting.accounting_cycle_journal_entries`: 15
+- `cbf_financial_accounting.accounting_role_and_financial_statements`: 15
+- `cbf_financial_accounting.cash_flow_statement`: 15
+- `cbf_investments_markets.behavioral_finance`: 16
+- `cbf_investments_markets.bond_valuation_fixed_income`: 16
+- `cbf_investments_markets.currency_commodity_markets`: 16
+- `cbf_investments_markets.efficient_markets`: 16
+- `cbf_managerial_accounting.abc_and_absorption_costing`: 15
+- `cbf_managerial_accounting.cost_volume_profit_analysis`: 15
+- `cbf_marketing.buyer_behavior`: 16
+- `cbf_marketing.digital_marketing`: 16
+- `cbf_marketing.distribution_retailing`: 15
+- `cbf_organizational_behavior.conflict_negotiation_power`: 16
+- `cbf_organizational_behavior.diversity_in_organizations`: 16
+- `chemical_bioprocess.biochemical_reactors`: 16
+- `chemical_bioprocess.bioprocess_engineering`: 16
+- `chemical_catalysis.catalysis_deactivation`: 16
+- `chemical_cfd.cfd_flow_cases`: 16
+- `chemical_cfd.cfd_setup_openfoam`: 16
+- `chemical_chemistry.acid_base_titration`: 16
+- `chemical_chemistry.atomic_structure_periodic_trends`: 14
+- `chemical_chemistry.chemical_equilibrium`: 16
+- `chemical_computing.comsol_multiphysics`: 15
+- `chemical_control.advanced_control`: 15
+- `chemical_design.chemical_process_design`: 15
+- `chemical_design.chemical_process_industries`: 16
+- `chemical_environment.air_pollution_control`: 15
+- `chemical_fluid.bernoulli_mechanical_energy`: 16
+- `chemical_fluid.boundary_layers`: 16
+- `chemical_particle.comminution`: 16
+- `chemical_reactor.catalytic_reactor_design`: 16
+- `chemical_separation.absorption_columns`: 15
+- `chemical_separation.adsorption_isotherms`: 16
+- `chemical_separation.batch_distillation_azeotropes`: 15
+- `sde_data_structures_and_algorithms.algorithm_efficiency`: 16
+- `sde_data_structures_and_algorithms.algorithms_theory`: 15
+- `sde_data_structures_and_algorithms.backtracking_recursion`: 16
+- `sde_data_structures_and_algorithms.balanced_search_trees`: 16
+- `sde_data_structures_and_algorithms.competitive_programming_practice`: 16
+- `sde_data_structures_and_algorithms.graph_traversal`: 16
+- `sde_operating_systems.computer_architecture_from_gates`: 16
+- `sde_operating_systems.computer_systems_intro`: 15
+- `sde_operating_systems.cpu_scheduling`: 16
+- `sde_operating_systems.deadlocks`: 16
+- `sde_parallel_computing.cpu_pipelining_and_cache`: 16
+- `sde_programming.basic_algorithms_gcd`: 16
+- `sde_programming.c_and_memory_basics`: 15
+- `sde_programming.cpp_programming`: 15
+- `sde_security.cryptography`: 16
+- `sde_software_engineering.abstract_data_types_invariants`: 15
+- `sde_software_engineering.concurrency_and_events`: 15
+- `sde_software_engineering.debugging_and_testing`: 16
+- `sde_software_engineering.design_patterns_and_practices`: 15
+- `sde_systems_and_databases.databases_and_sql`: 16
+- `sde_web_development.backend_apis_nodejs`: 16

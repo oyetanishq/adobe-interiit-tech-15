@@ -1,0 +1,213 @@
+id,email,role,name,onboarded_at,buddy
+1,nikhil.kulkarni@mycollege.edu,student,Nikhil Kulkarni,2026-10-23 19:00:00+00,owl
+2,tanvi.deshpande@mycollege.edu,student,Tanvi Deshpande,2026-10-23 19:00:00+00,fox
+3,arnav.chopra@mycollege.edu,student,Arnav Chopra,2026-10-23 19:00:00+00,dragon
+4,riya.malhotra@mycollege.edu,student,Riya Malhotra,2026-10-23 19:00:00+00,cat
+5,kunal.bhatt@mycollege.edu,student,Kunal Bhatt,2026-10-23 19:00:00+00,rabbit
+6,ayesha.siddiqui@mycollege.edu,student,Ayesha Siddiqui,2026-12-01 19:00:00+00,penguin
+7,lavanya.subramanian@mycollege.edu,student,Lavanya Subramanian,2026-10-23 19:00:00+00,owl
+8,harsh.agarwal@mycollege.edu,student,Harsh Agarwal,2026-10-23 19:00:00+00,fox
+9,meghna.chatterjee@mycollege.edu,student,Meghna Chatterjee,2026-10-23 19:00:00+00,cat
+10,dev.menon@mycollege.edu,student,Dev Menon,2026-12-01 19:00:00+00,dragon
+11,fatima.sheikh@mycollege.edu,student,Fatima Sheikh,2026-10-23 19:00:00+00,penguin
+12,kavya.reddy@mycollege.edu,student,Kavya Reddy,2026-10-23 19:00:00+00,owl
+13,siddharth.joshi@mycollege.edu,student,Siddharth Joshi,2026-10-23 19:00:00+00,fox
+14,nandini.ghosh@mycollege.edu,student,Nandini Ghosh,2026-10-23 19:00:00+00,cat
+15,sneha.pillai@mycollege.edu,student,Sneha Pillai,2026-10-23 19:00:00+00,rabbit
+16,pranav.shetty@mycollege.edu,student,Pranav Shetty,2026-10-23 19:00:00+00,dragon
+17,aditya.verma@mycollege.edu,student,Aditya Verma,2026-10-23 19:00:00+00,fox
+18,pooja.nambiar@mycollege.edu,student,Pooja Nambiar,2026-10-23 19:00:00+00,penguin
+19,yash.tiwari@mycollege.edu,student,Yash Tiwari,2026-12-01 19:00:00+00,owl
+20,rahul.mishra@mycollege.edu,student,Rahul Mishra,2026-12-01 19:00:00+00,cat
+21,aarohi.singhal@mycollege.edu,student,Aarohi Singhal,,penguin
+22,jai.kohli@mycollege.edu,student,Jai Kohli,,penguin
+23,aniket.mathur@mycollege.edu,student,Aniket Mathur,,penguin
+24,jhanvi.sarkar@mycollege.edu,student,Jhanvi Sarkar,,penguin
+25,ritvik.choudhary@mycollege.edu,student,Ritvik Choudhary,,penguin
+26,kajal.thakur@mycollege.edu,student,Kajal Thakur,,penguin
+27,vedant.chandra@mycollege.edu,student,Vedant Chandra,,penguin
+28,kirti.acharya@mycollege.edu,student,Kirti Acharya,,penguin
+29,nidhi.kaur@mycollege.edu,student,Nidhi Kaur,,penguin
+30,amrita.mahajan@mycollege.edu,student,Amrita Mahajan,,penguin
+31,abhinav.oberoi@mycollege.edu,student,Abhinav Oberoi,,penguin
+32,sarthak.mahajan@mycollege.edu,student,Sarthak Mahajan,,penguin
+33,chirag.ahuja@mycollege.edu,student,Chirag Ahuja,,penguin
+34,anirudh.kaul@mycollege.edu,student,Anirudh Kaul,,penguin
+35,karthik.gowda@mycollege.edu,student,Karthik Gowda,,penguin
+36,sara.kaur@mycollege.edu,student,Sara Kaur,,penguin
+37,karthik.singhal@mycollege.edu,student,Karthik Singhal,,penguin
+38,imran.sarkar@mycollege.edu,student,Imran Sarkar,,penguin
+39,krish.goswami@mycollege.edu,student,Krish Goswami,,penguin
+40,atharv.singhal@mycollege.edu,student,Atharv Singhal,,penguin
+41,anirudh.venkatesh@mycollege.edu,student,Anirudh Venkatesh,,penguin
+42,mitali.bajaj@mycollege.edu,student,Mitali Bajaj,,penguin
+43,mansi.mathur@mycollege.edu,student,Mansi Mathur,,penguin
+44,nidhi.naik@mycollege.edu,student,Nidhi Naik,,penguin
+45,niharika.naik@mycollege.edu,student,Niharika Naik,,penguin
+46,hemant.bhardwaj@mycollege.edu,student,Hemant Bhardwaj,,penguin
+47,devika.trivedi@mycollege.edu,student,Devika Trivedi,,penguin
+48,priya.prasad@mycollege.edu,student,Priya Prasad,,penguin
+49,aparna.dutta@mycollege.edu,student,Aparna Dutta,,penguin
+50,shruti.singhal@mycollege.edu,student,Shruti Singhal,,penguin
+51,naina.wadhwa@mycollege.edu,student,Naina Wadhwa,,penguin
+52,vaishnavi.shukla@mycollege.edu,student,Vaishnavi Shukla,,penguin
+53,zubin.sahni@mycollege.edu,student,Zubin Sahni,,penguin
+54,aarohi.roy@mycollege.edu,student,Aarohi Roy,,penguin
+55,darshan.rawat@mycollege.edu,student,Darshan Rawat,,penguin
+56,gaurav.kaul@mycollege.edu,student,Gaurav Kaul,,penguin
+57,rehan.mehra@mycollege.edu,student,Rehan Mehra,,penguin
+58,samiksha.mehra@mycollege.edu,student,Samiksha Mehra,,penguin
+59,shubham.sethi@mycollege.edu,student,Shubham Sethi,,penguin
+60,sarthak.raman@mycollege.edu,student,Sarthak Raman,,penguin
+61,dhruv.goel@mycollege.edu,student,Dhruv Goel,,penguin
+62,tara.bajaj@mycollege.edu,student,Tara Bajaj,,penguin
+63,rehan.chauhan@mycollege.edu,student,Rehan Chauhan,,penguin
+64,karan.rathore@mycollege.edu,student,Karan Rathore,,penguin
+65,manav.thakur@mycollege.edu,student,Manav Thakur,,penguin
+66,rhea.venkatesh@mycollege.edu,student,Rhea Venkatesh,,penguin
+67,aishwarya.choudhary@mycollege.edu,student,Aishwarya Choudhary,,penguin
+68,deepika.bhardwaj@mycollege.edu,student,Deepika Bhardwaj,,penguin
+69,manav.mittal@mycollege.edu,student,Manav Mittal,,penguin
+70,samiksha.kapoor@mycollege.edu,student,Samiksha Kapoor,,penguin
+71,mayank.bajaj@mycollege.edu,student,Mayank Bajaj,,penguin
+72,shruti.venkatesh@mycollege.edu,student,Shruti Venkatesh,,penguin
+73,alisha.gowda@mycollege.edu,student,Alisha Gowda,,penguin
+74,amit.paul@mycollege.edu,student,Amit Paul,,penguin
+75,amit.bhardwaj@mycollege.edu,student,Amit Bhardwaj,,penguin
+76,ojas.chawla@mycollege.edu,student,Ojas Chawla,,penguin
+77,deepak.singhal@mycollege.edu,student,Deepak Singhal,,penguin
+78,afreen.raman@mycollege.edu,student,Afreen Raman,,penguin
+79,tanya.singhal@mycollege.edu,student,Tanya Singhal,,penguin
+80,omkar.chawla@mycollege.edu,student,Omkar Chawla,,penguin
+81,avni.vaidya@mycollege.edu,student,Avni Vaidya,,penguin
+82,ankita.shukla@mycollege.edu,student,Ankita Shukla,,penguin
+83,akanksha.srivastava@mycollege.edu,student,Akanksha Srivastava,,penguin
+84,krish.mathur@mycollege.edu,student,Krish Mathur,,penguin
+85,chirag.jha@mycollege.edu,student,Chirag Jha,,penguin
+86,sakshi.dasgupta@mycollege.edu,student,Sakshi Dasgupta,,penguin
+87,naveen.banerjee@mycollege.edu,student,Naveen Banerjee,,penguin
+88,sanya.chauhan@mycollege.edu,student,Sanya Chauhan,,penguin
+89,arjit.narang@mycollege.edu,student,Arjit Narang,,penguin
+90,rishabh.naidu@mycollege.edu,student,Rishabh Naidu,,penguin
+91,ankita.prasad@mycollege.edu,student,Ankita Prasad,,penguin
+92,pragya.roy@mycollege.edu,student,Pragya Roy,,penguin
+93,akanksha.dasgupta@mycollege.edu,student,Akanksha Dasgupta,,penguin
+94,naveen.mehra@mycollege.edu,student,Naveen Mehra,,penguin
+95,sanya.rathore@mycollege.edu,student,Sanya Rathore,,penguin
+96,aryan.kohli@mycollege.edu,student,Aryan Kohli,,penguin
+97,aryan.mukherjee@mycollege.edu,student,Aryan Mukherjee,,penguin
+98,sara.hegde@mycollege.edu,student,Sara Hegde,,penguin
+99,ira.kohli@mycollege.edu,student,Ira Kohli,,penguin
+100,imran.lal@mycollege.edu,student,Imran Lal,,penguin
+101,ashwin.khanna@mycollege.edu,student,Ashwin Khanna,,penguin
+102,chetan.gowda@mycollege.edu,student,Chetan Gowda,,penguin
+103,srishti.sarkar@mycollege.edu,student,Srishti Sarkar,,penguin
+104,yamini.kohli@mycollege.edu,student,Yamini Kohli,,penguin
+105,alisha.vyas@mycollege.edu,student,Alisha Vyas,,penguin
+106,shubham.arora@mycollege.edu,student,Shubham Arora,,penguin
+107,esha.dubey@mycollege.edu,student,Esha Dubey,,penguin
+108,rishabh.wadhwa@mycollege.edu,student,Rishabh Wadhwa,,penguin
+109,palak.dsouza@mycollege.edu,student,Palak D'Souza,,penguin
+110,avni.naik@mycollege.edu,student,Avni Naik,,penguin
+111,amrita.sethi@mycollege.edu,student,Amrita Sethi,,penguin
+112,tanmay.gowda@mycollege.edu,student,Tanmay Gowda,,penguin
+113,vidhi.dutta@mycollege.edu,student,Vidhi Dutta,,penguin
+114,madhav.kamath@mycollege.edu,student,Madhav Kamath,,penguin
+115,srishti.prasad@mycollege.edu,student,Srishti Prasad,,penguin
+116,deepika.goel@mycollege.edu,student,Deepika Goel,,penguin
+117,ojas.raman@mycollege.edu,student,Ojas Raman,,penguin
+118,zainab.thakur@mycollege.edu,student,Zainab Thakur,,penguin
+119,chetan.kaur@mycollege.edu,student,Chetan Kaur,,penguin
+120,sakshi.pawar@mycollege.edu,student,Sakshi Pawar,,penguin
+121,simran.goel@mycollege.edu,student,Simran Goel,,penguin
+122,aman.dutta@mycollege.edu,student,Aman Dutta,,penguin
+123,neel.bhardwaj@mycollege.edu,student,Neel Bhardwaj,,penguin
+124,shivam.mittal@mycollege.edu,student,Shivam Mittal,,penguin
+125,ankit.jha@mycollege.edu,student,Ankit Jha,,penguin
+126,mohit.lal@mycollege.edu,student,Mohit Lal,,penguin
+127,sumit.dasgupta@mycollege.edu,student,Sumit Dasgupta,,penguin
+128,rashi.goel@mycollege.edu,student,Rashi Goel,,penguin
+129,jhanvi.choudhary@mycollege.edu,student,Jhanvi Choudhary,,penguin
+130,tejas.singhal@mycollege.edu,student,Tejas Singhal,,penguin
+131,mihir.arora@mycollege.edu,student,Mihir Arora,,penguin
+132,hrithik.banerjee@mycollege.edu,student,Hrithik Banerjee,,penguin
+133,vaishnavi.raman@mycollege.edu,student,Vaishnavi Raman,,penguin
+134,rashi.oberoi@mycollege.edu,student,Rashi Oberoi,,penguin
+135,harini.kohli@mycollege.edu,student,Harini Kohli,,penguin
+136,rhea.mehra@mycollege.edu,student,Rhea Mehra,,penguin
+137,mahima.paul@mycollege.edu,student,Mahima Paul,,penguin
+138,raghav.dutta@mycollege.edu,student,Raghav Dutta,,penguin
+139,dhruv.singhal@mycollege.edu,student,Dhruv Singhal,,penguin
+140,atharv.mehra@mycollege.edu,student,Atharv Mehra,,penguin
+141,tanya.acharya@mycollege.edu,student,Tanya Acharya,,penguin
+142,naina.rajput@mycollege.edu,student,Naina Rajput,,penguin
+143,mihir.narang@mycollege.edu,student,Mihir Narang,,penguin
+144,yamini.rathore@mycollege.edu,student,Yamini Rathore,,penguin
+145,prateek.khanna@mycollege.edu,student,Prateek Khanna,,penguin
+146,tarun.bhardwaj@mycollege.edu,student,Tarun Bhardwaj,,penguin
+147,simran.trivedi@mycollege.edu,student,Simran Trivedi,,penguin
+148,afreen.gowda@mycollege.edu,student,Afreen Gowda,,penguin
+149,hardik.shukla@mycollege.edu,student,Hardik Shukla,,penguin
+150,omkar.thakur@mycollege.edu,student,Omkar Thakur,,penguin
+151,sanket.dsouza@mycollege.edu,student,Sanket D'Souza,,penguin
+152,mrunal.thakur@mycollege.edu,student,Mrunal Thakur,,penguin
+153,mahima.chandra@mycollege.edu,student,Mahima Chandra,,penguin
+154,janvi.mahajan@mycollege.edu,student,Janvi Mahajan,,penguin
+155,mayank.naik@mycollege.edu,student,Mayank Naik,,penguin
+156,jai.acharya@mycollege.edu,student,Jai Acharya,,penguin
+157,vivek.bansal@mycollege.edu,student,Vivek Bansal,,penguin
+158,anushka.chauhan@mycollege.edu,student,Anushka Chauhan,,penguin
+159,anushka.khanna@mycollege.edu,student,Anushka Khanna,,penguin
+160,vani.kumar@mycollege.edu,student,Vani Kumar,,penguin
+161,isha.trivedi@mycollege.edu,student,Isha Trivedi,,penguin
+162,devika.goswami@mycollege.edu,student,Devika Goswami,,penguin
+163,ritika.paul@mycollege.edu,student,Ritika Paul,,penguin
+164,bhavya.chandra@mycollege.edu,student,Bhavya Chandra,,penguin
+165,rajat.dubey@mycollege.edu,student,Rajat Dubey,,penguin
+166,abhinav.kaur@mycollege.edu,student,Abhinav Kaur,,penguin
+167,shivani.shukla@mycollege.edu,student,Shivani Shukla,,penguin
+168,ira.kumar@mycollege.edu,student,Ira Kumar,,penguin
+169,parth.sarkar@mycollege.edu,student,Parth Sarkar,,penguin
+170,neha.upadhyay@mycollege.edu,student,Neha Upadhyay,,penguin
+171,kartik.kamath@mycollege.edu,student,Kartik Kamath,,penguin
+172,madhav.rajput@mycollege.edu,student,Madhav Rajput,,penguin
+173,deepak.chandra@mycollege.edu,student,Deepak Chandra,,penguin
+174,anjali.acharya@mycollege.edu,student,Anjali Acharya,,penguin
+175,madhuri.gowda@mycollege.edu,student,Madhuri Gowda,,penguin
+176,soham.sood@mycollege.edu,student,Soham Sood,,penguin
+177,neel.singhal@mycollege.edu,student,Neel Singhal,,penguin
+178,madhuri.trivedi@mycollege.edu,student,Madhuri Trivedi,,penguin
+179,ritvik.pandey@mycollege.edu,student,Ritvik Pandey,,penguin
+180,priya.arora@mycollege.edu,student,Priya Arora,,penguin
+181,vedant.pawar@mycollege.edu,student,Vedant Pawar,,penguin
+182,hardik.sethi@mycollege.edu,student,Hardik Sethi,,penguin
+183,aparna.fernandes@mycollege.edu,student,Aparna Fernandes,,penguin
+184,vivek.jha@mycollege.edu,student,Vivek Jha,,penguin
+185,raghav.naik@mycollege.edu,student,Raghav Naik,,penguin
+186,ruchi.banerjee@mycollege.edu,student,Ruchi Banerjee,,penguin
+187,soham.gowda@mycollege.edu,student,Soham Gowda,,penguin
+188,sumit.sarkar@mycollege.edu,student,Sumit Sarkar,,penguin
+189,charvi.kohli@mycollege.edu,student,Charvi Kohli,,penguin
+190,divya.sethi@mycollege.edu,student,Divya Sethi,,penguin
+191,ritika.mahajan@mycollege.edu,student,Ritika Mahajan,,penguin
+192,shivani.kamath@mycollege.edu,student,Shivani Kamath,,penguin
+193,ashwin.mittal@mycollege.edu,student,Ashwin Mittal,,penguin
+194,pratik.jha@mycollege.edu,student,Pratik Jha,,penguin
+195,aniket.garg@mycollege.edu,student,Aniket Garg,,penguin
+196,aanya.thakur@mycollege.edu,student,Aanya Thakur,,penguin
+197,mrunal.rathore@mycollege.edu,student,Mrunal Rathore,,penguin
+198,pragya.oberoi@mycollege.edu,student,Pragya Oberoi,,penguin
+199,isha.acharya@mycollege.edu,student,Isha Acharya,,penguin
+200,shivam.roy@mycollege.edu,student,Shivam Roy,,penguin
+201,aditi.kulshreshtha@mycollege.edu,student,Aditi Kulshreshtha,,penguin
+202,pranav.iyer@mycollege.edu,student,Pranav Iyer,,penguin
+203,nandini.bose@mycollege.edu,student,Nandini Bose,,penguin
+204,rehan.siddiqui@mycollege.edu,student,Rehan Siddiqui,,penguin
+205,kavya.hegde@mycollege.edu,student,Kavya Hegde,,penguin
+206,siddharth.rawat@mycollege.edu,student,Siddharth Rawat,,penguin
+207,tanya.chhabra@mycollege.edu,student,Tanya Chhabra,,penguin
+208,omkar.patil@mycollege.edu,student,Omkar Patil,,penguin
+209,ritika.saxena@mycollege.edu,student,Ritika Saxena,,penguin
+210,yash.agrawal@mycollege.edu,student,Yash Agrawal,,penguin
+211,simran.kaur@mycollege.edu,student,Simran Kaur,,penguin
+212,harshvardhan.rathore@mycollege.edu,student,Harshvardhan Rathore,,penguin

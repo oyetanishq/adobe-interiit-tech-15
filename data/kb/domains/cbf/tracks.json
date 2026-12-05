@@ -1,0 +1,153 @@
+{
+ "domain": "cbf",
+ "status": "draft, 2026-12-02: for review",
+ "tracks": [
+  {
+   "track_id": "foundations",
+   "name": "Foundations",
+   "description": "How accounts, costs, money and markets work, plus the basics of management and marketing.",
+   "always_on": true,
+   "targets": [
+    "cbf_financial_accounting.accounting_role_and_financial_statements",
+    "cbf_financial_accounting.accounting_cycle_journal_entries",
+    "cbf_financial_accounting.financial_ratio_analysis",
+    "cbf_managerial_accounting.managerial_cost_concepts",
+    "cbf_corporate_finance.interest_rates_money_basics",
+    "cbf_corporate_finance.time_value_of_money",
+    "cbf_investments_markets.financial_markets_institutions",
+    "cbf_management_strategy.management_foundations",
+    "cbf_marketing.marketing_fundamentals"
+   ]
+  },
+  {
+   "track_id": "accounting",
+   "name": "Financial accounting",
+   "description": "From journal entries to the cash flow statement.",
+   "always_on": false,
+   "targets": [
+    "cbf_financial_accounting.internal_controls_and_cash",
+    "cbf_financial_accounting.receivables_bad_debt",
+    "cbf_financial_accounting.inventory_costing_methods",
+    "cbf_financial_accounting.long_term_assets_depreciation",
+    "cbf_financial_accounting.liabilities_accounting",
+    "cbf_financial_accounting.equity_corporations_partnerships",
+    "cbf_financial_accounting.cash_flow_statement"
+   ]
+  },
+  {
+   "track_id": "managerial_accounting",
+   "name": "Managerial accounting",
+   "description": "Costing, budgets, variances and short-term decisions.",
+   "always_on": false,
+   "targets": [
+    "cbf_managerial_accounting.cost_volume_profit_analysis",
+    "cbf_managerial_accounting.product_costing_job_process",
+    "cbf_managerial_accounting.abc_and_absorption_costing",
+    "cbf_managerial_accounting.operating_budgeting",
+    "cbf_managerial_accounting.standard_cost_variances",
+    "cbf_managerial_accounting.short_term_decision_making"
+   ]
+  },
+  {
+   "track_id": "corporate_finance",
+   "name": "Corporate finance",
+   "description": "Capital budgeting, valuation and financial modelling.",
+   "always_on": false,
+   "targets": [
+    "cbf_corporate_finance.capital_budgeting_npv_irr",
+    "cbf_corporate_finance.cost_of_capital_and_raising_capital",
+    "cbf_corporate_finance.working_capital_management",
+    "cbf_corporate_finance.financial_forecasting",
+    "cbf_corporate_finance.financial_modeling_cfi",
+    "cbf_corporate_finance.dcf_valuation_damodaran"
+   ]
+  },
+  {
+   "track_id": "investments",
+   "name": "Investments and markets",
+   "description": "Bonds, equities, portfolios and derivatives.",
+   "always_on": false,
+   "targets": [
+    "cbf_investments_markets.bond_valuation_fixed_income",
+    "cbf_investments_markets.equity_valuation",
+    "cbf_investments_markets.risk_return_capm",
+    "cbf_investments_markets.portfolio_theory_diversification",
+    "cbf_investments_markets.efficient_markets",
+    "cbf_investments_markets.forwards_and_futures",
+    "cbf_investments_markets.options_pricing_theory"
+   ]
+  },
+  {
+   "track_id": "strategy",
+   "name": "Management and strategy",
+   "description": "Decisions, structure, strategy and operations.",
+   "always_on": false,
+   "targets": [
+    "cbf_management_strategy.managerial_decision_making",
+    "cbf_management_strategy.planning_and_controlling",
+    "cbf_management_strategy.organizational_structure_change",
+    "cbf_management_strategy.strategic_analysis_competitive_advantage",
+    "cbf_operations_technology.operations_management",
+    "cbf_consulting_problem_solving.case_interview_structuring"
+   ],
+   "importance": {
+    "cbf_consulting_problem_solving.case_interview_structuring": "SHOULD"
+   }
+  },
+  {
+   "track_id": "people",
+   "name": "People and organisations",
+   "description": "Leadership, motivation, teams and negotiation.",
+   "always_on": false,
+   "targets": [
+    "cbf_organizational_behavior.leadership",
+    "cbf_organizational_behavior.motivation_theories",
+    "cbf_organizational_behavior.team_management",
+    "cbf_organizational_behavior.managerial_communication",
+    "cbf_organizational_behavior.conflict_negotiation_power",
+    "cbf_organizational_behavior.hr_management_appraisal"
+   ]
+  },
+  {
+   "track_id": "marketing",
+   "name": "Marketing",
+   "description": "Customers, positioning, pricing and digital marketing.",
+   "always_on": false,
+   "targets": [
+    "cbf_marketing.buyer_behavior",
+    "cbf_marketing.market_research_environment",
+    "cbf_marketing.segmentation_targeting_positioning",
+    "cbf_marketing.product_and_service_strategy",
+    "cbf_marketing.pricing_strategy",
+    "cbf_marketing.digital_marketing"
+   ]
+  },
+  {
+   "track_id": "personal_finance",
+   "name": "Personal finance and trading",
+   "description": "Investing for yourself, technical analysis and risk.",
+   "always_on": false,
+   "targets": [
+    "cbf_personal_finance_trading.personal_investing_planning",
+    "cbf_personal_finance_trading.market_taxation",
+    "cbf_personal_finance_trading.technical_analysis",
+    "cbf_personal_finance_trading.trading_systems_risk_psychology"
+   ],
+   "importance": {
+    "cbf_personal_finance_trading.technical_analysis": "COULD",
+    "cbf_personal_finance_trading.trading_systems_risk_psychology": "COULD"
+   }
+  },
+  {
+   "track_id": "ethics",
+   "name": "Ethics and ESG",
+   "description": "Ethical decisions, stakeholders and sustainability.",
+   "always_on": false,
+   "targets": [
+    "cbf_business_ethics_esg.ethical_frameworks_decisions",
+    "cbf_business_ethics_esg.stakeholder_analysis",
+    "cbf_business_ethics_esg.esg_sustainability"
+   ]
+  }
+ ]
+}

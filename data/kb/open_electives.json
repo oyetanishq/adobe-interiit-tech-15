@@ -1,0 +1,101 @@
+{
+	"status": "PLACEHOLDER, added 2026-11-29 so the open-elective slots (CH5-OE1, CH6-OE2, CH7-OE3, CH8-OE4) have options to choose from. Not the institute's list: replace with the real open-elective offering, with each course's department, credits and the topics it teaches. Topics added 2026-12-04 (assumed, from the course names) so goal fit can be worked out; Basic Electrical Engineering maps to no topic in the catalogue.",
+	"courses": [
+		{
+			"course_id": "OE-CS-201",
+			"name": "Data Structures and Algorithms",
+			"department": "Computer Science and Engineering",
+			"credits": 9,
+			"ltp": "3-0-0",
+			"description": "Arrays, lists, trees and sorting, with the cost of each operation.",
+			"slots": ["CH5-OE1", "CH6-OE2", "CH7-OE3", "CH8-OE4"],
+			"topics": {
+				"sde_data_structures_and_algorithms.algorithm_efficiency": 2,
+				"sde_data_structures_and_algorithms.sorting_and_searching": 2,
+				"sde_data_structures_and_algorithms.stacks_queues_lists": 1,
+				"sde_data_structures_and_algorithms.trees_and_traversals": 2,
+				"sde_data_structures_and_algorithms.hashing_dictionaries": 2,
+				"sde_data_structures_and_algorithms.graph_traversal": 3,
+				"core_programming.python_basics": 1,
+				"aiml_python_data.python_programming": 1
+			}
+		},
+		{
+			"course_id": "OE-CS-202",
+			"name": "Database Management Systems",
+			"department": "Computer Science and Engineering",
+			"credits": 9,
+			"ltp": "3-0-0",
+			"description": "Relational design, SQL and normal forms.",
+			"slots": ["CH5-OE1", "CH6-OE2", "CH7-OE3", "CH8-OE4"],
+			"topics": {
+				"core_data.sql_querying": 1,
+				"sde_systems_and_databases.databases_and_sql": 2
+			}
+		},
+		{
+			"course_id": "OE-CS-203",
+			"name": "Computer Networks",
+			"department": "Computer Science and Engineering",
+			"credits": 9,
+			"ltp": "3-0-0",
+			"description": "How data crosses a network: layers, addressing, TCP and UDP.",
+			"slots": ["CH5-OE1", "CH6-OE2", "CH7-OE3", "CH8-OE4"],
+			"topics": {
+				"sde_computer_networks.networking_fundamentals": 1,
+				"sde_computer_networks.routing_protocols": 2,
+				"sde_computer_networks.sockets_and_network_io": 2
+			}
+		},
+		{
+			"course_id": "OE-CS-204",
+			"name": "Web Application Development",
+			"department": "Computer Science and Engineering",
+			"credits": 9,
+			"ltp": "3-0-0",
+			"description": "Building a small web service: HTTP, routing and persistence.",
+			"slots": ["CH5-OE1", "CH6-OE2", "CH7-OE3", "CH8-OE4"],
+			"topics": {
+				"sde_web_development.html_css_javascript": 1,
+				"sde_web_development.frontend_react_redux": 3,
+				"sde_web_development.backend_apis_nodejs": 3
+			}
+		},
+		{
+			"course_id": "OE-MA-201",
+			"name": "Discrete Mathematics",
+			"department": "Mathematical Sciences",
+			"credits": 9,
+			"ltp": "3-0-0",
+			"description": "Logic, sets and counting for computing.",
+			"slots": ["CH5-OE1", "CH6-OE2", "CH7-OE3", "CH8-OE4"],
+			"topics": {
+				"aiml_math_statistics.probability_basics": 1,
+				"aiml_math_statistics.linear_algebra_core": 1,
+				"aiml_math_statistics.probability_distributions": 2
+			}
+		},
+		{
+			"course_id": "OE-HS-201",
+			"name": "Economics for Engineers",
+			"department": "Humanistic Studies",
+			"credits": 9,
+			"ltp": "3-0-0",
+			"description": "Costs, markets and project evaluation for engineering decisions.",
+			"slots": ["CH5-OE1", "CH6-OE2", "CH7-OE3", "CH8-OE4"],
+			"topics": {
+				"cbf_corporate_finance.time_value_of_money": 2,
+				"cbf_corporate_finance.capital_budgeting_npv_irr": 3
+			}
+		},
+		{
+			"course_id": "OE-EE-201",
+			"name": "Basic Electrical Engineering",
+			"department": "Electrical Engineering",
+			"credits": 9,
+			"ltp": "3-0-0",
+			"description": "Circuits, machines and power for non-electrical engineers.",
+			"slots": ["CH5-OE1", "CH6-OE2", "CH7-OE3", "CH8-OE4"]
+		}
+	]
+}

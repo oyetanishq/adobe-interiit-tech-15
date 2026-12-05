@@ -1,0 +1,302 @@
+user_id,day,mood,note,reasons,done,total,at
+1,2026-10-23,3,"",{},1,1,2026-10-23 22:12:00
+1,2026-10-24,2,"",{},2,2,2026-10-24 22:01:00
+1,2026-10-25,3,"",{},2,2,2026-10-25 22:48:00
+1,2026-10-27,3,"",{},2,2,2026-10-27 22:16:00
+1,2026-10-29,2,"",{},2,2,2026-10-29 22:25:00
+1,2026-10-31,4,"","{""aiml_math_statistics.probability_distributions.lecture_10_expectation_continued"": ""difficulty"", ""aiml_math_statistics.probability_distributions.lecture_9_expectation_indicator_rvs_linearity"": ""difficulty""}",2,4,2026-10-31 22:28:00
+1,2026-11-01,3,"","{""aiml_math_statistics.probability_distributions.lecture_11_the_poisson_distribution_lecture_12_d"": ""time""}",1,2,2026-11-01 22:44:00
+1,2026-11-27,3,"",{},1,1,2026-11-27 22:47:00
+1,2026-11-28,2,Gradient descent finally clicked after the notebook.,"{""aiml_math_statistics.statistics_inference.class_18_reading_pp_93_101_of_the_statistics_rea"": ""difficulty""}",1,2,2026-11-28 22:39:00
+1,2026-11-29,3,"Long day, did the quiz anyway.",{},2,2,2026-11-29 22:08:00
+1,2026-11-30,4,Regularisation is still fuzzy.,"{""aiml_classical_ml.regularization.lecture_3_regularization_and_optimization"": ""difficulty""}",1,2,2026-11-30 22:49:00
+1,2026-12-01,3,"",{},2,2,2026-12-01 22:30:00
+1,2026-12-02,3,Gradient descent finally clicked after the notebook.,"{""aiml_classical_ml.decision_trees_ensembles.session_6_decision_trees_and_ensembles_10_videos_2"": ""difficulty""}",1,2,2026-12-02 22:22:00
+1,2026-12-03,2,"Long day, did the quiz anyway.","{""aiml_classical_ml.unsupervised_clustering.course_3_unsupervised_learning_recommenders_rein_2"": ""other""}",1,2,2026-12-03 22:32:00
+2,2026-10-23,4,"",{},3,3,2026-10-23 22:17:00
+2,2026-10-24,3,"",{},6,6,2026-10-24 22:22:00
+2,2026-10-25,4,"",{},3,3,2026-10-25 22:18:00
+2,2026-10-26,4,"",{},3,3,2026-10-26 22:20:00
+2,2026-10-27,3,"",{},2,2,2026-10-27 22:35:00
+2,2026-10-28,4,"",{},2,2,2026-10-28 22:18:00
+2,2026-10-29,3,"","{""sde_software_engineering.debugging_and_testing.reading_3_testing_part_1_of_2"": ""time""}",1,2,2026-10-29 22:12:00
+2,2026-10-30,4,"",{},2,2,2026-10-30 22:18:00
+2,2026-10-31,4,"","{""sde_programming.recursion_and_functional_style.reading_16_map_filter_reduce"": ""difficulty""}",5,6,2026-10-31 22:38:00
+2,2026-11-01,3,"","{""sde_data_structures_and_algorithms.trees_and_traversals.trees_3"": ""time""}",4,5,2026-11-01 22:17:00
+2,2026-11-02,4,"",{},3,3,2026-11-02 22:15:00
+2,2026-11-03,3,"",{},4,4,2026-11-03 22:27:00
+2,2026-11-04,4,"",{},2,2,2026-11-04 22:38:00
+2,2026-11-05,4,"",{},1,2,2026-11-05 22:48:00
+2,2026-11-07,4,"","{""sde_data_structures_and_algorithms.shortest_paths_and_mst.prims_algorithm_for_minimum_spanning_trees"": ""time""}",6,7,2026-11-07 22:16:00
+2,2026-11-08,3,"",{},3,5,2026-11-08 22:35:00
+2,2026-11-09,3,Exam day.,{},1,1,2026-11-09 22:08:00
+2,2026-11-10,3,Exam day.,"{""sde_data_structures_and_algorithms.algorithms_theory.mit_6_006_ocw_part_1_of_4"": ""time"", ""sde_data_structures_and_algorithms.algorithms_theory.mit_6_006_ocw_part_2_of_4"": ""difficulty""}",0,2,2026-11-10 22:44:00
+2,2026-11-11,2,Exam day.,{},1,1,2026-11-11 22:22:00
+2,2026-11-12,3,Exam day.,{},2,2,2026-11-12 22:23:00
+2,2026-11-13,2,Exam day.,"{""sde_data_structures_and_algorithms.algorithms_theory.mit_6_006_ocw_part_3_of_4"": ""time""}",0,1,2026-11-13 22:07:00
+2,2026-11-15,3,Exam day.,"{""sde_data_structures_and_algorithms.shortest_paths_and_mst.prims_algorithm_for_minimum_spanning_trees"": ""other"", ""sde_data_structures_and_algorithms.competitive_programming_practice.string_encoding_prefix_products_and_sequence_has"": ""difficulty""}",1,3,2026-11-15 22:34:00
+2,2026-11-16,2,Exam day.,{},1,3,2026-11-16 22:11:00
+2,2026-11-17,3,Exam day.,{},1,2,2026-11-17 22:46:00
+2,2026-11-18,2,Exam day.,{},1,2,2026-11-18 22:04:00
+2,2026-11-19,3,Exam day.,"{""sde_data_structures_and_algorithms.competitive_programming_practice.stacks_for_parentheses_and_expression_evaluation"": ""external""}",1,2,2026-11-19 22:48:00
+2,2026-11-20,3,Solved the graph problems without hints.,{},1,1,2026-11-20 22:39:00
+2,2026-11-21,2,Mock with Arnav went well.,{},1,3,2026-11-21 22:28:00
+2,2026-11-22,3,"Two DP problems, one needed a hint.","{""sde_data_structures_and_algorithms.competitive_programming_practice.merging_k_sorted_lists_and_reversing_node_groups"": ""difficulty"", ""sde_data_structures_and_algorithms.competitive_programming_practice.random_pointers_cycle_detection_and_the_lru_cach"": ""energy""}",1,3,2026-11-22 22:08:00
+2,2026-11-23,2,Good day.,"{""sde_data_structures_and_algorithms.competitive_programming_practice.depth_first_recursion_on_binary_trees"": ""time""}",1,2,2026-11-23 22:45:00
+2,2026-11-25,4,Mock with Arnav went well.,{},1,2,2026-11-25 22:41:00
+2,2026-11-26,3,"Two DP problems, one needed a hint.",{},1,2,2026-11-26 22:03:00
+2,2026-11-27,4,Good day.,{},1,2,2026-11-27 22:20:00
+2,2026-11-28,3,Solved the graph problems without hints.,{},1,1,2026-11-28 22:24:00
+3,2026-10-23,3,"",{},3,3,2026-10-23 22:32:00
+3,2026-10-24,2,"","{""sde_data_structures_and_algorithms.sorting_and_searching.mergesort_analysis"": ""time""}",4,5,2026-10-24 22:27:00
+3,2026-10-25,3,"",{},2,2,2026-10-25 22:37:00
+3,2026-10-26,4,"","{""sde_software_engineering.shell_and_dev_tooling.lecture_command_line_environment_2019_lecture_do"": ""time""}",1,2,2026-10-26 22:33:00
+3,2026-10-27,3,"","{""sde_software_engineering.shell_and_dev_tooling.lecture_data_wrangling_2019"": ""time""}",1,2,2026-10-27 22:26:00
+3,2026-10-29,2,"",{},1,1,2026-10-29 22:04:00
+3,2026-10-31,4,"",{},1,4,2026-10-31 22:36:00
+3,2026-11-01,3,"",{},2,2,2026-11-01 22:45:00
+3,2026-11-03,2,"","{""sde_programming.exceptions_and_files.handling_files"": ""external""}",1,2,2026-11-03 22:47:00
+3,2026-11-04,3,"",{},2,2,2026-11-04 22:02:00
+3,2026-11-06,3,"","{""sde_data_structures_and_algorithms.hashing_dictionaries.hashing"": ""difficulty""}",1,2,2026-11-06 22:42:00
+3,2026-11-07,3,"",{},3,5,2026-11-07 22:37:00
+3,2026-11-08,2,"","{""sde_programming.exceptions_and_files.handling_files"": ""difficulty""}",2,3,2026-11-08 22:49:00
+3,2026-11-10,3,Exam day.,"{""sde_computer_networks.networking_fundamentals.tcp_and_udp_part_1"": ""external"", ""sde_data_structures_and_algorithms.heaps_priority_queues.priority_queues"": ""external"", ""sde_computer_networks.networking_fundamentals.ip_addressing_and_routing_part_2"": ""external""}",0,3,2026-11-10 22:03:00
+3,2026-11-11,2,Exam day.,{},2,2,2026-11-11 22:16:00
+3,2026-11-12,2,Exam day.,{},2,2,2026-11-12 22:04:00
+3,2026-11-13,1,Exam day.,{},1,2,2026-11-13 22:10:00
+3,2026-11-14,2,Exam day.,"{""sde_data_structures_and_algorithms.graph_traversal.dfs_in_directed_graphs"": ""external"", ""sde_data_structures_and_algorithms.graph_traversal.applications_of_dfs_in_directed_graphs"": ""energy"", ""sde_data_structures_and_algorithms.shortest_paths_and_mst.prims_algorithm_for_minimum_spanning_trees"": ""energy""}",1,4,2026-11-14 22:34:00
+3,2026-11-15,3,Exam day.,"{""sde_data_structures_and_algorithms.shortest_paths_and_mst.single_source_shortest_paths"": ""planning"", ""sde_data_structures_and_algorithms.shortest_paths_and_mst.correctness_of_dijkstras_algorithm"": ""planning""}",1,3,2026-11-15 22:11:00
+3,2026-11-16,2,Exam day.,"{""sde_data_structures_and_algorithms.dynamic_programming.memoization_and_dynamic_programming"": ""time""}",4,5,2026-11-16 22:28:00
+3,2026-11-17,2,Exam day.,"{""sde_programming.exceptions_and_files.handling_files"": ""external"", ""sde_data_structures_and_algorithms.trees_and_traversals.tree_walks_traversals"": ""planning""}",0,2,2026-11-17 22:40:00
+3,2026-11-18,1,Exam day.,"{""sde_computer_networks.networking_fundamentals.tcp_and_udp_part_1"": ""time"", ""sde_computer_networks.networking_fundamentals.ip_addressing_and_routing_part_1"": ""energy"", ""sde_computer_networks.networking_fundamentals.ip_addressing_and_routing_part_2"": ""other""}",0,3,2026-11-18 22:23:00
+3,2026-11-19,2,Exam day.,"{""sde_data_structures_and_algorithms.graph_traversal.applications_of_dfs"": ""external"", ""sde_data_structures_and_algorithms.heaps_priority_queues.priority_queues"": ""other""}",0,2,2026-11-19 22:13:00
+3,2026-11-21,2,Greedy vs DP still confusing.,"{""sde_data_structures_and_algorithms.algorithms_theory.mit_6_006_ocw_part_1_of_4"": ""time"", ""sde_data_structures_and_algorithms.shortest_paths_and_mst.correctness_of_dijkstras_algorithm"": ""energy"", ""sde_data_structures_and_algorithms.shortest_paths_and_mst.prims_algorithm_for_minimum_spanning_trees"": ""time""}",2,5,2026-11-21 22:46:00
+3,2026-11-22,2,Helped Kunal with recursion.,{},1,1,2026-11-22 22:10:00
+3,2026-11-23,1,Exam day.,"{""sde_data_structures_and_algorithms.algorithms_theory.mit_6_006_ocw_part_1_of_4"": ""planning"", ""sde_data_structures_and_algorithms.algorithms_theory.mit_6_006_ocw_part_2_of_4"": ""other""}",0,2,2026-11-23 22:50:00
+3,2026-11-24,2,Hashing done. Posted a doubt in the circle.,"{""sde_data_structures_and_algorithms.algorithms_theory.mit_6_006_ocw_part_2_of_4"": ""difficulty""}",0,1,2026-11-24 22:49:00
+3,2026-11-25,4,Greedy vs DP still confusing.,{},2,2,2026-11-25 22:14:00
+3,2026-11-26,3,Helped Kunal with recursion.,{},1,1,2026-11-26 22:43:00
+3,2026-11-27,3,"","{""sde_data_structures_and_algorithms.algorithms_theory.mit_6_006_ocw_part_3_of_4"": ""time""}",1,2,2026-11-27 22:49:00
+3,2026-11-29,3,Greedy vs DP still confusing.,{},2,2,2026-11-29 22:23:00
+3,2026-11-30,4,Helped Kunal with recursion.,{},3,3,2026-11-30 22:49:00
+3,2026-12-01,3,"",{},3,3,2026-12-01 22:33:00
+3,2026-12-02,3,Hashing done. Posted a doubt in the circle.,"{""sde_data_structures_and_algorithms.graph_traversal.applications_of_dfs"": ""time""}",1,2,2026-12-02 22:46:00
+3,2026-12-03,2,Greedy vs DP still confusing.,{},3,3,2026-12-03 22:07:00
+4,2026-10-23,3,"",{},1,1,2026-10-23 22:23:00
+4,2026-10-25,3,"","{""sde_data_structures_and_algorithms.algorithm_efficiency.lecture_3_algorithms"": ""time""}",7,8,2026-10-25 22:01:00
+4,2026-10-26,4,"",{},2,2,2026-10-26 22:45:00
+4,2026-10-27,3,"",{},2,2,2026-10-27 22:01:00
+4,2026-10-28,3,"","{""sde_software_engineering.shell_and_dev_tooling.lecture_course_overview_2019_lecture_shell_and_s"": ""difficulty""}",0,1,2026-10-28 22:26:00
+4,2026-10-29,2,"",{},1,1,2026-10-29 22:19:00
+4,2026-10-30,3,"",{},1,1,2026-10-30 22:33:00
+4,2026-10-31,4,"","{""sde_software_engineering.shell_and_dev_tooling.lecture_data_wrangling_2019"": ""other""}",1,2,2026-10-31 22:12:00
+4,2026-11-01,3,"",{},2,2,2026-11-01 22:31:00
+4,2026-11-06,3,"","{""sde_programming.exceptions_and_files.exception_handling"": ""time""}",1,2,2026-11-06 22:06:00
+4,2026-11-08,2,"","{""sde_data_structures_and_algorithms.algorithm_efficiency.lecture_3_algorithms"": ""time""}",3,4,2026-11-08 22:04:00
+4,2026-11-11,2,Exam day.,"{""sde_software_engineering.shell_and_dev_tooling.lecture_course_overview_2019_lecture_shell_and_s"": ""energy""}",0,1,2026-11-11 22:21:00
+4,2026-11-13,1,Exam day.,"{""sde_data_structures_and_algorithms.algorithm_efficiency.lecture_3_algorithms"": ""energy""}",0,1,2026-11-13 22:33:00
+4,2026-11-15,3,Exam day.,"{""aiml_python_data.sql_databases.course_intro_to_sql_part_1_of_2"": ""time""}",4,5,2026-11-15 22:08:00
+4,2026-11-16,2,Exam day.,"{""aiml_python_data.sql_databases.course_advanced_sql_part_1_of_2"": ""time""}",1,2,2026-11-16 22:11:00
+4,2026-11-17,2,Exam day.,"{""aiml_python_data.sql_databases.course_advanced_sql_part_1_of_2"": ""energy""}",0,1,2026-11-17 22:46:00
+4,2026-11-18,1,Exam day.,{},2,2,2026-11-18 22:47:00
+4,2026-11-19,2,Exam day.,"{""aiml_python_data.sql_databases.course_advanced_sql_part_2_of_2"": ""difficulty""}",0,1,2026-11-19 22:21:00
+4,2026-11-20,3,Built the flexbox layout from the module.,{},1,1,2026-11-20 22:04:00
+4,2026-11-21,2,Demo day prep.,{},2,2,2026-11-21 22:43:00
+4,2026-11-22,2,SQL joins practice.,"{""sde_web_development.html_css_javascript.html_forms_and_form_styling"": ""planning"", ""sde_web_development.html_css_javascript.css_selectors_and_basic_styling"": ""difficulty""}",1,3,2026-11-22 22:30:00
+4,2026-11-23,1,Exam day.,"{""sde_web_development.html_css_javascript.building_a_survey_form"": ""difficulty""}",1,2,2026-11-23 22:06:00
+4,2026-11-25,4,Demo day prep.,{},1,1,2026-11-25 22:49:00
+4,2026-11-26,3,SQL joins practice.,{},2,2,2026-11-26 22:41:00
+4,2026-11-28,2,Built the flexbox layout from the module.,{},2,2,2026-11-28 22:07:00
+4,2026-11-29,3,Demo day prep.,"{""sde_web_development.html_css_javascript.css_positioning_and_shapes"": ""difficulty""}",2,3,2026-11-29 22:47:00
+4,2026-11-30,4,SQL joins practice.,"{""sde_web_development.html_css_javascript.css_positioning_and_shapes"": ""difficulty""}",1,2,2026-11-30 22:36:00
+4,2026-12-01,3,"",{},1,1,2026-12-01 22:05:00
+4,2026-12-02,3,Built the flexbox layout from the module.,{},1,1,2026-12-02 22:13:00
+4,2026-12-03,2,Demo day prep.,{},1,1,2026-12-03 22:50:00
+5,2026-10-24,1,"","{""sde_programming.python_core_programming.function_definitions"": ""other"", ""sde_programming.python_core_programming.breaking_out_of_a_loop"": ""energy"", ""sde_programming.python_core_programming.formatting_printed_output"": ""difficulty"", ""sde_programming.python_core_programming.standard_input_and_output"": ""external""}",1,7,2026-10-24 22:05:00
+5,2026-10-25,3,"","{""sde_data_structures_and_algorithms.algorithm_efficiency.lecture_3_algorithms"": ""planning""}",2,3,2026-10-25 22:26:00
+5,2026-10-26,2,"","{""sde_data_structures_and_algorithms.sorting_and_searching.selection_sort"": ""time"", ""sde_data_structures_and_algorithms.algorithm_efficiency.lecture_3_algorithms"": ""difficulty""}",1,3,2026-10-26 22:16:00
+5,2026-10-27,2,"","{""sde_data_structures_and_algorithms.sorting_and_searching.mergesort_analysis"": ""other""}",2,3,2026-10-27 22:01:00
+5,2026-10-28,2,"","{""sde_data_structures_and_algorithms.hashing_dictionaries.dictionaries"": ""time""}",2,3,2026-10-28 22:26:00
+5,2026-11-01,2,"","{""sde_software_engineering.shell_and_dev_tooling.lecture_data_wrangling_2019"": ""other"", ""sde_software_engineering.shell_and_dev_tooling.lecture_automation_2019_lecture_backups_2019"": ""time""}",2,4,2026-11-01 22:29:00
+5,2026-11-28,1,Couldn't finish the DP module.,{},1,1,2026-11-28 22:18:00
+5,2026-11-29,3,Exams drained me.,"{""sde_software_engineering.shell_and_dev_tooling.lecture_data_wrangling_2019"": ""planning""}",1,2,2026-11-29 22:13:00
+5,2026-11-30,2,Recursion makes more sense after the circle thread.,{},2,2,2026-11-30 22:47:00
+5,2026-12-02,2,Couldn't finish the DP module.,{},1,1,2026-12-02 22:27:00
+5,2026-12-03,1,Exams drained me.,"{""sde_software_engineering.version_control.reading_5_version_control_reading_29_team_versio"": ""planning""}",0,1,2026-12-03 22:11:00
+6,2026-12-01,3,Watched the dimensional analysis video twice.,{},1,1,2026-12-01 22:36:00
+6,2026-12-03,3,Watched the dimensional analysis video twice.,{},1,1,2026-12-03 22:08:00
+7,2026-10-24,4,"",{},5,5,2026-10-24 22:28:00
+7,2026-10-25,3,"","{""aiml_classical_ml.gradient_descent.chapter_mathematical_optimization"": ""time""}",3,4,2026-10-25 22:31:00
+7,2026-10-26,4,"",{},3,3,2026-10-26 22:28:00
+7,2026-10-27,4,"",{},1,2,2026-10-27 22:26:00
+7,2026-10-29,4,"",{},2,2,2026-10-29 22:03:00
+7,2026-11-01,4,"",{},3,3,2026-11-01 22:28:00
+7,2026-11-02,4,"",{},2,2,2026-11-02 22:36:00
+7,2026-11-03,4,"",{},1,1,2026-11-03 22:43:00
+7,2026-11-06,4,"",{},2,2,2026-11-06 22:07:00
+7,2026-11-07,4,"",{},3,4,2026-11-07 22:10:00
+7,2026-11-08,4,"",{},2,3,2026-11-08 22:17:00
+8,2026-10-23,3,"","{""cbf_investments_markets.financial_markets_institutions.lecture_5_lecture_10"": ""energy""}",0,1,2026-10-23 22:43:00
+8,2026-10-24,2,"",{},3,3,2026-10-24 22:27:00
+8,2026-10-25,3,"","{""cbf_investments_markets.financial_markets_institutions.lecture_16"": ""planning""}",1,2,2026-10-25 22:09:00
+8,2026-10-26,4,"",{},2,2,2026-10-26 22:19:00
+8,2026-10-27,3,"",{},1,1,2026-10-27 22:11:00
+8,2026-10-28,3,"",{},2,2,2026-10-28 22:15:00
+8,2026-10-29,2,"","{""cbf_managerial_accounting.managerial_cost_concepts.chapter_1_accounting_as_a_tool_for_managers"": ""time""}",0,1,2026-10-29 22:16:00
+8,2026-10-30,3,"","{""cbf_managerial_accounting.managerial_cost_concepts.chapter_1_accounting_as_a_tool_for_managers"": ""planning""}",1,2,2026-10-30 22:13:00
+8,2026-11-01,3,"",{},2,2,2026-11-01 22:00:00
+8,2026-11-26,3,"Watched the market news instead, oops.",{},1,1,2026-11-26 22:14:00
+8,2026-11-27,3,"",{},1,1,2026-11-27 22:20:00
+8,2026-11-29,3,Ratio analysis practice.,"{""cbf_financial_accounting.accounting_cycle_journal_entries.chapter_3_analyzing_and_recording_transactions"": ""difficulty""}",1,2,2026-11-29 22:04:00
+8,2026-11-30,4,"Watched the market news instead, oops.","{""cbf_financial_accounting.accounting_cycle_journal_entries.chapter_4_the_adjustment_process"": ""difficulty""}",1,2,2026-11-30 22:45:00
+8,2026-12-01,3,"","{""cbf_financial_accounting.accounting_cycle_journal_entries.chapter_6_merchandising_transactions"": ""difficulty""}",1,2,2026-12-01 22:50:00
+8,2026-12-02,3,NPV vs IRR finally makes sense.,"{""cbf_financial_accounting.accounting_cycle_journal_entries.chapter_6_merchandising_transactions"": ""difficulty""}",1,2,2026-12-02 22:06:00
+8,2026-12-03,2,Ratio analysis practice.,{},1,1,2026-12-03 22:23:00
+9,2026-10-23,2,"",{},1,1,2026-10-23 22:08:00
+9,2026-10-24,3,"","{""aiml_math_statistics.linear_algebra_core.lecture_4_factorization_into_a_lu"": ""planning"", ""aiml_math_statistics.linear_algebra_core.lecture_2_elimination_with_matrices"": ""difficulty"", ""aiml_math_statistics.linear_algebra_core.lecture_3_multiplication_and_inverse_matrices"": ""difficulty""}",0,3,2026-10-24 22:18:00
+9,2026-10-25,1,"","{""aiml_math_statistics.linear_algebra_core.lecture_6_column_space_and_nullspace"": ""difficulty""}",1,2,2026-10-25 22:01:00
+9,2026-10-26,2,"","{""aiml_math_statistics.linear_algebra_core.lecture_7_solving_ax_0_pivot_variables"": ""time""}",0,1,2026-10-26 22:21:00
+9,2026-10-27,3,"","{""aiml_math_statistics.linear_algebra_core.lecture_8_solving_ax_b_row_reduced_form_r"": ""other""}",0,1,2026-10-27 22:28:00
+9,2026-10-28,2,"","{""aiml_math_statistics.linear_algebra_core.lecture_9_independence_basis_dimension"": ""difficulty""}",0,1,2026-10-28 22:32:00
+9,2026-10-30,1,"",{},1,1,2026-10-30 22:10:00
+9,2026-10-31,2,"","{""aiml_math_statistics.linear_algebra_core.lecture_13_quiz_1_review"": ""planning""}",2,3,2026-10-31 22:32:00
+9,2026-11-28,3,Backprop is confusing.,{},0,1,2026-11-28 22:35:00
+9,2026-11-29,1,Too tired after classes.,{},1,1,2026-11-29 22:12:00
+9,2026-12-01,3,"Skipped, exams.",{},1,1,2026-12-01 22:34:00
+10,2026-12-02,2,Set up Python and Jupyter.,{},1,1,2026-12-02 22:20:00
+10,2026-12-03,3,Linear algebra refresher.,{},1,1,2026-12-03 22:20:00
+11,2026-10-23,3,"",{},1,1,2026-10-23 22:50:00
+11,2026-10-24,2,"","{""aiml_deep_learning.neural_network_basics.course_1_week_1_introduction_to_deep_learning"": ""time"", ""aiml_deep_learning.neural_network_basics.course_1_week_2_neural_networks_basics_part_1_of"": ""other""}",0,2,2026-10-24 22:23:00
+11,2026-10-25,3,"",{},2,2,2026-10-25 22:41:00
+11,2026-10-26,4,"",{},2,2,2026-10-26 22:16:00
+11,2026-10-27,3,"","{""aiml_deep_learning.training_deep_networks.course_2_week_1_practical_aspects_of_deep_learni"": ""time""}",1,2,2026-10-27 22:48:00
+11,2026-10-28,3,"","{""aiml_deep_learning.training_deep_networks.course_2_week_1_practical_aspects_of_deep_learni_3"": ""time""}",1,2,2026-10-28 22:08:00
+11,2026-10-29,2,"",{},2,2,2026-10-29 22:21:00
+11,2026-10-30,3,"",{},1,1,2026-10-30 22:04:00
+11,2026-10-31,4,"","{""aiml_deep_learning.training_deep_networks.course_2_week_3_hyperparameter_tuning_batch_norm"": ""time""}",2,3,2026-10-31 22:24:00
+11,2026-11-01,3,"","{""aiml_deep_learning.training_deep_networks.course_2_week_3_hyperparameter_tuning_batch_norm_6"": ""difficulty""}",1,2,2026-11-01 22:06:00
+11,2026-11-02,3,"",{},2,2,2026-11-02 22:40:00
+11,2026-11-03,2,"","{""aiml_nlp_llms.word_embeddings_lm.makemore_part_2_mlp_let_s_build_the_gpt_tokenize"": ""time""}",1,2,2026-11-03 22:50:00
+11,2026-11-04,3,"","{""aiml_nlp_llms.classical_nlp.lecture_4_dependency_parsing"": ""other""}",1,2,2026-11-04 22:17:00
+11,2026-11-05,4,"",{},2,2,2026-11-05 22:04:00
+11,2026-11-06,3,"",{},1,1,2026-11-06 22:07:00
+11,2026-11-07,3,"","{""aiml_deep_learning.attention_transformers.lecture_3_architectures"": ""time"", ""aiml_nlp_llms.llm_evaluation_monitoring.module_5_monitoring_11_videos"": ""planning""}",1,3,2026-11-07 22:44:00
+11,2026-11-08,2,"",{},1,2,2026-11-08 22:40:00
+11,2026-11-09,2,Exam day.,"{""aiml_deep_learning.attention_transformers.lecture_3_architectures"": ""other""}",0,1,2026-11-09 22:25:00
+11,2026-11-10,3,Exam day.,"{""aiml_deep_learning.attention_transformers.lecture_4_attention_alternatives"": ""difficulty""}",1,2,2026-11-10 22:23:00
+12,2026-10-24,3,"",{},2,2,2026-10-24 22:04:00
+12,2026-10-25,4,"",{},1,1,2026-10-25 22:45:00
+12,2026-10-26,3,"",{},1,1,2026-10-26 22:04:00
+12,2026-10-27,4,"","{""chemical_process.process_flow_diagrams.chemical_engineering_design_towler_sinnott_part__2"": ""planning""}",0,1,2026-10-27 22:00:00
+12,2026-10-28,4,"",{},1,1,2026-10-28 22:00:00
+12,2026-10-29,3,"",{},1,1,2026-10-29 22:42:00
+12,2026-10-30,4,"",{},1,1,2026-10-30 22:27:00
+12,2026-10-31,3,"",{},1,1,2026-10-31 22:18:00
+12,2026-11-01,4,"",{},1,1,2026-11-01 22:21:00
+12,2026-11-28,3,Sized the heat exchanger for the plant design project.,"{""chemical_process.process_flow_diagrams.chemical_engineering_design_towler_sinnott_part__4"": ""difficulty""}",0,1,2026-11-28 22:40:00
+12,2026-11-29,4,DWSIM flowsheet converged at last.,"{""chemical_process.process_flow_diagrams.chemical_engineering_design_towler_sinnott_part__4"": ""time""}",0,1,2026-11-29 22:32:00
+12,2026-11-30,3,Helped Pooja with material balances.,{},1,1,2026-11-30 22:26:00
+12,2026-12-01,4,"",{},1,1,2026-12-01 22:45:00
+12,2026-12-02,4,Sized the heat exchanger for the plant design project.,{},1,1,2026-12-02 22:19:00
+12,2026-12-03,3,DWSIM flowsheet converged at last.,{},2,2,2026-12-03 22:23:00
+13,2026-10-23,3,"",{},1,1,2026-10-23 22:03:00
+13,2026-10-24,3,"",{},4,4,2026-10-24 22:07:00
+13,2026-10-25,2,"","{""sde_software_engineering.shell_and_dev_tooling.lecture_machine_introspection_2019_lecture_packa"": ""time""}",1,2,2026-10-25 22:08:00
+13,2026-10-27,3,"","{""sde_software_engineering.debugging_and_testing.reading_3_testing_part_1_of_2"": ""difficulty"", ""sde_software_engineering.version_control.reading_5_version_control_reading_29_team_versio"": ""planning""}",0,2,2026-10-27 22:44:00
+13,2026-10-30,2,"","{""sde_programming.python_classes_oop.abstract_datatypes_classes_and_objects"": ""other""}",1,2,2026-10-30 22:02:00
+13,2026-10-31,4,"",{},5,5,2026-10-31 22:21:00
+13,2026-11-01,3,"","{""sde_computer_networks.networking_fundamentals.ip_addressing_and_routing_part_2"": ""external"", ""sde_computer_networks.networking_fundamentals.basic_concepts_of_networking_part_1"": ""difficulty""}",3,5,2026-11-01 22:35:00
+13,2026-11-02,3,"","{""sde_operating_systems.computer_systems_intro.introduction_to_computer_systems"": ""energy""}",2,3,2026-11-02 22:48:00
+13,2026-11-04,2,"","{""sde_operating_systems.computer_systems_intro.introduction_to_operating_systems"": ""time""}",2,3,2026-11-04 22:01:00
+13,2026-11-05,4,"","{""sde_programming.javascript_programming.variables_arrays_loops_and_functions"": ""other""}",0,1,2026-11-05 22:39:00
+13,2026-11-06,3,"",{},1,1,2026-11-06 22:37:00
+13,2026-11-07,3,"",{},3,3,2026-11-07 22:03:00
+13,2026-11-09,1,Exam day.,"{""sde_programming.javascript_programming.dom_manipulation_and_array_methods"": ""other""}",1,2,2026-11-09 22:24:00
+13,2026-11-10,3,Exam day.,"{""sde_programming.javascript_programming.building_a_palindrome_checker"": ""time""}",1,2,2026-11-10 22:29:00
+13,2026-11-11,2,Exam day.,"{""sde_programming.javascript_programming.the_date_object_and_modern_javascript_syntax"": ""time""}",1,2,2026-11-11 22:22:00
+13,2026-11-12,2,Exam day.,{},2,2,2026-11-12 22:19:00
+13,2026-11-13,2,Exam day.,"{""sde_programming.javascript_programming.building_a_roman_numeral_converter"": ""energy""}",1,2,2026-11-13 22:41:00
+13,2026-11-14,1,Exam day.,"{""sde_programming.javascript_programming.advanced_array_methods_for_statistics"": ""other""}",2,3,2026-11-14 22:45:00
+13,2026-11-16,2,Exam day.,{},2,2,2026-11-16 22:34:00
+13,2026-11-17,2,Exam day.,"{""sde_programming.javascript_programming.classes_and_object_oriented_basics"": ""other"", ""sde_programming.javascript_programming.building_a_telephone_number_validator"": ""external""}",0,2,2026-11-17 22:01:00
+13,2026-11-20,3,Built the REST API with login from the module.,"{""sde_programming.javascript_programming.building_a_cash_register"": ""external""}",1,2,2026-11-20 22:28:00
+13,2026-11-21,2,"Two OA problems, timed.","{""sde_programming.javascript_programming.building_a_cash_register"": ""external""}",1,2,2026-11-21 22:06:00
+13,2026-11-23,2,Placement talk took the evening.,"{""sde_computer_networks.sockets_and_network_io.network_i_o_via_sockets"": ""time""}",1,2,2026-11-23 22:22:00
+13,2026-11-24,1,Built the REST API with login from the module.,"{""sde_systems_and_databases.databases_and_sql.disks_buffers_and_files"": ""time"", ""sde_systems_and_databases.databases_and_sql.joins_nested_queries_and_views_in_sql"": ""energy""}",0,2,2026-11-24 22:33:00
+13,2026-11-25,4,"Two OA problems, timed.","{""sde_systems_and_databases.databases_and_sql.disks_buffers_and_files"": ""difficulty""}",1,2,2026-11-25 22:37:00
+13,2026-11-26,3,SQL indexes make sense now.,{},2,2,2026-11-26 22:32:00
+13,2026-11-27,3,Placement talk took the evening.,"{""sde_systems_and_databases.databases_and_sql.index_files_and_their_costs"": ""difficulty""}",0,1,2026-11-27 22:04:00
+13,2026-11-29,2,"Two OA problems, timed.","{""sde_systems_and_databases.databases_and_sql.external_sorting_and_hashing"": ""other""}",2,3,2026-11-29 22:45:00
+13,2026-11-30,4,SQL indexes make sense now.,{},2,2,2026-11-30 22:29:00
+13,2026-12-01,3,Placement talk took the evening.,{},2,2,2026-12-01 22:11:00
+13,2026-12-02,3,Built the REST API with login from the module.,"{""sde_systems_and_databases.databases_and_sql.two_phase_locking_and_deadlocks"": ""energy""}",1,2,2026-12-02 22:09:00
+13,2026-12-03,3,"Two OA problems, timed.","{""sde_systems_and_databases.databases_and_sql.logging_and_buffer_policies_for_recovery"": ""time""}",1,2,2026-12-03 22:41:00
+14,2026-10-23,4,"",{},1,1,2026-10-23 22:36:00
+14,2026-10-24,4,"",{},3,3,2026-10-24 22:27:00
+14,2026-10-25,3,"",{},2,2,2026-10-25 22:48:00
+14,2026-10-28,4,"","{""cbf_investments_markets.financial_markets_institutions.lecture_21_lecture_22"": ""difficulty""}",0,1,2026-10-28 22:14:00
+14,2026-10-29,4,"",{},2,2,2026-10-29 22:36:00
+14,2026-10-30,3,"",{},1,1,2026-10-30 22:36:00
+14,2026-10-31,4,"","{""cbf_managerial_accounting.managerial_cost_concepts.chapter_1_accounting_as_a_tool_for_managers"": ""difficulty""}",1,2,2026-10-31 22:40:00
+14,2026-11-26,3,Porter's five forces for the airline case.,{},1,1,2026-11-26 22:11:00
+14,2026-11-27,4,"","{""cbf_corporate_finance.time_value_of_money.present_value_relations_slides_1_36_present_valu"": ""difficulty""}",0,1,2026-11-27 22:49:00
+14,2026-11-28,4,Did two case structures out loud.,{},2,2,2026-11-28 22:48:00
+14,2026-11-30,4,Porter's five forces for the airline case.,{},1,1,2026-11-30 22:31:00
+14,2026-12-01,3,"",{},1,2,2026-12-01 22:18:00
+14,2026-12-02,4,Did two case structures out loud.,{},1,1,2026-12-02 22:25:00
+14,2026-12-03,4,Market sizing practice with Harsh.,{},2,2,2026-12-03 22:04:00
+15,2026-10-23,3,"",{},1,1,2026-10-23 22:06:00
+15,2026-10-24,4,"","{""aiml_math_statistics.linear_algebra_core.lecture_2_elimination_with_matrices"": ""difficulty""}",2,3,2026-10-24 22:49:00
+15,2026-10-25,3,"",{},1,4,2026-10-25 22:38:00
+15,2026-10-26,3,"","{""aiml_math_statistics.calculus_single.the_essence_of_calculus_derivative_formulas_thro"": ""difficulty""}",0,1,2026-10-26 22:03:00
+15,2026-10-28,3,"","{""aiml_math_statistics.probability_basics.lecture_1_probability_and_counting"": ""difficulty""}",0,1,2026-10-28 22:38:00
+15,2026-10-29,4,"",{},1,1,2026-10-29 22:12:00
+15,2026-10-30,3,"",{},1,1,2026-10-30 22:15:00
+15,2026-10-31,3,"","{""aiml_python_data.numpy_scientific_python.chapter_scipy"": ""time"", ""aiml_python_data.numpy_scientific_python.chapter_advanced_numpy"": ""difficulty""}",1,3,2026-10-31 22:35:00
+15,2026-11-01,4,"",{},1,2,2026-11-01 22:22:00
+15,2026-11-28,4,Convolutions finally make sense with the kernel animation.,{},1,1,2026-11-28 22:22:00
+15,2026-11-29,3,Pandas clean-up took longer than expected.,{},1,2,2026-11-29 22:43:00
+15,2026-11-30,3,Asked about image augmentation in the circle.,{},1,1,2026-11-30 22:22:00
+15,2026-12-01,4,"","{""aiml_classical_ml.ml_fundamentals.session_1_introduction_to_machine_learning_10_vi"": ""time""}",1,2,2026-12-01 22:47:00
+15,2026-12-02,3,Convolutions finally make sense with the kernel animation.,{},2,2,2026-12-02 22:39:00
+15,2026-12-03,4,Pandas clean-up took longer than expected.,{},1,1,2026-12-03 22:17:00
+16,2026-10-23,3,"",{},1,1,2026-10-23 22:00:00
+16,2026-10-24,3,"",{},2,2,2026-10-24 22:06:00
+16,2026-10-26,3,"",{},1,1,2026-10-26 22:07:00
+16,2026-10-28,3,"","{""chemical_process.process_flow_diagrams.chemical_engineering_design_towler_sinnott_part__2"": ""time""}",0,1,2026-10-28 22:24:00
+16,2026-10-29,3,"",{},1,1,2026-10-29 22:37:00
+16,2026-10-30,4,"",{},1,1,2026-10-30 22:40:00
+16,2026-10-31,3,"",{},2,2,2026-10-31 22:45:00
+16,2026-11-01,3,"",{},1,1,2026-11-01 22:12:00
+16,2026-11-28,3,"Fitted rate constants in Python, nice.",{},1,1,2026-11-28 22:49:00
+16,2026-11-29,4,Reaction engineering tutorial was tough.,{},1,1,2026-11-29 22:38:00
+16,2026-11-30,3,Plotted conversion against time for the batch reactor.,{},1,1,2026-11-30 22:23:00
+16,2026-12-01,3,"","{""chemical_process.process_flow_diagrams.chemical_engineering_design_towler_sinnott_part__3"": ""time""}",0,1,2026-12-01 22:16:00
+16,2026-12-03,3,Reaction engineering tutorial was tough.,{},1,1,2026-12-03 22:06:00
+17,2026-10-25,3,"","{""sde_data_structures_and_algorithms.sorting_and_searching.selection_sort"": ""time"", ""sde_data_structures_and_algorithms.algorithm_efficiency.lecture_3_algorithms"": ""difficulty""}",5,7,2026-10-25 22:07:00
+17,2026-10-27,3,"",{},2,2,2026-10-27 22:13:00
+17,2026-10-29,2,"",{},2,2,2026-10-29 22:31:00
+17,2026-10-30,3,"","{""sde_software_engineering.shell_and_dev_tooling.lecture_course_overview_2019_lecture_shell_and_s"": ""energy""}",0,1,2026-10-30 22:33:00
+17,2026-10-31,4,"",{},2,2,2026-10-31 22:14:00
+17,2026-11-01,3,"","{""sde_software_engineering.shell_and_dev_tooling.lecture_data_wrangling_2019"": ""external"", ""sde_software_engineering.shell_and_dev_tooling.lecture_automation_2019_lecture_backups_2019"": ""planning""}",1,3,2026-11-01 22:33:00
+17,2026-11-28,2,Made my first React component.,{},1,1,2026-11-28 22:15:00
+17,2026-11-29,3,CSS grid is confusing.,{},2,2,2026-11-29 22:32:00
+17,2026-12-02,3,Made my first React component.,{},2,2,2026-12-02 22:10:00
+17,2026-12-03,2,CSS grid is confusing.,"{""sde_data_structures_and_algorithms.stacks_queues_lists.queues_and_linked_lists"": ""energy""}",0,1,2026-12-03 22:28:00
+18,2026-10-23,3,"",{},1,1,2026-10-23 22:02:00
+18,2026-10-24,4,"",{},3,3,2026-10-24 22:06:00
+18,2026-10-25,3,"",{},1,1,2026-10-25 22:31:00
+18,2026-10-26,4,"",{},1,1,2026-10-26 22:14:00
+18,2026-10-27,4,"",{},1,1,2026-10-27 22:30:00
+18,2026-10-28,3,"",{},1,1,2026-10-28 22:17:00
+18,2026-10-29,4,"",{},1,1,2026-10-29 22:06:00
+18,2026-10-30,3,"","{""chemical_process.process_flow_diagrams.chemical_engineering_design_towler_sinnott_part__2"": ""other""}",0,1,2026-10-30 22:38:00
+18,2026-10-31,4,"","{""chemical_process.process_flow_diagrams.chemical_engineering_design_towler_sinnott_part__2"": ""difficulty""}",0,1,2026-10-31 22:02:00
+18,2026-11-28,4,"Material balance with recycle, finally.",{},1,1,2026-11-28 22:25:00
+18,2026-11-29,3,Kavya's tip on drawing the box first helped.,"{""chemical_process.process_flow_diagrams.chemical_engineering_design_towler_sinnott_part__3"": ""difficulty""}",0,1,2026-11-29 22:45:00
+18,2026-11-30,4,Read about wastewater treatment for fun.,"{""chemical_process.process_flow_diagrams.chemical_engineering_design_towler_sinnott_part__3"": ""external""}",0,1,2026-11-30 22:27:00
+18,2026-12-01,4,"",{},1,1,2026-12-01 22:34:00
+18,2026-12-03,4,Kavya's tip on drawing the box first helped.,{},1,1,2026-12-03 22:38:00
+20,2026-12-01,3,Compound interest is wild.,{},1,1,2026-12-01 22:25:00
+20,2026-12-02,4,Opened my first savings account.,{},1,1,2026-12-02 22:25:00
+20,2026-12-03,3,Compound interest is wild.,{},1,1,2026-12-03 22:01:00

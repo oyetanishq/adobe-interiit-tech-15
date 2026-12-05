@@ -35,4 +35,4 @@ today is the real date.
 ## For the deployed app
 
 1. Delete the old `APP_TODAY` variable in the GitHub repository's Actions variables (nothing reads it any more).
-2. `deploy/cloudrun/upload-data.sh` (the new calendar), then run the deploy workflow.
+2. Commit and push `data/` (the new calendar), then run the deploy workflow.

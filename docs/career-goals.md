@@ -451,8 +451,8 @@ and 8 comes last.
 | Tests | `apps/api/tests/test_career_goals.py` (engine), `test_career_goals_api.py` (through the app) |
 
 **Rerun after editing a goal or the source:** `cd apps/api && uv run python scripts/goals_to_seed.py`, then
-`uv run python scripts/seed_goals.py` to see whether a seed student's goal still builds. `data/` is not in git:
-before a Cloud Run deploy, rerun `deploy/cloudrun/upload-data.sh`.
+`uv run python scripts/seed_goals.py` to see whether a seed student's goal still builds. Commit and push `data/`
+before a Cloud Run deploy.
 
 **The seed, checked on 5 Dec 2026** (loaded into a scratch database, every latest plan checked with `verify`): the
 16 students who moved all pass. Three of them don't fit before their target date: Kunal (#5, Backend developer +

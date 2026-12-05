@@ -1,0 +1,3 @@
+topic_id,skill_id,name,level,order,description
+core_programming.python_basics,core_programming,Python basics,1,1,"Python syntax, control flow, functions, strings, lists, dictionaries, tuples, comprehensions and files."
+core_data.sql_querying,core_data,SQL querying,1,1,"Writing SQL to answer questions: SELECT, WHERE, GROUP BY and HAVING, joins, subqueries, CTEs and window functions."

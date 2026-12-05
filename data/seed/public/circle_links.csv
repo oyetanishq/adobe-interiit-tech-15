@@ -1,0 +1,12 @@
+id,circle_id,author_id,title,url,kind,topic,note,created_at
+1,1,2,Two-pointer problem sheet,https://docs.google.com/spreadsheets/d/two-pointer-sheet,revision,topic:sde_data_structures_and_algorithms.sorting_and_searching,"15 problems, easy to hard, with the pattern for each.",2026-11-22 20:06:05+00
+2,1,3,Big-O cheat sheet,https://www.bigocheatsheet.com/,notes,topic:sde_data_structures_and_algorithms.algorithm_efficiency,"",2026-11-22 20:06:05+00
+3,1,5,"Graph algorithms, visualised",https://visualgo.net/en/dfsbfs,video,topic:sde_data_structures_and_algorithms.graph_traversal,Step through BFS and DFS one node at a time.,2026-11-22 20:06:05+00
+4,2,11,The Illustrated Transformer,https://jalammar.github.io/illustrated-transformer/,notes,topic:aiml_deep_learning.attention_transformers,Pictures of every step of attention.,2026-11-23 20:06:05+00
+5,2,7,Gradient descent from scratch (notebook),https://colab.research.google.com/drive/gd-from-scratch,project,topic:aiml_classical_ml.gradient_descent,"Sunday walkthrough, with exercises at the end.",2026-11-23 20:06:05+00
+6,2,9,3Blue1Brown: backpropagation,https://www.youtube.com/watch?v=Ilg3gGewQ5U,video,topic:aiml_deep_learning.backpropagation_autodiff,"",2026-11-23 20:06:05+00
+7,3,8,Damodaran: valuation lectures,https://pages.stern.nyu.edu/~adamodar/,video,topic:cbf_corporate_finance.dcf_valuation_damodaran,The source for DCF.,2026-11-25 20:06:05+00
+8,3,8,Time value of money (Khan Academy),https://www.khanacademy.org/economics-finance-domain/core-finance/interest-tutorial,video,topic:cbf_corporate_finance.time_value_of_money,"",2026-11-25 20:06:05+00
+9,5,12,LearnChemE screencasts,https://learncheme.com/,video,topic:chemical_process.material_balances,Short worked examples for most core courses.,2026-11-26 20:06:05+00
+10,5,16,Levenspiel plot in Python (notebook),https://colab.research.google.com/drive/levenspiel-plot,project,topic:chemical_reaction.rate_laws,Change the reaction order and watch the CSTR and PFR volumes.,2026-11-26 20:06:05+00
+11,5,18,Recycle and purge: worked problems,https://docs.google.com/document/d/recycle-purge-problems,revision,topic:chemical_process.material_balances,"",2026-11-26 20:06:05+00

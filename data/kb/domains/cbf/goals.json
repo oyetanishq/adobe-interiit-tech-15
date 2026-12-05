@@ -1,0 +1,587 @@
+{
+ "domain": "cbf",
+ "status": "draft, 2026-12-04: from goals-to-modules, for review",
+ "source": "adobe-final-boss/goals-to-modules/output (goals.csv, goal_skills.csv) + scripts/domain_goals",
+ "goals": [
+  {
+   "goal_id": "management_consulting",
+   "name": "Management consulting",
+   "description": "Structure a business case, analyze the organization's situation and communicate recommendations.",
+   "tracks": [],
+   "skills": [],
+   "topics": {
+    "cbf_management_strategy.management_foundations": {
+     "importance": "SHOULD",
+     "why": "The introductory management curriculum covers the work managers perform. Understanding those roles helps consultants diagnose how a business is run.",
+     "source": "https://openstax.org/books/principles-management/pages/preface"
+    },
+    "cbf_financial_accounting.financial_ratio_analysis": {
+     "importance": "SHOULD",
+     "why": "OpenStax chapter 6 interprets liquidity, leverage and profitability ratios. Cove applies those measures to diagnosing a client company's financial performance.",
+     "source": "https://openstax.org/books/principles-finance-2e/pages/6-summary"
+    },
+    "cbf_quantitative_methods.statistics_for_finance": {
+     "importance": "SHOULD",
+     "why": "Management analysts organize and analyze data to evaluate alternatives. Cove uses descriptive statistics and correlation as supporting methods for that work.",
+     "source": "https://www.onetonline.org/link/details/13-1111.00"
+    },
+    "cbf_management_strategy.organizational_environment_culture": {
+     "importance": "SHOULD",
+     "why": "OpenStax section 4.5 links shared norms and corporate culture to the way an organization operates and responds to change.",
+     "source": "https://openstax.org/books/principles-management/pages/4-5-corporate-cultures"
+    },
+    "cbf_management_strategy.organizational_structure_change": {
+     "importance": "SHOULD",
+     "why": "OpenStax section 10.2 explains organizational change and how change efforts are planned and implemented.",
+     "source": "https://openstax.org/books/principles-management/pages/10-2-organizational-change"
+    },
+    "cbf_organizational_behavior.managerial_communication": {
+     "importance": "MUST",
+     "why": "The Tasks section includes documenting findings and presenting recommendations for new systems or practices.",
+     "source": "https://www.onetonline.org/link/details/13-1111.00"
+    },
+    "cbf_management_strategy.managerial_decision_making": {
+     "importance": "MUST",
+     "why": "The Tasks section requires using gathered evidence to develop alternative ways of addressing an organizational problem.",
+     "source": "https://www.onetonline.org/link/details/13-1111.00"
+    },
+    "cbf_organizational_behavior.team_management": {
+     "importance": "SHOULD",
+     "why": "OpenStax section 15.3 teaches practical considerations for managing teams. Cove applies these to teams carrying out a change.",
+     "source": "https://openstax.org/books/principles-management/pages/15-3-things-to-consider-when-managing-teams"
+    },
+    "cbf_business_ethics_esg.stakeholder_analysis": {
+     "importance": "SHOULD",
+     "why": "The Tasks section includes interviewing personnel and consulting affected managers about changes. Cove uses stakeholder mapping to plan that work.",
+     "source": "https://www.onetonline.org/link/details/13-1111.00"
+    },
+    "cbf_managerial_accounting.cost_volume_profit_analysis": {
+     "importance": "SHOULD",
+     "why": "OpenStax chapter 3 relates prices, costs, volume and profit. Cove uses break-even comparisons when evaluating changes to an operating model.",
+     "source": "https://openstax.org/books/principles-managerial-accounting/pages/3-summary"
+    },
+    "cbf_marketing.market_research_environment": {
+     "importance": "SHOULD",
+     "why": "OpenStax chapters 1 and 6 connect the market environment and research methods to business decisions. These support market-entry and growth cases.",
+     "source": "https://assets.openstax.org/oscms-prodcms/media/documents/Principles_Marketing-WEB.pdf#page=16"
+    },
+    "cbf_consulting_problem_solving.case_interview_structuring": {
+     "importance": "MUST",
+     "why": "McKinsey's problem-solving interview asks candidates to reason through a business case. Cove uses issue trees as a method to practise structuring that analysis.",
+     "source": "https://www.mckinsey.com/careers/interviewing"
+    },
+    "cbf_organizational_behavior.conflict_negotiation_power": {
+     "importance": "SHOULD",
+     "why": "OpenStax's negotiation module explains how to reach agreements when interests differ. This supports aligning stakeholders around a recommendation.",
+     "source": "https://openstax.org/books/organizational-behavior/pages/14-4-negotiation-behavior"
+    },
+    "cbf_managerial_accounting.responsibility_accounting_scorecard": {
+     "importance": "COULD",
+     "why": "IMA Part 1 Section C covers responsibility centers and performance measures. Cove applies scorecards to tracking outcomes from an intervention.",
+     "source": "https://www.imaglobal.org/assets/static/cma-learning-outcome-statements-2024.HDHHOjUF.937f1af111.pdf#page=8"
+    },
+    "cbf_corporate_finance.financial_forecasting": {
+     "importance": "SHOULD",
+     "why": "OpenStax section 18.1 explains projecting financial results from assumptions. Cove applies forecasts to comparing the effects of client options.",
+     "source": "https://openstax.org/books/principles-finance-2e/pages/18-1-the-importance-of-forecasting"
+    },
+    "cbf_corporate_finance.financial_modeling_cfi": {
+     "importance": "SHOULD",
+     "why": "AFP Part II.C calls for building and maintaining financial models. Cove uses spreadsheet scenarios as a method for comparing recommendations.",
+     "source": "https://fpacert.financialprofessionals.org/docs/librariesprovider6/default-document-library/pdf/fp-a-test-specifications.pdf#page=4"
+    },
+    "cbf_management_strategy.strategic_analysis_competitive_advantage": {
+     "importance": "MUST",
+     "why": "The textbook's strategy cases compare alternatives in changing markets. Cove uses competitive analysis to structure those choices for a client.",
+     "source": "https://openstax.org/books/principles-management/pages/preface"
+    },
+    "cbf_operations_technology.technology_innovation_management": {
+     "importance": "SHOULD",
+     "why": "The Tasks section includes proposing new systems and conducting organizational evaluations. Cove applies technology assessment to cases on process improvement.",
+     "source": "https://www.onetonline.org/link/details/13-1111.00"
+    },
+    "cbf_management_strategy.planning_and_controlling": {
+     "importance": "SHOULD",
+     "why": "The Tasks section includes designing procedures and reviewing whether new arrangements work as intended. Cove maps this to planning and follow-up performance checks.",
+     "source": "https://www.onetonline.org/link/details/13-1111.00"
+    },
+    "cbf_operations_technology.operations_management": {
+     "importance": "SHOULD",
+     "why": "The Tasks section names studying work procedures and organizational efficiency. Capacity, flow and quality analysis give learners a way to diagnose those operations.",
+     "source": "https://www.onetonline.org/link/details/13-1111.00"
+    }
+   },
+   "exclude": [],
+   "suggested_tracks": [
+    "people",
+    "corporate_finance",
+    "ethics"
+   ]
+  },
+  {
+   "goal_id": "corporate_finance_analyst",
+   "name": "Corporate finance analyst",
+   "description": "Read financial statements and evaluate investments, financing choices and cash needs.",
+   "tracks": [],
+   "skills": [],
+   "topics": {
+    "cbf_financial_accounting.accounting_role_and_financial_statements": {
+     "importance": "MUST",
+     "why": "OpenStax chapters 5 and 6 introduce company financial statements and their use in financial analysis.",
+     "source": "https://openstax.org/books/principles-finance-2e/pages/preface"
+    },
+    "cbf_corporate_finance.interest_rates_money_basics": {
+     "importance": "SHOULD",
+     "why": "The Rates and Returns reading relates rates to the time value of money and inflation. This helps explain financing costs and investment hurdle rates.",
+     "source": "https://www.cfainstitute.org/insights/professional-learning/refresher-readings/2026/rates-and-returns"
+    },
+    "cbf_financial_accounting.internal_controls_and_cash": {
+     "importance": "COULD",
+     "why": "OpenStax Financial Accounting chapter 8 covers cash controls and bank reconciliation. They support reviewing the reliability of cash figures used in company analysis.",
+     "source": "https://openstax.org/books/principles-financial-accounting/pages/8-summary"
+    },
+    "cbf_financial_accounting.long_term_assets_depreciation": {
+     "importance": "SHOULD",
+     "why": "OpenStax Financial Accounting chapter 11 covers acquiring assets and estimating depreciation. These assumptions matter when projecting investment and earnings.",
+     "source": "https://openstax.org/books/principles-financial-accounting/pages/11-summary"
+    },
+    "cbf_financial_accounting.liabilities_accounting": {
+     "importance": "SHOULD",
+     "why": "OpenStax Financial Accounting chapter 13 explains how bonds and borrowing are recorded and amortized. Cove uses the skill to understand obligations in financing forecasts.",
+     "source": "https://openstax.org/books/principles-financial-accounting/pages/13-summary"
+    },
+    "cbf_financial_accounting.financial_ratio_analysis": {
+     "importance": "MUST",
+     "why": "OpenStax chapter 6 teaches assessing company liquidity, efficiency, leverage and profitability from published statements.",
+     "source": "https://openstax.org/books/principles-finance-2e/pages/6-summary"
+    },
+    "cbf_corporate_finance.time_value_of_money": {
+     "importance": "MUST",
+     "why": "OpenStax's time-value chapters teach compounding and discounting cash flows, a basis for investment and financing comparisons.",
+     "source": "https://openstax.org/books/principles-finance-2e/pages/preface"
+    },
+    "cbf_investments_markets.bond_valuation_fixed_income": {
+     "importance": "SHOULD",
+     "why": "The OpenStax bond valuation chapter shows how borrowing terms, coupons and market yields affect debt value.",
+     "source": "https://openstax.org/books/principles-finance-2e/pages/preface"
+    },
+    "cbf_quantitative_methods.statistics_for_finance": {
+     "importance": "COULD",
+     "why": "The risk and return reading teaches variability and correlation. Cove uses those measures as background for comparing financial scenarios and exposures.",
+     "source": "https://www.cfainstitute.org/insights/professional-learning/refresher-readings/2026/portfolio-risk-return-part-1"
+    },
+    "cbf_corporate_finance.corporate_structure_governance": {
+     "importance": "SHOULD",
+     "why": "The Corporate Issuers topic covers the firm's objectives, governance and stakeholder conflicts. These shape corporate financial decisions.",
+     "source": "https://www.cfainstitute.org/sites/default/files/docs/programs/cfa-program/2026-l1-topics-combined.pdf"
+    },
+    "cbf_managerial_accounting.operating_budgeting": {
+     "importance": "SHOULD",
+     "why": "IMA Part 1 Section B covers coordinating operating, financial and capital budgets. Cove applies it to checking how capital commitments fit operating and cash plans.",
+     "source": "https://www.imaglobal.org/assets/static/cma-learning-outcome-statements-2024.HDHHOjUF.937f1af111.pdf#page=6"
+    },
+    "cbf_corporate_finance.working_capital_management": {
+     "importance": "SHOULD",
+     "why": "OpenStax section 19.1 covers short-term assets and liabilities and their role in managing operating liquidity.",
+     "source": "https://openstax.org/books/principles-finance-2e/pages/19-1-what-is-working-capital"
+    },
+    "cbf_financial_accounting.cash_flow_statement": {
+     "importance": "MUST",
+     "why": "OpenStax's financial-statement coverage includes the cash-flow statement and interpreting operating, investing and financing flows.",
+     "source": "https://openstax.org/books/principles-finance-2e/pages/preface"
+    },
+    "cbf_investments_markets.equity_valuation": {
+     "importance": "SHOULD",
+     "why": "The OpenStax stock valuation chapter explains how dividends and returns affect equity value. This supports evaluating equity as a source of financing.",
+     "source": "https://openstax.org/books/principles-finance-2e/pages/preface"
+    },
+    "cbf_corporate_finance.financial_forecasting": {
+     "importance": "MUST",
+     "why": "OpenStax section 18.1 explains how financial projections support decisions about financing and expected operating performance.",
+     "source": "https://openstax.org/books/principles-finance-2e/pages/18-1-the-importance-of-forecasting"
+    },
+    "cbf_corporate_finance.financial_modeling_cfi": {
+     "importance": "SHOULD",
+     "why": "AFP Part II.C includes building integrated financial models and analyzing scenarios. This supports linking corporate statements and financing assumptions in spreadsheets.",
+     "source": "https://fpacert.financialprofessionals.org/docs/librariesprovider6/default-document-library/pdf/fp-a-test-specifications.pdf#page=4"
+    },
+    "cbf_corporate_finance.financial_risk_management": {
+     "importance": "SHOULD",
+     "why": "IMA Part 2 Corporate Finance includes financial instruments and managing currency exposure. Cove applies these concepts to company exposures and hedging decisions.",
+     "source": "https://www.imaglobal.org/assets/static/cma-learning-outcome-statements-2024.HDHHOjUF.937f1af111.pdf#page=21"
+    },
+    "cbf_corporate_finance.capital_budgeting_npv_irr": {
+     "importance": "MUST",
+     "why": "OpenStax chapter 16 compares investment appraisal methods including net present value, internal rate of return and payback.",
+     "source": "https://openstax.org/books/principles-finance-2e/pages/16-summary"
+    },
+    "cbf_corporate_finance.cost_of_capital_and_raising_capital": {
+     "importance": "MUST",
+     "why": "OpenStax chapter 17 covers debt and equity financing costs, capital structure and the weighted average cost of capital.",
+     "source": "https://openstax.org/books/principles-finance-2e/pages/17-summary"
+    },
+    "cbf_corporate_finance.dcf_valuation_damodaran": {
+     "importance": "MUST",
+     "why": "Damodaran's NYU Stern valuation notes explain how expected cash flows and risk-adjusted discount rates enter a discounted-cash-flow model.",
+     "source": "https://pages.stern.nyu.edu/~adamodar/New_Home_Page/lectures/basics.html"
+    }
+   },
+   "exclude": [],
+   "suggested_tracks": [
+    "accounting",
+    "investments",
+    "managerial_accounting"
+   ]
+  },
+  {
+   "goal_id": "investment_markets_analyst",
+   "name": "Investment and markets analyst",
+   "description": "Value securities, interpret market behavior and compare portfolio risk and return.",
+   "tracks": [],
+   "skills": [],
+   "topics": {
+    "cbf_investments_markets.financial_markets_institutions": {
+     "importance": "MUST",
+     "why": "The Market Organization and Structure reading describes which participants, intermediaries and trading venues make financial markets function.",
+     "source": "https://www.cfainstitute.org/insights/professional-learning/refresher-readings/2026/market-organization-structure"
+    },
+    "cbf_corporate_finance.interest_rates_money_basics": {
+     "importance": "SHOULD",
+     "why": "The Rates and Returns reading explains what interest rates represent and how inflation and risk enter observed returns.",
+     "source": "https://www.cfainstitute.org/insights/professional-learning/refresher-readings/2026/rates-and-returns"
+    },
+    "cbf_financial_accounting.liabilities_accounting": {
+     "importance": "SHOULD",
+     "why": "OpenStax Financial Accounting chapter 13 covers bonds and long-term debt accounting. The skill helps analysts interpret leverage and financing disclosures.",
+     "source": "https://openstax.org/books/principles-financial-accounting/pages/13-summary"
+    },
+    "cbf_financial_accounting.financial_ratio_analysis": {
+     "importance": "MUST",
+     "why": "The Financial Statement Analysis outcomes include using company reports and ratios to evaluate performance and financial position.",
+     "source": "https://www.cfainstitute.org/sites/default/files/docs/programs/cfa-program/2026-l1-topics-combined.pdf#page=11"
+    },
+    "cbf_investments_markets.bond_valuation_fixed_income": {
+     "importance": "MUST",
+     "why": "The Fixed Income topic includes relating bond prices to yields and measuring sensitivity to changes in market rates.",
+     "source": "https://www.cfainstitute.org/sites/default/files/docs/programs/cfa-program/2026-l1-topics-combined.pdf"
+    },
+    "cbf_quantitative_methods.statistics_for_finance": {
+     "importance": "MUST",
+     "why": "The portfolio risk and return reading uses expected returns, dispersion and correlations to characterize investments.",
+     "source": "https://www.cfainstitute.org/insights/professional-learning/refresher-readings/2026/portfolio-risk-return-part-1"
+    },
+    "cbf_business_ethics_esg.ethical_frameworks_decisions": {
+     "importance": "MUST",
+     "why": "The Ethical and Professional Standards topic uses an ethical decision framework for investment practice. Cove applies its business ethics skill to those cases.",
+     "source": "https://www.cfainstitute.org/sites/default/files/docs/programs/cfa-program/2026-l1-topics-combined.pdf"
+    },
+    "cbf_corporate_finance.corporate_structure_governance": {
+     "importance": "SHOULD",
+     "why": "The Corporate Issuers topic covers governance, ownership and conflicts among stakeholders. These affect how an analyst evaluates a company.",
+     "source": "https://www.cfainstitute.org/sites/default/files/docs/programs/cfa-program/2026-l1-topics-combined.pdf"
+    },
+    "cbf_financial_accounting.cash_flow_statement": {
+     "importance": "SHOULD",
+     "why": "The cash flow analysis outcomes cover interpreting sources and uses of cash and comparing them with accounting profit.",
+     "source": "https://www.cfainstitute.org/sites/default/files/docs/programs/cfa-program/2026-l1-topics-combined.pdf#page=11"
+    },
+    "cbf_investments_markets.equity_valuation": {
+     "importance": "MUST",
+     "why": "The Equity Investments topic covers valuing shares using dividends, cash flows and comparable multiples.",
+     "source": "https://www.cfainstitute.org/sites/default/files/docs/programs/cfa-program/2026-l1-topics-combined.pdf"
+    },
+    "cbf_investments_markets.portfolio_theory_diversification": {
+     "importance": "MUST",
+     "why": "The CFA portfolio reading explains how asset mixes and correlations affect diversification and portfolio risk.",
+     "source": "https://www.cfainstitute.org/insights/professional-learning/refresher-readings/2026/portfolio-risk-return-part-1"
+    },
+    "cbf_investments_markets.forwards_and_futures": {
+     "importance": "SHOULD",
+     "why": "The Derivatives topic covers features and valuation foundations of forward and futures commitments.",
+     "source": "https://www.cfainstitute.org/sites/default/files/docs/programs/cfa-program/2026-l1-topics-combined.pdf"
+    },
+    "cbf_investments_markets.currency_commodity_markets": {
+     "importance": "SHOULD",
+     "why": "The Economics topic covers exchange rates and Alternative Investments covers commodities. These support comparing asset exposure across markets.",
+     "source": "https://www.cfainstitute.org/sites/default/files/docs/programs/cfa-program/2026-l1-topics-combined.pdf"
+    },
+    "cbf_investments_markets.options_pricing_theory": {
+     "importance": "SHOULD",
+     "why": "The Derivatives topic includes option payoffs, put-call parity and one-period binomial valuation.",
+     "source": "https://www.cfainstitute.org/sites/default/files/docs/programs/cfa-program/2026-l1-topics-combined.pdf"
+    },
+    "cbf_corporate_finance.financial_risk_management": {
+     "importance": "SHOULD",
+     "why": "The CFA risk management reading identifies sources of financial risk and explains how institutions choose risk responses.",
+     "source": "https://www.cfainstitute.org/insights/professional-learning/refresher-readings/2026/introduction-risk-management"
+    },
+    "cbf_quantitative_methods.regression_analysis_finance": {
+     "importance": "SHOULD",
+     "why": "The CFA quantitative methods reading teaches estimating and interpreting simple regression and checking model fit.",
+     "source": "https://www.cfainstitute.org/insights/professional-learning/refresher-readings/2026/simple-linear-regression"
+    },
+    "cbf_investments_markets.risk_return_capm": {
+     "importance": "MUST",
+     "why": "The CFA portfolio reading covers systematic risk, beta and the CAPM relationship between risk and required return.",
+     "source": "https://www.cfainstitute.org/insights/professional-learning/refresher-readings/2026/portfolio-risk-return-part-2"
+    },
+    "cbf_investments_markets.efficient_markets": {
+     "importance": "SHOULD",
+     "why": "The Equity Investments topic includes the forms of market efficiency and implications for investment analysis.",
+     "source": "https://www.cfainstitute.org/sites/default/files/docs/programs/cfa-program/2026-l1-topics-combined.pdf"
+    },
+    "cbf_investments_markets.behavioral_finance": {
+     "importance": "SHOULD",
+     "why": "CFA Level I covers common investor biases and how they can affect portfolio decisions.",
+     "source": "https://www.cfainstitute.org/insights/professional-learning/refresher-readings/2026/the-behavioral-biases-of-individuals"
+    },
+    "cbf_corporate_finance.dcf_valuation_damodaran": {
+     "importance": "SHOULD",
+     "why": "Damodaran's framework links value to expected cash flows, growth and risk. Cove applies it to the comparison of securities and companies.",
+     "source": "https://pages.stern.nyu.edu/~adamodar/New_Home_Page/lectures/basics.html"
+    }
+   },
+   "exclude": [],
+   "suggested_tracks": [
+    "corporate_finance",
+    "accounting",
+    "ethics"
+   ]
+  },
+  {
+   "goal_id": "fpa_management_accounting",
+   "name": "FP&A and management accounting",
+   "description": "Build budgets and forecasts, explain variances and evaluate operational performance.",
+   "tracks": [],
+   "skills": [],
+   "topics": {
+    "cbf_managerial_accounting.managerial_cost_concepts": {
+     "importance": "MUST",
+     "why": "IMA Part 1 Section D covers cost behavior and ways to distinguish fixed, variable and other cost categories.",
+     "source": "https://www.imaglobal.org/assets/static/cma-learning-outcome-statements-2024.HDHHOjUF.937f1af111.pdf#page=10"
+    },
+    "cbf_financial_accounting.internal_controls_and_cash": {
+     "importance": "SHOULD",
+     "why": "OpenStax Financial Accounting chapter 8 gives examples of reconciling cash and checking financial controls before relying on reported results.",
+     "source": "https://openstax.org/books/principles-financial-accounting/pages/8-summary"
+    },
+    "cbf_financial_accounting.inventory_costing_methods": {
+     "importance": "SHOULD",
+     "why": "OpenStax Financial Accounting chapter 10 shows how cost-flow assumptions change inventory and cost of goods sold. This gives a basis for explaining margin differences.",
+     "source": "https://openstax.org/books/principles-financial-accounting/pages/10-summary"
+    },
+    "cbf_financial_accounting.long_term_assets_depreciation": {
+     "importance": "SHOULD",
+     "why": "OpenStax Financial Accounting chapter 11 covers depreciation methods. These inputs affect planned expense and asset balances.",
+     "source": "https://openstax.org/books/principles-financial-accounting/pages/11-summary"
+    },
+    "cbf_financial_accounting.financial_ratio_analysis": {
+     "importance": "MUST",
+     "why": "AFP Part I.B covers financial statement relationships and use of financial measures for assessing performance.",
+     "source": "https://fpacert.financialprofessionals.org/docs/librariesprovider6/default-document-library/pdf/fp-a-test-specifications.pdf#page=2"
+    },
+    "cbf_quantitative_methods.statistics_for_finance": {
+     "importance": "SHOULD",
+     "why": "AFP Part II.C lists spreadsheet methods such as measures of central tendency and correlation for modeling and analysis.",
+     "source": "https://fpacert.financialprofessionals.org/docs/librariesprovider6/default-document-library/pdf/fp-a-test-specifications.pdf#page=4"
+    },
+    "cbf_organizational_behavior.managerial_communication": {
+     "importance": "SHOULD",
+     "why": "AFP Part I.B.11 assesses presentation techniques for explaining financial information to different audiences.",
+     "source": "https://fpacert.financialprofessionals.org/docs/librariesprovider6/default-document-library/pdf/fp-a-test-specifications.pdf#page=2"
+    },
+    "cbf_managerial_accounting.cost_volume_profit_analysis": {
+     "importance": "MUST",
+     "why": "OpenStax chapter 3 explains contribution margin, break-even volume and the effect of changes in operating assumptions.",
+     "source": "https://openstax.org/books/principles-managerial-accounting/pages/3-summary"
+    },
+    "cbf_managerial_accounting.product_costing_job_process": {
+     "importance": "COULD",
+     "why": "IMA Part 1 Section D.2 includes job order and process costing as approaches for assigning costs to products or services.",
+     "source": "https://www.imaglobal.org/assets/static/cma-learning-outcome-statements-2024.HDHHOjUF.937f1af111.pdf#page=11"
+    },
+    "cbf_managerial_accounting.operating_budgeting": {
+     "importance": "MUST",
+     "why": "IMA Part 1 Section B requires linking operating budgets to estimates of revenue, production costs and financial requirements.",
+     "source": "https://www.imaglobal.org/assets/static/cma-learning-outcome-statements-2024.HDHHOjUF.937f1af111.pdf#page=6"
+    },
+    "cbf_corporate_finance.working_capital_management": {
+     "importance": "SHOULD",
+     "why": "OpenStax section 19.1 relates receivables, payables and inventory to liquidity. These are assumptions for cash planning.",
+     "source": "https://openstax.org/books/principles-finance-2e/pages/19-1-what-is-working-capital"
+    },
+    "cbf_financial_accounting.cash_flow_statement": {
+     "importance": "SHOULD",
+     "why": "AFP Part I.B includes understanding how financial statements connect. Cove applies the cash-flow statement skill to reconciling cash forecasts with operating projections.",
+     "source": "https://fpacert.financialprofessionals.org/docs/librariesprovider6/default-document-library/pdf/fp-a-test-specifications.pdf#page=2"
+    },
+    "cbf_managerial_accounting.short_term_decision_making": {
+     "importance": "SHOULD",
+     "why": "IMA Part 2 Business Decision Analysis evaluates alternatives using incremental effects, including make-or-buy decisions.",
+     "source": "https://www.imaglobal.org/assets/static/cma-learning-outcome-statements-2024.HDHHOjUF.937f1af111.pdf#page=25"
+    },
+    "cbf_managerial_accounting.abc_and_absorption_costing": {
+     "importance": "SHOULD",
+     "why": "IMA Section D covers activity-based costing and comparing overhead allocation approaches. The cost measurement outcomes also cover variable and absorption costing.",
+     "source": "https://www.imaglobal.org/assets/static/cma-learning-outcome-statements-2024.HDHHOjUF.937f1af111.pdf#page=11"
+    },
+    "cbf_managerial_accounting.standard_cost_variances": {
+     "importance": "MUST",
+     "why": "IMA Part 1 Section C assesses comparing actual performance with flexible budgets and explaining deviations from expected costs.",
+     "source": "https://www.imaglobal.org/assets/static/cma-learning-outcome-statements-2024.HDHHOjUF.937f1af111.pdf#page=8"
+    },
+    "cbf_managerial_accounting.responsibility_accounting_scorecard": {
+     "importance": "MUST",
+     "why": "IMA Part 1 Section C covers responsibility centers and evaluating segments using measures such as return on investment and residual income.",
+     "source": "https://www.imaglobal.org/assets/static/cma-learning-outcome-statements-2024.HDHHOjUF.937f1af111.pdf#page=8"
+    },
+    "cbf_corporate_finance.financial_forecasting": {
+     "importance": "MUST",
+     "why": "AFP Part II.A assesses projections and actual-versus-plan analysis. Financial forecasts provide the comparison point for performance reviews.",
+     "source": "https://fpacert.financialprofessionals.org/docs/librariesprovider6/default-document-library/pdf/fp-a-test-specifications.pdf#page=3"
+    },
+    "cbf_corporate_finance.financial_modeling_cfi": {
+     "importance": "SHOULD",
+     "why": "AFP Part II.C includes building, maintaining and documenting financial models and evaluating scenarios based on assumptions.",
+     "source": "https://fpacert.financialprofessionals.org/docs/librariesprovider6/default-document-library/pdf/fp-a-test-specifications.pdf#page=4"
+    },
+    "cbf_quantitative_methods.regression_analysis_finance": {
+     "importance": "SHOULD",
+     "why": "IMA Part 1 Section B.3 covers the use and limitations of regression in forecasting. Cove transfers regression fundamentals from the graph's finance examples to planning.",
+     "source": "https://www.imaglobal.org/assets/static/cma-learning-outcome-statements-2024.HDHHOjUF.937f1af111.pdf#page=6"
+    },
+    "cbf_corporate_finance.capital_budgeting_npv_irr": {
+     "importance": "SHOULD",
+     "why": "OpenStax chapter 16 covers using discounted project cash flows to prioritize investments. Cove incorporates those projects into the operating plan.",
+     "source": "https://openstax.org/books/principles-finance-2e/pages/16-summary"
+    },
+    "cbf_management_strategy.planning_and_controlling": {
+     "importance": "SHOULD",
+     "why": "AFP Part I describes strategic planning and coordinating financial work with business owners. This grounds the planning and performance-control skill.",
+     "source": "https://fpacert.financialprofessionals.org/docs/librariesprovider6/default-document-library/pdf/fp-a-test-specifications.pdf#page=2"
+    }
+   },
+   "exclude": [],
+   "suggested_tracks": [
+    "corporate_finance",
+    "accounting",
+    "investments"
+   ]
+  },
+  {
+   "goal_id": "marketing_growth",
+   "name": "Marketing and growth",
+   "description": "Research a market, define the customer and positioning, and plan and measure growth experiments.",
+   "tracks": [],
+   "skills": [],
+   "topics": {
+    "cbf_marketing.marketing_fundamentals": {
+     "importance": "MUST",
+     "why": "OpenStax chapter 1 explains how creating and communicating customer value fits the marketing process.",
+     "source": "https://assets.openstax.org/oscms-prodcms/media/documents/Principles_Marketing-WEB.pdf#page=16"
+    },
+    "cbf_quantitative_methods.statistics_for_finance": {
+     "importance": "SHOULD",
+     "why": "The occupation analyzes collected data and measures marketing effectiveness. Cove uses basic descriptive statistics from this graph skill to interpret results.",
+     "source": "https://www.onetonline.org/link/details/13-1161.00"
+    },
+    "cbf_management_strategy.international_business": {
+     "importance": "SHOULD",
+     "why": "OpenStax section 7.3 teaches ways firms enter global markets. Cove applies that material to market-entry decisions.",
+     "source": "https://openstax.org/books/principles-marketing/pages/7-3-entering-the-global-arena"
+    },
+    "cbf_organizational_behavior.managerial_communication": {
+     "importance": "SHOULD",
+     "why": "O*NET asks marketing analysts to prepare reports and translate findings into a form an audience can use.",
+     "source": "https://www.onetonline.org/link/details/13-1161.00"
+    },
+    "cbf_business_ethics_esg.ethical_frameworks_decisions": {
+     "importance": "SHOULD",
+     "why": "The textbook treats ethical issues in marketing, research and communications. Cove applies its decision frameworks when assessing campaign choices.",
+     "source": "https://assets.openstax.org/oscms-prodcms/media/documents/Principles_Marketing-WEB.pdf#page=16"
+    },
+    "cbf_business_ethics_esg.stakeholder_analysis": {
+     "importance": "SHOULD",
+     "why": "The marketing plan calls for coordinating activities across functions and communicating the plan to people responsible for it.",
+     "source": "https://openstax.org/books/principles-marketing/pages/2-3-purpose-and-structure-of-the-marketing-plan"
+    },
+    "cbf_managerial_accounting.cost_volume_profit_analysis": {
+     "importance": "SHOULD",
+     "why": "OpenStax chapter 3 links sales volume, price and contribution margin. Cove uses it to assess break-even implications of pricing and campaign costs.",
+     "source": "https://openstax.org/books/principles-managerial-accounting/pages/3-summary"
+    },
+    "cbf_marketing.market_research_environment": {
+     "importance": "MUST",
+     "why": "O*NET tasks include collecting information about customers and competitors and assessing market conditions.",
+     "source": "https://www.onetonline.org/link/details/13-1161.00"
+    },
+    "cbf_marketing.buyer_behavior": {
+     "importance": "MUST",
+     "why": "OpenStax chapters 3 and 4 cover purchase decisions in consumer and business markets.",
+     "source": "https://assets.openstax.org/oscms-prodcms/media/documents/Principles_Marketing-WEB.pdf#page=16"
+    },
+    "cbf_marketing.segmentation_targeting_positioning": {
+     "importance": "MUST",
+     "why": "OpenStax chapter 5 covers splitting markets into groups, selecting audiences and positioning an offer.",
+     "source": "https://assets.openstax.org/oscms-prodcms/media/documents/Principles_Marketing-WEB.pdf#page=16"
+    },
+    "cbf_marketing.product_and_service_strategy": {
+     "importance": "MUST",
+     "why": "OpenStax's products and services chapters cover designing offers and adapting them over their life cycle.",
+     "source": "https://assets.openstax.org/oscms-prodcms/media/documents/Principles_Marketing-WEB.pdf#page=16"
+    },
+    "cbf_marketing.pricing_strategy": {
+     "importance": "MUST",
+     "why": "OpenStax's pricing chapter links price decisions to customer value, competition and costs.",
+     "source": "https://assets.openstax.org/oscms-prodcms/media/documents/Principles_Marketing-WEB.pdf#page=16"
+    },
+    "cbf_marketing.integrated_promotion": {
+     "importance": "MUST",
+     "why": "OpenStax's marketing communications chapters explain coordinating messages and promotion channels.",
+     "source": "https://assets.openstax.org/oscms-prodcms/media/documents/Principles_Marketing-WEB.pdf#page=16"
+    },
+    "cbf_marketing.digital_marketing": {
+     "importance": "MUST",
+     "why": "Google's curriculum covers acquiring customers through digital channels and using analytics to evaluate campaign performance.",
+     "source": "https://www.grow.google/certificates/digital-marketing-ecommerce/"
+    },
+    "cbf_marketing.distribution_retailing": {
+     "importance": "SHOULD",
+     "why": "OpenStax's distribution and retailing chapters compare ways to deliver products to customers.",
+     "source": "https://assets.openstax.org/oscms-prodcms/media/documents/Principles_Marketing-WEB.pdf#page=16"
+    },
+    "cbf_marketing.marketing_diverse_global": {
+     "importance": "SHOULD",
+     "why": "OpenStax's global and diverse-markets chapters teach adapting marketing decisions to audiences and markets.",
+     "source": "https://assets.openstax.org/oscms-prodcms/media/documents/Principles_Marketing-WEB.pdf#page=16"
+    },
+    "cbf_corporate_finance.financial_forecasting": {
+     "importance": "SHOULD",
+     "why": "O*NET lists forecasting sales trends. Cove uses the sales assumptions portion of this graph skill to connect growth projections to business planning.",
+     "source": "https://www.onetonline.org/link/details/13-1161.00"
+    },
+    "cbf_quantitative_methods.saas_unit_economics": {
+     "importance": "COULD",
+     "why": "The practitioner guide describes acquisition cost, customer lifetime value and retention as measures of subscription growth efficiency.",
+     "source": "https://www.forentrepreneurs.com/saas-metrics-2/"
+    },
+    "cbf_management_strategy.strategic_analysis_competitive_advantage": {
+     "importance": "SHOULD",
+     "why": "O*NET explicitly lists gathering competitor information on pricing, sales and distribution. Cove applies competitive analysis to make positioning choices.",
+     "source": "https://www.onetonline.org/link/details/13-1161.00"
+    },
+    "cbf_management_strategy.planning_and_controlling": {
+     "importance": "SHOULD",
+     "why": "The marketing plan module defines objectives, action programs and controls for monitoring progress.",
+     "source": "https://openstax.org/books/principles-marketing/pages/2-3-purpose-and-structure-of-the-marketing-plan"
+    }
+   },
+   "exclude": [],
+   "suggested_tracks": [
+    "ethics",
+    "strategy",
+    "managerial_accounting"
+   ]
+  }
+ ]
+}

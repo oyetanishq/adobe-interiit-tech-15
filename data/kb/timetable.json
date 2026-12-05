@@ -1,0 +1,1087 @@
+{
+	"status": "PLACEHOLDER, generated 2026-11-29 so the Calendar can show classes. Not the institute's timetable: replace with the real one (course or elective slot -> weekly sessions). An elective course meets at its slot's times; project courses (5 or more practical hours) have no class times.",
+	"times": {
+		"CH1-05": [
+			{
+				"day": "Mon",
+				"start": "09:00",
+				"end": "09:55",
+				"kind": "lecture"
+			},
+			{
+				"day": "Tue",
+				"start": "09:00",
+				"end": "09:55",
+				"kind": "lecture"
+			},
+			{
+				"day": "Wed",
+				"start": "09:00",
+				"end": "09:55",
+				"kind": "lecture"
+			},
+			{
+				"day": "Thu",
+				"start": "09:00",
+				"end": "09:55",
+				"kind": "tutorial"
+			},
+			{
+				"day": "Fri",
+				"start": "14:00",
+				"end": "15:55",
+				"kind": "lab"
+			}
+		],
+		"CH1-07": [
+			{
+				"day": "Mon",
+				"start": "10:00",
+				"end": "10:55",
+				"kind": "lecture"
+			},
+			{
+				"day": "Tue",
+				"start": "10:00",
+				"end": "10:55",
+				"kind": "lecture"
+			},
+			{
+				"day": "Wed",
+				"start": "10:00",
+				"end": "10:55",
+				"kind": "tutorial"
+			},
+			{
+				"day": "Fri",
+				"start": "09:00",
+				"end": "09:55",
+				"kind": "lecture"
+			}
+		],
+		"CH1-08": [
+			{
+				"day": "Mon",
+				"start": "11:00",
+				"end": "11:55",
+				"kind": "lecture"
+			},
+			{
+				"day": "Tue",
+				"start": "11:00",
+				"end": "11:55",
+				"kind": "tutorial"
+			},
+			{
+				"day": "Thu",
+				"start": "10:00",
+				"end": "10:55",
+				"kind": "lecture"
+			},
+			{
+				"day": "Fri",
+				"start": "10:00",
+				"end": "10:55",
+				"kind": "lecture"
+			}
+		],
+		"CH1-06": [
+			{
+				"day": "Mon",
+				"start": "14:00",
+				"end": "15:55",
+				"kind": "lab"
+			},
+			{
+				"day": "Wed",
+				"start": "11:00",
+				"end": "11:55",
+				"kind": "lecture"
+			},
+			{
+				"day": "Thu",
+				"start": "11:00",
+				"end": "11:55",
+				"kind": "lecture"
+			},
+			{
+				"day": "Fri",
+				"start": "11:00",
+				"end": "11:55",
+				"kind": "tutorial"
+			}
+		],
+		"CH1-09": [
+			{
+				"day": "Mon",
+				"start": "12:00",
+				"end": "12:55",
+				"kind": "lecture"
+			},
+			{
+				"day": "Tue",
+				"start": "12:00",
+				"end": "12:55",
+				"kind": "lecture"
+			},
+			{
+				"day": "Wed",
+				"start": "12:00",
+				"end": "12:55",
+				"kind": "tutorial"
+			}
+		],
+		"CH1-01": [
+			{
+				"day": "Thu",
+				"start": "12:00",
+				"end": "12:55",
+				"kind": "lecture"
+			},
+			{
+				"day": "Fri",
+				"start": "12:00",
+				"end": "12:55",
+				"kind": "lecture"
+			}
+		],
+		"CH1-04": [
+			{
+				"day": "Mon",
+				"start": "08:00",
+				"end": "08:55",
+				"kind": "lecture"
+			},
+			{
+				"day": "Tue",
+				"start": "08:00",
+				"end": "08:55",
+				"kind": "lecture"
+			},
+			{
+				"day": "Wed",
+				"start": "14:00",
+				"end": "14:55",
+				"kind": "lab"
+			}
+		],
+		"CH1-02": [
+			{
+				"day": "Tue",
+				"start": "14:00",
+				"end": "16:55",
+				"kind": "lab"
+			},
+			{
+				"day": "Wed",
+				"start": "08:00",
+				"end": "08:55",
+				"kind": "tutorial"
+			}
+		],
+		"CH1-03": [
+			{
+				"day": "Thu",
+				"start": "08:00",
+				"end": "08:55",
+				"kind": "tutorial"
+			},
+			{
+				"day": "Thu",
+				"start": "14:00",
+				"end": "16:55",
+				"kind": "lab"
+			}
+		],
+		"CH1-10": [
+			{
+				"day": "Wed",
+				"start": "15:00",
+				"end": "17:55",
+				"kind": "lab"
+			}
+		],
+		"CH2-01": [
+			{
+				"day": "Mon",
+				"start": "09:00",
+				"end": "09:55",
+				"kind": "lecture"
+			},
+			{
+				"day": "Tue",
+				"start": "09:00",
+				"end": "09:55",
+				"kind": "lecture"
+			},
+			{
+				"day": "Wed",
+				"start": "09:00",
+				"end": "09:55",
+				"kind": "lecture"
+			},
+			{
+				"day": "Thu",
+				"start": "09:00",
+				"end": "09:55",
+				"kind": "tutorial"
+			}
+		],
+		"CH2-03": [
+			{
+				"day": "Mon",
+				"start": "10:00",
+				"end": "10:55",
+				"kind": "lecture"
+			},
+			{
+				"day": "Tue",
+				"start": "10:00",
+				"end": "10:55",
+				"kind": "lecture"
+			},
+			{
+				"day": "Wed",
+				"start": "10:00",
+				"end": "10:55",
+				"kind": "tutorial"
+			},
+			{
+				"day": "Thu",
+				"start": "14:00",
+				"end": "15:55",
+				"kind": "lab"
+			},
+			{
+				"day": "Fri",
+				"start": "09:00",
+				"end": "09:55",
+				"kind": "lecture"
+			}
+		],
+		"CH2-04": [
+			{
+				"day": "Mon",
+				"start": "11:00",
+				"end": "11:55",
+				"kind": "lecture"
+			},
+			{
+				"day": "Tue",
+				"start": "11:00",
+				"end": "11:55",
+				"kind": "tutorial"
+			},
+			{
+				"day": "Thu",
+				"start": "10:00",
+				"end": "10:55",
+				"kind": "lecture"
+			},
+			{
+				"day": "Fri",
+				"start": "10:00",
+				"end": "10:55",
+				"kind": "lecture"
+			}
+		],
+		"CH2-HU": [
+			{
+				"day": "Wed",
+				"start": "11:00",
+				"end": "11:55",
+				"kind": "lecture"
+			},
+			{
+				"day": "Thu",
+				"start": "11:00",
+				"end": "11:55",
+				"kind": "lecture"
+			},
+			{
+				"day": "Fri",
+				"start": "11:00",
+				"end": "11:55",
+				"kind": "tutorial"
+			}
+		],
+		"CH2-02": [
+			{
+				"day": "Mon",
+				"start": "12:00",
+				"end": "12:55",
+				"kind": "lecture"
+			},
+			{
+				"day": "Tue",
+				"start": "14:00",
+				"end": "16:55",
+				"kind": "lab"
+			}
+		],
+		"CH2-05": [
+			{
+				"day": "Mon",
+				"start": "14:00",
+				"end": "16:55",
+				"kind": "lab"
+			},
+			{
+				"day": "Tue",
+				"start": "12:00",
+				"end": "12:55",
+				"kind": "lecture"
+			}
+		],
+		"CH2-06": [
+			{
+				"day": "Wed",
+				"start": "14:00",
+				"end": "16:55",
+				"kind": "lab"
+			}
+		],
+		"CH3-01": [
+			{
+				"day": "Mon",
+				"start": "09:00",
+				"end": "09:55",
+				"kind": "lecture"
+			},
+			{
+				"day": "Tue",
+				"start": "09:00",
+				"end": "09:55",
+				"kind": "lecture"
+			},
+			{
+				"day": "Wed",
+				"start": "09:00",
+				"end": "09:55",
+				"kind": "lecture"
+			},
+			{
+				"day": "Thu",
+				"start": "09:00",
+				"end": "09:55",
+				"kind": "tutorial"
+			}
+		],
+		"CH3-02": [
+			{
+				"day": "Mon",
+				"start": "10:00",
+				"end": "10:55",
+				"kind": "lecture"
+			},
+			{
+				"day": "Tue",
+				"start": "10:00",
+				"end": "10:55",
+				"kind": "lecture"
+			},
+			{
+				"day": "Wed",
+				"start": "10:00",
+				"end": "10:55",
+				"kind": "tutorial"
+			},
+			{
+				"day": "Fri",
+				"start": "09:00",
+				"end": "09:55",
+				"kind": "lecture"
+			}
+		],
+		"CH3-03": [
+			{
+				"day": "Mon",
+				"start": "11:00",
+				"end": "11:55",
+				"kind": "lecture"
+			},
+			{
+				"day": "Tue",
+				"start": "11:00",
+				"end": "11:55",
+				"kind": "tutorial"
+			},
+			{
+				"day": "Thu",
+				"start": "10:00",
+				"end": "10:55",
+				"kind": "lecture"
+			},
+			{
+				"day": "Fri",
+				"start": "10:00",
+				"end": "10:55",
+				"kind": "lecture"
+			}
+		],
+		"CH3-04": [
+			{
+				"day": "Wed",
+				"start": "11:00",
+				"end": "11:55",
+				"kind": "lecture"
+			},
+			{
+				"day": "Thu",
+				"start": "11:00",
+				"end": "11:55",
+				"kind": "lecture"
+			},
+			{
+				"day": "Fri",
+				"start": "11:00",
+				"end": "11:55",
+				"kind": "tutorial"
+			}
+		],
+		"CH3-05": [
+			{
+				"day": "Mon",
+				"start": "12:00",
+				"end": "12:55",
+				"kind": "lecture"
+			},
+			{
+				"day": "Tue",
+				"start": "12:00",
+				"end": "12:55",
+				"kind": "lecture"
+			},
+			{
+				"day": "Wed",
+				"start": "12:00",
+				"end": "12:55",
+				"kind": "tutorial"
+			}
+		],
+		"CH3-HU": [
+			{
+				"day": "Mon",
+				"start": "08:00",
+				"end": "08:55",
+				"kind": "tutorial"
+			},
+			{
+				"day": "Thu",
+				"start": "12:00",
+				"end": "12:55",
+				"kind": "lecture"
+			},
+			{
+				"day": "Fri",
+				"start": "12:00",
+				"end": "12:55",
+				"kind": "lecture"
+			}
+		],
+		"CH4-01": [
+			{
+				"day": "Mon",
+				"start": "09:00",
+				"end": "09:55",
+				"kind": "lecture"
+			},
+			{
+				"day": "Tue",
+				"start": "09:00",
+				"end": "09:55",
+				"kind": "lecture"
+			},
+			{
+				"day": "Wed",
+				"start": "09:00",
+				"end": "09:55",
+				"kind": "lecture"
+			},
+			{
+				"day": "Thu",
+				"start": "09:00",
+				"end": "09:55",
+				"kind": "tutorial"
+			}
+		],
+		"CH4-05": [
+			{
+				"day": "Mon",
+				"start": "10:00",
+				"end": "10:55",
+				"kind": "lecture"
+			},
+			{
+				"day": "Tue",
+				"start": "10:00",
+				"end": "10:55",
+				"kind": "lecture"
+			},
+			{
+				"day": "Wed",
+				"start": "10:00",
+				"end": "10:55",
+				"kind": "tutorial"
+			},
+			{
+				"day": "Fri",
+				"start": "09:00",
+				"end": "09:55",
+				"kind": "lecture"
+			}
+		],
+		"CH4-02": [
+			{
+				"day": "Mon",
+				"start": "11:00",
+				"end": "11:55",
+				"kind": "tutorial"
+			},
+			{
+				"day": "Thu",
+				"start": "10:00",
+				"end": "10:55",
+				"kind": "lecture"
+			},
+			{
+				"day": "Fri",
+				"start": "10:00",
+				"end": "10:55",
+				"kind": "lecture"
+			}
+		],
+		"CH4-04": [
+			{
+				"day": "Tue",
+				"start": "11:00",
+				"end": "11:55",
+				"kind": "lecture"
+			},
+			{
+				"day": "Wed",
+				"start": "11:00",
+				"end": "11:55",
+				"kind": "lecture"
+			},
+			{
+				"day": "Thu",
+				"start": "11:00",
+				"end": "11:55",
+				"kind": "tutorial"
+			}
+		],
+		"CH4-07": [
+			{
+				"day": "Mon",
+				"start": "12:00",
+				"end": "12:55",
+				"kind": "lecture"
+			},
+			{
+				"day": "Tue",
+				"start": "12:00",
+				"end": "12:55",
+				"kind": "lecture"
+			},
+			{
+				"day": "Fri",
+				"start": "11:00",
+				"end": "11:55",
+				"kind": "lecture"
+			}
+		],
+		"CH4-FX": [
+			{
+				"day": "Wed",
+				"start": "12:00",
+				"end": "12:55",
+				"kind": "lecture"
+			},
+			{
+				"day": "Thu",
+				"start": "12:00",
+				"end": "12:55",
+				"kind": "lecture"
+			},
+			{
+				"day": "Fri",
+				"start": "12:00",
+				"end": "12:55",
+				"kind": "lecture"
+			}
+		],
+		"CH4-03": [
+			{
+				"day": "Mon",
+				"start": "14:00",
+				"end": "15:55",
+				"kind": "lab"
+			}
+		],
+		"CH4-06": [
+			{
+				"day": "Tue",
+				"start": "14:00",
+				"end": "15:55",
+				"kind": "lab"
+			}
+		],
+		"CH5-02": [
+			{
+				"day": "Mon",
+				"start": "09:00",
+				"end": "09:55",
+				"kind": "lecture"
+			},
+			{
+				"day": "Tue",
+				"start": "09:00",
+				"end": "09:55",
+				"kind": "lecture"
+			},
+			{
+				"day": "Wed",
+				"start": "09:00",
+				"end": "09:55",
+				"kind": "lecture"
+			},
+			{
+				"day": "Thu",
+				"start": "09:00",
+				"end": "09:55",
+				"kind": "tutorial"
+			}
+		],
+		"CH5-01": [
+			{
+				"day": "Mon",
+				"start": "10:00",
+				"end": "10:55",
+				"kind": "lecture"
+			},
+			{
+				"day": "Tue",
+				"start": "10:00",
+				"end": "10:55",
+				"kind": "lecture"
+			},
+			{
+				"day": "Fri",
+				"start": "09:00",
+				"end": "09:55",
+				"kind": "lecture"
+			}
+		],
+		"CH5-FX": [
+			{
+				"day": "Wed",
+				"start": "10:00",
+				"end": "10:55",
+				"kind": "lecture"
+			},
+			{
+				"day": "Thu",
+				"start": "10:00",
+				"end": "10:55",
+				"kind": "lecture"
+			},
+			{
+				"day": "Fri",
+				"start": "10:00",
+				"end": "10:55",
+				"kind": "lecture"
+			}
+		],
+		"CH5-DE1": [
+			{
+				"day": "Mon",
+				"start": "11:00",
+				"end": "11:55",
+				"kind": "lecture"
+			},
+			{
+				"day": "Tue",
+				"start": "11:00",
+				"end": "11:55",
+				"kind": "lecture"
+			},
+			{
+				"day": "Wed",
+				"start": "11:00",
+				"end": "11:55",
+				"kind": "lecture"
+			}
+		],
+		"CH5-OE1": [
+			{
+				"day": "Mon",
+				"start": "12:00",
+				"end": "12:55",
+				"kind": "lecture"
+			},
+			{
+				"day": "Thu",
+				"start": "11:00",
+				"end": "11:55",
+				"kind": "lecture"
+			},
+			{
+				"day": "Fri",
+				"start": "11:00",
+				"end": "11:55",
+				"kind": "lecture"
+			}
+		],
+		"CH5-04": [
+			{
+				"day": "Tue",
+				"start": "12:00",
+				"end": "12:55",
+				"kind": "lecture"
+			},
+			{
+				"day": "Wed",
+				"start": "12:00",
+				"end": "12:55",
+				"kind": "lecture"
+			}
+		],
+		"CH5-03": [
+			{
+				"day": "Mon",
+				"start": "14:00",
+				"end": "15:55",
+				"kind": "lab"
+			}
+		],
+		"CH5-05": [
+			{
+				"day": "Tue",
+				"start": "14:00",
+				"end": "15:55",
+				"kind": "lab"
+			}
+		],
+		"CH6-01": [
+			{
+				"day": "Mon",
+				"start": "09:00",
+				"end": "09:55",
+				"kind": "lecture"
+			},
+			{
+				"day": "Tue",
+				"start": "09:00",
+				"end": "09:55",
+				"kind": "lecture"
+			},
+			{
+				"day": "Wed",
+				"start": "09:00",
+				"end": "09:55",
+				"kind": "lecture"
+			}
+		],
+		"CH6-03": [
+			{
+				"day": "Mon",
+				"start": "10:00",
+				"end": "10:55",
+				"kind": "lecture"
+			},
+			{
+				"day": "Thu",
+				"start": "09:00",
+				"end": "09:55",
+				"kind": "lecture"
+			},
+			{
+				"day": "Fri",
+				"start": "09:00",
+				"end": "09:55",
+				"kind": "lecture"
+			}
+		],
+		"CH6-FX": [
+			{
+				"day": "Tue",
+				"start": "10:00",
+				"end": "10:55",
+				"kind": "lecture"
+			},
+			{
+				"day": "Wed",
+				"start": "10:00",
+				"end": "10:55",
+				"kind": "lecture"
+			},
+			{
+				"day": "Thu",
+				"start": "10:00",
+				"end": "10:55",
+				"kind": "lecture"
+			}
+		],
+		"CH6-DE2": [
+			{
+				"day": "Mon",
+				"start": "11:00",
+				"end": "11:55",
+				"kind": "lecture"
+			},
+			{
+				"day": "Tue",
+				"start": "11:00",
+				"end": "11:55",
+				"kind": "lecture"
+			},
+			{
+				"day": "Fri",
+				"start": "10:00",
+				"end": "10:55",
+				"kind": "lecture"
+			}
+		],
+		"CH6-OE2": [
+			{
+				"day": "Wed",
+				"start": "11:00",
+				"end": "11:55",
+				"kind": "lecture"
+			},
+			{
+				"day": "Thu",
+				"start": "11:00",
+				"end": "11:55",
+				"kind": "lecture"
+			},
+			{
+				"day": "Fri",
+				"start": "11:00",
+				"end": "11:55",
+				"kind": "lecture"
+			}
+		],
+		"CH6-02": [
+			{
+				"day": "Mon",
+				"start": "14:00",
+				"end": "15:55",
+				"kind": "lab"
+			}
+		],
+		"CH6-04": [
+			{
+				"day": "Tue",
+				"start": "14:00",
+				"end": "15:55",
+				"kind": "lab"
+			}
+		],
+		"CH6-05": [
+			{
+				"day": "Wed",
+				"start": "14:00",
+				"end": "15:55",
+				"kind": "lab"
+			}
+		],
+		"CH7-01": [
+			{
+				"day": "Mon",
+				"start": "09:00",
+				"end": "09:55",
+				"kind": "lecture"
+			},
+			{
+				"day": "Tue",
+				"start": "09:00",
+				"end": "09:55",
+				"kind": "lecture"
+			},
+			{
+				"day": "Wed",
+				"start": "09:00",
+				"end": "09:55",
+				"kind": "lecture"
+			}
+		],
+		"CH7-DE3": [
+			{
+				"day": "Mon",
+				"start": "10:00",
+				"end": "10:55",
+				"kind": "lecture"
+			},
+			{
+				"day": "Thu",
+				"start": "09:00",
+				"end": "09:55",
+				"kind": "lecture"
+			},
+			{
+				"day": "Fri",
+				"start": "09:00",
+				"end": "09:55",
+				"kind": "lecture"
+			}
+		],
+		"CH7-OE3": [
+			{
+				"day": "Tue",
+				"start": "10:00",
+				"end": "10:55",
+				"kind": "lecture"
+			},
+			{
+				"day": "Wed",
+				"start": "10:00",
+				"end": "10:55",
+				"kind": "lecture"
+			},
+			{
+				"day": "Thu",
+				"start": "10:00",
+				"end": "10:55",
+				"kind": "lecture"
+			}
+		],
+		"CH7-LM": [
+			{
+				"day": "Mon",
+				"start": "11:00",
+				"end": "11:55",
+				"kind": "lecture"
+			},
+			{
+				"day": "Tue",
+				"start": "11:00",
+				"end": "11:55",
+				"kind": "lecture"
+			},
+			{
+				"day": "Fri",
+				"start": "10:00",
+				"end": "10:55",
+				"kind": "lecture"
+			}
+		],
+		"CH7-02": [
+			{
+				"day": "Mon",
+				"start": "14:00",
+				"end": "15:55",
+				"kind": "lab"
+			}
+		],
+		"CH8-01": [
+			{
+				"day": "Mon",
+				"start": "09:00",
+				"end": "09:55",
+				"kind": "lecture"
+			},
+			{
+				"day": "Tue",
+				"start": "09:00",
+				"end": "09:55",
+				"kind": "lecture"
+			},
+			{
+				"day": "Wed",
+				"start": "09:00",
+				"end": "09:55",
+				"kind": "lecture"
+			}
+		],
+		"CH8-DE4": [
+			{
+				"day": "Mon",
+				"start": "10:00",
+				"end": "10:55",
+				"kind": "lecture"
+			},
+			{
+				"day": "Thu",
+				"start": "09:00",
+				"end": "09:55",
+				"kind": "lecture"
+			},
+			{
+				"day": "Fri",
+				"start": "09:00",
+				"end": "09:55",
+				"kind": "lecture"
+			}
+		],
+		"CH8-DE5": [
+			{
+				"day": "Tue",
+				"start": "10:00",
+				"end": "10:55",
+				"kind": "lecture"
+			},
+			{
+				"day": "Wed",
+				"start": "10:00",
+				"end": "10:55",
+				"kind": "lecture"
+			},
+			{
+				"day": "Thu",
+				"start": "10:00",
+				"end": "10:55",
+				"kind": "lecture"
+			}
+		],
+		"CH8-OE4": [
+			{
+				"day": "Mon",
+				"start": "11:00",
+				"end": "11:55",
+				"kind": "lecture"
+			},
+			{
+				"day": "Tue",
+				"start": "11:00",
+				"end": "11:55",
+				"kind": "lecture"
+			},
+			{
+				"day": "Fri",
+				"start": "10:00",
+				"end": "10:55",
+				"kind": "lecture"
+			}
+		],
+		"CH8-LM": [
+			{
+				"day": "Wed",
+				"start": "11:00",
+				"end": "11:55",
+				"kind": "lecture"
+			},
+			{
+				"day": "Thu",
+				"start": "11:00",
+				"end": "11:55",
+				"kind": "lecture"
+			},
+			{
+				"day": "Fri",
+				"start": "11:00",
+				"end": "11:55",
+				"kind": "lecture"
+			}
+		],
+		"CH8-02": [
+			{
+				"day": "Mon",
+				"start": "14:00",
+				"end": "15:55",
+				"kind": "lab"
+			}
+		]
+	}
+}

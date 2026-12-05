@@ -1,0 +1,37 @@
+id,user_id,kind,title,day,all_day,start_min,minutes,done,notes,created_at
+1,1,task,Thermo lab report due,2026-12-05,t,,,f,"",2026-12-02 21:00:00+00
+2,1,event,Kaggle study group,2026-12-07,f,1080,90,f,"",2026-12-02 21:00:00+00
+3,2,event,Mock interview with Arnav,2026-12-06,f,1080,60,f,"",2026-12-02 21:00:00+00
+4,2,event,Amazon OA,2026-12-09,f,600,90,f,"",2026-12-02 21:00:00+00
+5,3,event,Mock interview with Tanvi,2026-12-06,f,1080,60,f,"",2026-12-02 21:00:00+00
+6,3,event,Football practice,2026-12-08,f,1020,90,f,"",2026-12-02 21:00:00+00
+7,4,event,Projects circle demo day,2026-12-08,f,660,60,f,"",2026-12-02 21:00:00+00
+8,4,task,Deploy portfolio to Vercel,2026-12-05,t,,,f,"",2026-12-02 21:00:00+00
+9,5,event,Family function,2026-12-05,t,,,f,"",2026-12-02 21:00:00+00
+10,5,event,DSA circle call,2026-12-07,f,1140,60,f,"",2026-12-02 21:00:00+00
+11,6,event,Chemistry tutorial,2026-12-06,f,600,60,f,"",2026-12-02 21:00:00+00
+12,7,event,Internship interview (ML),2026-12-05,f,900,60,f,"",2026-12-02 21:00:00+00
+13,7,task,Submit thesis draft,2026-12-10,t,,,f,"",2026-12-02 21:00:00+00
+14,8,event,Finance club: stock pitch,2026-12-07,f,1020,90,f,"",2026-12-02 21:00:00+00
+15,8,task,CFA reading,2026-12-09,t,,,f,"",2026-12-02 21:00:00+00
+16,9,event,Study with Lavanya,2026-12-06,f,960,60,f,"",2026-12-02 21:00:00+00
+17,9,event,Dance practice,2026-12-08,f,1080,90,f,"",2026-12-02 21:00:00+00
+18,10,event,Python lab,2026-12-05,f,840,120,f,"",2026-12-02 21:00:00+00
+19,11,event,NLP reading group,2026-12-06,f,1020,60,f,"",2026-12-02 21:00:00+00
+20,11,task,Submit seminar slides,2026-12-09,t,,,f,"",2026-12-02 21:00:00+00
+21,12,event,Plant design viva,2026-12-06,f,600,60,f,"",2026-12-02 21:00:00+00
+22,12,task,Submit design report,2026-12-08,t,,,f,"",2026-12-02 21:00:00+00
+23,13,event,Online assessment: product company,2026-12-05,f,1140,90,f,"",2026-12-02 21:00:00+00
+24,13,event,DSA circle mock,2026-12-07,f,1080,60,f,"",2026-12-02 21:00:00+00
+25,14,event,Case practice with Harsh,2026-12-06,f,1020,60,f,"",2026-12-02 21:00:00+00
+26,14,event,"Consulting interview, round 1",2026-12-10,f,660,45,f,"",2026-12-02 21:00:00+00
+27,15,event,Image processing lab,2026-12-05,f,840,120,f,"",2026-12-02 21:00:00+00
+28,15,task,Kaggle notebook deadline,2026-12-09,t,,,f,"",2026-12-02 21:00:00+00
+29,16,event,Reaction engineering quiz,2026-12-06,f,540,60,f,"",2026-12-02 21:00:00+00
+30,16,event,Chemical core circle call,2026-12-07,f,1080,60,f,"",2026-12-02 21:00:00+00
+31,17,event,Fest: dance rehearsal,2026-12-07,f,1020,120,f,"",2026-12-02 21:00:00+00
+32,17,task,Deploy the to-do app,2026-12-09,t,,,f,"",2026-12-02 21:00:00+00
+33,18,event,Chemistry lab,2026-12-05,f,840,180,f,"",2026-12-02 21:00:00+00
+34,18,event,Chemical core circle call,2026-12-07,f,1080,60,f,"",2026-12-02 21:00:00+00
+35,19,event,Physics tutorial,2026-12-05,f,600,60,f,"",2026-12-02 21:00:00+00
+36,20,event,Finance club intro,2026-12-06,f,1020,60,f,"",2026-12-02 21:00:00+00

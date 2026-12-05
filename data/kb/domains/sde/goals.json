@@ -1,0 +1,552 @@
+{
+ "domain": "sde",
+ "status": "draft, 2026-12-04: from goals-to-modules, for review",
+ "source": "adobe-final-boss/goals-to-modules/output (goals.csv, goal_skills.csv) + scripts/domain_goals",
+ "goals": [
+  {
+   "goal_id": "backend_developer",
+   "name": "Backend developer",
+   "description": "Build a tested database-backed service and reason about deployment and reliability.",
+   "tracks": [],
+   "skills": [],
+   "topics": {
+    "sde_software_engineering.shell_and_dev_tooling": {
+     "importance": "SHOULD",
+     "why": "MDN covers command-line navigation, running tools and managing packages. Cove applies these to local backend development.",
+     "source": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Getting_started/Environment_setup/Command_line"
+    },
+    "sde_software_engineering.version_control": {
+     "importance": "MUST",
+     "why": "MDN lists version control and collaboration in its core web development curriculum. Cove applies these practices to changes in the service repository.",
+     "source": "https://developer.mozilla.org/en-US/curriculum/"
+    },
+    "sde_programming.exceptions_and_files": {
+     "importance": "SHOULD",
+     "why": "The Node.js file API describes errors and asynchronous file access. Cove's general error and file handling skill supplies transferable foundations.",
+     "source": "https://nodejs.org/api/fs.html"
+    },
+    "sde_programming.javascript_programming": {
+     "importance": "MUST",
+     "why": "Helsinki Full Stack Open Part 3 builds a web backend in JavaScript with Node.js.",
+     "source": "https://fullstackopen.com/en/part3/"
+    },
+    "sde_software_engineering.debugging_and_testing": {
+     "importance": "MUST",
+     "why": "Part 4 exercises backend API behavior through repeatable integration tests using controlled test data.",
+     "source": "https://fullstackopen.com/en/part4/"
+    },
+    "sde_software_engineering.specifications_and_static_checking": {
+     "importance": "SHOULD",
+     "why": "MIT 6.031 covers static checking and specifications. Cove applies these to service interfaces and their inputs and outputs.",
+     "source": "https://web.mit.edu/6.031/www/sp20/"
+    },
+    "sde_computer_networks.networking_fundamentals": {
+     "importance": "SHOULD",
+     "why": "Stanford CS144 introduces IP and transport protocols. These are foundations for understanding how a service accepts and responds to requests.",
+     "source": "https://web.stanford.edu/class/cs144/"
+    },
+    "sde_operating_systems.processes_threads_ipc": {
+     "importance": "SHOULD",
+     "why": "The xv6 material teaches processes, threads and communication via pipes. These concepts explain how server processes and workers are organized.",
+     "source": "https://pdos.csail.mit.edu/6.1810/2025/xv6/book-riscv-rev5.pdf"
+    },
+    "sde_computer_networks.sockets_and_network_io": {
+     "importance": "SHOULD",
+     "why": "The Linux socket manual documents the network I/O interface used underneath client and server connections. Cove applies this to reasoning about service APIs.",
+     "source": "https://man7.org/linux/man-pages/man7/socket.7.html"
+    },
+    "sde_systems_and_databases.databases_and_sql": {
+     "importance": "MUST",
+     "why": "Part 13 connects a Node.js backend to PostgreSQL and teaches relational modeling and queries.",
+     "source": "https://fullstackopen.com/en/part13/"
+    },
+    "sde_systems_and_databases.system_design_fundamentals": {
+     "importance": "SHOULD",
+     "why": "MIT 6.5840 exercises remote calls and replicated services. These support reasoning about service boundaries, storage and failure modes.",
+     "source": "https://pdos.csail.mit.edu/6.5840/schedule.html"
+    },
+    "sde_software_engineering.abstract_data_types_invariants": {
+     "importance": "SHOULD",
+     "why": "MIT 6.031 teaches invariants and representation independence. Cove applies these to domain objects and persistent state.",
+     "source": "https://web.mit.edu/6.031/www/sp17/classes/13-abstraction-functions-rep-invariants/"
+    },
+    "sde_software_engineering.concurrency_and_events": {
+     "importance": "SHOULD",
+     "why": "The Node.js guide explains event-driven asynchronous I/O and how blocking work affects other requests.",
+     "source": "https://nodejs.org/learn/asynchronous-work/overview-of-blocking-vs-non-blocking"
+    },
+    "sde_operating_systems.synchronization_primitives": {
+     "importance": "SHOULD",
+     "why": "MIT's locks lab illustrates protecting shared state and measuring lock contention. This is supporting depth for concurrent backend services.",
+     "source": "https://pdos.csail.mit.edu/6.S081/2026/labs/lock.html"
+    },
+    "sde_operating_systems.virtualization_and_containers": {
+     "importance": "SHOULD",
+     "why": "Part 12 uses container images and Compose to run an application and its dependencies.",
+     "source": "https://fullstackopen.com/en/part12/"
+    },
+    "sde_security.cryptography": {
+     "importance": "SHOULD",
+     "why": "OWASP ASVS specifies secure communication and cryptography requirements. Cove applies cryptography fundamentals to TLS and protection of service data.",
+     "source": "https://asvs.owasp.org/"
+    },
+    "sde_systems_and_databases.system_performance_engineering": {
+     "importance": "COULD",
+     "why": "MIT 6.172 teaches measuring and improving software performance. Cove uses this for service profiling and capacity decisions.",
+     "source": "https://ocw.mit.edu/courses/6-172-performance-engineering-of-software-systems-fall-2018/"
+    },
+    "sde_systems_and_databases.system_design_case_studies": {
+     "importance": "SHOULD",
+     "why": "The 6.5840 reading schedule examines working systems including distributed storage and caches, providing cases for comparing backend designs.",
+     "source": "https://pdos.csail.mit.edu/6.5840/schedule.html"
+    },
+    "sde_web_development.backend_apis_nodejs": {
+     "importance": "MUST",
+     "why": "Part 3 implements an Express service with REST endpoints and database-backed application data.",
+     "source": "https://fullstackopen.com/en/part3/"
+    },
+    "sde_systems_and_databases.fault_tolerance_distributed_systems": {
+     "importance": "SHOULD",
+     "why": "MIT 6.5840 covers replication, consensus and recovery from failures in distributed services.",
+     "source": "https://pdos.csail.mit.edu/6.5840/schedule.html"
+    }
+   },
+   "exclude": [],
+   "suggested_tracks": [
+    "full_stack",
+    "systems",
+    "security"
+   ]
+  },
+  {
+   "goal_id": "full_stack_web_developer",
+   "name": "Full-stack web developer",
+   "description": "Build, test and deploy a browser interface backed by an API and persistent storage.",
+   "tracks": [],
+   "skills": [],
+   "topics": {
+    "sde_software_engineering.shell_and_dev_tooling": {
+     "importance": "SHOULD",
+     "why": "MDN covers command-line tools and package management needed to work on a local web project.",
+     "source": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Getting_started/Environment_setup/Command_line"
+    },
+    "sde_software_engineering.version_control": {
+     "importance": "SHOULD",
+     "why": "MDN includes version control as a core collaboration skill for web projects.",
+     "source": "https://developer.mozilla.org/en-US/curriculum/"
+    },
+    "sde_web_development.html_css_javascript": {
+     "importance": "MUST",
+     "why": "MDN's core curriculum covers semantic HTML, CSS layout and JavaScript for building interactive browser interfaces.",
+     "source": "https://developer.mozilla.org/en-US/curriculum/"
+    },
+    "sde_programming.regular_expressions": {
+     "importance": "COULD",
+     "why": "The MDN forms module uses pattern checks for structured form fields. Cove includes basic regex for this bounded use.",
+     "source": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Extensions/Forms/Form_validation"
+    },
+    "sde_programming.javascript_programming": {
+     "importance": "MUST",
+     "why": "Helsinki Full Stack Open uses JavaScript across the browser and server parts of its application.",
+     "source": "https://fullstackopen.com/en/part0/general_info/"
+    },
+    "sde_software_engineering.debugging_and_testing": {
+     "importance": "MUST",
+     "why": "Part 5 covers testing React applications and running browser-level tests across the application.",
+     "source": "https://fullstackopen.com/en/part5/"
+    },
+    "sde_software_engineering.specifications_and_static_checking": {
+     "importance": "SHOULD",
+     "why": "Part 9 uses TypeScript on backend and frontend code. Cove maps typed request, response and component interfaces to this skill.",
+     "source": "https://fullstackopen.com/en/part9/"
+    },
+    "sde_computer_networks.networking_fundamentals": {
+     "importance": "SHOULD",
+     "why": "MDN's HTTP request module gives a concrete client-server use for basic network and protocol concepts.",
+     "source": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Scripting/Network_requests"
+    },
+    "sde_systems_and_databases.databases_and_sql": {
+     "importance": "MUST",
+     "why": "Part 13 uses SQL and PostgreSQL to persist and query data in the application backend.",
+     "source": "https://fullstackopen.com/en/part13/"
+    },
+    "sde_systems_and_databases.system_design_fundamentals": {
+     "importance": "SHOULD",
+     "why": "The UK software developer framework includes designing components and integrating systems. Cove applies these to the browser, API and data layers.",
+     "source": "https://understand-digital-data-roles-skills.service.gov.uk/role/software-developer/"
+    },
+    "sde_software_engineering.abstract_data_types_invariants": {
+     "importance": "SHOULD",
+     "why": "MIT teaches valid state and representation invariants. Cove applies these concepts when modeling shared application state and API data.",
+     "source": "https://web.mit.edu/6.031/www/sp17/classes/13-abstraction-functions-rep-invariants/"
+    },
+    "sde_software_engineering.concurrency_and_events": {
+     "importance": "SHOULD",
+     "why": "MDN teaches asynchronous network requests and how client code processes a response without blocking the browser.",
+     "source": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Scripting/Network_requests"
+    },
+    "sde_operating_systems.virtualization_and_containers": {
+     "importance": "SHOULD",
+     "why": "Part 12 packages the frontend, backend and dependencies for reproducible local and deployed environments.",
+     "source": "https://fullstackopen.com/en/part12/"
+    },
+    "sde_systems_and_databases.system_performance_engineering": {
+     "importance": "SHOULD",
+     "why": "MDN describes measuring JavaScript work and reducing delays. Cove applies the performance skill to a browser application.",
+     "source": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Extensions/Performance/JavaScript"
+    },
+    "sde_systems_and_databases.system_design_case_studies": {
+     "importance": "COULD",
+     "why": "The published application progression provides worked examples of connecting UI state, backend routes and persistence. Cove uses the graph's case studies for additional design practice.",
+     "source": "https://fullstackopen.com/en/part0/general_info/"
+    },
+    "sde_web_development.backend_apis_nodejs": {
+     "importance": "MUST",
+     "why": "Part 3 teaches the HTTP API used by the browser and implements it using Node.js and Express.",
+     "source": "https://fullstackopen.com/en/part3/"
+    },
+    "sde_web_development.full_stack_web_development": {
+     "importance": "MUST",
+     "why": "Helsinki Full Stack Open integrates a React interface, backend API, database, testing and deployment across its modules.",
+     "source": "https://fullstackopen.com/en/part0/general_info/"
+    },
+    "sde_web_development.frontend_react_redux": {
+     "importance": "MUST",
+     "why": "The Redux Essentials tutorial builds a React application with Redux state and actions. This directly supports the graph's React and Redux skill.",
+     "source": "https://redux.js.org/tutorials/essentials/part-1-overview-concepts"
+    }
+   },
+   "exclude": [],
+   "suggested_tracks": [
+    "backend",
+    "system_design",
+    "security"
+   ]
+  },
+  {
+   "goal_id": "dsa_interview_prep",
+   "name": "DSA and coding interview prep",
+   "description": "Practice designing, analyzing and implementing solutions to data structures and algorithms problems.",
+   "tracks": [],
+   "skills": [],
+   "topics": {
+    "sde_programming.basic_algorithms_gcd": {
+     "importance": "SHOULD",
+     "why": "MIT Mathematics for Computer Science uses the Euclidean algorithm to illustrate an efficient step-by-step solution for greatest common divisor.",
+     "source": "https://ocw.mit.edu/courses/6-042j-mathematics-for-computer-science-fall-2010/e5842da6cbc94ba2b8f61bedca94c518_NuY7szYSXSw.pdf#page=22"
+    },
+    "sde_data_structures_and_algorithms.stacks_queues_lists": {
+     "importance": "MUST",
+     "why": "Stanford CS106B uses sequences and standard collection abstractions as tools for programming exercises.",
+     "source": "https://web.stanford.edu/class/archive/cs/cs106b/cs106b.1252/syllabus"
+    },
+    "sde_data_structures_and_algorithms.algorithm_efficiency": {
+     "importance": "MUST",
+     "why": "MIT 6.006 assesses analyzing the time and space required by algorithms and explaining their correctness.",
+     "source": "https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/pages/syllabus/"
+    },
+    "sde_data_structures_and_algorithms.sorting_and_searching": {
+     "importance": "MUST",
+     "why": "MIT 6.006 covers sorting and algorithm design based on efficient ordering and search.",
+     "source": "https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/pages/syllabus/"
+    },
+    "sde_data_structures_and_algorithms.trees_and_traversals": {
+     "importance": "MUST",
+     "why": "MIT 6.006 covers binary trees, traversal and search-tree operations.",
+     "source": "https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/pages/syllabus/"
+    },
+    "sde_data_structures_and_algorithms.heaps_priority_queues": {
+     "importance": "MUST",
+     "why": "MIT 6.006 covers binary heaps and priority queue operations.",
+     "source": "https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/pages/syllabus/"
+    },
+    "sde_data_structures_and_algorithms.hashing_dictionaries": {
+     "importance": "MUST",
+     "why": "MIT 6.006 covers hash tables as an efficient implementation of dictionary operations.",
+     "source": "https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/pages/syllabus/"
+    },
+    "sde_software_engineering.debugging_and_testing": {
+     "importance": "SHOULD",
+     "why": "Stanford CS106B teaches checking implementations with explicit test cases and using failures to identify defects.",
+     "source": "https://web.stanford.edu/class/archive/cs/cs106b/cs106b.1266/resources/testing_guide.html"
+    },
+    "sde_data_structures_and_algorithms.balanced_search_trees": {
+     "importance": "SHOULD",
+     "why": "MIT 6.006 includes balanced binary search trees and their efficiency under updates.",
+     "source": "https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/pages/syllabus/"
+    },
+    "sde_data_structures_and_algorithms.tries_and_string_search": {
+     "importance": "SHOULD",
+     "why": "Princeton's lecture teaches tries and string queries such as matching a prefix or retrieving keys by prefix.",
+     "source": "https://algs4.cs.princeton.edu/lectures/keynote/52Tries.pdf"
+    },
+    "sde_data_structures_and_algorithms.graph_traversal": {
+     "importance": "MUST",
+     "why": "MIT 6.006 teaches breadth-first and depth-first search and how to use them on graphs.",
+     "source": "https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/pages/syllabus/"
+    },
+    "sde_data_structures_and_algorithms.shortest_paths_and_mst": {
+     "importance": "MUST",
+     "why": "MIT 6.046 covers graph algorithms including shortest paths and minimum spanning trees.",
+     "source": "https://ocw.mit.edu/courses/6-046j-design-and-analysis-of-algorithms-spring-2012/pages/calendar/"
+    },
+    "sde_data_structures_and_algorithms.dynamic_programming": {
+     "importance": "MUST",
+     "why": "MIT 6.006 teaches designing and evaluating algorithms through dynamic programming.",
+     "source": "https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/pages/syllabus/"
+    },
+    "sde_data_structures_and_algorithms.backtracking_recursion": {
+     "importance": "MUST",
+     "why": "The Stanford CS106B schedule includes recursion and recursive backtracking in programming problems.",
+     "source": "https://web.stanford.edu/class/archive/cs/cs106b/cs106b.1252/syllabus"
+    },
+    "sde_data_structures_and_algorithms.algorithms_theory": {
+     "importance": "SHOULD",
+     "why": "MIT 6.046 gives advanced practice with algorithm design, correctness arguments and efficiency analysis.",
+     "source": "https://ocw.mit.edu/courses/6-046j-design-and-analysis-of-algorithms-spring-2012/pages/calendar/"
+    },
+    "sde_data_structures_and_algorithms.competitive_programming_practice": {
+     "importance": "SHOULD",
+     "why": "The CSES task collections provide implementation practice organized by sorting, graphs, dynamic programming and other interview-relevant topics.",
+     "source": "https://cses.fi/problemset/"
+    },
+    "sde_data_structures_and_algorithms.union_find_and_disk_structures": {
+     "importance": "SHOULD",
+     "why": "The author course teaches union-find through dynamic connectivity. Cove uses the union-find portion of this combined graph skill for interview practice.",
+     "source": "https://sedgewick.io/courses/algorithms/"
+    }
+   },
+   "exclude": [],
+   "suggested_tracks": [
+    "system_design",
+    "cpp",
+    "backend"
+   ]
+  },
+  {
+   "goal_id": "systems_os_engineer",
+   "name": "Systems and OS engineer",
+   "description": "Understand and debug operating-system mechanisms, resource isolation and networked programs.",
+   "tracks": [],
+   "skills": [],
+   "topics": {
+    "sde_software_engineering.shell_and_dev_tooling": {
+     "importance": "SHOULD",
+     "why": "The xv6 utilities work introduces Unix tools and the program environment used for the systems labs.",
+     "source": "https://pdos.csail.mit.edu/6.S081/2026/schedule.html"
+    },
+    "sde_programming.c_and_memory_basics": {
+     "importance": "MUST",
+     "why": "The teaching kernel and accompanying book use C to make memory layout and operating-system mechanisms concrete.",
+     "source": "https://pdos.csail.mit.edu/6.1810/2025/xv6/book-riscv-rev5.pdf"
+    },
+    "sde_software_engineering.debugging_and_testing": {
+     "importance": "SHOULD",
+     "why": "MIT's labs provide repeatable checks for kernel changes. Cove applies debugging and regression testing to systems code.",
+     "source": "https://pdos.csail.mit.edu/6.S081/2026/schedule.html"
+    },
+    "sde_operating_systems.computer_architecture_from_gates": {
+     "importance": "SHOULD",
+     "why": "The Nand to Tetris hardware projects build Boolean gates, memory and a CPU, connecting the OS to the machine beneath it.",
+     "source": "https://www.nand2tetris.org/course"
+    },
+    "sde_operating_systems.computer_systems_intro": {
+     "importance": "MUST",
+     "why": "MIT 6.1810 begins with operating-system structures and the interface between user programs and the kernel.",
+     "source": "https://pdos.csail.mit.edu/6.S081/2026/schedule.html"
+    },
+    "sde_operating_systems.interrupts_and_system_calls": {
+     "importance": "MUST",
+     "why": "The schedule and labs cover traps, interrupts and system calls as ways control moves to the operating system.",
+     "source": "https://pdos.csail.mit.edu/6.S081/2026/schedule.html"
+    },
+    "sde_operating_systems.processes_threads_ipc": {
+     "importance": "MUST",
+     "why": "The xv6 book explains process lifecycle, context switches, and interprocess communication through pipes.",
+     "source": "https://pdos.csail.mit.edu/6.1810/2025/xv6/book-riscv-rev5.pdf"
+    },
+    "sde_parallel_computing.cpu_pipelining_and_cache": {
+     "importance": "SHOULD",
+     "why": "MIT 6.004 topics 14 and 15 cover the cache hierarchy and processor pipelining, two sources of system performance trade-offs.",
+     "source": "https://ocw.mit.edu/courses/6-004-computation-structures-spring-2017/pages/syllabus/"
+    },
+    "sde_computer_networks.routing_protocols": {
+     "importance": "SHOULD",
+     "why": "MIT 6.829 includes network routing. This complements the host and transport topics already in the path.",
+     "source": "https://ocw.mit.edu/courses/6-829-computer-networks-fall-2002/pages/syllabus/"
+    },
+    "sde_computer_networks.sockets_and_network_io": {
+     "importance": "SHOULD",
+     "why": "The CS144 receiver assignment handles incoming network data in the context of the transport stack. The graph also covers socket programming.",
+     "source": "https://cs144.github.io/assignments/check1.pdf#page=4"
+    },
+    "sde_software_engineering.concurrency_and_events": {
+     "importance": "SHOULD",
+     "why": "xv6 develops concurrency through concurrent processes, interrupt-driven devices and shared-state coordination.",
+     "source": "https://pdos.csail.mit.edu/6.1810/2025/xv6/book-riscv-rev5.pdf"
+    },
+    "sde_operating_systems.cpu_scheduling": {
+     "importance": "MUST",
+     "why": "The xv6 scheduling chapter examines how the operating system chooses and switches between runnable processes.",
+     "source": "https://pdos.csail.mit.edu/6.1810/2025/xv6/book-riscv-rev5.pdf"
+    },
+    "sde_operating_systems.synchronization_primitives": {
+     "importance": "MUST",
+     "why": "The locks lab requires reasoning about shared data and protecting critical regions.",
+     "source": "https://pdos.csail.mit.edu/6.S081/2026/labs/lock.html"
+    },
+    "sde_operating_systems.deadlocks": {
+     "importance": "SHOULD",
+     "why": "The locking chapter discusses deadlock and how lock ordering affects whether processes can make progress.",
+     "source": "https://pdos.csail.mit.edu/6.1810/2025/xv6/book-riscv-rev5.pdf"
+    },
+    "sde_operating_systems.virtual_memory_and_paging": {
+     "importance": "MUST",
+     "why": "MIT teaches page tables and uses virtual-memory labs to show how addresses map to physical memory.",
+     "source": "https://pdos.csail.mit.edu/6.S081/2026/schedule.html"
+    },
+    "sde_operating_systems.filesystems": {
+     "importance": "MUST",
+     "why": "The filesystem chapter covers persistent storage, file interfaces, directories and crash recovery.",
+     "source": "https://pdos.csail.mit.edu/6.1810/2025/xv6/book-riscv-rev5.pdf"
+    },
+    "sde_operating_systems.virtualization_and_containers": {
+     "importance": "SHOULD",
+     "why": "Helsinki Part 12 demonstrates containerized environments. Cove uses it as applied context for operating-system isolation.",
+     "source": "https://fullstackopen.com/en/part12/"
+    },
+    "sde_parallel_computing.memory_consistency_models": {
+     "importance": "SHOULD",
+     "why": "MIT computer architecture lectures treat sequential consistency in shared-memory multiprocessors. This helps explain what concurrent programs can observe.",
+     "source": "https://ocw.mit.edu/courses/6-823-computer-system-architecture-fall-2005/resources/l16_smps_sc/"
+    },
+    "sde_systems_and_databases.system_performance_engineering": {
+     "importance": "SHOULD",
+     "why": "MIT 6.172 teaches profiling and measuring software performance and connects results to system design choices.",
+     "source": "https://ocw.mit.edu/courses/6-172-performance-engineering-of-software-systems-fall-2018/"
+    },
+    "sde_computer_networks.transport_layer_implementation": {
+     "importance": "SHOULD",
+     "why": "The CS144 TCP sender assignment teaches the transmission and acknowledgement logic of a reliable byte stream.",
+     "source": "https://cs144.github.io/assignments/check3.pdf#page=1"
+    }
+   },
+   "exclude": [],
+   "suggested_tracks": [
+    "cpp",
+    "backend",
+    "parallel"
+   ]
+  },
+  {
+   "goal_id": "defensive_security_foundations",
+   "name": "Defensive security foundations",
+   "description": "Build the systems knowledge to evaluate security controls for networked applications.",
+   "tracks": [],
+   "skills": [],
+   "topics": {
+    "sde_software_engineering.shell_and_dev_tooling": {
+     "importance": "SHOULD",
+     "why": "Command-line literacy supports repeatable local inspection of configuration and defensive test results.",
+     "source": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Getting_started/Environment_setup/Command_line"
+    },
+    "sde_software_engineering.version_control": {
+     "importance": "SHOULD",
+     "why": "NIST SSDF practice PS.1 describes protecting source code from unauthorized changes. Version control supports review and traceability of approved changes.",
+     "source": "https://csrc.nist.gov/pubs/sp/800/218/final"
+    },
+    "sde_programming.regular_expressions": {
+     "importance": "COULD",
+     "why": "ASVS includes validation and business-logic requirements. Cove uses regular expressions as a supporting technique for checking simple, bounded field formats.",
+     "source": "https://asvs.owasp.org/"
+    },
+    "sde_programming.c_and_memory_basics": {
+     "importance": "SHOULD",
+     "why": "C and memory layout in xv6 explain the systems abstractions that defensive learners need to understand isolation.",
+     "source": "https://pdos.csail.mit.edu/6.1810/2025/xv6/book-riscv-rev5.pdf"
+    },
+    "sde_software_engineering.debugging_and_testing": {
+     "importance": "MUST",
+     "why": "ASVS gives verifiable requirements for application safeguards. Cove applies testing to confirm expected control behavior.",
+     "source": "https://asvs.owasp.org/"
+    },
+    "sde_software_engineering.specifications_and_static_checking": {
+     "importance": "SHOULD",
+     "why": "NIST SSDF practice PW.7 calls for reviewing or analyzing human-readable code. Specifications and static checks are supporting techniques for preventive review.",
+     "source": "https://csrc.nist.gov/pubs/sp/800/218/final"
+    },
+    "sde_software_engineering.engineering_ethics": {
+     "importance": "SHOULD",
+     "why": "The ACM Code of Ethics addresses authorization, privacy and professional responsibilities, which frame defensive work.",
+     "source": "https://www.acm.org/binaries/content/assets/about/acm-code-of-ethics-booklet.pdf"
+    },
+    "sde_operating_systems.computer_systems_intro": {
+     "importance": "SHOULD",
+     "why": "The occupation safeguards information systems. Operating-system and hardware concepts support reasoning about how safeguards are enforced.",
+     "source": "https://www.onetonline.org/link/details/15-1212.00"
+    },
+    "sde_computer_networks.networking_fundamentals": {
+     "importance": "MUST",
+     "why": "O*NET Information Security Analysts includes protecting and monitoring computer networks. Basic IP and transport are supporting knowledge.",
+     "source": "https://www.onetonline.org/link/details/15-1212.00"
+    },
+    "sde_operating_systems.processes_threads_ipc": {
+     "importance": "SHOULD",
+     "why": "The process and pipe chapters support understanding process boundaries and the channels through which programs share information.",
+     "source": "https://pdos.csail.mit.edu/6.1810/2025/xv6/book-riscv-rev5.pdf"
+    },
+    "sde_computer_networks.routing_protocols": {
+     "importance": "SHOULD",
+     "why": "MIT 6.829 covers routing. Cove uses these foundations to reason about traffic between network segments.",
+     "source": "https://ocw.mit.edu/courses/6-829-computer-networks-fall-2002/pages/syllabus/"
+    },
+    "sde_computer_networks.sockets_and_network_io": {
+     "importance": "SHOULD",
+     "why": "The Linux socket reference describes the network I/O interface. This is supporting knowledge for reviewing where a service listens and connects.",
+     "source": "https://man7.org/linux/man-pages/man7/socket.7.html"
+    },
+    "sde_systems_and_databases.databases_and_sql": {
+     "importance": "SHOULD",
+     "why": "ASVS requirements for authorization and data protection can be applied to services that query or store data.",
+     "source": "https://asvs.owasp.org/"
+    },
+    "sde_operating_systems.virtual_memory_and_paging": {
+     "importance": "SHOULD",
+     "why": "The page-table chapter explains memory address spaces and enforcement of per-process access permissions.",
+     "source": "https://pdos.csail.mit.edu/6.1810/2025/xv6/book-riscv-rev5.pdf"
+    },
+    "sde_operating_systems.filesystems": {
+     "importance": "SHOULD",
+     "why": "File and directory abstractions provide the storage model learners need when reasoning about protected files and application data.",
+     "source": "https://pdos.csail.mit.edu/6.1810/2025/xv6/book-riscv-rev5.pdf"
+    },
+    "sde_operating_systems.virtualization_and_containers": {
+     "importance": "SHOULD",
+     "why": "NIST SP 800-190 describes container isolation and security considerations for containerized application workloads.",
+     "source": "https://csrc.nist.gov/pubs/sp/800/190/final"
+    },
+    "sde_security.cryptography": {
+     "importance": "MUST",
+     "why": "OWASP ASVS includes requirements for cryptography and secure communication. The graph skill supplies terminology and concepts used when reviewing these controls.",
+     "source": "https://asvs.owasp.org/"
+    },
+    "sde_web_development.backend_apis_nodejs": {
+     "importance": "MUST",
+     "why": "ASVS covers web service and API controls. Node.js is the application stack selected in this graph for learning about those controls.",
+     "source": "https://asvs.owasp.org/"
+    },
+    "sde_computer_networks.transport_layer_implementation": {
+     "importance": "SHOULD",
+     "why": "ASVS covers secure communication. Cove treats transport implementation as supporting depth for understanding communication layers.",
+     "source": "https://asvs.owasp.org/"
+    }
+   },
+   "exclude": [],
+   "suggested_tracks": [
+    "security",
+    "systems",
+    "backend"
+   ]
+  }
+ ]
+}

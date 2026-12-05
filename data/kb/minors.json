@@ -1,0 +1,263 @@
+{
+	"status": "PLACEHOLDER, added 2026-11-29 to fill the Acads tab 'Minors & double majors', course lists added 2026-12-05. Not the institute's programmes: replace each one's courses and credits with the academic office's. The rule for every programme, a CGPA of 8.0 or higher, and when they are applied for (between semester 4 and 5) are set in api/pathways.py. `courses` at the top are courses taught only for a minor or double major (not in the catalogue); each programme's `courses` lists its course ids, from the catalogue or from that list.",
+	"courses": [
+		{
+			"course_id": "CS-MN-301",
+			"name": "Operating Systems",
+			"department": "Computer Science and Engineering",
+			"credits": 9,
+			"ltp": "3-0-0",
+			"description": "Processes, scheduling, synchronisation, memory and file systems.",
+			"topics": {
+				"sde_operating_systems.computer_systems_intro": 1,
+				"sde_operating_systems.processes_threads_ipc": 2,
+				"sde_operating_systems.cpu_scheduling": 2,
+				"sde_operating_systems.synchronization_primitives": 2,
+				"sde_operating_systems.deadlocks": 2,
+				"sde_operating_systems.virtual_memory_and_paging": 2,
+				"sde_operating_systems.filesystems": 2
+			}
+		},
+		{
+			"course_id": "CS-MN-302",
+			"name": "Design and Analysis of Algorithms",
+			"department": "Computer Science and Engineering",
+			"credits": 9,
+			"ltp": "3-0-0",
+			"description": "Proofs of correctness and cost, divide and conquer, dynamic programming and graph algorithms.",
+			"topics": {
+				"sde_data_structures_and_algorithms.algorithms_theory": 2,
+				"sde_data_structures_and_algorithms.backtracking_recursion": 2,
+				"sde_data_structures_and_algorithms.dynamic_programming": 2,
+				"sde_data_structures_and_algorithms.graph_traversal": 3,
+				"sde_data_structures_and_algorithms.shortest_paths_and_mst": 2
+			}
+		},
+		{
+			"course_id": "CS-MN-303",
+			"name": "Operating Systems Laboratory",
+			"department": "Computer Science and Engineering",
+			"credits": 4,
+			"ltp": "0-0-4",
+			"description": "System calls, processes and threads in C on Linux.",
+			"topics": {
+				"sde_operating_systems.processes_threads_ipc": 2,
+				"sde_operating_systems.interrupts_and_system_calls": 1,
+				"sde_operating_systems.synchronization_primitives": 1
+			}
+		},
+		{
+			"course_id": "MA-MN-301",
+			"name": "Probability and Statistics",
+			"department": "Mathematical Sciences",
+			"credits": 9,
+			"ltp": "3-0-0",
+			"description": "Random variables, distributions, estimation and hypothesis tests.",
+			"topics": {
+				"aiml_math_statistics.probability_basics": 1,
+				"aiml_math_statistics.probability_distributions": 2,
+				"aiml_math_statistics.statistics_inference": 2,
+				"aiml_math_statistics.markov_chains": 1
+			}
+		},
+		{
+			"course_id": "MA-MN-302",
+			"name": "Linear Algebra and Optimisation",
+			"department": "Mathematical Sciences",
+			"credits": 9,
+			"ltp": "3-0-0",
+			"description": "Vector spaces, eigenvalues, the SVD and convex optimisation.",
+			"topics": {
+				"aiml_math_statistics.linear_algebra_core": 1,
+				"aiml_math_statistics.eigen_decomposition": 2,
+				"aiml_math_statistics.orthogonality_projections": 2,
+				"aiml_math_statistics.svd_matrix_decomp": 2,
+				"aiml_math_statistics.convex_optimization": 2
+			}
+		},
+		{
+			"course_id": "MA-MN-303",
+			"name": "Statistical Learning",
+			"department": "Mathematical Sciences",
+			"credits": 9,
+			"ltp": "3-0-0",
+			"description": "Regression, classification, model selection and clustering.",
+			"topics": {
+				"aiml_classical_ml.ml_fundamentals": 1,
+				"aiml_classical_ml.linear_regression": 1,
+				"aiml_classical_ml.logistic_regression": 2,
+				"aiml_classical_ml.regularization": 2,
+				"aiml_classical_ml.model_evaluation_selection": 2,
+				"aiml_classical_ml.decision_trees_ensembles": 1,
+				"aiml_classical_ml.unsupervised_clustering": 1
+			}
+		},
+		{
+			"course_id": "MA-MN-304",
+			"name": "Data Analysis Laboratory",
+			"department": "Mathematical Sciences",
+			"credits": 4,
+			"ltp": "0-0-4",
+			"description": "Cleaning, exploring and plotting real data sets in Python.",
+			"topics": {
+				"aiml_python_data.python_programming": 1,
+				"aiml_python_data.numpy_scientific_python": 1,
+				"aiml_python_data.pandas_data_wrangling": 1,
+				"aiml_python_data.data_visualization": 1,
+				"aiml_python_data.feature_engineering": 1
+			}
+		},
+		{
+			"course_id": "MA-DM-401",
+			"name": "Numerical Analysis",
+			"department": "Mathematical Sciences",
+			"credits": 9,
+			"ltp": "3-0-0",
+			"description": "Errors, linear systems, root finding, quadrature and ODE solvers.",
+			"topics": {
+				"chemical_numerics.linear_algebra_numerical": 2,
+				"chemical_numerics.nonlinear_equation_solving": 2,
+				"chemical_numerics.numerical_integration": 1,
+				"chemical_numerics.ode_solving": 2
+			}
+		},
+		{
+			"course_id": "MA-DM-402",
+			"name": "Stochastic Processes",
+			"department": "Mathematical Sciences",
+			"credits": 9,
+			"ltp": "3-0-0",
+			"description": "Markov chains, Poisson processes and queues.",
+			"topics": {
+				"aiml_math_statistics.probability_distributions": 2,
+				"aiml_math_statistics.markov_chains": 3
+			}
+		},
+		{
+			"course_id": "MA-DM-403",
+			"name": "Optimisation Techniques",
+			"department": "Mathematical Sciences",
+			"credits": 9,
+			"ltp": "3-0-0",
+			"description": "Linear, convex and nonlinear programming.",
+			"topics": {
+				"chemical_optimization.linear_programming": 3,
+				"aiml_math_statistics.convex_optimization": 3,
+				"chemical_optimization.nonlinear_process_optimization": 2
+			}
+		},
+		{
+			"course_id": "MA-DM-404",
+			"name": "Scientific Computing Laboratory",
+			"department": "Mathematical Sciences",
+			"credits": 4,
+			"ltp": "0-0-4",
+			"description": "Numerical methods programmed in Python.",
+			"topics": {
+				"aiml_python_data.python_programming": 1,
+				"aiml_python_data.numpy_scientific_python": 1
+			}
+		},
+		{
+			"course_id": "MA-DM-405",
+			"name": "Mathematics and Computing Project",
+			"department": "Mathematical Sciences",
+			"credits": 4,
+			"ltp": "0-0-4",
+			"description": "A semester project with a faculty member of the department.",
+			"topics": {}
+		},
+		{
+			"course_id": "CE-MN-301",
+			"name": "Water and Wastewater Treatment",
+			"department": "Civil Engineering",
+			"credits": 9,
+			"ltp": "3-0-0",
+			"description": "Water quality, and the physical, chemical and biological treatment of water and wastewater.",
+			"topics": {
+				"chemical_environment.wastewater_treatment": 3
+			}
+		},
+		{
+			"course_id": "CE-MN-302",
+			"name": "Air Pollution and its Control",
+			"department": "Civil Engineering",
+			"credits": 9,
+			"ltp": "3-0-0",
+			"description": "Sources, dispersion and the control of particulates and gases.",
+			"topics": {
+				"chemical_environment.air_pollution_control": 3
+			}
+		},
+		{
+			"course_id": "CE-MN-303",
+			"name": "Solid and Hazardous Waste Management",
+			"department": "Civil Engineering",
+			"credits": 9,
+			"ltp": "3-0-0",
+			"description": "Collection, treatment and disposal of municipal and industrial waste.",
+			"topics": {}
+		},
+		{
+			"course_id": "CE-MN-304",
+			"name": "Environmental Impact and Life Cycle Assessment",
+			"department": "Civil Engineering",
+			"credits": 9,
+			"ltp": "3-0-0",
+			"description": "Impact assessment, life cycle analysis and sustainability reporting.",
+			"topics": {
+				"chemical_environment.lca_sustainability": 3
+			}
+		},
+		{
+			"course_id": "CE-MN-305",
+			"name": "Environmental Engineering Laboratory",
+			"department": "Civil Engineering",
+			"credits": 4,
+			"ltp": "0-0-4",
+			"description": "Water, wastewater and air quality measurements.",
+			"topics": {
+				"chemical_environment.wastewater_treatment": 1,
+				"chemical_environment.air_pollution_control": 1
+			}
+		}
+	],
+	"programmes": [
+		{
+			"id": "minor-cse",
+			"kind": "minor",
+			"name": "Computer Science and Engineering",
+			"department": "Computer Science and Engineering",
+			"description": "Foundations in programming, algorithms and computing systems.",
+			"credits": 40,
+			"courses": ["OE-CS-201", "OE-CS-202", "CS-MN-301", "CS-MN-302", "CS-MN-303"]
+		},
+		{
+			"id": "minor-data",
+			"kind": "minor",
+			"name": "Data Science",
+			"department": "Mathematical Sciences",
+			"description": "Statistics, optimisation and the computing behind data analysis.",
+			"credits": 40,
+			"courses": ["MA-MN-301", "MA-MN-302", "MA-MN-303", "OE-CS-202", "MA-MN-304"]
+		},
+		{
+			"id": "minor-env",
+			"kind": "minor",
+			"name": "Environmental Engineering",
+			"department": "Civil Engineering",
+			"description": "Water, air and waste treatment for process industries.",
+			"credits": 40,
+			"courses": ["CE-MN-301", "CE-MN-302", "CE-MN-303", "CE-MN-304", "CE-MN-305"]
+		},
+		{
+			"id": "dm-mnc",
+			"kind": "double_major",
+			"name": "Mathematics and Computing",
+			"department": "Mathematical Sciences",
+			"description": "A second major: a full sequence in mathematics and computing alongside chemical engineering.",
+			"credits": 80,
+			"courses": ["OE-MA-201", "OE-CS-201", "MA-MN-301", "MA-MN-302", "CS-MN-302", "MA-DM-401", "MA-DM-402", "MA-DM-403", "MA-DM-404", "MA-DM-405"]
+		}
+	]
+}

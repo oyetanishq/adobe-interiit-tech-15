@@ -470,6 +470,6 @@ student as fact yet. This is the shipped seed (`data/kb/`), not the test catalog
 
 ## Not built
 
-- Editing the knowledge base from the app. The seed is edited as files in `data/kb/` and uploaded with
-  `deploy/cloudrun/upload-data.sh`. An admin edit to a student's record does exist (`routes/admin.py`): it proposes a
+- Editing the knowledge base from the app. The seed is edited as files in `data/kb/` and committed
+  with the code. An admin edit to a student's record does exist (`routes/admin.py`): it proposes a
   rebuild for the student to accept rather than replacing their roadmap.

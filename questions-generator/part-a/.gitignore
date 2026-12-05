@@ -1,6 +1,6 @@
 # Folder layout: README.md, "Inputs and outputs"
 
-# Inputs, about 160 MB, stored outside git like /data: the skill graphs (built by goals-to-modules) and the lesson
+# Inputs, about 160 MB, stored outside git: the skill graphs (built by goals-to-modules) and the lesson
 # text with its source sheets. Each folder keeps its README, so qgen finds it in a fresh clone.
 # templates/ is an input too, but small and written by hand, so it stays in git.
 skills-requirement/*

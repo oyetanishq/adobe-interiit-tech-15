@@ -1,0 +1,107 @@
+course_id,topic_id,level,status,note
+CH1-06,chemical_chemistry.atomic_structure_periodic_trends,1,assumed,from syllabus collected
+CH1-06,chemical_chemistry.lewis_structures_vsepr,1,assumed,from syllabus collected
+CH1-06,chemical_chemistry.molecular_orbital_crystal_field,3,assumed,from syllabus collected
+CH1-06,chemical_chemistry.reaction_enthalpy_gibbs,2,assumed,from syllabus collected
+CH1-06,chemical_chemistry.chemical_equilibrium,2,assumed,from syllabus collected
+CH1-06,chemical_chemistry.acid_base_titration,2,assumed,from syllabus collected
+CH1-06,chemical_chemistry.redox_electrochemistry,2,assumed,from syllabus collected
+CH1-07,aiml_math_statistics.linear_algebra_core,1,assumed,from syllabus collected
+CH1-07,aiml_math_statistics.eigen_decomposition,2,assumed,from syllabus collected
+CH1-08,chemical_thermo.first_second_law,2,assumed,from syllabus collected
+CH1-08,chemical_thermo.refrigeration_cycles,3,assumed,from syllabus collected
+CH1-09,chemical_process.material_balances,1,assumed,from syllabus collected
+CH1-09,chemical_process.reactive_balances_combustion,2,assumed,from syllabus collected
+CH1-09,chemical_process.energy_balances,2,assumed,from syllabus collected
+CH2-01,aiml_math_statistics.calculus_single,1,assumed,from syllabus collected
+CH2-01,aiml_math_statistics.multivariable_calculus,2,assumed,from syllabus collected
+CH2-01,chemical_math.vector_tensor_calculus,2,assumed,from syllabus collected
+CH2-03,core_programming.python_basics,1,assumed,from syllabus collected
+CH2-03,chemical_computing.python_programming,1,assumed,from syllabus collected
+CH2-04,chemical_thermo.thermo_properties,2,assumed,from syllabus collected
+CH2-04,chemical_thermo.phase_diagrams,2,assumed,from syllabus collected
+CH2-04,chemical_thermo.phase_equilibrium_vle,3,assumed,from syllabus collected
+CH2-05,chemical_process.process_flow_diagrams,1,assumed,from syllabus collected
+CH3-01,chemical_numerics.numerical_integration,1,assumed,from syllabus collected
+CH3-01,chemical_numerics.linear_algebra_numerical,2,assumed,from syllabus collected
+CH3-01,chemical_numerics.nonlinear_equation_solving,2,assumed,from syllabus collected
+CH3-01,chemical_numerics.ode_solving,2,assumed,from syllabus collected
+CH3-02,chemical_heat.heat_conduction,2,assumed,from syllabus collected
+CH3-02,chemical_heat.heat_transfer_rates,2,assumed,from syllabus collected
+CH3-02,chemical_mass_transfer.diffusion_ficks_law,2,assumed,from syllabus collected
+CH3-02,chemical_mass_transfer.mass_transfer_coefficients,2,assumed,from syllabus collected
+CH3-03,chemical_fluid.dimensional_analysis,1,assumed,from syllabus collected
+CH3-03,chemical_fluid.fluid_kinematics_statics_cv,2,assumed,from syllabus collected
+CH3-03,chemical_fluid.viscous_laminar_flow,2,assumed,from syllabus collected
+CH3-03,chemical_fluid.bernoulli_mechanical_energy,3,assumed,from syllabus collected
+CH3-03,chemical_fluid.boundary_layers,3,assumed,from syllabus collected
+CH3-04,chemical_reaction.yield_selectivity,1,assumed,from syllabus collected
+CH3-04,chemical_reaction.rate_laws,2,assumed,from syllabus collected
+CH3-04,chemical_reaction.reaction_mechanisms,2,assumed,from syllabus collected
+CH3-04,chemical_reactor.ideal_reactor_design,3,assumed,from syllabus collected
+CH3-05,chemical_fluid.pipe_flow_pressure_drop,2,assumed,from syllabus collected
+CH3-05,chemical_particle.particle_characterisation,1,assumed,from syllabus collected
+CH3-05,chemical_particle.comminution,2,assumed,from syllabus collected
+CH3-05,chemical_particle.screening_classification,2,assumed,from syllabus collected
+CH4-02,chemical_catalysis.catalysis_deactivation,2,assumed,from syllabus collected
+CH4-02,chemical_mass_transfer.external_mass_transfer_catalyst,2,assumed,from syllabus collected
+CH4-02,chemical_catalysis.internal_diffusion_effectiveness,3,assumed,from syllabus collected
+CH4-02,chemical_reactor.catalytic_reactor_design,3,assumed,from syllabus collected
+CH4-02,chemical_reactor.rtd_nonideal_reactors,3,assumed,from syllabus collected
+CH4-02,chemical_reactor.nonisothermal_reactors,4,assumed,from syllabus collected
+CH4-04,chemical_heat.heat_exchanger_design,3,assumed,from syllabus collected
+CH4-05,chemical_mass_transfer.gas_liquid_mass_transfer,3,assumed,from syllabus collected
+CH4-05,chemical_separation.absorption_columns,3,assumed,from syllabus collected
+CH4-07,chemical_control.dynamic_process_modeling,3,assumed,from syllabus collected
+CH4-07,chemical_control.feedback_control,3,assumed,from syllabus collected
+CH-FX-B,chemical_energy.renewable_energy_processes,3,assumed,from syllabus collected
+CH-FX-C,chemical_environment.air_pollution_control,3,assumed,from syllabus collected
+CH-FX-C,chemical_environment.wastewater_treatment,3,assumed,from syllabus collected
+CH5-01,chemical_design.chemical_process_industries,1,assumed,from syllabus collected
+CH5-04,chemical_control.instrumentation_measurement,2,assumed,from syllabus collected
+CH5-DE1-A,chemical_materials.corrosion_materials_selection,2,assumed,from syllabus collected
+CH5-DE1-B,chemical_separation.adsorption_isotherms,2,assumed,from syllabus collected
+CH5-DE1-B,chemical_separation.membrane_separation,3,assumed,from syllabus collected
+CH5-DE1-C,chemical_petroleum.petroleum_refining,3,assumed,from syllabus collected
+CH5-DE1-D,chemical_reaction.yield_selectivity,1,assumed,from syllabus collected
+CH5-DE1-D,chemical_reaction.reaction_mechanisms,2,assumed,from syllabus collected
+CH6-01,chemical_separation.distillation_columns,2,assumed,from syllabus collected
+CH6-01,chemical_separation.batch_distillation_azeotropes,2,assumed,from syllabus collected
+CH6-01,chemical_separation.adsorption_isotherms,2,assumed,from syllabus collected
+CH6-03,chemical_transport.transport_conservation_equations,2,assumed,from syllabus collected
+CH6-03,chemical_transport.convective_transport_high_peclet,3,assumed,from syllabus collected
+CH6-DE2-A,chemical_safety.process_safety,3,assumed,from syllabus collected
+CH6-DE2-C,chemical_bioprocess.bioprocess_engineering,2,assumed,from syllabus collected
+CH6-DE2-C,chemical_bioprocess.biochemical_reactors,3,assumed,from syllabus collected
+CH7-01,chemical_design.chemical_process_design,3,assumed,from syllabus collected
+CH7-01,chemical_economics.process_economics,2,assumed,from syllabus collected
+CH7-DE3-A,chemical_design.chemical_process_design,3,assumed,from syllabus collected
+CH7-DE3-C,chemical_energy.renewable_energy_processes,3,assumed,from syllabus collected
+CH7-DE3-D,chemical_catalysis.catalysis_deactivation,2,assumed,from syllabus collected
+CH7-DE3-D,chemical_catalysis.internal_diffusion_effectiveness,3,assumed,from syllabus collected
+CH7-DE3-E,chemical_environment.air_pollution_control,3,assumed,from syllabus collected
+CH8-01,chemical_optimization.linear_programming,3,assumed,from syllabus collected
+CH8-01,chemical_optimization.nonlinear_process_optimization,4,assumed,from syllabus collected
+CH8-02,chemical_simulation.steady_state_flowsheet_simulation,3,assumed,from syllabus collected
+CH8-DE4-A,chemical_control.advanced_control,4,assumed,from syllabus collected
+CH8-DE4-B,chemical_separation.separation_process_selection,3,assumed,from syllabus collected
+CH8-DE4-E,chemical_reactor.reactor_diagnosis_sensitivity,3,assumed,from syllabus collected
+CH8-DE4-E,chemical_reactor.reactor_stability,4,assumed,from syllabus collected
+CH8-DE5-A,chemical_polymer.polymer_science,2,assumed,from syllabus collected
+CH8-DE5-B,chemical_fluid.turbulent_flow,3,assumed,from syllabus collected
+CH8-DE5-B,chemical_cfd.cfd_setup_openfoam,2,assumed,from syllabus collected
+CH8-DE5-B,chemical_cfd.cfd_flow_cases,3,assumed,from syllabus collected
+CH8-DE5-D,chemical_environment.wastewater_treatment,3,assumed,from syllabus collected
+CH8-DE5-E,chemical_chemistry.redox_electrochemistry,2,assumed,from syllabus collected
+CH8-DE5-F,chemical_data_science.machine_learning_applications,4,assumed,from syllabus collected
+CH8-DE4-C,chemical_chemistry.redox_electrochemistry,2,assumed,seeded 2026-12-04 from the course name
+CH8-DE4-C,chemical_energy.renewable_energy_processes,3,assumed,seeded 2026-12-04 from the course name
+CH8-DE4-D,chemical_environment.lca_sustainability,3,assumed,seeded 2026-12-04 from the course name
+CH8-DE4-D,chemical_environment.wastewater_treatment,3,assumed,seeded 2026-12-04 from the course name
+CH8-DE5-C,chemical_materials.corrosion_materials_selection,2,assumed,seeded 2026-12-04 from the course name
+CH8-DE5-C,chemical_polymer.polymer_science,2,assumed,seeded 2026-12-04 from the course name
+CH8-DE5-F,aiml_classical_ml.ml_fundamentals,1,assumed,seeded 2026-12-04 from the course name
+CH8-DE5-F,aiml_classical_ml.linear_regression,1,assumed,seeded 2026-12-04 from the course name
+CH8-DE5-F,aiml_classical_ml.model_evaluation_selection,2,assumed,seeded 2026-12-04 from the course name
+CH8-DE5-F,aiml_deep_learning.neural_network_basics,2,assumed,seeded 2026-12-04 from the course name
+CH8-DE5-F,aiml_python_data.pandas_data_wrangling,1,assumed,seeded 2026-12-04 from the course name

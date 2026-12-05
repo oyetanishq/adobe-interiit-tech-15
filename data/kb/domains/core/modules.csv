@@ -1,0 +1,25 @@
+module_id,topic_id,title,level,minutes,order,also_topics,tags,status,source
+sde_programming.python_core_programming.downloading_and_installing_python,core_programming.python_basics,Downloading and Installing Python,1,30,1,,,draft,skill graph: NPTEL 106106127 – IIT Madras
+sde_programming.python_core_programming.control_flow,core_programming.python_basics,Control Flow,1,30,2,,,draft,skill graph: NPTEL 106106127 – IIT Madras
+sde_programming.python_core_programming.functions,core_programming.python_basics,Functions,1,30,3,,,draft,skill graph: NPTEL 106106127 – IIT Madras
+sde_programming.python_core_programming.breaking_out_of_a_loop,core_programming.python_basics,Breaking Out of a Loop,1,20,4,,,draft,skill graph: NPTEL 106106127 – IIT Madras
+sde_programming.python_core_programming.function_definitions,core_programming.python_basics,Function Definitions,1,20,5,,,draft,skill graph: NPTEL 106106127 – IIT Madras
+sde_programming.python_core_programming.standard_input_and_output,core_programming.python_basics,Standard Input and Output,1,25,6,,,draft,skill graph: NPTEL 106106127 – IIT Madras
+sde_programming.python_core_programming.formatting_printed_output,core_programming.python_basics,Formatting Printed Output,1,20,7,,,draft,skill graph: NPTEL 106106127 – IIT Madras
+sde_programming.python_core_programming.global_scope_nested_functions,core_programming.python_basics,Global Scope and Nested Functions,1,10,8,,,draft,skill graph: NPTEL 106106127 – IIT Madras
+sde_programming.python_builtin_data_types.strings,core_programming.python_basics,Strings,1,35,9,,,draft,skill graph: NPTEL 106106127 – IIT Madras
+sde_programming.python_builtin_data_types.lists,core_programming.python_basics,Lists,1,45,10,,,draft,skill graph: NPTEL 106106127 – IIT Madras
+sde_programming.python_builtin_data_types.more_about_range,core_programming.python_basics,More About the Range Function,1,15,11,,,draft,skill graph: NPTEL 106106127 – IIT Madras
+sde_programming.python_builtin_data_types.manipulating_lists,core_programming.python_basics,Manipulating Lists,1,30,12,,,draft,skill graph: NPTEL 106106127 – IIT Madras
+sde_programming.python_builtin_data_types.arrays_vs_lists_binary_search,core_programming.python_basics,Arrays vs Lists and Binary Search,1,45,13,,,draft,skill graph: NPTEL 106106127 – IIT Madras
+sde_programming.python_builtin_data_types.tuples_and_dictionaries,core_programming.python_basics,Tuples and Dictionaries,1,25,14,,,draft,skill graph: NPTEL 106106127 – IIT Madras
+sde_programming.python_builtin_data_types.list_comprehension,core_programming.python_basics,List Comprehensions,1,25,15,,,draft,skill graph: NPTEL 106106127 – IIT Madras
+sde_programming.python_builtin_data_types.string_functions,core_programming.python_basics,String Functions,1,25,16,,,draft,skill graph: NPTEL 106106127 – IIT Madras
+sde_programming.python_builtin_data_types.pass_del_and_none,core_programming.python_basics,"Pass, Del and None",1,15,17,,,draft,skill graph: NPTEL 106106127 – IIT Madras
+sde_programming.python_builtin_data_types.sets_stacks_queues,core_programming.python_basics,"Sets, Stacks and Queues",1,20,18,,,draft,skill graph: NPTEL 106106127 – IIT Madras
+sde_programming.python_builtin_data_types.user_defined_lists,core_programming.python_basics,User-Defined Lists,1,40,19,,,draft,skill graph: NPTEL 106106127 – IIT Madras
+sde_programming.python_builtin_data_types.wrap_up_python_vs_other_languages,core_programming.python_basics,Python vs Other Languages,1,30,20,,,draft,skill graph: NPTEL 106106127 – IIT Madras
+aiml_python_data.sql_databases.course_intro_to_sql_part_1_of_2,core_data.sql_querying,"Selecting, Filtering and Grouping Rows",1,90,1,,,draft,"skill graph: Kaggle Learn: Data Cleaning, SQL, Advanced SQL"
+aiml_python_data.sql_databases.course_intro_to_sql_part_2_of_2,core_data.sql_querying,"Sorting, CTEs and Joining Tables",1,90,2,,,draft,"skill graph: Kaggle Learn: Data Cleaning, SQL, Advanced SQL"
+aiml_python_data.sql_databases.course_advanced_sql_part_1_of_2,core_data.sql_querying,"Joins, Unions and Analytic Functions",1,120,3,,,draft,"skill graph: Kaggle Learn: Data Cleaning, SQL, Advanced SQL"
+aiml_python_data.sql_databases.course_advanced_sql_part_2_of_2,core_data.sql_querying,Nested Data and Efficient Queries,1,120,4,,,draft,"skill graph: Kaggle Learn: Data Cleaning, SQL, Advanced SQL"

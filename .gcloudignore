@@ -1,5 +1,5 @@
 # What `gcloud builds submit` (deploy/cloudrun/deploy.sh) leaves out of the upload. Written out on purpose instead of
-# reusing .gitignore: the images need data/ (seed and question bank), which git ignores.
+# reusing .gitignore: the uploads and git's tracked files are separate lists that happen to overlap.
 
 # Secrets: never uploaded
 .env

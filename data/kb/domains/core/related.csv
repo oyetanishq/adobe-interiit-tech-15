@@ -1,0 +1,11 @@
+topic_a,topic_b,why
+core_programming.python_basics,chemical_computing.python_programming,Both start from Python basics; Chemical's adds engineering calculations (pycse).
+aiml_python_data.numpy_scientific_python,chemical_computing.numpy_arrays,NumPy arrays and broadcasting in both.
+aiml_python_data.numpy_scientific_python,sde_programming.scientific_python,Scientific Python; SDE's is freeCodeCamp's project course.
+aiml_python_data.data_visualization,chemical_computing.data_visualisation,Matplotlib plotting in both.
+aiml_math_statistics.linear_algebra_core,chemical_numerics.linear_algebra_numerical,Same linear algebra; Chemical's is numerical methods for it.
+aiml_math_statistics.multivariable_calculus,chemical_math.vector_tensor_calculus,Gradients and vector calculus.
+aiml_math_statistics.probability_basics,cbf_quantitative_methods.statistics_for_finance,Probability and distributions; CBF's applies them to returns.
+aiml_math_statistics.statistics_inference,chemical_data_science.statistics_regression,"Hypothesis tests, confidence intervals and regression."
+chemical_data_science.statistics_regression,cbf_quantitative_methods.regression_analysis_finance,Linear regression and reading its output.
+aiml_classical_ml.linear_regression,chemical_data_science.statistics_regression,Least-squares regression.

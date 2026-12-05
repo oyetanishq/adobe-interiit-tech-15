@@ -469,7 +469,7 @@ the broken INSERT item can land on its own straight away.
 | Float noise in averages | `abs_tol: 0.01` and "round to 2 decimals" in the task |
 | A trap only fails on hidden data, so the student can't see why | Validator requires at least half the traps to fail on the sample too |
 | Re-running `questions_to_seed.py` drops appended items | Already true for all appends (`question-bank.md`); re-append from `questions-generator/part-b/out/` with one command |
-| `/data` isn't in git | Sources live in `questions-generator/part-b/`; the seed is rebuilt from them, and deploys use `upload-data.sh` as now |
+| `/data` holds the built seed | Sources live in `questions-generator/part-b/`; the seed is rebuilt from them and committed with `data/` |
 | Story names look like real people | Generated names from a fixed fictional list; no real institute, company or person names |
 
 ## 9. Later (not in this plan)

@@ -1,0 +1,62 @@
+from_topic,to_topic,level,status,note
+chemical_process.material_balances,chemical_process.reactive_balances_combustion,1,review,A reactive balance starts from conservation of mass and adds a reaction term.
+chemical_process.energy_balances,chemical_reactor.nonisothermal_reactors,2,medium,A non-isothermal reactor temperature profile follows from the reactor energy balance.
+chemical_thermo.phase_equilibrium_vle,chemical_separation.distillation_columns,3,low,Equilibrium-stage distillation calculations require vapor-liquid equilibrium relationships.
+chemical_transport.transport_conservation_equations,chemical_fluid.viscous_laminar_flow,2,high,Laminar flow solutions in the course simplify the mass and momentum equations.
+chemical_transport.transport_conservation_equations,chemical_fluid.potential_flow_vorticity,2,high,The course derives potential-flow equations from conservation laws under inviscid and irrotational assumptions.
+chemical_transport.transport_conservation_equations,chemical_fluid.boundary_layers,2,high,Boundary-layer equations are derived by scaling and simplifying the mass and momentum equations.
+chemical_reaction.rate_laws,chemical_reaction.reaction_mechanisms,2,high,Experimental rate laws constrain which reaction mechanisms are consistent with the data.
+chemical_chemistry.atomic_structure_periodic_trends,chemical_chemistry.molecular_orbital_crystal_field,1,medium,Atomic orbitals and electron configurations are inputs to molecular orbital diagrams and crystal field electron assignments. (CHE-005)
+chemical_chemistry.chemical_equilibrium,chemical_chemistry.acid_base_titration,2,medium,Acid dissociation and buffer equilibria determine pH and the shape of titration curves. (CHE-005)
+chemical_thermo.first_second_law,chemical_process.energy_balances,2,medium,Process energy balances apply the first law to open and closed systems. (CHE-013 and CHE-018)
+chemical_process.energy_balances,chemical_thermo.refrigeration_cycles,2,low,The refrigeration duty and compressor work are calculated from component energy balances. (CHE-018)
+chemical_math.vector_tensor_calculus,chemical_transport.transport_conservation_equations,2,review,Gradients and divergences describe transport fluxes and local conservation in different coordinates. (CHE-023 and CHE-048)
+chemical_fluid.fluid_kinematics_statics_cv,chemical_transport.transport_conservation_equations,2,review,Velocity fields and control volumes are needed to formulate convective fluxes and momentum balances. (CHE-023 and CHE-048)
+chemical_fluid.fluid_kinematics_statics_cv,chemical_fluid.bernoulli_mechanical_energy,2,medium,The flow description and control-volume continuity relate velocities and flow rates across the system. (CHE-023)
+chemical_fluid.bernoulli_mechanical_energy,chemical_fluid.pipe_flow_pressure_drop,3,low,Pipe head losses enter the mechanical energy equation used to relate pressures and flow rates.
+chemical_transport.transport_conservation_equations,chemical_fluid.turbulent_flow,2,high,Turbulence models used for flow prediction are based on averaged momentum and continuity equations. (CHE-048)
+chemical_cfd.cfd_setup_openfoam,chemical_cfd.cfd_flow_cases,2,high,An OpenFOAM solver case needs a mesh and compatible boundary conditions before it can run. (CHE-065)
+chemical_transport.transport_conservation_equations,chemical_cfd.cfd_flow_cases,2,medium,Analysing CFD fields requires understanding the conservation equations being discretised. (CHE-048 and CHE-065)
+chemical_process.energy_balances,chemical_heat.heat_conduction,2,low,Solving temperature distributions requires a local thermal energy balance with the conductive flux. (CHE-048)
+chemical_heat.heat_conduction,chemical_heat.heat_transfer_rates,2,low,Fourier's law and conduction resistance are used to calculate the conductive contribution to heat transfer.
+chemical_heat.heat_transfer_rates,chemical_heat.heat_exchanger_design,2,low,Exchanger area and duty calculations require the heat-transfer coefficient and the temperature driving force.
+chemical_mass_transfer.diffusion_ficks_law,chemical_mass_transfer.mass_transfer_coefficients,2,high,Diffusive flux through the film is related to the concentration driving force in the film model. (CHE-032)
+chemical_mass_transfer.mass_transfer_coefficients,chemical_mass_transfer.gas_liquid_mass_transfer,2,high,Gas absorption rates depend on transfer coefficients and the interfacial concentration driving force. (CHE-032 and CHE-045)
+chemical_mass_transfer.mass_transfer_coefficients,chemical_mass_transfer.external_mass_transfer_catalyst,2,low,External catalyst resistance is modelled with a coefficient for transport from the bulk fluid to the pellet surface. (CHE-045)
+chemical_fluid.boundary_layers,chemical_transport.convective_transport_high_peclet,3,review,The high-Peclet treatment uses a thin near-surface layer to simplify the transport balance. (CHE-048)
+chemical_process.material_balances,chemical_separation.distillation_columns,1,low,Stage material balances establish the operating lines and relate flows to compositions. (CHE-032)
+chemical_thermo.phase_equilibrium_vle,chemical_separation.batch_distillation_azeotropes,3,low,Vapour-liquid composition relations determine the batch trajectory and the azeotropic limit. (CHE-032)
+chemical_process.material_balances,chemical_separation.batch_distillation_azeotropes,1,low,The batch still calculation follows a differential material balance as the charge composition changes. (CHE-032)
+chemical_mass_transfer.mass_transfer_coefficients,chemical_separation.absorption_columns,2,medium,Rate-based tower sizing needs a transfer coefficient to turn a driving force into an absorption rate. (CHE-032)
+chemical_process.material_balances,chemical_separation.absorption_columns,1,low,Gas and liquid component balances establish the tower operating line and solvent-rate requirement. (CHE-032)
+chemical_particle.particle_characterisation,chemical_particle.comminution,1,medium,Comminution calculations use measured or specified feed and product particle sizes. (CHE-040)
+chemical_particle.particle_characterisation,chemical_particle.screening_classification,1,medium,Size distributions and particle properties are inputs to screen and classifier performance calculations. (CHE-040)
+chemical_process.material_balances,chemical_reaction.yield_selectivity,1,low,Component balances relate conversion and amounts of each product to yield and selectivity. (CHE-045)
+chemical_process.material_balances,chemical_reactor.ideal_reactor_design,1,medium,Batch and continuous reactor sizing starts with a mole balance for the reactor model. (CHE-045 and MIT 10.37)
+chemical_reaction.rate_laws,chemical_reactor.ideal_reactor_design,2,review,Reactor mole balances use a rate law to relate conversion to reactor volume or batch time. (CHE-045 and MIT 10.37)
+chemical_reaction.rate_laws,chemical_catalysis.catalysis_deactivation,2,high,Quantifying catalytic activity or its decline requires a rate expression with a kinetic or activity term. (CHE-045)
+chemical_reaction.rate_laws,chemical_reaction.reaction_regimes,2,medium,Reaction regime criteria compare the intrinsic kinetic rate with a transport or residence timescale. (CHE-045)
+chemical_mass_transfer.mass_transfer_coefficients,chemical_reaction.reaction_regimes,2,medium,Gas-liquid reaction regime calculations compare kinetics with the rate of transfer through the liquid film. (CHE-045)
+chemical_mass_transfer.diffusion_ficks_law,chemical_catalysis.internal_diffusion_effectiveness,2,medium,Pellet concentration profiles come from a diffusion-reaction balance with a diffusive flux law. (CHE-045 and MIT 10.37)
+chemical_reaction.rate_laws,chemical_catalysis.internal_diffusion_effectiveness,2,medium,The Thiele modulus and effectiveness factor depend on the reaction kinetics inside the pellet. (CHE-045)
+chemical_reactor.ideal_reactor_design,chemical_reactor.catalytic_reactor_design,3,high,Packed-bed design adapts the plug-flow mole balance to catalyst mass and heterogeneous rates. (CHE-045)
+chemical_reactor.ideal_reactor_design,chemical_reactor.nonisothermal_reactors,3,high,Non-isothermal design couples the reactor mole balance and rate expression to an energy balance. (CHE-045 and MIT 10.37)
+chemical_reactor.nonisothermal_reactors,chemical_reactor.reactor_stability,4,medium,An exothermic CSTR's temperature balance explains the multiplicity examined in the stability lessons. (CHE-045 and MIT 10.37)
+chemical_control.dynamic_process_modeling,chemical_reactor.reactor_stability,3,low,Local stability asks how perturbations evolve under the time-dependent model near each steady state. (CHE-045)
+chemical_reactor.ideal_reactor_design,chemical_reactor.rtd_nonideal_reactors,3,high,The tanks-in-series model uses ideal stirred tanks to represent a non-ideal residence-time distribution. (CHE-045 and MIT 10.37)
+chemical_reactor.ideal_reactor_design,chemical_reactor.reactor_diagnosis_sensitivity,3,high,Sensitivity calculations need a baseline reactor model whose parameters can be varied. (CHE-045)
+chemical_reaction.rate_laws,chemical_reaction.noncatalytic_fluid_solid_reactions,2,medium,The shrinking-core model includes a rate expression for reaction at the solid interface. (CHE-045)
+chemical_mass_transfer.diffusion_ficks_law,chemical_reaction.noncatalytic_fluid_solid_reactions,2,medium,Diffusion laws link a reactant flux to concentration gradients across a film or product layer. (CHE-045)
+chemical_reactor.ideal_reactor_design,chemical_bioprocess.biochemical_reactors,3,low,Bioreactor sizing applies reactor material balances with growth or enzymatic kinetics. (MIT 10.37)
+chemical_process.material_balances,chemical_control.dynamic_process_modeling,1,low,Dynamic models of process inventories add accumulation to component balances. (CHE-053 and MIT 10.450)
+chemical_control.dynamic_process_modeling,chemical_control.feedback_control,3,review,Analysing and tuning feedback requires a model of how the process responds to inputs and disturbances. (CHE-053 and MIT 10.450)
+chemical_control.feedback_control,chemical_control.advanced_control,3,medium,Cascade and multivariable control extend feedback concepts such as loop response and stability. (CHE-053 and MIT 10.450)
+chemical_process.material_balances,chemical_simulation.steady_state_flowsheet_simulation,1,medium,Interpreting a converged flowsheet includes checking whether material streams satisfy the model balances. (CHE-060)
+chemical_simulation.steady_state_flowsheet_simulation,chemical_simulation.dynamic_process_simulation,3,medium,The DWSIM dynamic workflow starts by configuring a solved steady-state flowsheet. (CHE-060)
+chemical_control.dynamic_process_modeling,chemical_simulation.dynamic_process_simulation,3,low,Setting and interpreting a transient simulation requires understanding the dynamic states and accumulation terms. (CHE-060)
+chemical_simulation.steady_state_flowsheet_simulation,chemical_simulation.simulator_api_automation,3,medium,To automate a flowsheet one must understand the objects and streams being configured and solved. (CHE-060)
+chemical_computing.python_programming,chemical_computing.numpy_arrays,1,high,The NumPy exercises use Python indexing syntax and function calls. (CHE-063)
+chemical_process.process_flow_diagrams,chemical_design.chemical_process_design,1,low,An integrated process design is expressed as a flowsheet of units and streams. (MIT 10.490)
+chemical_process.material_balances,chemical_design.chemical_process_design,1,low,A coherent design basis needs consistent stream flow rates and compositions across the units. (MIT 10.490)
+chemical_process.process_flow_diagrams,chemical_safety.process_safety,1,low,A plant HAZOP uses piping and instrumentation diagrams to identify the nodes and deviations being reviewed.
+chemical_process.material_balances,chemical_environment.wastewater_treatment,1,low,Sizing treatment systems requires relating influent load to effluent and removed material.

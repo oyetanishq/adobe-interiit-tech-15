@@ -1,0 +1,15 @@
+skill_id,name
+aiml_math_statistics,Math & statistics
+aiml_python_data,Python & data
+aiml_classical_ml,Classical ML
+aiml_probabilistic_ml,Probabilistic ML
+aiml_deep_learning,Deep learning
+aiml_computer_vision,Computer vision
+aiml_nlp_llms,NLP & LLMs
+aiml_llm_apps_agents,LLM apps & agents
+aiml_reinforcement_learning,Reinforcement learning
+aiml_graph_ml,Graph ML
+aiml_recommenders_data_mining,Recommenders & data mining
+aiml_mlops_ml_systems,MLOps & ML systems
+aiml_gpu_systems,GPU & systems
+aiml_responsible_ai_career,Responsible AI & career

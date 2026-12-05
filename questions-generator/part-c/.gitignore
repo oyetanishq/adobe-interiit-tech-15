@@ -3,7 +3,7 @@
 # Inputs: BRIEF.md, example-item.json and prompts/ are small and written by hand, so they stay in git.
 
 # Outputs: the agents' batches (out/<batch>.json) and marker recordings (out/eval/). Appended batches live on in the
-# seed, data/kb/questions/interview/, stored outside git with the rest of /data.
+# seed, data/kb/questions/interview/.
 out/
 
 # Local secrets

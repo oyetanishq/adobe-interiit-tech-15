@@ -5,11 +5,11 @@
 #   deploy/cloudrun/setup-github.sh           settings from .env (GCP_PROJECT, passwords, LLM_*)
 #
 # What it does:
-#   1. A private bucket holding data/ (git doesn't carry it), filled by upload-data.sh.
-#   2. Artifact Registry keeps only the 3 newest builds of each image, so old images stop costing storage.
-#   3. A deployer service account that can only deploy this Cloud Run service, push images and read the bucket.
-#   4. Workload Identity Federation: GitHub runs of this repo, and no other, may act as the deployer. No key file.
-#   5. The GitHub repo's variables and secrets the workflow reads, set with gh from your .env.
+#   1. Artifact Registry keeps only the 3 newest builds of each image, so old images stop costing storage.
+#   2. A deployer service account that can only deploy this Cloud Run service and push images.
+#   3. Workload Identity Federation: GitHub runs of this repo, and no other, may act as the deployer. No key file.
+#   4. The GitHub repo's variables and secrets the workflow reads, set with gh from your .env.
+# data/ is in git, so the workflow's checkout brings it: no bucket.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 
@@ -22,7 +22,6 @@ case "${SEED_ADMIN_PASSWORD:-}" in "" | admin12345) echo "Set your own SEED_ADMI
 case "${SEED_STUDENT_PASSWORD:-}" in "" | student123) echo "Set your own SEED_STUDENT_PASSWORD in .env" >&2; exit 1 ;; esac
 
 PROJECT_NUMBER="$(gcloud projects describe "$PROJECT" --format 'value(projectNumber)')"
-BUCKET="$PROJECT-learning-buddy-data"
 AR_REPO=learning-buddy
 RUNTIME_SA="$SERVICE-run@$PROJECT.iam.gserviceaccount.com"
 DEPLOYER_NAME=github-deployer
@@ -33,14 +32,8 @@ WIF_PROVIDER="projects/$PROJECT_NUMBER/locations/global/workloadIdentityPools/$P
 echo "Project $PROJECT ($PROJECT_NUMBER), region $REGION, GitHub repo $REPO"
 
 echo "== APIs"
-gcloud services enable run.googleapis.com artifactregistry.googleapis.com storage.googleapis.com iam.googleapis.com \
+gcloud services enable run.googleapis.com artifactregistry.googleapis.com iam.googleapis.com \
 	iamcredentials.googleapis.com sts.googleapis.com --project "$PROJECT"
-
-echo "== Data bucket gs://$BUCKET (private)"
-gcloud storage buckets describe "gs://$BUCKET" --project "$PROJECT" >/dev/null 2>&1 ||
-	gcloud storage buckets create "gs://$BUCKET" --project "$PROJECT" --location "$REGION" \
-		--uniform-bucket-level-access --public-access-prevention
-GCP_DATA_BUCKET="$BUCKET" deploy/cloudrun/upload-data.sh
 
 echo "== Artifact Registry: keep the 3 newest builds of each image"
 gcloud artifacts repositories describe "$AR_REPO" --location "$REGION" --project "$PROJECT" >/dev/null 2>&1 ||
@@ -70,8 +63,6 @@ gcloud artifacts repositories add-iam-policy-binding "$AR_REPO" --location "$REG
 	--member "$member" --role roles/artifactregistry.writer >/dev/null
 gcloud iam service-accounts add-iam-policy-binding "$RUNTIME_SA" --project "$PROJECT" \
 	--member "$member" --role roles/iam.serviceAccountUser >/dev/null # deploy a service that runs as RUNTIME_SA
-gcloud storage buckets add-iam-policy-binding "gs://$BUCKET" --project "$PROJECT" \
-	--member "$member" --role roles/storage.objectViewer >/dev/null
 
 echo "== Workload Identity: only $REPO's workflows may act as the deployer"
 gcloud iam workload-identity-pools describe "$POOL" --location global --project "$PROJECT" >/dev/null 2>&1 ||
@@ -100,7 +91,6 @@ set_var GCP_PROJECT "$PROJECT"
 set_var GCP_PROJECT_NUMBER "$PROJECT_NUMBER"
 set_var GCP_REGION "$REGION"
 set_var CLOUD_RUN_SERVICE "$SERVICE"
-set_var GCP_DATA_BUCKET "$BUCKET"
 set_var GCP_WIF_PROVIDER "$WIF_PROVIDER"
 set_var GCP_DEPLOYER_SA "$DEPLOYER"
 set_var LLM_MODEL "${LLM_MODEL:-}"
@@ -113,4 +103,4 @@ set_secret SEED_STUDENT_PASSWORD "$SEED_STUDENT_PASSWORD"
 set_secret LLM_API_KEY "${LLM_API_KEY:-}"
 
 echo "== Done. Deploy from GitHub: Actions → Deploy to Cloud Run → Run workflow."
-echo "   After changing .env, run this again to update GitHub; after changing data/, run upload-data.sh."
+echo "   After changing .env, run this again to update GitHub; after changing data/, commit and push it."

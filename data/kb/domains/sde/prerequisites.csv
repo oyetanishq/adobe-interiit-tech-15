@@ -1,0 +1,60 @@
+from_topic,to_topic,level,status,note
+core_programming.python_basics,sde_programming.python_classes_oop,1,high,Classes bundle data held in built-in types with methods.
+core_programming.python_basics,sde_programming.exceptions_and_files,1,high,Exception handling and file I/O are written inside functions and control flow.
+core_programming.python_basics,sde_programming.python_automation,1,medium,"Scripts parse, filter and move data held in lists, dicts and strings."
+sde_programming.exceptions_and_files,sde_programming.python_automation,2,low,Automation scripts read and write files and handle failures.
+core_programming.python_basics,sde_programming.recursion_and_functional_style,1,high,Recursion needs functions and conditionals.
+core_programming.python_basics,sde_data_structures_and_algorithms.algorithm_efficiency,1,high,Analysing running time needs the ability to read loops and functions.
+sde_data_structures_and_algorithms.algorithm_efficiency,sde_data_structures_and_algorithms.sorting_and_searching,2,review,Sort and search algorithms are compared by running time.
+core_programming.python_basics,sde_data_structures_and_algorithms.stacks_queues_lists,1,low,Stacks and queues are implemented on lists.
+sde_data_structures_and_algorithms.stacks_queues_lists,sde_data_structures_and_algorithms.trees_and_traversals,1,high,"Tree traversals use stacks, queues and linked nodes."
+sde_programming.recursion_and_functional_style,sde_data_structures_and_algorithms.trees_and_traversals,2,medium,Tree traversal is naturally recursive.
+sde_data_structures_and_algorithms.trees_and_traversals,sde_data_structures_and_algorithms.balanced_search_trees,2,high,Balanced search trees restore shape of ordinary search trees.
+sde_data_structures_and_algorithms.trees_and_traversals,sde_data_structures_and_algorithms.heaps_priority_queues,2,low,A heap is a complete binary tree stored in an array.
+core_programming.python_basics,sde_data_structures_and_algorithms.hashing_dictionaries,1,medium,Hash tables implement the dictionary type.
+sde_data_structures_and_algorithms.stacks_queues_lists,sde_data_structures_and_algorithms.graph_traversal,1,medium,BFS uses a queue and DFS a stack.
+sde_data_structures_and_algorithms.graph_traversal,sde_data_structures_and_algorithms.shortest_paths_and_mst,3,medium,Shortest paths and spanning trees extend traversal.
+sde_data_structures_and_algorithms.heaps_priority_queues,sde_data_structures_and_algorithms.shortest_paths_and_mst,2,medium,Dijkstra and Prim use a priority queue.
+sde_programming.recursion_and_functional_style,sde_data_structures_and_algorithms.backtracking_recursion,2,medium,Backtracking is recursion with undo steps.
+sde_programming.recursion_and_functional_style,sde_data_structures_and_algorithms.dynamic_programming,2,medium,DP starts from recurrences and memoised recursion.
+sde_data_structures_and_algorithms.algorithm_efficiency,sde_data_structures_and_algorithms.algorithms_theory,2,low,Formal algorithm courses assume asymptotic analysis.
+sde_data_structures_and_algorithms.algorithms_theory,sde_data_structures_and_algorithms.competitive_programming_practice,3,low,Contest practice applies standard algorithms.
+core_programming.python_basics,sde_software_engineering.debugging_and_testing,1,medium,Writing and testing code needs working programs.
+sde_software_engineering.specifications_and_static_checking,sde_software_engineering.abstract_data_types_invariants,2,high,ADT operations are defined by specifications.
+sde_programming.python_classes_oop,sde_software_engineering.design_patterns_and_practices,2,low,Patterns are expressed with classes and interfaces.
+sde_programming.recursion_and_functional_style,sde_programming.parsing_and_little_languages,2,high,Recursive-descent parsers and recursive data types.
+sde_programming.regular_expressions,sde_programming.parsing_and_little_languages,2,low,Grammars extend regular expressions.
+sde_programming.javascript_programming,sde_web_development.frontend_react_redux,2,low,React is a JavaScript library.
+sde_programming.javascript_programming,sde_web_development.backend_apis_nodejs,2,low,Node.js backends are written in JavaScript.
+sde_web_development.html_css_javascript,sde_web_development.full_stack_web_development,1,medium,Full-stack work includes the web front end.
+sde_systems_and_databases.databases_and_sql,sde_web_development.full_stack_web_development,2,medium,Full-stack apps store data in a database.
+sde_operating_systems.computer_systems_intro,sde_operating_systems.interrupts_and_system_calls,1,high,System calls and interrupts cross the user/kernel boundary.
+sde_operating_systems.computer_systems_intro,sde_operating_systems.processes_threads_ipc,1,high,Processes are the OS abstraction for running programs.
+sde_operating_systems.processes_threads_ipc,sde_operating_systems.cpu_scheduling,2,high,The scheduler chooses among processes and threads.
+sde_operating_systems.processes_threads_ipc,sde_operating_systems.synchronization_primitives,2,high,Locks and semaphores protect shared state between threads.
+sde_operating_systems.synchronization_primitives,sde_operating_systems.deadlocks,3,high,Deadlocks arise from lock and resource ordering.
+sde_operating_systems.computer_systems_intro,sde_operating_systems.virtual_memory_and_paging,1,high,Paging is the OS memory abstraction.
+sde_operating_systems.computer_systems_intro,sde_operating_systems.filesystems,1,high,File systems are an OS abstraction.
+sde_operating_systems.computer_systems_intro,sde_operating_systems.virtualization_and_containers,1,high,VMs and containers virtualise OS resources.
+sde_parallel_computing.cpu_pipelining_and_cache,sde_parallel_computing.parallel_architectures_and_models,2,review,Parallel hardware extends single-core pipelines and caches.
+sde_parallel_computing.parallel_architectures_and_models,sde_parallel_computing.memory_consistency_models,1,medium,Consistency defines how shared memory behaves across cores.
+sde_parallel_computing.parallel_architectures_and_models,sde_parallel_computing.openmp_programming,1,medium,OpenMP targets shared-memory machines.
+sde_parallel_computing.openmp_programming,sde_parallel_computing.task_parallelism,2,medium,Tasks are an OpenMP construct.
+sde_parallel_computing.parallel_architectures_and_models,sde_parallel_computing.mpi_point_to_point,1,medium,MPI targets distributed-memory machines.
+sde_parallel_computing.mpi_point_to_point,sde_parallel_computing.mpi_collectives,2,review,Collectives are built from sends and receives.
+sde_parallel_computing.parallel_architectures_and_models,sde_parallel_computing.interconnection_networks,1,medium,Topologies connect nodes of a distributed machine.
+sde_parallel_computing.parallel_architectures_and_models,sde_parallel_computing.parallel_performance_models,1,medium,Speedup models describe parallel machines.
+sde_data_structures_and_algorithms.shortest_paths_and_mst,sde_parallel_computing.parallel_graph_algorithms,3,medium,Parallel MST and shortest paths start from serial algorithms.
+sde_computer_networks.networking_fundamentals,sde_computer_networks.routing_protocols,1,high,Routing runs on top of IP addressing and layering.
+sde_computer_networks.networking_fundamentals,sde_computer_networks.sockets_and_network_io,1,review,Sockets expose TCP/IP to programs.
+sde_computer_networks.networking_fundamentals,sde_computer_networks.transport_layer_implementation,1,low,Implementing TCP needs the protocol design.
+sde_computer_networks.networking_fundamentals,sde_security.network_attacks,1,high,Attacks target protocol behaviour.
+sde_computer_networks.networking_fundamentals,sde_security.ethical_hacking_tools,1,review,Scanners and sniffers operate on network traffic.
+sde_security.ethical_hacking_tools,sde_security.exploitation_frameworks,2,high,Exploitation follows reconnaissance.
+sde_programming.c_and_memory_basics,sde_security.memory_safety_attacks,2,low,Buffer overflows exploit C memory layout.
+sde_systems_and_databases.databases_and_sql,sde_security.web_application_attacks,2,low,SQL injection targets SQL queries.
+sde_web_development.html_css_javascript,sde_security.web_application_attacks,1,low,XSS and upload attacks exploit web pages.
+sde_operating_systems.cpu_scheduling,sde_real_time_systems.realtime_scheduling,3,low,Real-time scheduling extends general CPU scheduling.
+sde_real_time_systems.realtime_scheduling,sde_real_time_systems.realtime_resource_sharing,3,medium,Priority inversion arises under real-time scheduling.
+sde_systems_and_databases.system_design_fundamentals,sde_systems_and_databases.system_design_case_studies,2,medium,Case studies apply the design building blocks.
+core_data.sql_querying,sde_systems_and_databases.databases_and_sql,1,high,SQL querying first: the shared base (docs/shared-skills.md).

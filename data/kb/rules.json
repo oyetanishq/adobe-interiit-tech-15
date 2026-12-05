@@ -1,0 +1,14 @@
+{
+	"status": "Institute rules. The grade scale is not in the documents collected so far (the two calendars and the course structure): the one below is assumed and must be checked. The credit limit is a fixed 75 credits a semester with no minimum, as the project team gave it; record the clause it comes from.",
+	"grades": {
+		"status": "assumed: a 10-point scale with S and X for courses marked pass or fail. Not checked against the institute's rules.",
+		"points": { "A*": 10, "A": 10, "A-": 9, "B": 8, "B-": 7, "C": 6, "C-": 5, "D": 4, "F": 0 },
+		"pass_fail": { "S": true, "X": false },
+		"source": null
+	},
+	"programmes": {
+		"btech_chemical": {
+			"credits_per_semester": [{ "if": {}, "min": null, "max": 75, "source": "Given by the project team (2026-12-01): at most 75 credits a semester, no minimum. Clause not recorded yet." }]
+		}
+	}
+}

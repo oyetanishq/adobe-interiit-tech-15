@@ -13,18 +13,17 @@ adobe-mid/
 │   ├── web/                       # Frontend (React + Vite) — :5173
 │   ├── grader/                    # Practical grader: api + coordinator (own services, internal only)
 │   └── executor/                  # Sandboxed C++/Python (+ SQL, notebooks)/DWSIM/FreeCAD/OpenFOAM runners for the grader
-├── data/                          # not in git (stored in S3 / Hugging Face); download before running
-│   ├── seed/                      # Accounts, student records; roadmap/ is the knowledge base (also the course catalogue)
-│   └── bank/                      # Question bank as plain files (questions/), plus one template per grader (templates/)
+├── data/                          # Seed data and knowledge base, in git
+│   ├── seed/                      # What goes into the database: accounts, student records (public/, memory/)
+│   └── kb/                        # Knowledge base (also the course catalogue) and the question bank (questions/)
 ├── docs/                          # Brief, references, plan.md, and the research report (research-report/, LaTeX)
 └── docker-compose.yml             # the whole app (see below)
 ```
 
 ## Getting started
 
-Needs Docker Desktop running, and the `data/` folder (seed files and question bank). `data/` is not in git: it is
-stored separately (S3 or Hugging Face), so download it into `data/` at the repo root first. The api, its tests, the
-database migrations and the executor image builds all read from it.
+Needs Docker Desktop running. The `data/` folder (seed files and question bank) comes with the clone; the api, its
+tests, the database migrations and the executor image builds all read from it.
 
 ### Run everything in Docker
 

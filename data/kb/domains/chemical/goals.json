@@ -1,0 +1,337 @@
+{
+ "domain": "chemical",
+ "status": "draft, 2026-12-04: from goals-to-modules, for review",
+ "source": "adobe-final-boss/goals-to-modules/output (goals.csv, goal_skills.csv) + scripts/domain_goals",
+ "goals": [
+  {
+   "goal_id": "chemical_engineering_core",
+   "name": "Chemical engineering core / GATE CH",
+   "description": "Study core chemical engineering calculations and selected technical topics from the official GATE 2027 CH syllabus.",
+   "tracks": [],
+   "skills": [],
+   "topics": {
+    "chemical_process.material_balances": {
+     "importance": "MUST",
+     "why": "GATE 2027 CH section 2 assesses steady and unsteady material balances, including processes with recycle and purge.",
+     "source": "https://gate2027.iitm.ac.in/static/doc/GATE2027_Syllabus/CH_GATE2027_Syllabus.pdf#page=1"
+    },
+    "chemical_fluid.dimensional_analysis": {
+     "importance": "SHOULD",
+     "why": "GATE 2027 CH section 4 names dimensional analysis and similarity for fluid-mechanics problems.",
+     "source": "https://gate2027.iitm.ac.in/static/doc/GATE2027_Syllabus/CH_GATE2027_Syllabus.pdf#page=1"
+    },
+    "chemical_particle.particle_characterisation": {
+     "importance": "SHOULD",
+     "why": "GATE 2027 CH section 4 names particle size, shape and distributions as mechanical operations topics.",
+     "source": "https://gate2027.iitm.ac.in/static/doc/GATE2027_Syllabus/CH_GATE2027_Syllabus.pdf#page=1"
+    },
+    "chemical_design.chemical_process_industries": {
+     "importance": "SHOULD",
+     "why": "GATE 2027 CH section 10 asks learners to recognize feedstocks, unit operations and process families used across chemical industries.",
+     "source": "https://gate2027.iitm.ac.in/static/doc/GATE2027_Syllabus/CH_GATE2027_Syllabus.pdf#page=2"
+    },
+    "chemical_chemistry.chemical_equilibrium": {
+     "importance": "SHOULD",
+     "why": "GATE 2027 CH section 3 names equilibrium in chemical reactions separately from equilibrium between phases.",
+     "source": "https://gate2027.iitm.ac.in/static/doc/GATE2027_Syllabus/CH_GATE2027_Syllabus.pdf#page=1"
+    },
+    "chemical_thermo.thermo_properties": {
+     "importance": "MUST",
+     "why": "GATE 2027 CH section 3 covers estimating pure-substance and mixture properties using equations of state and mixture models.",
+     "source": "https://gate2027.iitm.ac.in/static/doc/GATE2027_Syllabus/CH_GATE2027_Syllabus.pdf#page=1"
+    },
+    "chemical_process.reactive_balances_combustion": {
+     "importance": "SHOULD",
+     "why": "GATE 2027 CH section 2 requires applying material and energy balances to reacting systems. This maps to the reacting-balances portion of the graph skill.",
+     "source": "https://gate2027.iitm.ac.in/static/doc/GATE2027_Syllabus/CH_GATE2027_Syllabus.pdf#page=1"
+    },
+    "chemical_mass_transfer.diffusion_ficks_law": {
+     "importance": "MUST",
+     "why": "GATE 2027 CH section 6 explicitly covers Fick's laws and molecular diffusion in fluids.",
+     "source": "https://gate2027.iitm.ac.in/static/doc/GATE2027_Syllabus/CH_GATE2027_Syllabus.pdf#page=2"
+    },
+    "chemical_reaction.rate_laws": {
+     "importance": "MUST",
+     "why": "GATE 2027 CH section 7 includes interpreting kinetic data and determining reaction rates.",
+     "source": "https://gate2027.iitm.ac.in/static/doc/GATE2027_Syllabus/CH_GATE2027_Syllabus.pdf#page=2"
+    },
+    "chemical_control.instrumentation_measurement": {
+     "importance": "SHOULD",
+     "why": "GATE 2027 CH section 8 covers measuring process variables and identifying sensors and transducers.",
+     "source": "https://gate2027.iitm.ac.in/static/doc/GATE2027_Syllabus/CH_GATE2027_Syllabus.pdf#page=2"
+    },
+    "chemical_data_science.statistics_regression": {
+     "importance": "SHOULD",
+     "why": "GATE 2027 CH section 1 names probability, sampling, descriptive statistics and linear regression. This graph skill covers the statistics and regression part of that section.",
+     "source": "https://gate2027.iitm.ac.in/static/doc/GATE2027_Syllabus/CH_GATE2027_Syllabus.pdf#page=1"
+    },
+    "chemical_numerics.linear_algebra_numerical": {
+     "importance": "SHOULD",
+     "why": "GATE 2027 CH section 1 directly covers matrix algebra, systems of linear equations and their numerical solution.",
+     "source": "https://gate2027.iitm.ac.in/static/doc/GATE2027_Syllabus/CH_GATE2027_Syllabus.pdf#page=1"
+    },
+    "chemical_numerics.ode_solving": {
+     "importance": "SHOULD",
+     "why": "GATE 2027 CH section 1 includes ordinary differential equations and methods for solving them numerically.",
+     "source": "https://gate2027.iitm.ac.in/static/doc/GATE2027_Syllabus/CH_GATE2027_Syllabus.pdf#page=1"
+    },
+    "chemical_thermo.first_second_law": {
+     "importance": "MUST",
+     "why": "GATE 2027 CH section 3 names the thermodynamic laws and their application to open and closed systems.",
+     "source": "https://gate2027.iitm.ac.in/static/doc/GATE2027_Syllabus/CH_GATE2027_Syllabus.pdf#page=1"
+    },
+    "chemical_process.energy_balances": {
+     "importance": "MUST",
+     "why": "GATE 2027 CH section 2 includes energy balances for single- and multicomponent process systems.",
+     "source": "https://gate2027.iitm.ac.in/static/doc/GATE2027_Syllabus/CH_GATE2027_Syllabus.pdf#page=1"
+    },
+    "chemical_fluid.fluid_kinematics_statics_cv": {
+     "importance": "SHOULD",
+     "why": "GATE 2027 CH section 4 covers fluid statics, fluid motion, and continuity. Control-volume reasoning supports these calculations.",
+     "source": "https://gate2027.iitm.ac.in/static/doc/GATE2027_Syllabus/CH_GATE2027_Syllabus.pdf#page=1"
+    },
+    "chemical_thermo.phase_equilibrium_vle": {
+     "importance": "MUST",
+     "why": "GATE 2027 CH section 3 includes predicting vapor-liquid equilibrium from thermodynamic properties.",
+     "source": "https://gate2027.iitm.ac.in/static/doc/GATE2027_Syllabus/CH_GATE2027_Syllabus.pdf#page=1"
+    },
+    "chemical_separation.distillation_columns": {
+     "importance": "MUST",
+     "why": "GATE 2027 CH section 6 includes distillation and the analysis of staged mass-transfer equipment.",
+     "source": "https://gate2027.iitm.ac.in/static/doc/GATE2027_Syllabus/CH_GATE2027_Syllabus.pdf#page=2"
+    },
+    "chemical_fluid.pipe_flow_pressure_drop": {
+     "importance": "MUST",
+     "why": "GATE 2027 CH section 4 explicitly covers pipe velocity profiles, friction and pressure loss.",
+     "source": "https://gate2027.iitm.ac.in/static/doc/GATE2027_Syllabus/CH_GATE2027_Syllabus.pdf#page=1"
+    },
+    "chemical_heat.heat_transfer_rates": {
+     "importance": "MUST",
+     "why": "GATE 2027 CH section 5 covers convective and radiative heat transfer and using heat-transfer coefficients.",
+     "source": "https://gate2027.iitm.ac.in/static/doc/GATE2027_Syllabus/CH_GATE2027_Syllabus.pdf#page=2"
+    },
+    "chemical_heat.heat_exchanger_design": {
+     "importance": "MUST",
+     "why": "GATE 2027 CH sections 5 and 9 include sizing heat exchangers and calculating process duties.",
+     "source": "https://gate2027.iitm.ac.in/static/doc/GATE2027_Syllabus/CH_GATE2027_Syllabus.pdf#page=2"
+    },
+    "chemical_separation.absorption_columns": {
+     "importance": "SHOULD",
+     "why": "GATE 2027 CH section 6 includes absorption and the design principles of continuous-contact equipment.",
+     "source": "https://gate2027.iitm.ac.in/static/doc/GATE2027_Syllabus/CH_GATE2027_Syllabus.pdf#page=2"
+    },
+    "chemical_reactor.ideal_reactor_design": {
+     "importance": "MUST",
+     "why": "GATE 2027 CH section 7 covers single and multiple reactions in ideal reactors.",
+     "source": "https://gate2027.iitm.ac.in/static/doc/GATE2027_Syllabus/CH_GATE2027_Syllabus.pdf#page=2"
+    },
+    "chemical_economics.process_economics": {
+     "importance": "SHOULD",
+     "why": "GATE 2027 CH section 9 includes estimating costs and comparing investments using discounted cash flow and other measures.",
+     "source": "https://gate2027.iitm.ac.in/static/doc/GATE2027_Syllabus/CH_GATE2027_Syllabus.pdf#page=2"
+    },
+    "chemical_control.feedback_control": {
+     "importance": "MUST",
+     "why": "GATE 2027 CH section 8 covers closed-loop performance, controller modes, stability and tuning.",
+     "source": "https://gate2027.iitm.ac.in/static/doc/GATE2027_Syllabus/CH_GATE2027_Syllabus.pdf#page=2"
+    }
+   },
+   "exclude": [],
+   "suggested_tracks": [
+    "transfer",
+    "separations",
+    "design"
+   ]
+  },
+  {
+   "goal_id": "process_design_engineer",
+   "name": "Process design engineer",
+   "description": "Lay out a chemical process, select units and compare designs on performance, economics and safety.",
+   "tracks": [],
+   "skills": [],
+   "topics": {
+    "chemical_process.process_flow_diagrams": {
+     "importance": "MUST",
+     "why": "DWSIM's flowsheeting guide connects equipment and stream information into a process model. It backs the process-flow-diagram portion of this graph skill.",
+     "source": "https://dwsim.org/help/main/13-process-modeling-flowsheeting.html"
+    },
+    "chemical_thermo.thermo_properties": {
+     "importance": "SHOULD",
+     "why": "DWSIM's thermodynamics tutorial explains how property-model choices affect phase and property predictions in a simulation.",
+     "source": "https://dwsim.org/tutorials/en/fundamentals/04-choosing-a-thermodynamic-model.html"
+    },
+    "chemical_control.instrumentation_measurement": {
+     "importance": "SHOULD",
+     "why": "GATE 2027 CH section 8 covers process measurements and diagram symbols. These help identify what must be monitored when developing a process design.",
+     "source": "https://gate2027.iitm.ac.in/static/doc/GATE2027_Syllabus/CH_GATE2027_Syllabus.pdf#page=2"
+    },
+    "chemical_separation.distillation_columns": {
+     "importance": "SHOULD",
+     "why": "GATE 2027 CH section 6 includes distillation equipment, a common separation choice to represent and compare in a flowsheet.",
+     "source": "https://gate2027.iitm.ac.in/static/doc/GATE2027_Syllabus/CH_GATE2027_Syllabus.pdf#page=2"
+    },
+    "chemical_fluid.pipe_flow_pressure_drop": {
+     "importance": "SHOULD",
+     "why": "The DWSIM Pipe Segment reference models pressure losses through piping. These losses are one design check when connecting process equipment.",
+     "source": "https://dwsim.org/help/main/24-unit-operations.html#pipe-segment"
+    },
+    "chemical_heat.heat_exchanger_design": {
+     "importance": "SHOULD",
+     "why": "GATE 2027 CH sections 5 and 9 cover calculating duties and sizing heat-exchange equipment in plant design.",
+     "source": "https://gate2027.iitm.ac.in/static/doc/GATE2027_Syllabus/CH_GATE2027_Syllabus.pdf#page=2"
+    },
+    "chemical_separation.absorption_columns": {
+     "importance": "SHOULD",
+     "why": "GATE 2027 CH section 6 includes absorption equipment. Cove treats absorption as one design option alongside distillation.",
+     "source": "https://gate2027.iitm.ac.in/static/doc/GATE2027_Syllabus/CH_GATE2027_Syllabus.pdf#page=2"
+    },
+    "chemical_separation.separation_process_selection": {
+     "importance": "MUST",
+     "why": "MIT 10.490 integrates separation design with reaction, thermodynamics and transport in the plant design project.",
+     "source": "https://ocw.mit.edu/courses/10-490-integrated-chemical-engineering-i-fall-2006/pages/syllabus/"
+    },
+    "chemical_reactor.ideal_reactor_design": {
+     "importance": "SHOULD",
+     "why": "MIT 10.490 applies reaction engineering alongside separations and process simulation. Ideal reactor sizing supplies the base case for evaluating reactor choices.",
+     "source": "https://ocw.mit.edu/courses/10-490-integrated-chemical-engineering-i-fall-2006/pages/syllabus/"
+    },
+    "chemical_design.chemical_process_design": {
+     "importance": "MUST",
+     "why": "IChemE appendix A4 defines integrated design of processes and plants and calls for applying chemical engineering principles to design decisions.",
+     "source": "https://www.icheme.org/media/26729/university-accreditation-guide.pdf#page=51"
+    },
+    "chemical_economics.process_economics": {
+     "importance": "MUST",
+     "why": "MIT 10.490 requires an economic analysis of the base design and teaches batch process economics.",
+     "source": "https://ocw.mit.edu/courses/10-490-integrated-chemical-engineering-i-fall-2006/pages/syllabus/"
+    },
+    "chemical_safety.process_safety": {
+     "importance": "MUST",
+     "why": "MIT 10.490 includes safety analysis in process design and teaches methods of assessing process hazards.",
+     "source": "https://ocw.mit.edu/courses/10-490-integrated-chemical-engineering-i-fall-2006/pages/syllabus/"
+    },
+    "chemical_environment.lca_sustainability": {
+     "importance": "SHOULD",
+     "why": "IChemE appendix B4 calls for considering life-cycle environmental impacts in design. This supports comparing process alternatives beyond equipment cost.",
+     "source": "https://www.icheme.org/media/26729/university-accreditation-guide.pdf#page=60"
+    },
+    "chemical_simulation.steady_state_flowsheet_simulation": {
+     "importance": "MUST",
+     "why": "DWSIM's flowsheeting guide supports constructing a connected simulation with material streams and unit operations and assessing its operating conditions.",
+     "source": "https://dwsim.org/help/main/13-process-modeling-flowsheeting.html"
+    },
+    "chemical_optimization.nonlinear_process_optimization": {
+     "importance": "SHOULD",
+     "why": "The MIT 10.490 schedule explicitly pairs review of the final design project with process optimization. Cove applies the graph's optimization skill to comparing feasible designs.",
+     "source": "https://ocw.mit.edu/courses/10-490-integrated-chemical-engineering-i-fall-2006/pages/syllabus/"
+    }
+   },
+   "exclude": [],
+   "suggested_tracks": [
+    "transfer",
+    "design",
+    "separations"
+   ]
+  },
+  {
+   "goal_id": "reaction_engineer",
+   "name": "Reaction engineer",
+   "description": "Use kinetics, transport and energy balances to select and evaluate reactor designs.",
+   "tracks": [],
+   "skills": [],
+   "topics": {
+    "chemical_reaction.yield_selectivity": {
+     "importance": "MUST",
+     "why": "MIT 10.37 lectures 6 and 9 examine how operating choices and reactor type affect conversion and selectivity.",
+     "source": "https://ocw.mit.edu/courses/10-37-chemical-and-biological-reaction-engineering-spring-2007/pages/lecture-notes/"
+    },
+    "chemical_chemistry.chemical_equilibrium": {
+     "importance": "SHOULD",
+     "why": "MIT 10.37 lecture 11 connects equilibrium conversion to reactor limits. The equilibrium skill supplies the basis for those predictions.",
+     "source": "https://ocw.mit.edu/courses/10-37-chemical-and-biological-reaction-engineering-spring-2007/pages/lecture-notes/"
+    },
+    "chemical_mass_transfer.external_mass_transfer_catalyst": {
+     "importance": "SHOULD",
+     "why": "MIT 10.37 lectures 17–21 connect transport resistance and reaction at interfaces. Cove applies that framework to transfer from the fluid to catalyst particles.",
+     "source": "https://ocw.mit.edu/courses/10-37-chemical-and-biological-reaction-engineering-spring-2007/pages/lecture-notes/"
+    },
+    "chemical_reaction.rate_laws": {
+     "importance": "MUST",
+     "why": "MIT 10.37 lecture 2 defines reaction rates and derives rate laws. This is the basis for interpreting kinetic data and sizing reactors.",
+     "source": "https://ocw.mit.edu/courses/10-37-chemical-and-biological-reaction-engineering-spring-2007/pages/lecture-notes/"
+    },
+    "chemical_reaction.reaction_mechanisms": {
+     "importance": "MUST",
+     "why": "MIT 10.37 lectures 2 and 4 connect mechanisms and kinetic models, including rate-limiting steps and approximations.",
+     "source": "https://ocw.mit.edu/courses/10-37-chemical-and-biological-reaction-engineering-spring-2007/pages/lecture-notes/"
+    },
+    "chemical_reaction.reaction_regimes": {
+     "importance": "SHOULD",
+     "why": "Fogler's chapter on isothermal reactor design uses the Damkohler number to compare the reaction and flow timescales.",
+     "source": "https://public.websites.umich.edu/~elements/7e/05chap/faq.html"
+    },
+    "chemical_numerics.ode_solving": {
+     "importance": "SHOULD",
+     "why": "MIT 10.37 lectures 7 and 8 formulate batch and plug-flow reactor balances. Cove uses ODE solving to predict state changes from those balances.",
+     "source": "https://ocw.mit.edu/courses/10-37-chemical-and-biological-reaction-engineering-spring-2007/pages/lecture-notes/"
+    },
+    "chemical_mass_transfer.gas_liquid_mass_transfer": {
+     "importance": "SHOULD",
+     "why": "MIT 10.37 lectures 18 and 19 connect gas-liquid transport to the behavior of multiphase and biological reactors.",
+     "source": "https://ocw.mit.edu/courses/10-37-chemical-and-biological-reaction-engineering-spring-2007/pages/lecture-notes/"
+    },
+    "chemical_catalysis.internal_diffusion_effectiveness": {
+     "importance": "SHOULD",
+     "why": "MIT 10.37 lecture 20 covers effective diffusivity, the Thiele modulus and effectiveness factors in porous catalysts.",
+     "source": "https://ocw.mit.edu/courses/10-37-chemical-and-biological-reaction-engineering-spring-2007/pages/lecture-notes/"
+    },
+    "chemical_reactor.ideal_reactor_design": {
+     "importance": "MUST",
+     "why": "MIT 10.37 lectures 5 and 7–9 compare ideal stirred, batch and plug-flow reactors and their sizing equations.",
+     "source": "https://ocw.mit.edu/courses/10-37-chemical-and-biological-reaction-engineering-spring-2007/pages/lecture-notes/"
+    },
+    "chemical_catalysis.catalysis_deactivation": {
+     "importance": "SHOULD",
+     "why": "GATE 2027 CH section 7 includes heterogeneous catalytic kinetics and catalyst deactivation.",
+     "source": "https://gate2027.iitm.ac.in/static/doc/GATE2027_Syllabus/CH_GATE2027_Syllabus.pdf#page=2"
+    },
+    "chemical_reactor.catalytic_reactor_design": {
+     "importance": "MUST",
+     "why": "MIT 10.37 lectures 20–21 connect porous catalyst behavior to packed-bed reactor design. Packed-bed design maps to this combined graph skill.",
+     "source": "https://ocw.mit.edu/courses/10-37-chemical-and-biological-reaction-engineering-spring-2007/pages/lecture-notes/"
+    },
+    "chemical_reactor.rtd_nonideal_reactors": {
+     "importance": "MUST",
+     "why": "MIT 10.37 lecture 10 uses residence-time distributions and ideal-reactor combinations to model nonideal mixing.",
+     "source": "https://ocw.mit.edu/courses/10-37-chemical-and-biological-reaction-engineering-spring-2007/pages/lecture-notes/"
+    },
+    "chemical_reactor.reactor_diagnosis_sensitivity": {
+     "importance": "SHOULD",
+     "why": "MIT 10.37 lecture 12 compares experimental kinetic measurements with competing models. This supports the diagnosis portion of the graph skill.",
+     "source": "https://ocw.mit.edu/courses/10-37-chemical-and-biological-reaction-engineering-spring-2007/pages/lecture-notes/"
+    },
+    "chemical_bioprocess.biochemical_reactors": {
+     "importance": "COULD",
+     "why": "MIT 10.37 lectures 3 and 13 cover enzyme kinetics and biological reactors as a specialization.",
+     "source": "https://ocw.mit.edu/courses/10-37-chemical-and-biological-reaction-engineering-spring-2007/pages/lecture-notes/"
+    },
+    "chemical_reactor.nonisothermal_reactors": {
+     "importance": "MUST",
+     "why": "MIT 10.37 lecture 11 derives energy balances and compares reactor operation under different heat-transfer conditions.",
+     "source": "https://ocw.mit.edu/courses/10-37-chemical-and-biological-reaction-engineering-spring-2007/pages/lecture-notes/"
+    },
+    "chemical_reactor.reactor_stability": {
+     "importance": "SHOULD",
+     "why": "MIT 10.37 lecture 11 explicitly considers stability and equilibrium limitations for nonisothermal reactors.",
+     "source": "https://ocw.mit.edu/courses/10-37-chemical-and-biological-reaction-engineering-spring-2007/pages/lecture-notes/"
+    }
+   },
+   "exclude": [],
+   "suggested_tracks": [
+    "transfer",
+    "control",
+    "simulation"
+   ]
+  }
+ ]
+}

@@ -23,7 +23,7 @@ part-c/
 
 The agents also read `docs/ai-interviewer.md` (sections 2, 3 and 7) and the item rules in
 `apps/api/src/api/interview/items.py`. The batches end up in the seed, `data/kb/questions/interview/` (`hr.jsonl`,
-`templates.jsonl`, `formats.jsonl`), which is stored outside git with the rest of `/data`.
+`templates.jsonl`, `formats.jsonl`).
 
 ## How the seed was built
 

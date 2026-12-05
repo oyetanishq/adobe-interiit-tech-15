@@ -40,7 +40,7 @@ Stat 110). They became **10 related pairs** instead (`core/related.csv`), which 
 | Finding candidates (TF-IDF on names, descriptions, module titles; shared resource URLs and course names) | `apps/api/scripts/find_shared_topics.py` |
 | The approved decisions, with a "why" for each (in git) | `apps/api/scripts/shared_topics/shared_topics.json` |
 | Applying them to the seed: core folder, aliases, moved modules and resources, links, tracks, questions. Idempotent; the two converters run it after they rebuild | `apps/api/scripts/apply_shared_topics.py` (hooked into `skill_graph_to_seed.py` and `questions_to_seed.py`) |
-| The shared folder (data, not in git like the rest of `data/`) | `data/kb/domains/core/`: `domain.json` with `"shared": true`, skills, topics, modules, resources (with `from_domain`), `aliases.csv` (3 topics, 15 modules), `related.csv` |
+| The shared folder (data, in `data/` like the rest of the seed) | `data/kb/domains/core/`: `domain.json` with `"shared": true`, skills, topics, modules, resources (with `from_domain`), `aliases.csv` (3 topics, 15 modules), `related.csv` |
 | Loading: shared folder first, no tracks, not pickable; `kb.aliases`, `kb.resolve()`, `kb.related`, `kb.in_domain()`, `kb.shared_domains` | `apps/api/src/api/roadmap/kb.py` |
 | Goal ids may add or drop shared topics; `tracks.upgrade()` rewrites an old goal id to its canonical new one | `roadmap/tracks.py`, `domain_goal.py` |
 | Head start on related topics | `roadmap/state.py`, `roadmap/evidence.py` (basis `related`) |
@@ -72,7 +72,7 @@ Stat 110). They became **10 related pairs** instead (`core/related.csv`), which 
 ### Still to do
 
 - **Upload the new seed and restart the grader.** 84 questions moved to `data/kb/questions/core.jsonl` with
-  new versions: run `make grader` locally and `deploy/cloudrun/upload-data.sh` before the next deploy.
+  new versions: run `make grader` locally and commit `data/` before the next deploy.
 - **Question gaps the split showed:** SDE's "Database systems and internals" keeps only 3 items (all level 3);
   AI-ML's "Python for the web and data projects" has none at level 1; Python basics has no level-3 practical.
 - **Near-duplicate questions** inside the shared topics (two "purpose of a primary key" MCQs and similar) are

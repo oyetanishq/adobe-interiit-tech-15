@@ -86,7 +86,7 @@ checks cover the start of every roadmap.
 | New or changed questions from the generator | `cd apps/api && uv run python scripts/questions_to_seed.py` (writes `data/kb/questions/` and `report.md`) |
 | Load them into the database | restart the api (it syncs at startup) |
 | Give the local grader the new questions | `make grader` (restarts it; it reads the seed at startup) |
-| Deploy | `deploy/cloudrun/upload-data.sh`, then the deploy workflow (the grader image gets its folders at build) |
+| Deploy | Commit and push `data/`, then the deploy workflow (the grader image gets its folders at build) |
 
 Edit the seed through the converter, not by hand: each record's hash and version come from it.
 

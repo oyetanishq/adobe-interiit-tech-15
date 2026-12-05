@@ -1,0 +1,6 @@
+id,name,about,goal,size,visibility,color,created_at
+1,DSA before placements,"Two problems a day and one mock a week until the placement season. We explain, not just paste code.",career,5,open,0,2026-11-21 20:06:05+00
+2,ML from scratch,"Learning machine learning properly: the maths, the code and the intuition. One notebook a week, explained to each other.",both,8,open,2,2026-11-22 20:06:05+00
+3,Markets and money,"Corporate finance and investing for engineers. One company or concept a week, numbers first.",career,6,open,4,2026-11-24 20:06:05+00
+4,Winter break sprint,"Accountability for the break: post what you did each day, keep the streak going. Any goal welcome.",both,6,private,1,2026-11-26 20:06:05+00
+5,"Chemical core, together","Core chemical engineering, worked problem by problem: balances, reactors, heat and mass transfer. Seniors and juniors together.",academic,6,open,3,2026-11-25 20:06:05+00

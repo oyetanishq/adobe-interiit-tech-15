@@ -1,0 +1,85 @@
+from_topic,to_topic,level,status,note
+aiml_math_statistics.calculus_single,aiml_math_statistics.multivariable_calculus,1,low,Partial derivatives and gradients extend single-variable derivatives and the chain rule.
+aiml_math_statistics.linear_algebra_core,aiml_math_statistics.orthogonality_projections,1,high,Projections and least squares are built on subspaces and matrix products.
+aiml_math_statistics.linear_algebra_core,aiml_math_statistics.eigen_decomposition,1,high,Eigenvalues are defined through matrices acting on vectors; determinants need matrix algebra.
+aiml_math_statistics.eigen_decomposition,aiml_math_statistics.svd_matrix_decomp,2,medium,SVD is derived from the eigen-decomposition of A^T A.
+aiml_math_statistics.orthogonality_projections,aiml_math_statistics.svd_matrix_decomp,2,high,SVD factors use orthogonal matrices and orthonormal bases.
+aiml_math_statistics.probability_basics,aiml_math_statistics.probability_distributions,1,high,"Random variables are defined on top of events, conditioning and independence."
+aiml_math_statistics.probability_distributions,aiml_math_statistics.markov_chains,2,medium,Markov chains are sequences of random variables with transition distributions.
+aiml_math_statistics.probability_distributions,aiml_math_statistics.statistics_inference,2,high,Estimators and tests are built on sampling distributions and the CLT.
+aiml_math_statistics.multivariable_calculus,aiml_math_statistics.convex_optimization,2,medium,Convexity conditions and Lagrangians use gradients and Hessians.
+aiml_python_data.python_programming,aiml_python_data.numpy_scientific_python,1,low,NumPy is used from Python code.
+aiml_python_data.numpy_scientific_python,aiml_python_data.pandas_data_wrangling,1,low,pandas is built on NumPy arrays and uses the same indexing ideas.
+aiml_python_data.pandas_data_wrangling,aiml_python_data.feature_engineering,1,medium,Feature work is done by transforming DataFrame columns.
+aiml_classical_ml.ml_fundamentals,aiml_python_data.feature_engineering,1,low,You need the train/test and generalization framing to judge a feature.
+aiml_classical_ml.ml_fundamentals,aiml_classical_ml.linear_regression,1,high,Linear regression is the first supervised model after the problem set-up.
+aiml_math_statistics.multivariable_calculus,aiml_classical_ml.gradient_descent,2,medium,Gradient descent follows the gradient of a multivariable loss.
+aiml_classical_ml.linear_regression,aiml_classical_ml.logistic_regression,1,high,Logistic regression changes the output and loss of a linear model.
+aiml_classical_ml.logistic_regression,aiml_classical_ml.glm_generative_classifiers,2,medium,GLMs generalise logistic regression; generative classifiers are contrasted with it.
+aiml_math_statistics.probability_distributions,aiml_classical_ml.glm_generative_classifiers,2,low,Naive Bayes and GDA model class-conditional distributions.
+aiml_classical_ml.ml_fundamentals,aiml_classical_ml.model_evaluation_selection,1,high,"Evaluation is defined relative to training, validation and test data."
+aiml_classical_ml.linear_regression,aiml_classical_ml.regularization,1,high,Ridge/lasso are introduced as penalties on linear regression.
+aiml_classical_ml.logistic_regression,aiml_classical_ml.svm_kernels,2,medium,SVMs are the next linear classifier after logistic regression.
+aiml_classical_ml.ml_fundamentals,aiml_classical_ml.decision_trees_ensembles,1,high,Trees are a supervised model family; needs the train/test framing.
+aiml_classical_ml.ml_fundamentals,aiml_classical_ml.unsupervised_clustering,1,low,Clustering is the unsupervised counterpart to the supervised set-up.
+aiml_math_statistics.eigen_decomposition,aiml_classical_ml.dimensionality_reduction_pca,2,medium,PCA is the eigen-decomposition of the covariance matrix.
+aiml_classical_ml.ml_fundamentals,aiml_classical_ml.dimensionality_reduction_pca,1,high,PCA is introduced as an unsupervised learning method.
+aiml_classical_ml.unsupervised_clustering,aiml_probabilistic_ml.latent_variable_em,2,low,Gaussian mixtures are soft clustering fitted by EM.
+aiml_math_statistics.probability_distributions,aiml_probabilistic_ml.latent_variable_em,2,medium,EM maximises likelihoods of mixtures of distributions.
+aiml_math_statistics.statistics_inference,aiml_classical_ml.time_series_forecasting,2,low,Forecast intervals and stationarity tests are inference.
+aiml_math_statistics.statistics_inference,aiml_classical_ml.ab_testing,2,low,A/B tests are hypothesis tests on a metric.
+aiml_math_statistics.probability_distributions,aiml_probabilistic_ml.bayesian_inference,2,high,Priors and posteriors are distributions over parameters.
+aiml_probabilistic_ml.bayesian_inference,aiml_probabilistic_ml.approximate_inference,3,medium,MCMC/VI approximate posteriors that are intractable.
+aiml_math_statistics.markov_chains,aiml_probabilistic_ml.approximate_inference,3,medium,MCMC constructs a Markov chain whose stationary distribution is the posterior.
+aiml_classical_ml.logistic_regression,aiml_deep_learning.neural_network_basics,2,high,A neuron is logistic regression; networks stack them.
+aiml_deep_learning.neural_network_basics,aiml_deep_learning.backpropagation_autodiff,2,high,Backprop is defined on a layered network.
+aiml_math_statistics.multivariable_calculus,aiml_deep_learning.backpropagation_autodiff,2,low,Backprop is the multivariable chain rule.
+aiml_deep_learning.backpropagation_autodiff,aiml_deep_learning.training_deep_networks,2,high,"Initialisation, normalisation and optimisers act on the backprop signal."
+aiml_classical_ml.gradient_descent,aiml_deep_learning.training_deep_networks,2,medium,Momentum and Adam are refinements of gradient descent.
+aiml_classical_ml.regularization,aiml_deep_learning.training_deep_networks,2,low,Dropout and weight decay are part of standard training recipes.
+aiml_python_data.numpy_scientific_python,aiml_deep_learning.pytorch_framework,1,medium,Tensors mirror NumPy arrays.
+aiml_deep_learning.neural_network_basics,aiml_deep_learning.cnn,2,high,CNNs are networks with convolutional layers.
+aiml_deep_learning.backpropagation_autodiff,aiml_deep_learning.rnn_sequence_models,2,high,Training uses backprop through time.
+aiml_deep_learning.backpropagation_autodiff,aiml_deep_learning.attention_transformers,2,high,Transformers are trained end-to-end by backprop.
+aiml_nlp_llms.word_embeddings_lm,aiml_deep_learning.attention_transformers,2,high,Transformers operate on token embeddings and model language.
+aiml_deep_learning.training_deep_networks,aiml_deep_learning.generative_models_deep,3,medium,GAN/VAE/diffusion training relies on deep-net training skills.
+aiml_python_data.python_programming,aiml_deep_learning.practical_deep_learning,1,medium,Top-down DL courses are coded in Python notebooks.
+aiml_deep_learning.backpropagation_autodiff,aiml_deep_learning.dl_framework_internals,2,review,Autodiff is the heart of a framework.
+aiml_deep_learning.cnn,aiml_computer_vision.object_detection_segmentation,3,high,Detectors and segmenters use CNN backbones.
+aiml_deep_learning.cnn,aiml_computer_vision.vision_advanced_topics,3,medium,Self-supervised/video/3D methods build on CNN encoders.
+aiml_deep_learning.attention_transformers,aiml_computer_vision.multimodal_vision_language,3,high,Vision-language models use transformer encoders.
+aiml_deep_learning.attention_transformers,aiml_nlp_llms.llm_pretraining_scaling,3,high,LLMs are transformers.
+aiml_deep_learning.training_deep_networks,aiml_nlp_llms.llm_pretraining_scaling,3,medium,Pretraining is large-scale deep-net training.
+aiml_nlp_llms.llm_pretraining_scaling,aiml_nlp_llms.llm_post_training_alignment,4,high,Post-training starts from a pretrained model.
+aiml_deep_learning.attention_transformers,aiml_nlp_llms.llm_inference_efficiency,3,medium,KV caching and decoding are transformer-specific.
+aiml_deep_learning.attention_transformers,aiml_nlp_llms.fine_tuning_llms,3,medium,You adapt a pretrained transformer.
+aiml_deep_learning.training_deep_networks,aiml_nlp_llms.fine_tuning_llms,3,medium,Fine-tuning is training with the usual optimisation recipe.
+aiml_python_data.python_programming,aiml_llm_apps_agents.llm_application_development,1,low,LLM apps are built with Python SDKs.
+aiml_llm_apps_agents.prompt_engineering,aiml_llm_apps_agents.llm_application_development,1,medium,Apps are built from prompts.
+aiml_llm_apps_agents.llm_application_development,aiml_llm_apps_agents.rag_vector_search,2,medium,RAG is an application pattern built on an LLM app.
+aiml_llm_apps_agents.llm_application_development,aiml_llm_apps_agents.llm_agents_tool_use,2,medium,Agents are LLM apps with tools and loops.
+aiml_math_statistics.markov_chains,aiml_reinforcement_learning.rl_foundations_mdp,3,low,An MDP is a Markov chain with actions and rewards.
+aiml_reinforcement_learning.rl_foundations_mdp,aiml_reinforcement_learning.value_based_rl,3,medium,TD and Q-learning solve MDPs.
+aiml_reinforcement_learning.value_based_rl,aiml_reinforcement_learning.policy_gradient_rl,3,medium,Policy methods are motivated against value methods; actor-critic uses value functions.
+aiml_deep_learning.neural_network_basics,aiml_reinforcement_learning.policy_gradient_rl,2,medium,Policies are neural networks.
+aiml_reinforcement_learning.policy_gradient_rl,aiml_reinforcement_learning.rl_advanced,4,medium,Advanced RL topics assume the main algorithm families.
+aiml_graph_ml.graph_fundamentals_features,aiml_graph_ml.node_embeddings_pagerank,2,medium,Embeddings build on graph structure and features.
+aiml_math_statistics.eigen_decomposition,aiml_graph_ml.node_embeddings_pagerank,2,low,PageRank is a principal eigenvector.
+aiml_graph_ml.node_embeddings_pagerank,aiml_graph_ml.gnn_basics,3,medium,GNNs generalise shallow node embeddings.
+aiml_deep_learning.neural_network_basics,aiml_graph_ml.gnn_basics,2,medium,GNN layers are neural layers with neighbourhood aggregation.
+aiml_graph_ml.gnn_basics,aiml_graph_ml.gnn_advanced,3,medium,Advanced GNN topics assume the basic layers.
+aiml_graph_ml.node_embeddings_pagerank,aiml_graph_ml.knowledge_graphs,3,medium,KG embeddings extend node/edge embeddings.
+aiml_graph_ml.graph_fundamentals_features,aiml_graph_ml.graph_mining_community,2,medium,Community and subgraph methods use graph structure.
+aiml_classical_ml.ml_fundamentals,aiml_mlops_ml_systems.mlops_experiment_pipelines,1,medium,Tracking experiments presupposes models and metrics.
+aiml_python_data.python_programming,aiml_mlops_ml_systems.mlops_experiment_pipelines,1,low,Pipelines are Python code.
+aiml_mlops_ml_systems.mlops_experiment_pipelines,aiml_mlops_ml_systems.model_deployment_monitoring,3,medium,"Models are deployed from tracked, reproducible pipelines."
+aiml_python_data.python_programming,aiml_mlops_ml_systems.ml_engineering_practices,1,low,Testing and packaging apply to Python code.
+aiml_mlops_ml_systems.model_deployment_monitoring,aiml_mlops_ml_systems.ml_system_design,3,medium,System design reasons about serving and monitoring trade-offs.
+aiml_gpu_systems.gpu_cuda_fundamentals,aiml_gpu_systems.gpu_kernel_optimization,3,medium,Optimisation requires the CUDA execution and memory model.
+aiml_deep_learning.training_deep_networks,aiml_gpu_systems.distributed_training_parallelism,3,medium,Parallelism strategies shard a training run.
+aiml_classical_ml.ml_fundamentals,aiml_responsible_ai_career.model_interpretability,1,low,Interpretation presupposes trained models.
+aiml_classical_ml.ml_fundamentals,aiml_responsible_ai_career.ml_interview_prep,1,low,Interviews test the fundamentals.
+aiml_classical_ml.ml_fundamentals,aiml_responsible_ai_career.applied_practice_projects,1,low,Projects apply the ML workflow.
+aiml_python_data.pandas_data_wrangling,aiml_responsible_ai_career.applied_practice_projects,1,low,Datasets arrive as tables.
+aiml_python_data.python_programming,aiml_responsible_ai_career.open_source_contribution,1,low,Contributions to ML libraries are Python.
+core_programming.python_basics,aiml_python_data.python_programming,1,high,Python basics first: the shared base (docs/shared-skills.md).

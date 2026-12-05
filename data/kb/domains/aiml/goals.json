@@ -1,0 +1,362 @@
+{
+ "domain": "aiml",
+ "status": "draft, 2026-12-04: from goals-to-modules, for review",
+ "source": "adobe-final-boss/goals-to-modules/output (goals.csv, goal_skills.csv) + scripts/domain_goals",
+ "goals": [
+  {
+   "goal_id": "data_scientist",
+   "name": "Data scientist",
+   "description": "Prepare data, analyze experiments, build predictive models and communicate the results.",
+   "tracks": [],
+   "skills": [],
+   "topics": {
+    "core_data.sql_querying": {
+     "importance": "MUST",
+     "why": "O*NET 15-2051.00 employer-based technology data lists SQL in 51% of unique U.S. postings linked to the occupation during 2025.",
+     "source": "https://www.onetonline.org/link/hot_tech/15-2051.00"
+    },
+    "aiml_python_data.python_programming": {
+     "importance": "MUST",
+     "why": "O*NET 15-2051.00 employer-based technology data lists Python in 66% of unique U.S. postings linked to the occupation during 2025.",
+     "source": "https://www.onetonline.org/link/hot_tech/15-2051.00"
+    },
+    "aiml_python_data.pandas_data_wrangling": {
+     "importance": "MUST",
+     "why": "The lab tools annex names pandas as a tool for importing, cleaning and transforming data, skills assessed under SSC/N8157.",
+     "source": "https://www.nqr.gov.in/qualification/file/SSC%20Q8104_Data%20Scientist_V4%20Final.pdf#page=13"
+    },
+    "aiml_python_data.data_visualization": {
+     "importance": "MUST",
+     "why": "SSC/N8108 PC5 and PC6 assess selecting suitable charts and using them to present business results.",
+     "source": "https://www.nqr.gov.in/qualification/file/SSC%20Q8104_Data%20Scientist_V4%20Final.pdf#page=20"
+    },
+    "aiml_classical_ml.linear_regression": {
+     "importance": "MUST",
+     "why": "IIT Madras BSMA1004 calls for analyzing data with simple regression and setting up hypothesis tests.",
+     "source": "https://study.iitm.ac.in/ds/course_pages/BSMA1004.html"
+    },
+    "aiml_math_statistics.statistics_inference": {
+     "importance": "MUST",
+     "why": "SSC/N8103 PC10 and PC11 assess drawing inferences and forming hypotheses. This skill teaches the estimation and testing used in that work.",
+     "source": "https://www.nqr.gov.in/qualification/file/SSC%20Q8104_Data%20Scientist_V4%20Final.pdf#page=19"
+    },
+    "aiml_python_data.feature_engineering": {
+     "importance": "MUST",
+     "why": "Course 5, The Nuts and Bolts of Machine Learning, teaches preparing model inputs and explicitly lists feature engineering.",
+     "source": "https://www.coursera.org/professional-certificates/google-advanced-data-analytics"
+    },
+    "aiml_classical_ml.logistic_regression": {
+     "importance": "SHOULD",
+     "why": "IIT Madras BSCS2007 week 9 teaches logistic regression as a classification method.",
+     "source": "https://study.iitm.ac.in/ds/course_pages/BSCS2007.html"
+    },
+    "aiml_classical_ml.model_evaluation_selection": {
+     "importance": "MUST",
+     "why": "SSC/N8104 PC3, PC6 and PC10 assess model suitability, validation and comparison against performance criteria.",
+     "source": "https://www.nqr.gov.in/qualification/file/SSC%20Q8104_Data%20Scientist_V4%20Final.pdf#page=19"
+    },
+    "aiml_classical_ml.regularization": {
+     "importance": "SHOULD",
+     "why": "IIT Madras BSCS2007 week 6 teaches ridge and LASSO. This skill supplies methods for controlling overfitting in regression.",
+     "source": "https://study.iitm.ac.in/ds/course_pages/BSCS2007.html"
+    },
+    "aiml_classical_ml.decision_trees_ensembles": {
+     "importance": "SHOULD",
+     "why": "IIT Madras BSCS2007 weeks 7 and 11 teach decision trees, bagging and boosting.",
+     "source": "https://study.iitm.ac.in/ds/course_pages/BSCS2007.html"
+    },
+    "aiml_classical_ml.unsupervised_clustering": {
+     "importance": "SHOULD",
+     "why": "SSC/N8103 PC6 includes using clustering and other techniques to investigate patterns in data.",
+     "source": "https://www.nqr.gov.in/qualification/file/SSC%20Q8104_Data%20Scientist_V4%20Final.pdf#page=19"
+    },
+    "aiml_classical_ml.ab_testing": {
+     "importance": "SHOULD",
+     "why": "Course 3, The Power of Statistics, lists A/B testing and teaches drawing conclusions from hypothesis tests.",
+     "source": "https://www.coursera.org/professional-certificates/google-advanced-data-analytics"
+    },
+    "aiml_responsible_ai_career.responsible_ai_fairness": {
+     "importance": "SHOULD",
+     "why": "SSC/N8104 PC6 assesses model validation for fairness. SSC/N8106 PC2 assesses identifying sources of bias in model design.",
+     "source": "https://www.nqr.gov.in/qualification/file/SSC%20Q8104_Data%20Scientist_V4%20Final.pdf#page=19"
+    },
+    "aiml_classical_ml.dimensionality_reduction_pca": {
+     "importance": "SHOULD",
+     "why": "SSC/N8103 PC5 assesses applying dimensionality reduction where appropriate. PCA is the corresponding method taught in IIT Madras BSCS2007 week 1.",
+     "source": "https://www.nqr.gov.in/qualification/file/SSC%20Q8104_Data%20Scientist_V4%20Final.pdf#page=19"
+    },
+    "aiml_classical_ml.time_series_forecasting": {
+     "importance": "COULD",
+     "why": "The practitioner-level applied maths and statistics competency includes time-series analysis for prediction. It supports a forecasting specialization.",
+     "source": "https://understand-digital-data-roles-skills.service.gov.uk/skills/#applied-maths-statistics-and-scientific-practices"
+    },
+    "aiml_responsible_ai_career.model_interpretability": {
+     "importance": "SHOULD",
+     "why": "Course 4, Regression Analysis, explicitly asks learners to evaluate and interpret fitted models.",
+     "source": "https://www.coursera.org/professional-certificates/google-advanced-data-analytics"
+    }
+   },
+   "exclude": [],
+   "suggested_tracks": [
+    "classical_ml",
+    "career",
+    "probabilistic"
+   ]
+  },
+  {
+   "goal_id": "ml_engineer",
+   "name": "Applied ML engineer",
+   "description": "Build, evaluate, deploy and monitor a maintainable machine learning system.",
+   "tracks": [],
+   "skills": [],
+   "topics": {
+    "aiml_python_data.python_programming": {
+     "importance": "SHOULD",
+     "why": "The exam guide expects learners to read Python code snippets. Cove uses Python for the implementation exercises in this path.",
+     "source": "https://services.google.com/fh/files/misc/professional_machine_learning_engineer_exam_guide_english.pdf#page=1"
+    },
+    "aiml_python_data.feature_engineering": {
+     "importance": "MUST",
+     "why": "SSC/N8121 PC2 directly assesses selecting or creating useful features for a model.",
+     "source": "https://nqr.gov.in/qualification/file/SSC%20Q8113_AI%20Machine%20Learning%20Analyst_V4%20Final.pdf#page=19"
+    },
+    "aiml_classical_ml.model_evaluation_selection": {
+     "importance": "MUST",
+     "why": "SSC/N8121 PC3, PC6 and PC7 assess comparing approaches and using appropriate metrics and cross-validation.",
+     "source": "https://nqr.gov.in/qualification/file/SSC%20Q8113_AI%20Machine%20Learning%20Analyst_V4%20Final.pdf#page=19"
+    },
+    "aiml_deep_learning.pytorch_framework": {
+     "importance": "SHOULD",
+     "why": "Google section 2.2 names PyTorch as one framework for implementing model prototypes in a notebook.",
+     "source": "https://services.google.com/fh/files/misc/professional_machine_learning_engineer_exam_guide_english.pdf#page=2"
+    },
+    "aiml_responsible_ai_career.responsible_ai_fairness": {
+     "importance": "SHOULD",
+     "why": "Google section 6.1 lists monitoring for bias among the responsible AI practices used to manage production risk.",
+     "source": "https://services.google.com/fh/files/misc/professional_machine_learning_engineer_exam_guide_english.pdf#page=5"
+    },
+    "aiml_responsible_ai_career.applied_practice_projects": {
+     "importance": "SHOULD",
+     "why": "The project proposal requires a dataset, an implementation plan and evaluation criteria. Cove uses that workflow as practical evidence of being able to build and assess a model.",
+     "source": "https://cs231n.stanford.edu/project.html#project-proposal"
+    },
+    "aiml_deep_learning.training_deep_networks": {
+     "importance": "SHOULD",
+     "why": "SSC/N8121 PC4 and PC5 assess designing neural-network architecture, training models and tuning parameters.",
+     "source": "https://nqr.gov.in/qualification/file/SSC%20Q8113_AI%20Machine%20Learning%20Analyst_V4%20Final.pdf#page=19"
+    },
+    "aiml_mlops_ml_systems.mlops_experiment_pipelines": {
+     "importance": "MUST",
+     "why": "Google sections 5.1 and 5.2 assess orchestrating reusable pipelines and automating model retraining.",
+     "source": "https://services.google.com/fh/files/misc/professional_machine_learning_engineer_exam_guide_english.pdf#page=4"
+    },
+    "aiml_mlops_ml_systems.model_deployment_monitoring": {
+     "importance": "MUST",
+     "why": "SSC/N8122 PC4–PC9 assess logging predictions, tracking changes in data, reevaluating accuracy and automating retraining after deployment.",
+     "source": "https://nqr.gov.in/qualification/file/SSC%20Q8113_AI%20Machine%20Learning%20Analyst_V4%20Final.pdf#page=20"
+    },
+    "aiml_mlops_ml_systems.ml_engineering_practices": {
+     "importance": "MUST",
+     "why": "SSC/N8121 PC9 and PC10 assess transitioning a trained model into production and automating the release through continuous integration and deployment.",
+     "source": "https://nqr.gov.in/qualification/file/SSC%20Q8113_AI%20Machine%20Learning%20Analyst_V4%20Final.pdf#page=19"
+    },
+    "aiml_mlops_ml_systems.ml_system_design": {
+     "importance": "MUST",
+     "why": "Google section 3.1 assesses choosing models and deployment strategies with cost, latency and scale in mind.",
+     "source": "https://services.google.com/fh/files/misc/professional_machine_learning_engineer_exam_guide_english.pdf#page=3"
+    }
+   },
+   "exclude": [],
+   "suggested_tracks": [
+    "deep_learning",
+    "career",
+    "classical_ml"
+   ]
+  },
+  {
+   "goal_id": "llm_engineer",
+   "name": "GenAI and LLM application engineer",
+   "description": "Build retrieval-augmented LLM applications with evaluation and deployment practices.",
+   "tracks": [],
+   "skills": [],
+   "topics": {
+    "aiml_llm_apps_agents.prompt_engineering": {
+     "importance": "MUST",
+     "why": "The section on optimizing generative AI systems explicitly assesses prompt engineering and tuning generation parameters.",
+     "source": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/AI-103"
+    },
+    "aiml_llm_apps_agents.llm_application_development": {
+     "importance": "MUST",
+     "why": "The generative application section assesses integrating model workflows into an application using SDKs and connectors.",
+     "source": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/AI-103"
+    },
+    "aiml_deep_learning.attention_transformers": {
+     "importance": "SHOULD",
+     "why": "Stanford CS336 assignment 1 builds a transformer language model, and lectures 3 and 4 compare architectures and attention mechanisms.",
+     "source": "https://cs336.stanford.edu/"
+    },
+    "aiml_llm_apps_agents.rag_vector_search": {
+     "importance": "MUST",
+     "why": "The generative application and grounding sections require implementing RAG and selecting retrieval, indexing and vector search methods.",
+     "source": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/AI-103"
+    },
+    "aiml_nlp_llms.llm_evaluation_monitoring": {
+     "importance": "MUST",
+     "why": "The generative application and operations sections assess output relevance and quality, fabricated responses, grounding and service traces.",
+     "source": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/AI-103"
+    },
+    "aiml_llm_apps_agents.llm_agents_tool_use": {
+     "importance": "SHOULD",
+     "why": "The agent-building section assesses defining tool schemas and integrating function calls and other tools into an agent.",
+     "source": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/AI-103"
+    },
+    "aiml_mlops_ml_systems.mlops_experiment_pipelines": {
+     "importance": "COULD",
+     "why": "The sections on iteration, prompt management and testing teach evaluating changes across versions before rollout.",
+     "source": "https://fullstackdeeplearning.com/llm-bootcamp/spring-2023/llmops/"
+    },
+    "aiml_mlops_ml_systems.model_deployment_monitoring": {
+     "importance": "SHOULD",
+     "why": "The parts on managing an AI solution assess configuring deployments and monitoring model performance and grounding.",
+     "source": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/AI-103"
+    },
+    "aiml_nlp_llms.fine_tuning_llms": {
+     "importance": "SHOULD",
+     "why": "Stanford CS336 assignment 5 applies supervised fine-tuning to change a language model's behavior on a target task.",
+     "source": "https://cs336.stanford.edu/"
+    },
+    "aiml_nlp_llms.llm_inference_efficiency": {
+     "importance": "SHOULD",
+     "why": "The Transformers optimization guide documents cache strategies and quantization for reducing generation latency and memory use.",
+     "source": "https://huggingface.co/docs/transformers/optimization_overview"
+    }
+   },
+   "exclude": [],
+   "suggested_tracks": [
+    "nlp",
+    "deep_learning",
+    "mlops"
+   ]
+  },
+  {
+   "goal_id": "computer_vision_engineer",
+   "name": "Computer vision engineer",
+   "description": "Train and evaluate image recognition, object detection and segmentation models.",
+   "tracks": [],
+   "skills": [],
+   "topics": {
+    "aiml_classical_ml.model_evaluation_selection": {
+     "importance": "MUST",
+     "why": "The Stanford project proposal requires planning how to evaluate and compare results with appropriate metrics or statistical tests.",
+     "source": "https://cs231n.stanford.edu/project.html#project-proposal"
+    },
+    "aiml_deep_learning.pytorch_framework": {
+     "importance": "MUST",
+     "why": "The April 24 Stanford CS231n review teaches PyTorch for implementing vision coursework.",
+     "source": "https://cs231n.stanford.edu/schedule.html"
+    },
+    "aiml_computer_vision.classical_computer_vision": {
+     "importance": "SHOULD",
+     "why": "IIT Madras BSDA5006 weeks 1–3 teach image formation, filtering, feature extraction and matching before deep vision models.",
+     "source": "https://study.iitm.ac.in/ds/course_pages/BSDA5006.html"
+    },
+    "aiml_deep_learning.training_deep_networks": {
+     "importance": "MUST",
+     "why": "Stanford CS231n lectures 3, 4 and 6 teach optimization, backpropagation and practical CNN training choices.",
+     "source": "https://cs231n.stanford.edu/schedule.html"
+    },
+    "aiml_deep_learning.cnn": {
+     "importance": "MUST",
+     "why": "IIT Madras BSDA5006 week 5 compares CNN architectures and week 7 applies CNNs to recognition, detection and segmentation.",
+     "source": "https://study.iitm.ac.in/ds/course_pages/BSDA5006.html"
+    },
+    "aiml_deep_learning.attention_transformers": {
+     "importance": "SHOULD",
+     "why": "IIT Madras BSDA5006 week 9 teaches attention and transformer networks in vision.",
+     "source": "https://study.iitm.ac.in/ds/course_pages/BSDA5006.html"
+    },
+    "aiml_deep_learning.generative_models_deep": {
+     "importance": "SHOULD",
+     "why": "Stanford CS231n assignment 3 includes implementing and studying diffusion models for visual data.",
+     "source": "https://cs231n.stanford.edu/assignments.html"
+    },
+    "aiml_computer_vision.object_detection_segmentation": {
+     "importance": "MUST",
+     "why": "IIT Madras BSDA5006 week 7 teaches detectors such as YOLO and segmentation models such as U-Net.",
+     "source": "https://study.iitm.ac.in/ds/course_pages/BSDA5006.html"
+    },
+    "aiml_computer_vision.multimodal_vision_language": {
+     "importance": "SHOULD",
+     "why": "Stanford CS231n assignment 3 includes transformer-based image captioning and CLIP.",
+     "source": "https://cs231n.stanford.edu/assignments.html"
+    }
+   },
+   "exclude": [],
+   "suggested_tracks": [
+    "deep_learning",
+    "nlp",
+    "classical_ml"
+   ]
+  },
+  {
+   "goal_id": "research_ms",
+   "name": "AI/ML research preparation",
+   "description": "Develop experimental research skills with options in probabilistic modeling, reinforcement learning and modern language-model training.",
+   "tracks": [],
+   "skills": [],
+   "topics": {
+    "aiml_classical_ml.model_evaluation_selection": {
+     "importance": "MUST",
+     "why": "The Stanford project proposal requires an evaluation plan and explains how to compare results with metrics or statistical tests.",
+     "source": "https://cs231n.stanford.edu/project.html#project-proposal"
+    },
+    "aiml_responsible_ai_career.research_skills": {
+     "importance": "MUST",
+     "why": "The Stanford project proposal asks for a research question, background reading and a method. The milestones require communicating the experimental results.",
+     "source": "https://cs231n.stanford.edu/project.html#project-proposal"
+    },
+    "aiml_math_statistics.convex_optimization": {
+     "importance": "SHOULD",
+     "why": "The Stanford CS229 syllabus includes a two-part convex optimization review for the optimization specialization.",
+     "source": "https://cs229.stanford.edu/syllabus-new.html"
+    },
+    "aiml_probabilistic_ml.bayesian_inference": {
+     "importance": "SHOULD",
+     "why": "Stanford CS229 notes section 9.4 develops Bayesian parameter estimation. This supports the probabilistic modeling specialization.",
+     "source": "https://cs229.stanford.edu/lectures-spring2022/main_notes.pdf#page=133"
+    },
+    "aiml_deep_learning.training_deep_networks": {
+     "importance": "MUST",
+     "why": "IIT Madras BSCS3004 teaches optimizers, initialization, regularization and backpropagation, the methods used to run and vary training experiments in this path.",
+     "source": "https://study.iitm.ac.in/ds/course_pages/BSCS3004.html"
+    },
+    "aiml_nlp_llms.llm_pretraining_scaling": {
+     "importance": "SHOULD",
+     "why": "Stanford CS336 assignments 1, 3 and 4 cover training a small model, fitting scaling laws and preparing pretraining data.",
+     "source": "https://cs336.stanford.edu/"
+    },
+    "aiml_reinforcement_learning.policy_gradient_rl": {
+     "importance": "COULD",
+     "why": "Stanford CS234 lectures 5–7 teach policy gradient methods as an advanced reinforcement learning topic.",
+     "source": "https://web.stanford.edu/class/cs234/modules.html"
+    },
+    "aiml_nlp_llms.llm_post_training_alignment": {
+     "importance": "SHOULD",
+     "why": "Stanford CS336 lectures 15–17 and assignment 5 cover supervised and reinforcement post-training plus alignment.",
+     "source": "https://cs336.stanford.edu/"
+    },
+    "aiml_gpu_systems.distributed_training_parallelism": {
+     "importance": "COULD",
+     "why": "Stanford CS336 assignment 2 asks for memory-efficient distributed training. This supports research on training systems.",
+     "source": "https://cs336.stanford.edu/"
+    }
+   },
+   "exclude": [],
+   "suggested_tracks": [
+    "nlp",
+    "deep_learning",
+    "probabilistic"
+   ]
+  }
+ ]
+}

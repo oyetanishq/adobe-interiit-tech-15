@@ -1,0 +1,34 @@
+id,session_id,user_id,client_seq,start_ms,end_ms,text,created_at
+1,1,3,0,120000,129000,"Okay Tanvi, first question: find the k most frequent elements in an array.",2026-11-29 18:02:09+00
+2,1,2,0,300000,309000,"I'd count with a hash map, then keep a min-heap of size k, so it's n log k overall.",2026-11-29 18:05:09+00
+3,1,3,1,480000,489000,Why a min-heap and not a max-heap?,2026-11-29 18:08:09+00
+4,1,2,1,660000,669000,"With a min-heap of size k the smallest of the top k is on top, so I can pop it when something bigger comes in.",2026-11-29 18:11:09+00
+5,1,5,0,840000,849000,Could you do it with bucket sort instead?,2026-11-29 18:14:09+00
+6,1,2,2,1020000,1029000,"Yes, buckets by frequency give linear time. I'd mention it as the follow-up.",2026-11-29 18:17:09+00
+7,3,7,0,120000,129000,So the update is w minus the learning rate times the gradient. Let's see what happens if the learning rate is too big.,2026-12-01 18:02:09+00
+8,3,1,0,300000,309000,It's jumping back and forth across the minimum.,2026-12-01 18:05:09+00
+9,3,7,1,480000,489000,"Right, it overshoots. Too small and it crawls. That's why we plot the loss per step.",2026-12-01 18:08:09+00
+10,3,9,0,660000,669000,Is that why my training loss went up last week?,2026-12-01 18:11:09+00
+11,3,11,0,840000,849000,Probably. Try dividing your learning rate by ten and see if it settles.,2026-12-01 18:14:09+00
+12,5,8,0,120000,129000,"I've put last year's cash flow statement on screen. Operating cash flow minus capex gives us free cash flow, about 2,400 crore.",2026-11-28 18:02:09+00
+13,5,1,0,300000,309000,And we grow that for five years? At what rate?,2026-11-28 18:05:09+00
+14,5,8,1,480000,489000,"Eight percent, close to what they did the last three years. Then a terminal value with four percent growth forever.",2026-11-28 18:08:09+00
+15,5,14,0,660000,669000,Look how much of the total is the terminal value. More than two thirds.,2026-11-28 18:11:09+00
+16,5,8,2,840000,849000,Right. Change terminal growth to five percent and see what happens.,2026-11-28 18:14:09+00
+17,5,14,1,1020000,1029000,The value jumps by about a fifth. So the answer is mostly that one assumption.,2026-11-28 18:17:09+00
+18,5,20,0,1200000,1209000,"Sorry, basic question: why do we discount at all? The cash is the same cash.",2026-11-28 18:20:09+00
+19,5,1,1,1380000,1389000,"Money today can be invested, so a rupee in five years is worth less than one now. That's the time value of money module.",2026-11-28 18:23:09+00
+20,7,4,0,120000,129000,"Okay, quick round. Fatima, you start.",2026-12-02 18:02:09+00
+21,7,11,0,300000,309000,"Seven days, seven lines. Embeddings notebook is half done, I want it ready before Sunday's ML call.",2026-12-02 18:05:09+00
+22,7,5,0,480000,489000,Streak's alive but DP is beating me. The check failed twice.,2026-12-02 18:08:09+00
+23,7,17,0,660000,669000,"Try the small ones first, climbing stairs and coin change. That's what worked for me with recursion.",2026-12-02 18:11:09+00
+24,7,5,1,840000,849000,"Okay, small problems first, then the check again on Friday.",2026-12-02 18:14:09+00
+25,7,8,0,1020000,1029000,"I'm doing NPV problems in the morning and DSA at night. Both are moving, slowly.",2026-12-02 18:17:09+00
+26,7,17,1,1200000,1209000,JavaScript module done. React starts tomorrow.,2026-12-02 18:20:09+00
+27,9,12,0,120000,129000,"Pooja, start with the box. Where would you draw it?",2026-11-30 18:02:09+00
+28,9,18,0,300000,309000,"Around the whole plant, so the recycle is inside and I only see the fresh feed, the product and the purge.",2026-11-30 18:05:09+00
+29,9,12,1,480000,489000,Good. How many unknowns now?,2026-11-30 18:08:09+00
+30,9,18,1,660000,669000,"Three, and I have three component balances. Then the mixer box gives the recycle.",2026-11-30 18:11:09+00
+31,9,16,0,840000,849000,"Mine is the batch reactor data. ln C against time is a straight line, slope minus 0.12 per minute.",2026-11-30 18:14:09+00
+32,9,12,2,1020000,1029000,"So k is 0.12 per minute. For 80 percent conversion, which reactor is smaller?",2026-11-30 18:17:09+00
+33,9,16,1,1200000,1209000,"The PFR, by about 40 percent for a first-order reaction.",2026-11-30 18:20:09+00

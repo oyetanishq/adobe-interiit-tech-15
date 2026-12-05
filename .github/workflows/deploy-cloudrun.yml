@@ -1,8 +1,9 @@
 # Build the images on GitHub's machine and deploy the whole app to Cloud Run (deploy/cloudrun). Started only by hand:
 # Actions → Deploy to Cloud Run → Run workflow, on the branch to deploy.
 #
-# One-time setup first: deploy/cloudrun/setup-github.sh (bucket for data/, deployer account, keyless login, and
-# the variables and secrets read below). data/ isn't in git: after changing it, run deploy/cloudrun/upload-data.sh.
+# One-time setup first: deploy/cloudrun/setup-github.sh (deployer account, keyless login, and the variables and
+# secrets read below). data/ (seed and question bank) is in git, so the checkout brings it: commit and push a data
+# change before running this.
 name: Deploy to Cloud Run
 
 on:
@@ -38,7 +39,6 @@ jobs:
       GCP_PROJECT_NUMBER: ${{ vars.GCP_PROJECT_NUMBER }}
       GCP_REGION: ${{ vars.GCP_REGION }}
       CLOUD_RUN_SERVICE: ${{ vars.CLOUD_RUN_SERVICE }}
-      GCP_DATA_BUCKET: ${{ vars.GCP_DATA_BUCKET }}
       LLM_MODEL: ${{ vars.LLM_MODEL }}
       LLM_API_BASE: ${{ vars.LLM_API_BASE }}
       LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
@@ -72,10 +72,6 @@ jobs:
           service_account: ${{ vars.GCP_DEPLOYER_SA }}
 
       - uses: google-github-actions/setup-gcloud@v3
-
-      - name: Fetch data/ from the bucket
-        if: env.MODE == 'build and deploy'
-        run: gcloud storage rsync "gs://$GCP_DATA_BUCKET/data" data --recursive
 
       - name: Build and deploy
         run: |

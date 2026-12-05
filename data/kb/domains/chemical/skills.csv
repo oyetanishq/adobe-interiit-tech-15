@@ -1,0 +1,30 @@
+skill_id,name
+chemical_chemistry,Chemistry
+chemical_polymer,Polymers
+chemical_thermo,Thermodynamics
+chemical_process,Process calculations
+chemical_fluid,Fluid mechanics
+chemical_transport,Transport phenomena
+chemical_math,Engineering mathematics
+chemical_heat,Heat transfer
+chemical_mass_transfer,Mass transfer
+chemical_separation,Separation processes
+chemical_particle,Particle technology
+chemical_reaction,Reaction engineering
+chemical_catalysis,Catalysis
+chemical_reactor,Reactor design
+chemical_bioprocess,Bioprocess engineering
+chemical_design,Process design
+chemical_economics,Plant economics
+chemical_safety,Process safety
+chemical_environment,Environmental engineering
+chemical_energy,Energy systems
+chemical_materials,Materials
+chemical_petroleum,Petroleum refining
+chemical_control,Process control
+chemical_simulation,Process simulation
+chemical_computing,Computing for engineers
+chemical_cfd,Computational fluid dynamics
+chemical_data_science,Data science for engineers
+chemical_numerics,Numerical methods
+chemical_optimization,Optimisation

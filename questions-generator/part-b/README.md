@@ -33,7 +33,7 @@ part-b/
 ```
 
 `cases/` is small and written by hand, so it stays in git; `out/` is rebuilt from it at any time. The folders in
-`out/` go into the seed (`data/kb/questions/`, stored outside git with the rest of `/data`) through
+`out/` go into the seed (`data/kb/questions/`) through
 `apps/api/scripts/append_practicals.py`, and `written.json` through `append_written.py`.
 
 ## Run

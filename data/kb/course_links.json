@@ -1,0 +1,33 @@
+{
+	"status": "assumed: seeded 2026-12-04 for Semester Planning's course pathways, from the course names. Not the institute's prerequisite list: replace it with the curriculum's own.",
+	"source": null,
+	"prerequisites": {
+		"CH5-DE1-A": ["CH4-01"],
+		"CH5-DE1-B": ["CH4-05"],
+		"CH5-DE1-C": ["CH2-04"],
+		"CH5-DE1-D": ["CH4-02"],
+		"CH6-DE2-A": ["CH5-01"],
+		"CH6-DE2-B": ["CH3-05"],
+		"CH6-DE2-C": ["CH5-02"],
+		"CH7-DE3-A": ["CH4-04", "CH6-01"],
+		"CH7-DE3-B": ["CH6-03"],
+		"CH7-DE3-C": ["CH4-04"],
+		"CH7-DE3-D": ["CH4-02"],
+		"CH7-DE3-E": ["CH-FX-C"],
+		"CH8-DE4-A": ["CH4-07", "CH5-04"],
+		"CH8-DE4-B": ["CH6-01", "CH5-DE1-B"],
+		"CH8-DE4-C": ["CH1-06", "CH2-04"],
+		"CH8-DE4-D": ["CH-FX-C"],
+		"CH8-DE4-E": ["CH4-02", "CH5-DE1-D"],
+		"CH8-DE5-A": ["CH4-01"],
+		"CH8-DE5-B": ["CH3-03", "CH3-01", "CH6-03"],
+		"CH8-DE5-C": ["CH4-01"],
+		"CH8-DE5-D": ["CH-FX-C"],
+		"CH8-DE5-E": ["CH1-06"],
+		"CH8-DE5-F": ["CH2-03", "CH3-01"],
+		"OE-CS-201": ["CH2-03"],
+		"OE-CS-202": ["OE-CS-201"],
+		"OE-CS-204": ["CH2-03"],
+		"OE-EE-201": ["CH1-05"]
+	}
+}

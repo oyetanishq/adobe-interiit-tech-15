@@ -1,0 +1,154 @@
+{
+  "domain": "sde",
+  "status": "draft, 2026-12-02: for review",
+  "tracks": [
+    {
+      "track_id": "foundations",
+      "name": "Foundations",
+      "description": "Python, Git, the command line, testing and the core data structures.",
+      "always_on": true,
+      "targets": [
+        "core_programming.python_basics",
+        "sde_programming.python_classes_oop",
+        "sde_programming.exceptions_and_files",
+        "sde_software_engineering.version_control",
+        "sde_software_engineering.shell_and_dev_tooling",
+        "sde_software_engineering.debugging_and_testing",
+        "sde_data_structures_and_algorithms.algorithm_efficiency",
+        "sde_data_structures_and_algorithms.stacks_queues_lists",
+        "sde_data_structures_and_algorithms.sorting_and_searching",
+        "sde_data_structures_and_algorithms.hashing_dictionaries",
+        "sde_data_structures_and_algorithms.trees_and_traversals",
+        "sde_operating_systems.computer_systems_intro",
+        "sde_computer_networks.networking_fundamentals"
+      ],
+      "importance": {
+        "sde_operating_systems.computer_systems_intro": "SHOULD",
+        "sde_computer_networks.networking_fundamentals": "SHOULD"
+      }
+    },
+    {
+      "track_id": "dsa",
+      "name": "DSA for interviews",
+      "description": "Graphs, dynamic programming and timed problem solving.",
+      "always_on": false,
+      "targets": [
+        "sde_data_structures_and_algorithms.heaps_priority_queues",
+        "sde_data_structures_and_algorithms.graph_traversal",
+        "sde_data_structures_and_algorithms.shortest_paths_and_mst",
+        "sde_data_structures_and_algorithms.dynamic_programming",
+        "sde_data_structures_and_algorithms.backtracking_recursion",
+        "sde_data_structures_and_algorithms.competitive_programming_practice"
+      ],
+      "importance": {
+        "sde_data_structures_and_algorithms.competitive_programming_practice": "COULD"
+      }
+    },
+    {
+      "track_id": "backend",
+      "name": "Backend",
+      "description": "Databases, APIs, network I/O and the basics of system design.",
+      "always_on": false,
+      "targets": [
+        "sde_systems_and_databases.databases_and_sql",
+        "sde_web_development.backend_apis_nodejs",
+        "sde_computer_networks.sockets_and_network_io",
+        "sde_software_engineering.concurrency_and_events",
+        "sde_systems_and_databases.system_design_fundamentals"
+      ]
+    },
+    {
+      "track_id": "frontend",
+      "name": "Frontend",
+      "description": "HTML, CSS, JavaScript and React.",
+      "always_on": false,
+      "targets": [
+        "sde_web_development.html_css_javascript",
+        "sde_programming.javascript_programming",
+        "sde_web_development.frontend_react_redux"
+      ]
+    },
+    {
+      "track_id": "full_stack",
+      "name": "Full stack",
+      "description": "Front end and back end together, built and deployed.",
+      "always_on": false,
+      "targets": [
+        "sde_web_development.html_css_javascript",
+        "sde_programming.javascript_programming",
+        "sde_web_development.frontend_react_redux",
+        "sde_systems_and_databases.databases_and_sql",
+        "sde_web_development.backend_apis_nodejs",
+        "sde_web_development.full_stack_web_development"
+      ]
+    },
+    {
+      "track_id": "systems",
+      "name": "Operating systems",
+      "description": "Processes, threads, memory, file systems and containers.",
+      "always_on": false,
+      "targets": [
+        "sde_operating_systems.processes_threads_ipc",
+        "sde_operating_systems.synchronization_primitives",
+        "sde_operating_systems.deadlocks",
+        "sde_operating_systems.cpu_scheduling",
+        "sde_operating_systems.virtual_memory_and_paging",
+        "sde_operating_systems.filesystems",
+        "sde_operating_systems.virtualization_and_containers"
+      ]
+    },
+    {
+      "track_id": "system_design",
+      "name": "System design",
+      "description": "Designing large systems that stay fast and reliable.",
+      "always_on": false,
+      "targets": [
+        "sde_systems_and_databases.system_design_fundamentals",
+        "sde_systems_and_databases.system_design_case_studies",
+        "sde_systems_and_databases.fault_tolerance_distributed_systems",
+        "sde_systems_and_databases.system_performance_engineering"
+      ],
+      "importance": {
+        "sde_systems_and_databases.system_performance_engineering": "COULD"
+      }
+    },
+    {
+      "track_id": "security",
+      "name": "Security",
+      "description": "Cryptography and how attacks on web apps, networks and memory work.",
+      "always_on": false,
+      "targets": [
+        "sde_security.cryptography",
+        "sde_security.web_application_attacks",
+        "sde_security.network_attacks",
+        "sde_security.memory_safety_attacks"
+      ]
+    },
+    {
+      "track_id": "cpp",
+      "name": "C and C++",
+      "description": "Memory, pointers and modern C++.",
+      "always_on": false,
+      "targets": [
+        "sde_programming.c_and_memory_basics",
+        "sde_programming.cpp_programming"
+      ]
+    },
+    {
+      "track_id": "parallel",
+      "name": "Parallel computing",
+      "description": "OpenMP, MPI and how to measure parallel speed-ups.",
+      "always_on": false,
+      "targets": [
+        "sde_parallel_computing.openmp_programming",
+        "sde_parallel_computing.task_parallelism",
+        "sde_parallel_computing.mpi_point_to_point",
+        "sde_parallel_computing.mpi_collectives",
+        "sde_parallel_computing.parallel_performance_models"
+      ],
+      "importance": {
+        "sde_parallel_computing.parallel_performance_models": "COULD"
+      }
+    }
+  ]
+}

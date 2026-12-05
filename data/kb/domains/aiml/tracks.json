@@ -1,0 +1,157 @@
+{
+  "domain": "aiml",
+  "status": "draft, 2026-12-02: for review",
+  "tracks": [
+    {
+      "track_id": "foundations",
+      "name": "Foundations",
+      "description": "The maths, Python and data skills every ML topic builds on, and your first models.",
+      "always_on": true,
+      "targets": [
+        "aiml_math_statistics.linear_algebra_core",
+        "aiml_math_statistics.calculus_single",
+        "aiml_math_statistics.probability_basics",
+        "aiml_math_statistics.statistics_inference",
+        "aiml_python_data.python_programming",
+        "aiml_python_data.numpy_scientific_python",
+        "aiml_python_data.pandas_data_wrangling",
+        "aiml_python_data.data_visualization",
+        "aiml_classical_ml.ml_fundamentals",
+        "aiml_classical_ml.linear_regression",
+        "aiml_classical_ml.logistic_regression",
+        "aiml_classical_ml.model_evaluation_selection"
+      ],
+      "importance": {
+        "aiml_python_data.data_visualization": "SHOULD"
+      }
+    },
+    {
+      "track_id": "classical_ml",
+      "name": "Classical ML",
+      "description": "Regularisation, trees, SVMs, clustering and PCA.",
+      "always_on": false,
+      "targets": [
+        "aiml_classical_ml.gradient_descent",
+        "aiml_classical_ml.regularization",
+        "aiml_classical_ml.decision_trees_ensembles",
+        "aiml_classical_ml.svm_kernels",
+        "aiml_classical_ml.unsupervised_clustering",
+        "aiml_classical_ml.dimensionality_reduction_pca",
+        "aiml_python_data.feature_engineering"
+      ]
+    },
+    {
+      "track_id": "deep_learning",
+      "name": "Deep learning",
+      "description": "Neural networks, PyTorch, CNNs, RNNs and transformers.",
+      "always_on": false,
+      "targets": [
+        "aiml_deep_learning.neural_network_basics",
+        "aiml_deep_learning.backpropagation_autodiff",
+        "aiml_deep_learning.pytorch_framework",
+        "aiml_deep_learning.training_deep_networks",
+        "aiml_deep_learning.cnn",
+        "aiml_deep_learning.rnn_sequence_models",
+        "aiml_deep_learning.attention_transformers"
+      ],
+      "importance": {
+        "aiml_deep_learning.rnn_sequence_models": "SHOULD"
+      }
+    },
+    {
+      "track_id": "llm_apps",
+      "name": "LLM apps and agents",
+      "description": "Prompting, RAG, agents and building LLM products.",
+      "always_on": false,
+      "targets": [
+        "aiml_llm_apps_agents.prompt_engineering",
+        "aiml_llm_apps_agents.llm_application_development",
+        "aiml_llm_apps_agents.rag_vector_search",
+        "aiml_llm_apps_agents.llm_agents_tool_use"
+      ]
+    },
+    {
+      "track_id": "nlp",
+      "name": "NLP and LLMs",
+      "description": "Embeddings, language models and fine-tuning.",
+      "always_on": false,
+      "targets": [
+        "aiml_nlp_llms.word_embeddings_lm",
+        "aiml_nlp_llms.classical_nlp",
+        "aiml_nlp_llms.fine_tuning_llms",
+        "aiml_nlp_llms.llm_evaluation_monitoring"
+      ]
+    },
+    {
+      "track_id": "vision",
+      "name": "Computer vision",
+      "description": "Images, detection and segmentation.",
+      "always_on": false,
+      "targets": [
+        "aiml_computer_vision.classical_computer_vision",
+        "aiml_deep_learning.cnn",
+        "aiml_computer_vision.object_detection_segmentation"
+      ]
+    },
+    {
+      "track_id": "mlops",
+      "name": "MLOps",
+      "description": "Pipelines, deployment, monitoring and ML system design.",
+      "always_on": false,
+      "targets": [
+        "aiml_mlops_ml_systems.mlops_experiment_pipelines",
+        "aiml_mlops_ml_systems.model_deployment_monitoring",
+        "aiml_mlops_ml_systems.ml_engineering_practices",
+        "aiml_mlops_ml_systems.ml_system_design"
+      ]
+    },
+    {
+      "track_id": "data_science",
+      "name": "Data science",
+      "description": "SQL, time series and A/B testing.",
+      "always_on": false,
+      "targets": [
+        "core_data.sql_querying",
+        "aiml_classical_ml.time_series_forecasting",
+        "aiml_classical_ml.ab_testing"
+      ]
+    },
+    {
+      "track_id": "rl",
+      "name": "Reinforcement learning",
+      "description": "MDPs, value-based and policy-gradient methods.",
+      "always_on": false,
+      "targets": [
+        "aiml_reinforcement_learning.rl_foundations_mdp",
+        "aiml_reinforcement_learning.value_based_rl",
+        "aiml_reinforcement_learning.policy_gradient_rl"
+      ]
+    },
+    {
+      "track_id": "probabilistic",
+      "name": "Probabilistic ML",
+      "description": "Bayesian inference and latent-variable models.",
+      "always_on": false,
+      "targets": [
+        "aiml_math_statistics.probability_distributions",
+        "aiml_probabilistic_ml.bayesian_inference",
+        "aiml_probabilistic_ml.latent_variable_em"
+      ]
+    },
+    {
+      "track_id": "career",
+      "name": "Responsible AI and career",
+      "description": "Fairness, interpretability, projects and interview prep.",
+      "always_on": false,
+      "targets": [
+        "aiml_responsible_ai_career.responsible_ai_fairness",
+        "aiml_responsible_ai_career.model_interpretability",
+        "aiml_responsible_ai_career.applied_practice_projects",
+        "aiml_responsible_ai_career.ml_interview_prep"
+      ],
+      "importance": {
+        "aiml_responsible_ai_career.ml_interview_prep": "COULD"
+      }
+    }
+  ]
+}

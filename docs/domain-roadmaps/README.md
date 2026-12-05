@@ -174,7 +174,7 @@ when asked for it. Foundations always comes first, then the tracks in the order 
 
 **To rerun the converter** after editing a track list or the graph:
 `cd apps/api && uv run python scripts/skill_graph_to_seed.py`. Then rebuild the API image, and before a Cloud Run
-deploy rerun `deploy/cloudrun/upload-data.sh` (the `data/` folder is not in git).
+deploy commit and push `data/`.
 
 **Tests** keep using the old catalogue through `apps/api/tests/fixtures/old-catalogue/`, plus the new domains.
 
