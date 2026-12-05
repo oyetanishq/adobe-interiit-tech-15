@@ -1,10 +1,12 @@
 name: learning-buddy
 
-# `docker compose up --build` runs the whole app:
+# `docker compose up` runs the whole app (it builds any image that is missing):
 #   web http://localhost:5173 · api :8080 · Adminer (database viewer) :8088
-#   Postgres, Redis, the question bank, the practical grader (api, coordinator, four executors), and LiveKit for
+#   Postgres, Redis, the question bank, the practical grader (api, coordinator, five executors), and LiveKit for
 #   Study Together video calls (signalling :7880, media :7881/tcp and :7882/udp)
 # Settings come from the repo-root .env, the only env file (copy .env.example). Without the LLM ones everything but the chat works.
+# Every setting .env.example lists for the app is passed on below, with the same default as the code: the .env file
+# itself is not in any image.
 # For development with hot reload use `make dev`, which starts only db and redis here.
 # Ports are bound to 127.0.0.1 only: Redis has no password, and admin sign-up is open.
 
@@ -33,6 +35,7 @@ x-grader-env: &grader-env
   LLM_BASE_URL: ${LLM_API_BASE:-}
   LLM_API_KEY: ${LLM_API_KEY:-}
   LLM_MODEL: ${LLM_MODEL:-}
+  LLM_TIMEOUT_S: ${LLM_TIMEOUT_S:-60}
 
 services:
   db:
@@ -76,6 +79,14 @@ services:
       LLM_MODEL: ${LLM_MODEL:-}
       LLM_API_KEY: ${LLM_API_KEY:-}
       LLM_API_BASE: ${LLM_API_BASE:-}
+      LLM_TIMEOUT_S: ${LLM_TIMEOUT_S:-60}
+      LLM_MAX_TOKENS_BUDDY: ${LLM_MAX_TOKENS_BUDDY:-4000}
+      LLM_MAX_TOKENS_WRITTEN: ${LLM_MAX_TOKENS_WRITTEN:-3000}
+      LLM_MAX_TOKENS_MEMORY: ${LLM_MAX_TOKENS_MEMORY:-6000}
+      LLM_MAX_TOKENS_PROFILE: ${LLM_MAX_TOKENS_PROFILE:-2500}
+      LLM_MAX_TOKENS_BELL: ${LLM_MAX_TOKENS_BELL:-2000}
+      APP_TZ: ${APP_TZ:-Asia/Kolkata}
+      BUDDY_LOOP: ${BUDDY_LOOP:-true}
       SEED_ADMIN_NAME: ${SEED_ADMIN_NAME:-Admin}
       SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL:-admin@mycollege.edu}
       SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:-admin12345}
