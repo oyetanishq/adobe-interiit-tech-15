@@ -1575,3 +1575,72 @@ def decide(
         (uid, version),
     )
     return {"status": "accepted", "version": version, "base_version": row["base_plan_version"], "summary": engine.plan_summary(plan)}
+
+
+# ---------------------------------------------------------------- one entry point (My Buddy and MCP)
+
+
+def current_ids(args: Any) -> Any:
+    """Tool arguments with any merged topic or module id (from an older message) replaced by its current id
+    (docs/roadmap/shared-skills.md). Other values are left as they are."""
+    aliases = kb().aliases
+    if not aliases:
+        return args
+    if isinstance(args, dict):
+        return {k: current_ids(v) for k, v in args.items()}
+    if isinstance(args, list):
+        return [current_ids(v) for v in args]
+    if isinstance(args, str):
+        return aliases.get(args, args)
+    return args
+
+
+def fit_json(out: Any, limit: int) -> str:
+    """A tool's result as JSON for the model, within `limit` characters and always whole. It used to be cut at the
+    limit mid-way (B15), so a long preview reached the model as broken JSON. Now the longest list is halved, with
+    `<key>_left_out` saying how many items went, until it fits."""
+    text = json.dumps(out)
+    if len(text) <= limit:
+        return text
+    data = json.loads(text)
+
+    def longest(node: Any) -> tuple[int, dict | None, str | None]:
+        best: tuple[int, dict | None, str | None] = (0, None, None)
+        if isinstance(node, dict):
+            for k, v in node.items():
+                if isinstance(v, list) and len(v) > 1 and len(v) > best[0]:
+                    best = (len(v), node, k)
+                inner = longest(v)
+                best = inner if inner[0] > best[0] else best
+        elif isinstance(node, list):
+            for v in node:
+                inner = longest(v)
+                best = inner if inner[0] > best[0] else best
+        return best
+
+    while len(text) > limit:
+        n, parent, key = longest(data)
+        if parent is None or key is None:
+            return json.dumps({"error": "the result was too long to show", "keys": sorted(data) if isinstance(data, dict) else []})
+        keep = n // 2
+        parent[f"{key}_left_out"] = parent.get(f"{key}_left_out", 0) + n - keep
+        parent[key] = parent[key][:keep]
+        text = json.dumps(data)
+    return text
+
+
+PROPOSERS = WRITE_NAMES | {FIT_TOOL}
+
+
+def call(db: Conn, uid: int, name: str, args: dict[str, Any]) -> Any:
+    """Run one read tool, or one write tool (which only stores a preview), by name. My Buddy's chat
+    (api/chat.py, run_tool) and the MCP server (api/mcp_server.py) both come through here, so the two can't
+    drift apart. Raises ToolError for a name it doesn't know, and whatever the tool raises."""
+    args = current_ids(args)
+    if name in READERS:
+        return READERS[name](db, uid, **args)
+    if name == FIT_TOOL:
+        return make_it_fit(db, uid, **args)
+    if name in WRITE_NAMES:
+        return propose(db, uid, name, args)
+    raise ToolError(f"unknown tool {name}")

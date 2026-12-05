@@ -32,6 +32,7 @@ from psycopg.types.json import Jsonb
 from api import buddy_tools, engine, feelings, intent, lighter, llm, tools
 from api.db import connect
 from api.engine import Conn, kb
+from api.tools import current_ids, fit_json
 
 log = logging.getLogger(__name__)
 
@@ -243,40 +244,6 @@ def forget(db: Conn, user_id: int) -> None:
 
 def learner_state(db: Conn, user_id: int, page: dict[str, Any] | None = None) -> str:
     return json.dumps(engine.to_json(state_parts(db, user_id, page)), indent=1)
-
-
-def fit_json(out: Any, limit: int) -> str:
-    """A tool's result as JSON for the model, within `limit` characters and always whole. It used to be cut at the
-    limit mid-way (B15), so a long preview reached the model as broken JSON. Now the longest list is halved, with
-    `<key>_left_out` saying how many items went, until it fits."""
-    text = json.dumps(out)
-    if len(text) <= limit:
-        return text
-    data = json.loads(text)
-
-    def longest(node: Any) -> tuple[int, dict | None, str | None]:
-        best: tuple[int, dict | None, str | None] = (0, None, None)
-        if isinstance(node, dict):
-            for k, v in node.items():
-                if isinstance(v, list) and len(v) > 1 and len(v) > best[0]:
-                    best = (len(v), node, k)
-                inner = longest(v)
-                best = inner if inner[0] > best[0] else best
-        elif isinstance(node, list):
-            for v in node:
-                inner = longest(v)
-                best = inner if inner[0] > best[0] else best
-        return best
-
-    while len(text) > limit:
-        n, parent, key = longest(data)
-        if parent is None or key is None:
-            return json.dumps({"error": "the result was too long to show", "keys": sorted(data) if isinstance(data, dict) else []})
-        keep = n // 2
-        parent[f"{key}_left_out"] = parent.get(f"{key}_left_out", 0) + n - keep
-        parent[key] = parent[key][:keep]
-        text = json.dumps(data)
-    return text
 
 
 def state_parts(db: Conn, user_id: int, page: dict[str, Any] | None = None) -> dict[str, Any]:
@@ -499,21 +466,6 @@ def ask_clarify(db: Conn, user_id: int, session_id: int, message: str, g: intent
     return payload
 
 
-def _current_ids(args: Any) -> Any:
-    """Tool arguments with any merged topic or module id (from an older message) replaced by its current id
-    (docs/roadmap/shared-skills.md). Other values are left as they are."""
-    aliases = engine.kb().aliases
-    if not aliases:
-        return args
-    if isinstance(args, dict):
-        return {k: _current_ids(v) for k, v in args.items()}
-    if isinstance(args, list):
-        return [_current_ids(v) for v in args]
-    if isinstance(args, str):
-        return aliases.get(args, args)
-    return args
-
-
 def run_tool(db: Conn, user_id: int, name: str, raw_args: str, store, proposals: list[int], cards: list[dict] | None = None) -> str:
     """Run one tool call. Write tools add their preview to `proposals`; find_resources adds its card to `cards`."""
     try:
@@ -522,28 +474,24 @@ def run_tool(db: Conn, user_id: int, name: str, raw_args: str, store, proposals:
         return "Error: arguments were not valid JSON"
     if name in {t["function"]["name"] for t in MEMORY_TOOLS}:
         return memory_dispatch(name, args, store=store)
-    args = _current_ids(args)
+    args = current_ids(args)
     try:
         if name in buddy_tools.HANDLERS:
             return fit_json(engine.to_json(buddy_tools.HANDLERS[name](db, user_id, store, **args)), 10000)
         if name in tools.READERS:
-            out = tools.READERS[name](db, user_id, **args)
+            out = tools.call(db, user_id, name, args)
             if isinstance(out, dict) and "card" in out:
                 # the full list goes to the page as a card; the model reads only the top few
                 if cards is not None:
                     cards.append(out["card"])
                 out = {k: v for k, v in out.items() if k != "card"}
             return fit_json(engine.to_json(out), 10000)
-        if name == tools.FIT_TOOL:
-            out = tools.make_it_fit(db, user_id, **args)
-            proposals.append(out["proposal_id"])
-            return fit_json(engine.to_json(out), 6000)
         if name == lighter.TOOL:
             out = lighter.propose(db, user_id)
             proposals.append(out["proposal_id"])
             return fit_json(engine.to_json(out), 6000)
-        if name in tools.WRITE_NAMES:
-            out = tools.propose(db, user_id, name, args)
+        if name in tools.PROPOSERS:
+            out = tools.call(db, user_id, name, args)
             proposals.append(out["proposal_id"])
             return fit_json(engine.to_json(out), 6000)
     except tools.ToolError as exc:

@@ -6,17 +6,17 @@
  * Changed from the template (docs/fork-redesign, Phase 2): no "Change learning goal" (preview only there),
  * no Discovery interests (no Project Studio yet), no Calm Waters settings, semester reflection, learning setup
  * (skill-check score and answers) or skill evidence card. Learning
- * formats, practice preferences and the time for each day are edited in dialogs here; a new time for each day
- * re-plans the roadmap from tomorrow, with Undo. Added: choosing your buddy, where you're logged in, the academic
- * record, a profile photo (the avatar opens its dialog), and at the bottom a danger zone to clear what My Buddy
- * remembers or delete the profile (typed confirmation; Delete profile also asks for the password). An Account card
- * shows the login email and changes the password. Each passed course in the record has a review button beside its
- * status (./reviews.tsx), for the students choosing it next.
+ * formats and the time for each day are edited in dialogs here (practice preferences on What Kibo knows); a new
+ * time for each day re-plans the roadmap from tomorrow, with Undo. Added: choosing your buddy, an Account card (the
+ * login email, change password), connected assistants (components/assistants-card.tsx, docs/mcp/README.md), where
+ * you're logged in, a profile photo (the avatar opens its dialog), and at the bottom a link to What Kibo knows and a
+ * danger zone to clear what My Buddy remembers or delete the profile (typed confirmation; Delete profile also asks
+ * for the password). The academic record is the Transcript page under Academics (pages/transcript).
  */
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Camera } from "lucide-react";
 import { Link } from "react-router";
-import AcademicRecord from "@/components/academic-record";
+import AssistantsCard from "@/components/assistants-card";
 import Avatar from "@/components/avatar";
 import SessionsCard from "@/components/sessions-card";
 import { CalmButton, CalmDialog, Choice } from "@/components/calm";
@@ -28,9 +28,8 @@ import { notificationsApi, VOICE_CHANGED, VOICES, type Voice } from "@/lib/notif
 import { authApi, profileApi, type ExamPause, type ExamPausePreview, type StudentProfile, type WeekChange, type WeekPreview } from "@/lib/api";
 import { useMyBuddy } from "@/lib/use-my-buddy";
 import { shortDayNote } from "@/lib/short-days";
-import { DayTargets } from "@/pages/onboarding/week";
+import { DayTargets, WeekPaper } from "@/pages/onboarding/week";
 import { useAuthStore } from "@/store/auth";
-import { useCourseReviews } from "./use-course-reviews";
 
 const message = (err: unknown, fallback: string) => (err instanceof Error ? err.message : fallback);
 
@@ -106,79 +105,72 @@ function Body({ student, state, onSettings }: { student: StudentProfile; state: 
 	};
 	const [weekly, detail] = capacity(settings.weekday_minutes);
 	const profile = student.profile;
-	const { reviews, dialog: reviewDialog } = useCourseReviews();
 
 	return (
 		<>
 			<div className="split cw-student-profile">
-				<div className="vstack">
-					<div className="card">
-						<div className="row cw-profile-identity">
-							<PhotoButton />
-							<div>
-								<h2>{student.name}</h2>
-								{profile && (
-									<>
-										<p className="sub">{`${profile.programme.name} · Semester ${profile.current_semester}`}</p>
-										<span className="pill">{`${profile.roll_no} · ${profile.admission_year} batch`}</span>
-									</>
-								)}
-							</div>
+				{/* the identity card and the tools share the first row, so the two are the same height */}
+				<div className="card">
+					<div className="row cw-profile-identity">
+						<PhotoButton />
+						<div>
+							<h2>{student.name}</h2>
+							{profile && (
+								<>
+									<p className="sub">{`${profile.programme.name} · Semester ${profile.current_semester}`}</p>
+									<span className="pill">{`${profile.roll_no} · ${profile.admission_year} batch`}</span>
+								</>
+							)}
 						</div>
-						<div className="rule" />
-						<dl className="cw-profile-facts">
-							<div>
-								<dt>Direction</dt>
-								<dd>{goal?.name ?? (guided ? "None: guided goal only" : "Not chosen yet")}</dd>
-							</div>
-							<div>
-								<dt>Guided goal</dt>
-								<dd>
-									{guided ? guided.name : "None"}
-									{/* guided, not tracked (docs/guidance-goals/README.md): chosen, changed and removed on the Goal page */}
-									<small>
-										<Link to="/goal">{guided ? "Open the Goal page" : "See goals I guide"}</Link>
-									</small>
-								</dd>
-							</div>
-							<div>
-								<dt>Weekly capacity</dt>
-								<dd>
-									{weekly}
-									<small>{detail}</small>
-								</dd>
-							</div>
-							<div>
-								<dt>Learning preferences</dt>
-								<dd>{names("learning", settings.learning_formats) || "Flexible"}</dd>
-							</div>
-							<div>
-								<dt>Practice preferences</dt>
-								<dd>{names("practice", settings.practice_types) || "Flexible"}</dd>
-							</div>
-						</dl>
 					</div>
+					<div className="rule" />
+					<dl className="cw-profile-facts">
+						<div>
+							<dt>Direction</dt>
+							<dd>{goal?.name ?? (guided ? "None: guided goal only" : "Not chosen yet")}</dd>
+						</div>
+						<div>
+							<dt>Guided goal</dt>
+							<dd>
+								{guided ? guided.name : "None"}
+								{/* guided, not tracked (docs/guidance-goals/README.md): chosen, changed and removed on the Goal page */}
+								<small>
+									<Link to="/goal">{guided ? "Open the Goal page" : "See goals I guide"}</Link>
+								</small>
+							</dd>
+						</div>
+						<div>
+							<dt>Weekly capacity</dt>
+							<dd>
+								{weekly}
+								<small>{detail}</small>
+							</dd>
+						</div>
+						<div>
+							<dt>Learning preferences</dt>
+							<dd>{names("learning", settings.learning_formats) || "Flexible"}</dd>
+						</div>
+					</dl>
+				</div>
+				<Tools state={state} onSettings={onSettings} />
+				<div className="vstack">
 					<AccountCard />
+					{/* Kibo as an MCP server (docs/mcp/README.md) */}
+					<AssistantsCard />
 					{/* where the template has Discovery interests (no Project Studio yet) */}
 					<SessionsCard />
 				</div>
 				<div className="vstack">
-					<Tools state={state} onSettings={onSettings} />
 					<BuddyChoice />
 				</div>
 			</div>
-			{profile && student.record && (
-				<div className="profile-record">
-					<AcademicRecord profile={profile} record={student.record} reviews={reviews} />
-				</div>
-			)}
-			{reviewDialog}
+			<KnowsCard />
 			<DangerZone />
 		</>
 	);
 }
 
-type Editing = "learning" | "practice" | "week" | "exams" | null;
+type Editing = "learning" | "week" | "exams" | null;
 
 /** The template's "Make Kibo work for you" (onboarding.js profileTools), its buttons opening dialogs here */
 function Tools({ state, onSettings }: { state: OnboardingState; onSettings: (s: Partial<OnboardingState["settings"]>) => void }) {
@@ -208,15 +200,10 @@ function Tools({ state, onSettings }: { state: OnboardingState; onSettings: (s: 
 	return (
 		<div className="card cw-profile-tools">
 			<h3>Make Kibo work for you</h3>
-			<p className="sub">
-				Review setup or adjust the information Kibo uses to suggest a plan. <Link className="link" to="/profile/knows">See everything Kibo knows about you</Link>
-			</p>
+			<p className="sub">Review setup or adjust the information Kibo uses to suggest a plan.</p>
 			<div className="cw-actions">
 				<CalmButton kind="secondary" onClick={() => setEditing("learning")}>
 					Learning formats
-				</CalmButton>
-				<CalmButton kind="secondary" onClick={() => setEditing("practice")}>
-					Practice preferences
 				</CalmButton>
 				<CalmButton kind="secondary" onClick={() => setEditing("week")}>
 					Weekly availability
@@ -239,17 +226,8 @@ function Tools({ state, onSettings }: { state: OnboardingState; onSettings: (s: 
 					</p>
 				)
 			)}
-			{(editing === "learning" || editing === "practice") && (
-				<PreferenceDialog
-					kind={editing}
-					state={state}
-					onClose={() => setEditing(null)}
-					onSave={(picked, style) =>
-						editing === "learning"
-							? save({ learning_formats: picked }, { learning_formats: picked }, "Learning formats saved.")
-							: save({ practice_types: picked, practice_style: style }, { practice_types: picked, practice_style: style }, "Practice preferences saved.")
-					}
-				/>
+			{editing === "learning" && (
+				<PreferenceDialog kind="learning" state={state} onClose={() => setEditing(null)} onSave={(picked) => save({ learning_formats: picked }, { learning_formats: picked }, "Learning formats saved.")} />
 			)}
 			{editing === "exams" && (
 				<ExamPauseDialog
@@ -268,6 +246,7 @@ function Tools({ state, onSettings }: { state: OnboardingState; onSettings: (s: 
 			{editing === "week" && (
 				<WeekDialog
 					mins={state.settings.weekday_minutes}
+					today={state.today}
 					includeSemester={state.settings.include_semester}
 					onClose={() => setEditing(null)}
 					onChanged={(c) => {
@@ -465,11 +444,15 @@ function ExamPauseDialog({ pause, breaks, today, onClose, onChanged }: { pause: 
 /** Time for each day, in two steps: the new times give a preview of the roadmap re-planned from tomorrow (refused if
  * the goal would no longer fit), and only that preview is applied. If the roadmap changed in between, the
  * server refuses and the preview is made again. */
-function WeekDialog({ mins, includeSemester, onClose, onChanged }: { mins: number[]; includeSemester: boolean; onClose: () => void; onChanged: (c: WeekChange) => void }) {
+/** Time for each day: the onboarding week's bars (drag each day), or exact minutes typed in; then a preview of the
+ * re-planned roadmap, applied only when the student says so */
+function WeekDialog({ mins, today, includeSemester, onClose, onChanged }: { mins: number[]; today: string; includeSemester: boolean; onClose: () => void; onChanged: (c: WeekChange) => void }) {
 	const [error, setError] = useState<string | null>(null);
 	const [busy, setBusy] = useState(false);
 	const [preview, setPreview] = useState<WeekPreview | null>(null);
 	const [draft, setDraft] = useState(mins);
+	const [typing, setTyping] = useState(false);
+	const unchanged = draft.every((m, i) => m === mins[i]);
 	const ask = (m: number[]) => {
 		setDraft(m);
 		setBusy(true);
@@ -517,7 +500,27 @@ function WeekDialog({ mins, includeSemester, onClose, onChanged }: { mins: numbe
 			) : (
 				<>
 					<p className="cw-muted">You’ll see how your roadmap changes before anything is saved. It is re-planned from tomorrow, keeping all its work; today stays as it is.</p>
-					<DayTargets mins={draft} onSave={(m) => !busy && ask(m)} />
+					{typing ? (
+						<DayTargets
+							mins={draft}
+							onSave={(m) => {
+								setDraft(m);
+								setTyping(false);
+							}}
+						/>
+					) : (
+						<>
+							<WeekPaper today={today} mins={draft} onChange={(index, value) => setDraft(draft.map((m, i) => (i === index ? value : m)))} />
+							<div className="cw-actions cw-week-actions">
+								<CalmButton disabled={busy || unchanged} onClick={() => ask(draft)}>
+									See the change
+								</CalmButton>
+								<CalmButton kind="text" onClick={() => setTyping(true)}>
+									Type exact minutes
+								</CalmButton>
+							</div>
+						</>
+					)}
 				</>
 			)}
 			{shortDayNote(preview?.weekday_minutes ?? draft, includeSemester) && <p className="cw-muted">{shortDayNote(preview?.weekday_minutes ?? draft, includeSemester)}</p>}
@@ -619,6 +622,23 @@ function PasswordDialog({ onClose, onDone }: { onClose: () => void; onDone: () =
 }
 
 /** The bottom of the page: actions that can't be undone, each confirmed by typing a phrase */
+/** What Kibo knows: every fact it plans with, where it came from, and the privacy switches (pages/profile/knows.tsx) */
+function KnowsCard() {
+	return (
+		<section className="card profile-knows" aria-labelledby="profile-knows-title">
+			<div className="profile-knows-row">
+				<div>
+					<h3 id="profile-knows-title">What Kibo knows</h3>
+					<p className="sub">Everything Kibo uses to plan for you: where it came from, when, and if it still holds. Fix what’s wrong, and choose what Kibo may keep.</p>
+				</div>
+				<Link className="btn secondary sm" to="/profile/knows">
+					See everything Kibo knows about you
+				</Link>
+			</div>
+		</section>
+	);
+}
+
 function DangerZone() {
 	const [open, setOpen] = useState(false);
 	const [done, setDone] = useState(false);

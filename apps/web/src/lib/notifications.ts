@@ -12,7 +12,7 @@ export interface BuddyChip {
 
 export interface BuddyNotification {
 	id: number;
-	family: "calendar" | "goal" | "missed" | "mood" | "stuck" | "recheck" | "win";
+	family: "calendar" | "goal" | "missed" | "mood" | "stuck" | "recheck" | "win" | "mcp";
 	kind: "nudge" | "question" | "suggestion";
 	body: string;
 	chips: BuddyChip[];

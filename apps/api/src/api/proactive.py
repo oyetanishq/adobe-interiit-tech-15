@@ -600,7 +600,7 @@ def allowed(db: Conn, uid: int, s: dict[str, Any], c: Candidate, ignore_gap: boo
     tz = zone_of(s.get("routine")).key
     row = db.execute(
         "SELECT count(*) FILTER (WHERE (created_at AT TIME ZONE %s)::date = (now() AT TIME ZONE %s)::date) AS today, "
-        "max(created_at) AS last FROM buddy_notifications WHERE user_id = %s AND family <> 'calendar'",
+        "max(created_at) AS last FROM buddy_notifications WHERE user_id = %s AND family NOT IN ('calendar', 'mcp')",
         (tz, tz, uid),
     ).fetchone()
     if row["today"] >= VOICE_CAP.get(s.get("buddy_voice") or "normal", 3):

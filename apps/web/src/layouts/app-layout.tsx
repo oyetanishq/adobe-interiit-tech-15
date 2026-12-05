@@ -38,6 +38,7 @@ const NAV: Record<Role, NavSection[]> = {
 			title: "Academics",
 			items: [
 				{ to: "/calendar", label: "Calendar", icon: "▣" },
+				{ to: "/transcript", label: "Transcript", icon: "▤" },
 				{ to: "/semester", label: "Semester Planning", icon: "◷" },
 			],
 		},
@@ -173,6 +174,7 @@ export default function AppLayout() {
 													path === "/playground" ||
 													path === "/mastery" ||
 													path === "/calendar" ||
+													path === "/transcript" ||
 													path.startsWith("/interview-studio") ||
 													path === "/study-circles" ||
 													path === "/opportunities" ||

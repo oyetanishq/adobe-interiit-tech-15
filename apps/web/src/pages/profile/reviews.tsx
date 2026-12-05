@@ -1,6 +1,6 @@
 /**
- * Course reviews on the Profile (routes/reviews.py): a button beside each passed course's status in the academic
- * record opens the review form. A review is a 1-5 rating, the independent study hours a week, why they took it, the
+ * Course reviews on the Transcript page (pages/transcript, routes/reviews.py): a button beside each passed
+ * course's status opens the review form. A review is a 1-5 rating, the independent study hours a week, why they took it, the
  * attendance policy and how quizzes were run, and an optional tip. It counts at once in the course's details on
  * Semester Planning (pages/semester/course-details.tsx), shown without the student's name.
  *

@@ -27,6 +27,7 @@ import AppLayout from "@/layouts/app-layout";
 import AuthLayout from "@/layouts/auth-layout";
 import SemesterPlanning from "@/pages/semester";
 import CalendarPage from "@/pages/calendar";
+import TranscriptPage from "@/pages/transcript";
 import InterviewStudio from "@/pages/interview-studio";
 import InterviewSession from "@/pages/interview-studio/session";
 import StudyCircles from "@/pages/circles";
@@ -149,6 +150,7 @@ createRoot(document.getElementById("root")!).render(
 							<Route path="/semester" element={<SemesterPlanning />} />
 							<Route path="/acads" element={<Navigate to="/semester" replace />} />
 							<Route path="/calendar" element={<CalendarPage />} />
+							<Route path="/transcript" element={<TranscriptPage />} />
 							<Route path="/interview-studio" element={<InterviewStudio />} />
 							<Route path="/interview-studio/:sessionId" element={<InterviewSession />} />
 							<Route path="/opportunities" element={<Opportunities />} />

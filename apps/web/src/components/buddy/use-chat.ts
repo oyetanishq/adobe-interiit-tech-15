@@ -215,6 +215,7 @@ export function pageFor(path: string): { page: ChatPage | undefined; prompts: st
 	if (task) return { page: { path, label: "Hands-on task", activity: decodeURIComponent(task[1]) }, prompts: ["Explain this task", "Help me get started", "Why did my answer fail?"], pose: "explaining", line: "Let’s work through a small example." };
 	if (path.startsWith("/playground")) return { page: { path, label: "Playground" }, prompts: ["Explain this error", "What should I try next?", "Give me a small exercise"], pose: "curious", line: "Ready when you are." };
 	if (path.startsWith("/semester")) return { page: { path, label: "Semester Planning" }, prompts: ["What SGPA do I need for my target CGPA?", "Which electives fit my goal?", "What are my exam dates?"], pose: "thinking", line: "Let’s check what fits your semester." };
+	if (path === "/transcript") return { page: { path, label: "Transcript" }, prompts: ["What SGPA do I need for my target CGPA?", "How are my backlogs affecting my plan?", "Which electives fit my goal?"], pose: "thinking", line: "Let’s look at your transcript." };
 	if (path.startsWith("/profile")) return { page: { path, label: "Profile" }, prompts: ["What SGPA do I need for my target CGPA?", "Which electives fit my goal?", "How are my backlogs affecting my plan?"], pose: "thinking", line: "Let’s check what fits your semester." };
 	return { page: undefined, prompts: general, pose: "welcoming", line: "Ready when you are." };
 }

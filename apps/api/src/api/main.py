@@ -6,6 +6,7 @@ import logging
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
+from starlette.routing import Route
 
 from api.config import get_settings
 
@@ -14,9 +15,9 @@ from api.db import connect, redis_client
 from api.migrate import run_migrations
 from api.bank import bank, reload as reload_bank
 from api.engine import kb
-from api import proactive, questions, seed, shared_topics
+from api import mcp_server, proactive, questions, seed, shared_topics
 from api.interview import items as interview_items
-from api.routes import acads, admin, auth, calendar, chat, checks, circle_calls, circles, dashboard, guidance, health, interview, learner_model, mastery, notifications, onboarding, opportunities, plan, playground, practice, profile, reviews, sessions, sets, studio, tracks
+from api.routes import acads, admin, auth, calendar, chat, checks, circle_calls, circles, dashboard, guidance, health, interview, learner_model, mastery, mcp_tokens, notifications, onboarding, opportunities, plan, playground, practice, profile, reviews, sessions, sets, studio, tracks
 
 
 @asynccontextmanager
@@ -37,7 +38,8 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     bank()  # and the question bank
     if get_settings().buddy_loop:
         proactive.start_loop()  # the proactive buddy's checks (docs/community/proactive-buddy.md)
-    yield
+    async with mcp_server.running():  # Kibo as an MCP server (docs/mcp/README.md)
+        yield
     proactive.stop_loop()
     redis_client.close()
 
@@ -97,6 +99,9 @@ def create_app() -> FastAPI:
     app.include_router(tracks.router)
     app.include_router(guidance.router)
     app.include_router(reviews.router)
+    app.include_router(mcp_tokens.router)
+    # A plain route, not a mount: a mount would redirect /mcp to /mcp/, and MCP clients POST to the exact URL
+    app.router.routes.append(Route("/mcp", endpoint=mcp_server.gate, methods=["GET", "POST", "DELETE"]))
 
     return app
 

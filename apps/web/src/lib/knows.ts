@@ -1,5 +1,5 @@
 /** What Kibo knows (/api/me/knows, strategy B8): the open learner model, and the corrections the student can make. */
-import { request } from "@/lib/api";
+import { BASE_URL, request } from "@/lib/api";
 import type { GoalInterest, PreferenceNotes, Proposal, SettingsUpdate } from "@/lib/learn";
 
 /** CURRENT a valid fact · STALE may be out of date (still used) · CONFLICT two sources disagree · UNKNOWN nothing yet */
@@ -190,4 +190,25 @@ export const knowsApi = {
 	setConsent: (scope: ConsentScope["scope"], granted: boolean) => request<{ status: string; scopes: ConsentScope[]; blanked: number }>(`/api/me/knows/consents/${scope}`, { method: "PUT", body: { granted } }),
 	/** Everything Kibo keeps about the student, as JSON */
 	exportData: () => request<Record<string, unknown>>("/api/me/knows/export"),
+};
+
+/** An assistant the student connected to Kibo's MCP server (docs/mcp/README.md, api/routes/mcp_tokens.py) */
+export interface McpToken {
+	id: number;
+	name: string;
+	/** "read", or "read" and "propose": propose stores previews the student accepts in Kibo, never applies them */
+	scopes: ("read" | "propose")[];
+	created_at: string;
+	last_used_at: string | null;
+}
+
+/** Where an assistant connects: the api's own /mcp, on this machine */
+export const MCP_URL = `${BASE_URL}/mcp`;
+
+export const mcpApi = {
+	list: () => request<McpToken[]>("/api/me/mcp-tokens"),
+	/** The token comes back this once; Kibo keeps only its hash */
+	make: (name: string, propose: boolean) => request<McpToken & { token: string }>("/api/me/mcp-tokens", { method: "POST", body: { name, propose } }),
+	/** Deletes the token: the assistant's next call is refused */
+	revoke: (id: number) => request<void>(`/api/me/mcp-tokens/${id}`, { method: "DELETE" }),
 };

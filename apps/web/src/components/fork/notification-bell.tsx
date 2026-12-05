@@ -222,7 +222,7 @@ function Item({ n, onChange, onDrop, onClose }: { n: BuddyNotification; onChange
 						))}
 					</div>
 				)}
-				{!answered && !chatChip && n.kind !== "nudge" && (
+				{!answered && !chatChip && n.kind !== "nudge" && n.family !== "mcp" && (
 					<button type="button" disabled={busy} onClick={() => void toChat()} className="mt-2 text-[11.5px] font-semibold text-fork-ink underline-offset-2 hover:underline">
 						Reply in chat
 					</button>

@@ -6,7 +6,12 @@
  */
 
 /* calm-experience.css */
-.fork-app .cw-student-profile { margin-top: 24px; }
+.fork-app .cw-student-profile { margin-top: 24px; row-gap: 13px; }
+/* the identity card and Make Kibo work for you share the first row (pages/profile/index.tsx), so they stretch to
+   the same height; the tools' buttons are equal widths, as many to a row as fit */
+.fork-app .cw-student-profile .cw-profile-tools > .cw-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
+/* only the card's own buttons: its dialogs are rendered inside it too */
+.fork-app .cw-student-profile .cw-profile-tools > .cw-actions > .cw-button { width: 100%; }
 .fork-app .cw-profile-identity { gap: 11px; }
 .fork-app .cw-profile-identity .avatar { width: 55px; height: 55px; font-size: 15.4px; }
 .fork-app .cw-profile-identity h2 { margin: 0; }
@@ -40,8 +45,29 @@
 /* on its own page (the admin's Sessions), not the width of the window */
 .fork-app .sessions-page .sessions-card { max-width: 640px; }
 .fork-app .sessions-card .sessions-error { margin: 10px 0 0; color: light-dark(#a4442f, #e07a63); font-size: 11.5px; line-height: 1.5; }
-/* the academic record, under the profile: its stats, notes and each semester spaced apart */
-.fork-app .fork-profile .profile-record { display: flex; flex-direction: column; gap: 21px; margin-top: 34px; }
+
+/* connected assistants (components/assistants-card.tsx): MCP clients the student connected, and the config shown once */
+.fork-app .assistants-card { scroll-margin-top: 18px; }
+.fork-app .assistants-card > .sub { margin: 4px 0 0; font-size: 11.5px; line-height: 1.5; }
+.fork-app .assistants-card .assistant-list { margin: 6px 0 0; padding: 0; list-style: none; }
+.fork-app .assistants-card .assistant-list .listline { padding: 10px 0; justify-content: space-between; gap: 12px; font-size: 12px; }
+.fork-app .assistants-card .assistant-list .listline > div { min-width: 0; }
+.fork-app .assistants-card .assistant-list strong { font-weight: 650; overflow-wrap: anywhere; }
+.fork-app .assistants-card .assistant-list small { display: block; margin-top: 2px; color: var(--muted); font-size: 10.5px; }
+.fork-app .assistants-card .assistants-error { margin: 10px 0 0; color: light-dark(#a4442f, #e07a63); font-size: 11.5px; line-height: 1.5; }
+.fork-app .assistant-config { margin: 10px 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: light-dark(#f3f6fc, #1b1c20); color: var(--ink); font: 11.5px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+.fork-app .assistant-config-actions { display: flex; align-items: center; gap: 14px; margin-top: 12px; }
+.fork-app .assistant-check { margin: 10px 0 14px; font-size: 11.5px; }
+
+/* the academic record, on the Transcript page (pages/transcript): its stats, notes and each semester spaced apart */
+.fork-app .profile-record { display: flex; flex-direction: column; gap: 21px; margin-top: 18px; }
+/* What Kibo knows, just above the danger zone */
+.fork-app .fork-profile .profile-knows { margin-top: 34px; }
+.fork-app .fork-profile .profile-knows + .danger-zone { margin-top: 21px; }
+.fork-app .fork-profile .profile-knows-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.fork-app .fork-profile .profile-knows h3 { margin: 0 0 4px; }
+.fork-app .fork-profile .profile-knows .sub { margin: 0; }
+.fork-app .fork-profile .profile-knows .btn { flex: none; }
 /* the danger zone, last on the page: red outline, its action in red */
 .fork-app .fork-profile .danger-zone { margin-top: 34px; border-color: light-dark(#f0d3cc, #3e2b27); background: light-dark(#fffaf8, #1b1817); }
 .fork-app .fork-profile .danger-zone h3 { margin: 0 0 14px; color: light-dark(#a4442f, #e07a63); }
@@ -127,3 +153,6 @@
 .review-chips button:hover { background: var(--cw-water); }
 .review-chips button[aria-pressed="true"] { border-color: light-dark(#779686, #5d7b6c); background: light-dark(#e9f0e8, #1f241f); font-weight: 650; }
 .review-form textarea { width: 100%; box-sizing: border-box; margin-top: 2px; padding: 10px 12px; border: 1px solid var(--cw-line); border-radius: 12px; background: var(--cw-white); color: inherit; font: inherit; font-size: 13px; resize: vertical; }
+
+/* Time for each day (WeekDialog): the onboarding week's bars, then its buttons centred under them */
+.fork-app .cw-dialog .cw-week-actions { justify-content: center; margin-top: 14px; }

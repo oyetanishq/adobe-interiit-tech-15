@@ -22,8 +22,8 @@ as a preview that the student accepts or rejects.
 | **My Journey** | The roadmap week by week, the tracks added on top of the goal (at Basics, Working or Full depth), what was trimmed, and every plan version with the reason it changed. |
 | **Mastery** | Three levels: each topic's state and estimate, each skill's four rules, and the goal's readiness list with its timed sets. "Completed" (modules done) is kept apart from "demonstrated" (what the answers support). |
 | **Practice** | Every question in the bank, with search and filters: quizzes, written answers, hands-on tasks (code, SQL, notebooks) and SQL detective cases. |
-| **My Buddy** | A chat that answers from the roadmap, mastery and long-term memory, and can change the goal, date, hours, breaks, tests, courses and electives. It also speaks first, through the bell. |
-| **Calendar, Semester Planning** | College courses, exams and electives, sharing time with the roadmap. Around exams the roadmap pauses. |
+| **My Buddy** | A chat that answers from the roadmap, mastery and long-term memory, and can change the goal, date, hours, breaks, tests, courses and electives. It also speaks first, through the bell. An assistant on the student's own computer can read the same through MCP. |
+| **Calendar, Transcript, Semester Planning** | College courses, exams and electives, sharing time with the roadmap. Around exams the roadmap pauses. The Transcript shows the academic record (CGPA, credits, backlogs, every semester's courses), with a review button on each passed course. |
 | **Interview Studio** | Mock interviews: resume grill, HR round, job-description interview, opportunity interview and DSA round, with graded technical rounds. |
 | **Opportunities** | A catalogue of opportunities, each listing the skills and levels it needs. |
 | **Study Circles** | Small groups (3 to 8 students) from the same college: a feed, a skill exchange, shared links, and scheduled group video calls. |
@@ -472,6 +472,20 @@ onboarding.
 - **Course data:** the catalogue, academic rules and calendar are files in `data/knowledge_base/`, read when the api starts.
   Edit them and run `docker compose restart api`; for a changed question bank, restart `grader-api` and
   `grader-coordinator` too.
+
+### Kibo in your assistant (MCP)
+
+A student can connect an AI assistant on their own computer (any MCP client) to Kibo. On **Profile → Connected
+assistants**, choose *Connect an assistant*: it makes a token and shows the config to paste.
+
+```json
+{ "mcpServers": { "kibo": { "url": "http://localhost:8080/mcp", "headers": { "Authorization": "Bearer kibo_pat_…" } } } }
+```
+
+The assistant gets My Buddy's read tools (roadmap, mastery, courses, calendar, record). With *may suggest changes*
+it also gets the change tools, which only make a preview card: it lands in the bell and nothing changes until the
+student accepts it. The endpoint makes no outbound call and calls no model; the api stays on `127.0.0.1`, so web
+assistants can't reach it. Design and limits: `docs/mcp/README.md`.
 
 ### Seeing adaptation
 

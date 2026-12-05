@@ -72,7 +72,6 @@ export function WeekSetup({ state, go, back, setError }: ScreenProps) {
 		const h = Number(text);
 		if (Number.isFinite(h) && h >= 1 && h <= customMax(weekends)) setMins(spread(Math.round(h * 2) / 2, weekends));
 	};
-	const days = nextDays(state.today);
 	// one day's time from its bar: keeps the weekly total and the custom box in step
 	const setDay = (index: number, value: number) => {
 		const next = mins.map((m, i) => (i === index ? value : m));
@@ -190,16 +189,7 @@ export function WeekSetup({ state, go, back, setError }: ScreenProps) {
 					</label>
 				)}
 			</div>
-			<div className="cw-week-paper">
-				<div>
-					<strong>{minutes(week)} scheduled</strong>
-					<small>
-						{fmtDate(days[0].iso)} – {fmtDate(days[6].iso)}
-					</small>
-				</div>
-				<DayBars days={days} mins={mins} onChange={setDay} />
-				<p className="cw-day-bars-hint">Drag a bar up or down to set each day.</p>
-			</div>
+			<WeekPaper today={state.today} mins={mins} onChange={setDay} />
 			{shortDayNote(mins, include && !!term) && <p className="cw-muted">{shortDayNote(mins, include && !!term)}</p>}
 			{include && term && (
 				<p className="cw-muted">
@@ -264,6 +254,23 @@ export function WeekSetup({ state, go, back, setError }: ScreenProps) {
 				/>
 			</CalmDialog>
 		</Frame>
+	);
+}
+
+/** This week's total and its seven bars (the onboarding week screen, and Profile's "Time for each day") */
+export function WeekPaper({ today, mins, onChange }: { today: string; mins: number[]; onChange: (index: number, minutes: number) => void }) {
+	const days = nextDays(today);
+	return (
+		<div className="cw-week-paper">
+			<div>
+				<strong>{minutes(mins.reduce((a, b) => a + b, 0))} scheduled</strong>
+				<small>
+					{fmtDate(days[0].iso)} – {fmtDate(days[6].iso)}
+				</small>
+			</div>
+			<DayBars days={days} mins={mins} onChange={onChange} />
+			<p className="cw-day-bars-hint">Drag a bar up or down to set each day.</p>
+		</div>
 	);
 }
 

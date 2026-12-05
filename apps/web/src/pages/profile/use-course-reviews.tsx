@@ -1,4 +1,4 @@
-/** The academic record's review buttons on the Profile, and the review form they open (./reviews.tsx) */
+/** The academic record's review buttons on the Transcript page (pages/transcript), and the review form they open (./reviews.tsx) */
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { RecordReviews } from "@/components/academic-record";
 import { reviewsApi, type MyReviews, type ReviewableCourse } from "@/lib/reviews";

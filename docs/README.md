@@ -12,6 +12,7 @@ docs/
 ├── assessment/        questions, checks, practice and the AI interviewer
 ├── sim-practicals/    the first DWSIM, FreeCAD and OpenFOAM practicals
 ├── community/         Study Circles, video calls and the proactive buddy
+├── mcp/               Kibo as an MCP server for the student's own assistant
 ├── personalisation/   the mastery model, trade-offs, and the strategy report
 ├── research-report/   the research report and build blueprint (LaTeX)
 └── reference/         inputs from outside: the problem statement, a handoff sheet, a paper
@@ -70,6 +71,12 @@ docs/
 | [study-circles.md](community/study-circles.md) | Study Circles: small groups from the same college who help each other |
 | [circle-video-calls.md](community/circle-video-calls.md) | Study Together: group video calls on our own LiveKit server |
 | [proactive-buddy.md](community/proactive-buddy.md) | The buddy speaks first, through the bell |
+
+## mcp/
+
+| File | What it is |
+| --- | --- |
+| [README.md](mcp/README.md) | **Built.** Kibo as an MCP server. Read tools and preview-only proposals for the student's own assistant, with no outbound calls |
 
 ## personalisation/
 
