@@ -1,0 +1,18 @@
+id: freecad-chemical-equipment-cad-l1-01
+type: freecad
+version: 1
+title: Stepped Shaft
+skill: chemical_design
+topic: equipment_cad
+software: freecad
+module_id: chemical_design.equipment_cad.partdesign_revolution_partdesign_polarpattern
+objective: Model a two-step shaft as one revolved, fully constrained sketch and check its dimensions and volume.
+cognitive_action: apply
+references:
+- name: FreeCAD Wiki, Basic Part Design Tutorial
+  url: https://wiki.freecad.org/Basic_Part_Design_Tutorial
+files:
+  statement: statement.md
+  challenge: challenge.yaml
+  editorial: editorial.md
+  solution: reference/solution.FCStd

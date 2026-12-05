@@ -1,0 +1,39 @@
+{
+ "reference": {
+  "kind": "flange",
+  "od": 200,
+  "bore": 90,
+  "t": 20,
+  "holes": 8,
+  "hole_d": 16,
+  "pcd": 160
+ },
+ "alternates": {
+  "rotated": {
+   "kind": "flange",
+   "od": 200,
+   "bore": 90,
+   "t": 20,
+   "holes": 8,
+   "hole_d": 16,
+   "pcd": 160,
+   "start_deg": 22.5
+  }
+ },
+ "traps": {
+  "pcd_150": {
+   "spec": {
+    "kind": "flange",
+    "od": 200,
+    "bore": 90,
+    "t": 20,
+    "holes": 8,
+    "hole_d": 16,
+    "pcd": 150
+   },
+   "loses": [
+    "hole_position"
+   ]
+  }
+ }
+}

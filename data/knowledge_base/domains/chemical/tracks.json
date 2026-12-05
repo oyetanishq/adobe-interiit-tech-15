@@ -73,14 +73,18 @@
   {
    "track_id": "design",
    "name": "Process design and economics",
-   "description": "Flowsheets, economics, safety and the process industries.",
+   "description": "Flowsheets, economics, safety, the process industries and equipment modelling in CAD.",
    "always_on": false,
    "targets": [
     "chemical_design.chemical_process_industries",
     "chemical_design.chemical_process_design",
     "chemical_economics.process_economics",
-    "chemical_safety.process_safety"
-   ]
+    "chemical_safety.process_safety",
+    "chemical_design.equipment_cad"
+   ],
+   "importance": {
+    "chemical_design.equipment_cad": "SHOULD"
+   }
   },
   {
    "track_id": "control",

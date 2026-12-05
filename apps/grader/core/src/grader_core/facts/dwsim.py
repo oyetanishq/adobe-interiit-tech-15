@@ -2,6 +2,10 @@
 
 Input: the normalized model written by ``apps/worker/extractors/dwsim/extract.py``
 (SI units). Output units: °C, kPa, kg/h, kmol/h, kW, mole fractions.
+
+The heater and flash targets come from the challenge's ``grading:`` block (heater: ``feed_temperature_c``,
+``outlet_temperature_c``; flash: ``feed_temperature_c``, ``feed_pressure_kpa``, ``key_component``). Without
+them, the values of the original template tasks apply (25 → 80 °C; 84 °C, 1 atm, ethanol).
 """
 
 from __future__ import annotations
@@ -9,6 +13,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any
 
+from grader_core.challenges import LoadedChallenge
 from grader_core.facts import register, sentence
 
 ATM_KPA = 101.325
@@ -275,25 +280,28 @@ def mixer_facts(model: dict[str, Any]) -> dict[str, Any]:
 	"dwsim",
 	COMMON | {"heater.configured", "heater.connected", "heater.outlet.temperature_c", "heater.duty_kw"},
 )
-def heater_facts(model: dict[str, Any]) -> dict[str, Any]:
+def heater_facts(model: dict[str, Any], challenge: LoadedChallenge | None = None) -> dict[str, Any]:
+	g = challenge.definition.grading if challenge else {}
+	target_c = float(g.get("outlet_temperature_c", 80.0))
+	rise_k = target_c - float(g.get("feed_temperature_c", 25.0))
 	fs, f = _base(model)
 	heater, problems = _single(fs, "heater", "Heater")
-	target_k = 80.0 + 273.15
+	target_k = target_c + 273.15
 	if heater is not None:
 		p = heater.get("props", {})
 		mode = str(p.get("calc_mode", ""))
 		if "OutletTemperature" in mode:
 			t = p.get("outlet_temperature_k")
 			if t is None or abs(t - target_k) > 0.2:
-				problems.append(f"outlet temperature spec is {(t or 0) - 273.15:.2f} °C, expected 80 °C")
+				problems.append(f"outlet temperature spec is {(t or 0) - 273.15:.2f} °C, expected {target_c:g} °C")
 		elif "TemperatureChange" in mode:
 			dt = p.get("temperature_change_k")
-			if dt is None or abs(dt - 55.0) > 0.2:
-				problems.append(f"temperature change spec is {dt} K, expected 55 K")
+			if dt is None or abs(dt - rise_k) > 0.2:
+				problems.append(f"temperature change spec is {dt} K, expected {rise_k:g} K")
 		else:
-			problems.append(f"calculation mode is '{mode or 'unknown'}'; specify the outlet temperature (80 °C)")
+			problems.append(f"calculation mode is '{mode or 'unknown'}'; specify the outlet temperature ({target_c:g} °C)")
 	f["heater.configured"] = not problems
-	f["heater.configured.detail"] = sentence(problems) if problems else f"Heater {heater.get('tag')} specifies an outlet temperature of 80 °C."  # type: ignore[union-attr]
+	f["heater.configured.detail"] = sentence(problems) if problems else f"Heater {heater.get('tag')} specifies an outlet temperature of {target_c:g} °C."  # type: ignore[union-attr]
 	_connectivity(fs, heater, "Heater", 1, [0], f, "heater.connected")
 	if heater is not None and f["heater.connected"] and not fs.energy_ports(heater.get("inlets", []) + heater.get("outlets", [])):
 		f["_warnings"].append("The Heater has no energy stream connected; DWSIM computed the duty internally.")
@@ -332,25 +340,36 @@ def heater_facts(model: dict[str, Any]) -> dict[str, Any]:
 		"flash.ref.vapor.x_ethanol",
 		"flash.ref.liquid.x_ethanol",
 		"component_balance.ethanol_error_pct",
+		"flash.vapor.x_key",
+		"flash.liquid.x_key",
+		"flash.ref.vapor.x_key",
+		"flash.ref.liquid.x_key",
+		"component_balance.key_error_pct",
 	},
 )
-def flash_facts(model: dict[str, Any]) -> dict[str, Any]:
+def flash_facts(model: dict[str, Any], challenge: LoadedChallenge | None = None) -> dict[str, Any]:
+	"""``*.x_key`` and ``component_balance.key_error_pct`` follow ``grading.key_component``; the ``*_ethanol``
+	names always mean ethanol (the template task's rubric uses them)."""
+	g = challenge.definition.grading if challenge else {}
+	feed_t_c = float(g.get("feed_temperature_c", 84.0))
+	feed_p_kpa = float(g.get("feed_pressure_kpa", ATM_KPA))
+	key = str(g.get("key_component", "Ethanol"))
 	fs, f = _base(model)
 	sep, problems = _single(fs, "separator", "gas-liquid separator")
-	feed_t_k, feed_p_pa = 84.0 + 273.15, ATM_KPA * 1000.0
+	feed_t_k, feed_p_pa = feed_t_c + 273.15, feed_p_kpa * 1000.0
 	if sep is not None:
 		p = sep.get("props", {})
 		if p.get("override_pressure"):
 			fp = p.get("flash_pressure_pa")
 			if fp is None or abs(fp - feed_p_pa) > 500.0:
-				problems.append(f"separator pressure is overridden to {(fp or 0) / 1000:.3f} kPa, expected 101.325 kPa (1 atm)")
+				problems.append(f"separator pressure is overridden to {(fp or 0) / 1000:.3f} kPa, expected {feed_p_kpa:g} kPa")
 		if p.get("override_temperature"):
 			ft = p.get("flash_temperature_k")
 			if ft is None or abs(ft - feed_t_k) > 0.2:
-				problems.append(f"separator temperature is overridden to {(ft or 0) - 273.15:.2f} °C, expected 84 °C (isothermal)")
+				problems.append(f"separator temperature is overridden to {(ft or 0) - 273.15:.2f} °C, expected {feed_t_c:g} °C (isothermal)")
 	f["separator.configured"] = not problems
 	f["separator.configured.detail"] = (
-		sentence(problems) if problems else f"One separator ({sep.get('tag')}) operating at the feed pressure (1 atm), isothermal at 84 °C."  # type: ignore[union-attr]
+		sentence(problems) if problems else f"One separator ({sep.get('tag')}) operating at the feed pressure ({feed_p_kpa:g} kPa), isothermal at {feed_t_c:g} °C."  # type: ignore[union-attr]
 	)
 	_connectivity(fs, sep, "Separator", 1, [0, 1], f, "separator.connected")
 
@@ -365,44 +384,57 @@ def flash_facts(model: dict[str, Any]) -> dict[str, Any]:
 	f["flash.vapor_fraction"] = vf
 	if f["flash.vapor_fraction"] is None:
 		f["flash.vapor_fraction.detail"] = "Vapour and liquid outlet streams of a converged separator are required."
+	for label, name in (("ethanol", "Ethanol"), ("key", key)):
+		_flash_component(f, model, sep, feed_v, vap, liq, label, name)
+	return f
+
+
+def _flash_component(
+	f: dict[str, Any], model: dict[str, Any], sep: dict[str, Any] | None, feed_v: dict[str, Any] | None,
+	vap: dict[str, Any] | None, liq: dict[str, Any] | None, label: str, name: str,
+) -> None:
+	"""Phase compositions, the independent re-flash and the component balance for one compound.
+	Facts are ``flash.<phase>.x_<label>``, ``flash.ref.<phase>.x_<label>`` and ``component_balance.<label>_error_pct``."""
+	xk = f"x_{name.lower()}"
 	for phase, s in (("vapor", vap), ("liquid", liq)):
-		key = f"flash.{phase}.x_ethanol"
+		k = f"flash.{phase}.x_{label}"
 		if s is None:
-			f[key] = None
-			f[f"{key}.detail"] = "Vapour and liquid outlet streams of a converged separator are required."
+			f[k] = None
+			f[f"{k}.detail"] = "Vapour and liquid outlet streams of a converged separator are required."
 		elif (s.get("molar_flow_kmol_h") or 0.0) <= 1e-9:
-			f[key] = None  # phase absent: composition is not meaningful
-			f[f"{key}.detail"] = f"Your {'vapour' if phase == 'vapor' else 'liquid'} product has no flow."
+			f[k] = None  # phase absent: composition is not meaningful
+			f[f"{k}.detail"] = f"Your {'vapour' if phase == 'vapor' else 'liquid'} product has no flow."
 		else:
-			f[key] = s.get("x_ethanol")
+			f[k] = s.get(xk)
 
 	ref = (model.get("separator_flashes") or {}).get(sep["id"]) if sep else None
+	keys = ("flash.ref.vapor_fraction", f"flash.ref.vapor.x_{label}", f"flash.ref.liquid.x_{label}")
 	if ref and not ref.get("error"):
 		rvf = ref.get("vapor_fraction")
-		f["flash.ref.vapor_fraction"] = rvf
-		f["flash.ref.vapor.x_ethanol"] = (ref.get("vapor_mole_fractions") or {}).get("Ethanol")
-		f["flash.ref.liquid.x_ethanol"] = (ref.get("liquid_mole_fractions") or {}).get("Ethanol")
+		f[keys[0]] = rvf
+		f[keys[1]] = (ref.get("vapor_mole_fractions") or {}).get(name)
+		f[keys[2]] = (ref.get("liquid_mole_fractions") or {}).get(name)
 		where = "an independent flash of your feed at the separator conditions (with your property package)"
 		if rvf is not None and rvf <= 1e-9:
-			f["flash.ref.vapor.x_ethanol"] = None
-			f["flash.ref.vapor.x_ethanol.detail"] = f"{where} predicts no vapour phase."
+			f[keys[1]] = None
+			f[f"{keys[1]}.detail"] = f"{where} predicts no vapour phase."
 		if rvf is not None and rvf >= 1 - 1e-9:
-			f["flash.ref.liquid.x_ethanol"] = None
-			f["flash.ref.liquid.x_ethanol.detail"] = f"{where} predicts no liquid phase."
+			f[keys[2]] = None
+			f[f"{keys[2]}.detail"] = f"{where} predicts no liquid phase."
 	else:
 		reason = (ref or {}).get("error") or "no separator feed could be re-flashed"
-		for k in ("flash.ref.vapor_fraction", "flash.ref.vapor.x_ethanol", "flash.ref.liquid.x_ethanol"):
+		for k in keys:
 			f[k] = None
 			f[f"{k}.detail"] = reason
 
-	comp_err = None
+	err_key = f"component_balance.{label}_error_pct"
+	err = None
 	if f["converged"] and feed_v and vap and liq:
-		n_in = (feed_v.get("molar_flow_kmol_h") or 0.0) * (feed_v.get("x_ethanol") or 0.0)
-		n_out = (vap.get("molar_flow_kmol_h") or 0.0) * (vap.get("x_ethanol") or 0.0) + (liq.get("molar_flow_kmol_h") or 0.0) * (liq.get("x_ethanol") or 0.0)
+		n_in = (feed_v.get("molar_flow_kmol_h") or 0.0) * (feed_v.get(xk) or 0.0)
+		n_out = (vap.get("molar_flow_kmol_h") or 0.0) * (vap.get(xk) or 0.0) + (liq.get("molar_flow_kmol_h") or 0.0) * (liq.get(xk) or 0.0)
 		if n_in > 0:
-			comp_err = abs(n_in - n_out) / n_in * 100.0
-			f["component_balance.ethanol_error_pct.detail"] = f"Ethanol in {n_in:.4f} kmol/h, out {n_out:.4f} kmol/h."
-	f["component_balance.ethanol_error_pct"] = comp_err
-	if comp_err is None:
-		f.setdefault("component_balance.ethanol_error_pct.detail", "An ethanol balance needs a converged separator with feed, vapour and liquid streams.")
-	return f
+			err = abs(n_in - n_out) / n_in * 100.0
+			f[f"{err_key}.detail"] = f"{name} in {n_in:.4f} kmol/h, out {n_out:.4f} kmol/h."
+	f[err_key] = err
+	if err is None:
+		f.setdefault(f"{err_key}.detail", f"A {name.lower()} balance needs a converged separator with feed, vapour and liquid streams.")

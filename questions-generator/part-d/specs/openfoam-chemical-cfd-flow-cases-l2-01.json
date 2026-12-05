@@ -1,0 +1,38 @@
+{
+ "reference": {
+  "kind": "cavity",
+  "size": 1.0,
+  "lid": 1.0,
+  "nu": 0.01,
+  "cells": 40,
+  "dt": 0.02,
+  "end": 10.0
+ },
+ "alternates": {
+  "fine_mesh": {
+   "kind": "cavity",
+   "size": 1.0,
+   "lid": 1.0,
+   "nu": 0.01,
+   "cells": 60,
+   "dt": 0.01,
+   "end": 10.0
+  }
+ },
+ "traps": {
+  "dt_too_large": {
+   "spec": {
+    "kind": "cavity",
+    "size": 1.0,
+    "lid": 1.0,
+    "nu": 0.01,
+    "cells": 40,
+    "dt": 0.05,
+    "end": 10.0
+   },
+   "loses": [
+    "stability"
+   ]
+  }
+ }
+}

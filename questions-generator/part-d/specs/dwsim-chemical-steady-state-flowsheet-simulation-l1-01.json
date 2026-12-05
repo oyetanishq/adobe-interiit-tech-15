@@ -1,0 +1,67 @@
+{
+ "reference": {
+  "compounds": [
+   "Water"
+  ],
+  "package": "SteamTables",
+  "feeds": [
+   {
+    "tag": "Cold water",
+    "t_c": 25,
+    "p_kpa": 101.325,
+    "kg_h": {
+     "Water": 1000
+    }
+   },
+   {
+    "tag": "Hot water",
+    "t_c": 80,
+    "p_kpa": 101.325,
+    "kg_h": {
+     "Water": 500
+    }
+   }
+  ],
+  "unit": {
+   "kind": "mixer",
+   "tag": "MIX-100"
+  }
+ },
+ "alternates": {},
+ "traps": {
+  "hot_feed_70c": {
+   "spec": {
+    "compounds": [
+     "Water"
+    ],
+    "package": "SteamTables",
+    "feeds": [
+     {
+      "tag": "Cold water",
+      "t_c": 25,
+      "p_kpa": 101.325,
+      "kg_h": {
+       "Water": 1000
+      }
+     },
+     {
+      "tag": "Hot water",
+      "t_c": 70,
+      "p_kpa": 101.325,
+      "kg_h": {
+       "Water": 500
+      }
+     }
+    ],
+    "unit": {
+     "kind": "mixer",
+     "tag": "MIX-100"
+    }
+   },
+   "loses": [
+    "feeds",
+    "outlet_temperature"
+   ]
+  }
+ }
+}

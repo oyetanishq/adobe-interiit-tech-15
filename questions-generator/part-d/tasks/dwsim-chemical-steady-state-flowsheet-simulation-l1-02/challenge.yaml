@@ -1,0 +1,101 @@
+id: dwsim-chemical-steady-state-flowsheet-simulation-l1-02
+version: 1
+title: Blending Methanol and Water
+discipline: chemical
+software: dwsim
+difficulty: beginner
+summary: Blend equal moles of methanol and water in a DWSIM mixer with a suitable activity-coefficient model.
+submission:
+  formats: [.dwxmz, .dwxml]
+  max_size_mb: 20
+facts: dwsim.mixer
+
+given:
+  columns: [Parameter, Value]
+  rows:
+    - [Compounds, "Methanol, Water"]
+    - [Methanol feed, "50 kmol/h pure methanol at 30 °C, 1 atm"]
+    - [Water feed, "50 kmol/h pure water at 60 °C, 1 atm"]
+    - [Unit operation, One Mixer]
+
+expected_outputs:
+  columns: [Quantity, Expected]
+  rows:
+    - [Blend mass flow, From your flowsheet]
+    - [Blend temperature, From your flowsheet]
+
+constraints:
+  - Use Methanol and Water as the only compounds.
+  - "Methanol–water is non-ideal: use the NRTL property package."
+  - Use one Mixer with both feeds connected and one product stream; no other unit operations.
+  - Submit the flowsheet saved from DWSIM (.dwxmz or .dwxml).
+
+rubric:
+  - id: compounds
+    label: Correct compound selection
+    marks: 10
+    check: set_equals
+    fact: compounds
+    expected: [Methanol, Water]
+
+  - id: property_package
+    label: Property package selection
+    marks: 10
+    description: NRTL, an activity-coefficient model with methanol–water parameters.
+    check: one_of
+    fact: property_package
+    expected: [nrtl]
+    params:
+      display: [NRTL]
+
+  - id: feeds
+    label: Correct feed configuration
+    marks: 20
+    description: 50 kmol/h methanol at 30 °C and 50 kmol/h water at 60 °C, both at 1 atm.
+    check: match_streams
+    fact: feeds
+    expected:
+      - { molar_flow_kmol_h: [50, 0.05], temperature_c: [30, 0.2], pressure_kpa: [101.325, 0.5], x_methanol: [1, 0.001] }
+      - { molar_flow_kmol_h: [50, 0.05], temperature_c: [60, 0.2], pressure_kpa: [101.325, 0.5], x_water: [1, 0.001] }
+
+  - id: mixer
+    label: Mixer configuration
+    marks: 10
+    description: One Mixer and no other unit operations.
+    check: is_true
+    fact: mixer.configured
+
+  - id: connectivity
+    label: Correct connectivity
+    marks: 15
+    description: Both feeds enter the Mixer; its outlet is a product stream.
+    check: is_true
+    fact: mixer.connected
+
+  - id: converged
+    label: Simulation convergence
+    marks: 10
+    check: is_true
+    fact: converged
+
+  - id: outlet_flow
+    label: Blend mass flow
+    marks: 10
+    description: 50 kmol/h × 32.04 kg/kmol + 50 kmol/h × 18.02 kg/kmol.
+    check: tolerance
+    fact: mixer.outlet.mass_flow_kg_h
+    expected: 2502.9
+    unit: kg/h
+    tolerance: 2
+    depends_on: [converged]
+
+  - id: outlet_temperature
+    label: Blend temperature
+    marks: 15
+    description: The energy balance over the Mixer with NRTL enthalpies.
+    check: tolerance
+    fact: mixer.outlet.temperature_c
+    expected: 44.24
+    unit: °C
+    tolerance: 0.5
+    depends_on: [converged]

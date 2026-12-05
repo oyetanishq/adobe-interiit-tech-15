@@ -1,0 +1,20 @@
+id: openfoam-chemical-cfd-flow-cases-l2-02
+type: openfoam
+version: 1
+title: Water in a Narrow Channel
+skill: chemical_cfd
+topic: cfd_flow_cases
+software: openfoam
+module_id: chemical_cfd.cfd_flow_cases.lecture_1_review_of_fundamentals_of_transport_pr
+objective: Set up a laminar channel flow for a real fluid, check the Reynolds number and entrance length, and validate the profile and pressure gradient.
+cognitive_action: apply
+references:
+- name: OpenFOAM Tutorial Guide
+  url: https://www.openfoam.com/documentation/tutorial-guide
+- name: "Ghia, Ghia and Shin (1982), High-Re solutions for incompressible flow using the Navier-Stokes equations and a multigrid method, J. Comput. Phys. 48, 387-411"
+  url: https://doi.org/10.1016/0021-9991(82)90058-4
+files:
+  statement: statement.md
+  challenge: challenge.yaml
+  editorial: editorial.md
+  solution: reference/solution.zip

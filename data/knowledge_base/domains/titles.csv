@@ -3422,3 +3422,5 @@ section,SDE-075-37,The Nmap Tool: Host Discovery
 section,SDE-075-38,The Nmap Tool: Port Scanning
 section,SDE-075-39,The Nmap Tool: Service and OS Detection
 section,SDE-075-40,Network Analysis Using Wireshark
+module,chemical_design.equipment_cad.getting_started_basic_sketcher_tutorial,Getting Started and the Sketcher
+module,chemical_design.equipment_cad.partdesign_revolution_partdesign_polarpattern,"Revolutions, Holes and Polar Patterns"

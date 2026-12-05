@@ -1,0 +1,135 @@
+id: dwsim-chemical-steady-state-flowsheet-simulation-l3-02
+version: 1
+title: Flashing a Methanol–Water Feed
+discipline: chemical
+software: dwsim
+difficulty: intermediate
+summary: Flash a 30 mol% methanol–water feed at 85 °C and 1 atm with a model that captures its non-ideality.
+submission:
+  formats: [.dwxmz, .dwxml]
+  max_size_mb: 20
+facts: dwsim.flash
+grading:
+  feed_temperature_c: 85
+  feed_pressure_kpa: 101.325
+  key_component: Methanol
+
+given:
+  columns: [Parameter, Value]
+  rows:
+    - [Methanol composition, 30 mol%]
+    - [Water composition, 70 mol%]
+    - [Total molar flow, 100 kmol/h]
+    - [Feed temperature, 85 °C]
+    - [Feed pressure, 1 atm]
+    - [Separator, "Isothermal flash at the feed conditions (85 °C, 1 atm)"]
+
+expected_outputs:
+  columns: [Quantity, Expected]
+  rows:
+    - [Vapour fraction, From your thermodynamic model]
+    - [Vapour and liquid compositions, From your thermodynamic model]
+
+constraints:
+  - Use Methanol and Water as the only compounds.
+  - "Methanol–water is non-ideal: use the NRTL property package."
+  - Use one gas–liquid separator (flash drum) with the vapour and liquid outlets connected; no other unit operations.
+  - Do not add a pressure drop; if you override the separator conditions, use 85 °C and 1 atm.
+  - Submit the flowsheet saved from DWSIM (.dwxmz or .dwxml).
+
+rubric:
+  - id: compounds
+    label: Correct compound selection
+    marks: 10
+    check: set_equals
+    fact: compounds
+    expected: [Methanol, Water]
+
+  - id: property_package
+    label: Property package selection
+    marks: 15
+    description: NRTL, an activity-coefficient model with methanol–water parameters.
+    check: one_of
+    fact: property_package
+    expected: [nrtl]
+    params:
+      display: [NRTL]
+
+  - id: feed
+    label: Correct feed configuration
+    marks: 15
+    description: 100 kmol/h, 30/70 mol% methanol/water, 85 °C, 1 atm.
+    check: match_streams
+    fact: feeds
+    expected:
+      - { molar_flow_kmol_h: [100, 0.1], temperature_c: [85, 0.2], pressure_kpa: [101.325, 0.5], x_methanol: [0.3, 0.001], x_water: [0.7, 0.001] }
+
+  - id: separator
+    label: Correct separator configuration
+    marks: 15
+    description: One gas–liquid separator at the feed conditions.
+    check: is_true
+    fact: separator.configured
+
+  - id: connectivity
+    label: Correct connectivity
+    marks: 15
+    description: The feed enters the separator; vapour and liquid outlets lead to product streams.
+    check: is_true
+    fact: separator.connected
+
+  - id: converged
+    label: Simulation convergence
+    marks: 10
+    check: is_true
+    fact: converged
+
+  - id: equilibrium
+    label: Phase equilibrium validation
+    marks: 10
+    description: Vapour fraction and phase compositions agree with an independent flash of your feed using your own property package.
+    check: all
+    depends_on: [converged]
+    items:
+      - id: vapor_fraction
+        label: Vapour fraction
+        check: tolerance
+        fact: flash.vapor_fraction
+        expected_fact: flash.ref.vapor_fraction
+        tolerance: 0.005
+      - id: vapor_x
+        label: Methanol mole fraction in vapour
+        check: tolerance
+        fact: flash.vapor.x_key
+        expected_fact: flash.ref.vapor.x_key
+        tolerance: 0.002
+        params: { allow_absent: true }
+      - id: liquid_x
+        label: Methanol mole fraction in liquid
+        check: tolerance
+        fact: flash.liquid.x_key
+        expected_fact: flash.ref.liquid.x_key
+        tolerance: 0.002
+        params: { allow_absent: true }
+
+  - id: material_balance
+    label: Material balance
+    marks: 10
+    description: Overall mass and methanol balances close within 0.1 %.
+    check: all
+    depends_on: [converged]
+    items:
+      - id: mass
+        label: Overall mass balance
+        check: tolerance
+        fact: mass_balance.error_pct
+        expected: 0
+        unit: "%"
+        tolerance: 0.1
+      - id: key
+        label: Methanol balance
+        check: tolerance
+        fact: component_balance.key_error_pct
+        expected: 0
+        unit: "%"
+        tolerance: 0.1

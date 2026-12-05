@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 340" width="640" height="340"><defs><marker id="a" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#111"/></marker></defs><style>text{font-family:Helvetica,Arial,sans-serif;font-size:13px;fill:#111}.t{font-weight:700;font-size:12px;letter-spacing:.06em}.d{stroke:#111;stroke-width:1;marker-start:url(#a);marker-end:url(#a)}.e{stroke:#111;stroke-width:.8}.c{stroke:#666;stroke-width:1;stroke-dasharray:12 3 2 3}.h{fill:none;stroke:#444;stroke-width:1.2;stroke-dasharray:5 3}.s{fill:#e8f6fb;stroke:#111;stroke-width:2}.w{fill:#fff;stroke:#111;stroke-width:2}</style>
+<rect width="640" height="340" fill="#fff"/>
+<text x="20" y="24" class="t">CAD-32 · 8-BOLT FLANGE · ALL DIMENSIONS IN mm</text>
+<text x="40" y="52" class="t">TOP VIEW</text>
+<circle cx="170" cy="185" r="90.0" class="s"/><circle cx="170" cy="185" r="40.5" class="w"/>
+<circle cx="170" cy="185" r="72.0" fill="none" class="c"/>
+<line x1="65" y1="185" x2="275" y2="185" class="c"/><line x1="170" y1="80" x2="170" y2="290" class="c"/>
+<circle cx="242.0" cy="185.0" r="7.2" class="w"/>
+<circle cx="220.9" cy="134.1" r="7.2" class="w"/>
+<circle cx="170.0" cy="113.0" r="7.2" class="w"/>
+<circle cx="119.1" cy="134.1" r="7.2" class="w"/>
+<circle cx="98.0" cy="185.0" r="7.2" class="w"/>
+<circle cx="119.1" cy="235.9" r="7.2" class="w"/>
+<circle cx="170.0" cy="257.0" r="7.2" class="w"/>
+<circle cx="220.9" cy="235.9" r="7.2" class="w"/>
+<line x1="80.0" y1="295.0" x2="260.0" y2="295.0" class="d"/><text x="154.0" y="313.0">Ø200</text>
+<text x="156" y="190">Ø90</text>
+<line x1="221.1" y1="133.9" x2="290" y2="75" class="e"/><text x="294" y="73">PCD Ø160</text>
+<text x="294" y="91">8× Ø16 THRU, EQ. SP. 45°</text>
+<text x="400" y="52" class="t">SIDE VIEW</text>
+<rect x="400" y="175" width="180.0" height="18.0" class="s"/>
+<line x1="449.5" y1="175" x2="449.5" y2="193.0" class="h"/><line x1="530.5" y1="175" x2="530.5" y2="193.0" class="h"/><line x1="410.8" y1="175" x2="410.8" y2="193.0" class="h"/><line x1="425.2" y1="175" x2="425.2" y2="193.0" class="h"/><line x1="554.8" y1="175" x2="554.8" y2="193.0" class="h"/><line x1="569.2" y1="175" x2="569.2" y2="193.0" class="h"/>
+<line x1="490.0" y1="155" x2="490.0" y2="213.0" class="c"/>
+<line x1="602.0" y1="175.0" x2="602.0" y2="193.0" class="d"/><line x1="580.0" y1="175.0" x2="608.0" y2="175.0" class="e"/><line x1="580.0" y1="193.0" x2="608.0" y2="193.0" class="e"/><text x="610.0" y="189.0">20</text>
+</svg>

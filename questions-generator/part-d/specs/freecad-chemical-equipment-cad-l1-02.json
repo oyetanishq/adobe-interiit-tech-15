@@ -1,0 +1,36 @@
+{
+ "reference": {
+  "kind": "shaft",
+  "sections": [
+   [
+    50,
+    80
+   ],
+   [
+    35,
+    120
+   ]
+  ]
+ },
+ "alternates": {},
+ "traps": {
+  "step_at_120": {
+   "spec": {
+    "kind": "shaft",
+    "sections": [
+     [
+      50,
+      120
+     ],
+     [
+      35,
+      80
+     ]
+    ]
+   },
+   "loses": [
+    "volume"
+   ]
+  }
+ }
+}

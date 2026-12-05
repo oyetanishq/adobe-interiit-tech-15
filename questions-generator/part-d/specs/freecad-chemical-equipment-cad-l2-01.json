@@ -1,0 +1,36 @@
+{
+ "reference": {
+  "kind": "bracket",
+  "length": 120,
+  "height": 80,
+  "width": 50,
+  "base_t": 10,
+  "leg_t": 10,
+  "hole_d": 8,
+  "hole_offsets": [
+   40,
+   100
+  ]
+ },
+ "alternates": {},
+ "traps": {
+  "holes_shifted": {
+   "spec": {
+    "kind": "bracket",
+    "length": 120,
+    "height": 80,
+    "width": 50,
+    "base_t": 10,
+    "leg_t": 10,
+    "hole_d": 8,
+    "hole_offsets": [
+     30,
+     90
+    ]
+   },
+   "loses": [
+    "hole_position"
+   ]
+  }
+ }
+}

@@ -1,0 +1,99 @@
+id: freecad-chemical-equipment-cad-l2-02
+version: 1
+title: Sensor Mounting Bracket
+discipline: mechanical
+software: freecad
+difficulty: beginner-intermediate
+summary: Model an L-bracket 80 × 50 × 30 mm with 6 mm plates and two Ø6 mm holes in the base.
+submission:
+  formats: [.fcstd]
+  max_size_mb: 20
+facts: freecad.bracket
+
+given:
+  columns: [Parameter, Value]
+  rows:
+    - ["Base length", "80 mm"]
+    - ["Leg height (overall)", "50 mm"]
+    - ["Width", "30 mm"]
+    - ["Plate thickness", "6 mm (base and leg)"]
+    - ["Holes", "2 × Ø6 mm through the base, on its centreline"]
+    - ["Hole positions", "30 mm and 70 mm from the leg's outer face"]
+
+expected_outputs:
+  columns: [Quantity, Expected]
+  rows:
+    - [Volume, ≈ 21 980.7 mm³]
+
+constraints:
+  - Model in millimetres with a single PartDesign Body.
+  - Both holes go vertically through the base, on the base's centreline across the width.
+  - All sketches fully constrained (graded).
+  - Build the solid from sketch-based features (pads, pockets, revolutions, holes, patterns); no Part-workbench primitives or imported geometry.
+  - Submit the native FreeCAD document (.FCStd).
+
+rubric:
+  - id: size
+    label: Overall size
+    marks: 15
+    check: all
+    items:
+      - { id: length, label: Length, check: tolerance, fact: bracket.length_mm, expected: 80, unit: mm, tolerance: 0.1 }
+      - { id: height, label: Height, check: tolerance, fact: bracket.height_mm, expected: 50, unit: mm, tolerance: 0.1 }
+      - { id: width, label: Width, check: tolerance, fact: bracket.width_mm, expected: 30, unit: mm, tolerance: 0.1 }
+
+  - id: thickness
+    label: Plate thickness
+    marks: 15
+    check: all
+    items:
+      - { id: base, label: Base thickness, check: tolerance, fact: bracket.base_thickness_mm, expected: 6, unit: mm, tolerance: 0.1 }
+      - { id: leg, label: Leg thickness, check: tolerance, fact: bracket.leg_thickness_mm, expected: 6, unit: mm, tolerance: 0.1 }
+
+  - id: hole_diameter
+    label: Hole diameters
+    marks: 10
+    check: list_within
+    fact: bracket.hole_diameters_mm
+    expected: [6, 6]
+    unit: mm
+    tolerance: 0.05
+
+  - id: hole_position
+    label: Hole positions
+    marks: 20
+    check: all
+    items:
+      - { id: offsets, label: Distances from the leg face, check: list_within, fact: bracket.hole_offsets_mm, expected: [30, 70], unit: mm, tolerance: 0.2 }
+      - { id: spacing, label: Hole spacing, check: tolerance, fact: bracket.hole_spacing_mm, expected: 40, unit: mm, tolerance: 0.2 }
+      - { id: centred, label: On the base centreline, check: is_true, fact: bracket.holes_centred }
+      - { id: vertical, label: Vertical through the base, check: is_true, fact: bracket.holes_vertical }
+
+  - id: volume
+    label: Volume
+    marks: 10
+    check: tolerance
+    fact: solid.volume_mm3
+    expected: 21980.7
+    unit: mm³
+    description: Catches a step, hole or wall in the wrong place that the other checks can miss.
+    tolerance: 22
+
+  - id: valid
+    label: Valid solid geometry
+    marks: 10
+    check: is_true
+    fact: solid.valid
+
+  - id: features
+    label: Feature history
+    marks: 10
+    description: One PartDesign Body built from sketch-based features.
+    check: is_true
+    fact: features.ok
+
+  - id: sketches
+    label: Fully constrained sketches
+    marks: 10
+    check: is_true
+    fact: sketches.ok

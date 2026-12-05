@@ -1,0 +1,54 @@
+{
+ "reference": {
+  "compounds": [
+   "Methanol",
+   "Water"
+  ],
+  "package": "NRTL",
+  "feeds": [
+   {
+    "tag": "Feed",
+    "t_c": 85,
+    "p_kpa": 101.325,
+    "kmol_h": {
+     "Methanol": 30,
+     "Water": 70
+    }
+   }
+  ],
+  "unit": {
+   "kind": "separator",
+   "tag": "V-100"
+  }
+ },
+ "alternates": {},
+ "traps": {
+  "raoult": {
+   "spec": {
+    "compounds": [
+     "Methanol",
+     "Water"
+    ],
+    "package": "Raoult",
+    "feeds": [
+     {
+      "tag": "Feed",
+      "t_c": 85,
+      "p_kpa": 101.325,
+      "kmol_h": {
+       "Methanol": 30,
+       "Water": 70
+      }
+     }
+    ],
+    "unit": {
+     "kind": "separator",
+     "tag": "V-100"
+    }
+   },
+   "loses": [
+    "property_package"
+   ]
+  }
+ }
+}

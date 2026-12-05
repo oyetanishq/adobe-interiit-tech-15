@@ -1,0 +1,77 @@
+{
+ "reference": {
+  "compounds": [
+   "Benzene",
+   "Toluene"
+  ],
+  "package": "PengRobinson",
+  "feeds": [
+   {
+    "tag": "Feed",
+    "t_c": 95,
+    "p_kpa": 101.325,
+    "kmol_h": {
+     "Benzene": 50,
+     "Toluene": 50
+    }
+   }
+  ],
+  "unit": {
+   "kind": "separator",
+   "tag": "V-100"
+  }
+ },
+ "alternates": {
+  "raoult": {
+   "compounds": [
+    "Benzene",
+    "Toluene"
+   ],
+   "package": "Raoult",
+   "feeds": [
+    {
+     "tag": "Feed",
+     "t_c": 95,
+     "p_kpa": 101.325,
+     "kmol_h": {
+      "Benzene": 50,
+      "Toluene": 50
+     }
+    }
+   ],
+   "unit": {
+    "kind": "separator",
+    "tag": "V-100"
+   }
+  }
+ },
+ "traps": {
+  "feed_85c": {
+   "spec": {
+    "compounds": [
+     "Benzene",
+     "Toluene"
+    ],
+    "package": "PengRobinson",
+    "feeds": [
+     {
+      "tag": "Feed",
+      "t_c": 85,
+      "p_kpa": 101.325,
+      "kmol_h": {
+       "Benzene": 50,
+       "Toluene": 50
+      }
+     }
+    ],
+    "unit": {
+     "kind": "separator",
+     "tag": "V-100"
+    }
+   },
+   "loses": [
+    "feed"
+   ]
+  }
+ }
+}

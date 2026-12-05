@@ -1,0 +1,33 @@
+{
+ "reference": {
+  "kind": "shaft",
+  "sections": [
+   [
+    30,
+    60
+   ],
+   [
+    20,
+    40
+   ]
+  ]
+ },
+ "alternates": {},
+ "traps": {
+  "plain_rod": {
+   "spec": {
+    "kind": "shaft",
+    "sections": [
+     [
+      30,
+      100
+     ]
+    ]
+   },
+   "loses": [
+    "section2",
+    "volume"
+   ]
+  }
+ }
+}

@@ -1,0 +1,2 @@
+skill_id,label,domain,description,level,tier,n_resources,n_units,n_resource_types,minutes_total,n_text_pages,n_text_sources
+equipment_cad,Equipment modelling in CAD (FreeCAD),design,"Model process equipment parts (shafts, brackets, flanges) as constrained, sketch-based solids in FreeCAD PartDesign.",2,extended,1,7,1,240,0,0

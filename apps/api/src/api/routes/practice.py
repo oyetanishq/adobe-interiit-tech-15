@@ -463,6 +463,21 @@ def attempt(attempt_id: int, user: CurrentStudent, db: Db) -> dict[str, Any]:
     return engine.to_json(out)
 
 
+@router.get("/attempts/{attempt_id}/preview")
+def attempt_preview(attempt_id: int, user: CurrentStudent, db: Db) -> Response:
+    """The 3D model of the student's own graded CAD submission, as STL (the grader drops it after a while: 404)."""
+    a = db.execute("SELECT grader_token FROM attempts WHERE id = %s AND user_id = %s", (attempt_id, user["id"])).fetchone()
+    if a is None or not a["grader_token"]:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Unknown attempt")
+    try:
+        resp = grader.preview(a["grader_token"])
+    except grader.GraderError as exc:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, str(exc)) from None
+    if resp.status_code != 200:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "The 3D preview is no longer available")
+    return Response(resp.content, media_type="model/stl", headers={"Cache-Control": "private, max-age=3600"})
+
+
 def _story_help(db: Db, uid: int, a: dict[str, Any]) -> dict[str, Any] | None:
     """A story chapter's run or submit that missed: what differs on the sample, the known mistake it matches, and
     the hints revealed so far (api/stories.py)."""

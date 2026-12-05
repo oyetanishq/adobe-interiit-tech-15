@@ -1,0 +1,57 @@
+{
+ "reference": {
+  "compounds": [
+   "Benzene",
+   "Toluene"
+  ],
+  "package": "PengRobinson",
+  "feeds": [
+   {
+    "tag": "Feed",
+    "t_c": 30,
+    "p_kpa": 101.325,
+    "kmol_h": {
+     "Benzene": 50,
+     "Toluene": 50
+    }
+   }
+  ],
+  "unit": {
+   "kind": "heater",
+   "tag": "E-100",
+   "outlet_c": 85
+  }
+ },
+ "alternates": {},
+ "traps": {
+  "feed_30_70": {
+   "spec": {
+    "compounds": [
+     "Benzene",
+     "Toluene"
+    ],
+    "package": "PengRobinson",
+    "feeds": [
+     {
+      "tag": "Feed",
+      "t_c": 30,
+      "p_kpa": 101.325,
+      "kmol_h": {
+       "Benzene": 30,
+       "Toluene": 70
+      }
+     }
+    ],
+    "unit": {
+     "kind": "heater",
+     "tag": "E-100",
+     "outlet_c": 85
+    }
+   },
+   "loses": [
+    "feed",
+    "duty"
+   ]
+  }
+ }
+}

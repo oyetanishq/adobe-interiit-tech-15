@@ -1,0 +1,41 @@
+{
+ "reference": {
+  "kind": "flange",
+  "od": 150,
+  "bore": 60,
+  "t": 15,
+  "holes": 6,
+  "hole_d": 12,
+  "pcd": 115
+ },
+ "alternates": {
+  "rotated": {
+   "kind": "flange",
+   "od": 150,
+   "bore": 60,
+   "t": 15,
+   "holes": 6,
+   "hole_d": 12,
+   "pcd": 115,
+   "start_deg": 30
+  }
+ },
+ "traps": {
+  "four_holes": {
+   "spec": {
+    "kind": "flange",
+    "od": 150,
+    "bore": 60,
+    "t": 15,
+    "holes": 4,
+    "hole_d": 12,
+    "pcd": 115
+   },
+   "loses": [
+    "hole_diameter",
+    "symmetry",
+    "volume"
+   ]
+  }
+ }
+}

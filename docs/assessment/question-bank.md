@@ -75,6 +75,13 @@ agreed with the written items' example marks. The seed now holds 4,132 items, 73
 **Added 5 Dec 2026 (docs/assessment/practice-library.md):** the Practice page lists every item, with search and filters. MCQs
 the student hasn't met are listed but asked only in a check; met ones can be reviewed and answered again as practice.
 
+**Added 6 Dec 2026 (docs/sim-practicals/README.md):** 18 Chemical practicals for the three graders that had none,
+two per level each: 6 DWSIM flowsheets (`chemical_simulation.steady_state_flowsheet_simulation`), 6 FreeCAD parts
+(`chemical_design.equipment_cad`, a new topic on the design track) and 6 OpenFOAM cases
+(`chemical_cfd.cfd_setup_openfoam`, `chemical_cfd.cfd_flow_cases`). Built by `questions-generator/part-d/`: every
+reference scores 100 in the real engine, and each task has a wrong answer that loses the marks it should. The
+reference files go into the seed as base64. The seed now holds 4,150 items. Restart the grader.
+
 **Gap:** AI-ML is nearly complete (Foundations 9 of 12 topics). The other domains' Foundations tracks are thin:
 SDE 3 of 14, CBF 2 of 9, Chemical 2 of 15. Generating for those next would make the skill check and the module
 checks cover the start of every roadmap.

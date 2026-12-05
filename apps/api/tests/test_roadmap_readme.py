@@ -43,8 +43,8 @@ def hm(minutes: int) -> str:
 
 def test_step_1_counts() -> None:
     k = kb()
-    assert (len(k.skills), len(k.topics), len(k.modules), len(k.edges), len(k.courses)) == (102, 481, 1767, 326, 101)
-    assert "102 skills, 481 topics, 1,767 modules,\n326 prerequisite edges between topics and 101 courses" in README.read_text()
+    assert (len(k.skills), len(k.topics), len(k.modules), len(k.edges), len(k.courses)) == (102, 482, 1771, 326, 101)
+    assert "102 skills, 482 topics, 1,771 modules,\n326 prerequisite edges between topics and 101 courses" in README.read_text()
 
 
 def test_steps_2_to_5_the_goal_modules_and_their_classes() -> None:

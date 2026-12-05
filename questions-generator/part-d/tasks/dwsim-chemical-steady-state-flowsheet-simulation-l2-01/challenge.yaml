@@ -1,0 +1,102 @@
+id: dwsim-chemical-steady-state-flowsheet-simulation-l2-01
+version: 1
+title: Heating a Water Stream
+discipline: chemical
+software: dwsim
+difficulty: beginner-intermediate
+summary: Heat 2000 kg/h of water from 20 °C to 90 °C in a DWSIM heater and find the duty.
+submission:
+  formats: [.dwxmz, .dwxml]
+  max_size_mb: 20
+facts: dwsim.heater
+grading:
+  feed_temperature_c: 20
+  outlet_temperature_c: 90
+
+given:
+  columns: [Parameter, Value]
+  rows:
+    - [Compound, Water]
+    - [Property package, Steam Tables (IAPWS-IF97)]
+    - [Feed, "2000 kg/h at 20 °C, 1 atm"]
+    - [Heater outlet temperature, 90 °C]
+    - [Pressure drop, None]
+
+expected_outputs:
+  columns: [Quantity, Expected]
+  rows:
+    - [Outlet temperature, 90 °C]
+    - [Heat duty, From your flowsheet]
+
+constraints:
+  - Use Water as the only compound and the Steam Tables property package.
+  - Use one Heater, specified by its outlet temperature (or a 70 K temperature rise), with no pressure drop.
+  - Connect an energy stream to the Heater.
+  - Submit the flowsheet saved from DWSIM (.dwxmz or .dwxml).
+
+rubric:
+  - id: compounds
+    label: Correct compound selection
+    marks: 10
+    check: set_equals
+    fact: compounds
+    expected: [Water]
+
+  - id: property_package
+    label: Property package selection
+    marks: 10
+    check: one_of
+    fact: property_package
+    expected: [steam-tables]
+    params:
+      display: [Steam Tables]
+
+  - id: feed
+    label: Correct feed configuration
+    marks: 15
+    description: 2000 kg/h at 20 °C and 1 atm.
+    check: match_streams
+    fact: feeds
+    expected:
+      - { mass_flow_kg_h: [2000, 1], temperature_c: [20, 0.2], pressure_kpa: [101.325, 0.5] }
+
+  - id: heater
+    label: Heater specification
+    marks: 15
+    description: One Heater, specified by an outlet temperature of 90 °C.
+    check: is_true
+    fact: heater.configured
+
+  - id: connectivity
+    label: Correct connectivity
+    marks: 15
+    description: The feed enters the Heater; its outlet is a product stream.
+    check: is_true
+    fact: heater.connected
+
+  - id: converged
+    label: Simulation convergence
+    marks: 10
+    check: is_true
+    fact: converged
+
+  - id: outlet_temperature
+    label: Outlet temperature
+    marks: 10
+    check: tolerance
+    fact: heater.outlet.temperature_c
+    expected: 90
+    unit: °C
+    tolerance: 0.2
+    depends_on: [converged]
+
+  - id: duty
+    label: Heat duty
+    marks: 15
+    description: Q = ṁ (h_out − h_in), from Steam Tables.
+    check: tolerance
+    fact: heater.duty_kw
+    expected: 162.77
+    unit: kW
+    tolerance: 1.5
+    depends_on: [converged]

@@ -1,0 +1,54 @@
+{
+ "reference": {
+  "compounds": [
+   "Water"
+  ],
+  "package": "SteamTables",
+  "feeds": [
+   {
+    "tag": "Feed",
+    "t_c": 20,
+    "p_kpa": 101.325,
+    "kg_h": {
+     "Water": 2000
+    }
+   }
+  ],
+  "unit": {
+   "kind": "heater",
+   "tag": "E-100",
+   "outlet_c": 90
+  }
+ },
+ "alternates": {},
+ "traps": {
+  "outlet_80c": {
+   "spec": {
+    "compounds": [
+     "Water"
+    ],
+    "package": "SteamTables",
+    "feeds": [
+     {
+      "tag": "Feed",
+      "t_c": 20,
+      "p_kpa": 101.325,
+      "kg_h": {
+       "Water": 2000
+      }
+     }
+    ],
+    "unit": {
+     "kind": "heater",
+     "tag": "E-100",
+     "outlet_c": 80
+    }
+   },
+   "loses": [
+    "heater",
+    "outlet_temperature",
+    "duty"
+   ]
+  }
+ }
+}

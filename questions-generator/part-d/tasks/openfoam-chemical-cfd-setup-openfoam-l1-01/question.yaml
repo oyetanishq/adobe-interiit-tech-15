@@ -1,0 +1,20 @@
+id: openfoam-chemical-cfd-setup-openfoam-l1-01
+type: openfoam
+version: 1
+title: Fix the Lid-Driven Cavity
+skill: chemical_cfd
+topic: cfd_setup_openfoam
+software: openfoam
+module_id: chemical_cfd.cfd_setup_openfoam.tutorial_guide_1_1_getting_started
+objective: Read an OpenFOAM case's dictionaries, find the boundary condition and property that are wrong, and fix them so the case reproduces a benchmark.
+cognitive_action: analyze
+references:
+- name: OpenFOAM Tutorial Guide
+  url: https://www.openfoam.com/documentation/tutorial-guide
+- name: "Ghia, Ghia and Shin (1982), High-Re solutions for incompressible flow using the Navier-Stokes equations and a multigrid method, J. Comput. Phys. 48, 387-411"
+  url: https://doi.org/10.1016/0021-9991(82)90058-4
+files:
+  statement: statement.md
+  challenge: challenge.yaml
+  editorial: editorial.md
+  solution: reference/solution.zip

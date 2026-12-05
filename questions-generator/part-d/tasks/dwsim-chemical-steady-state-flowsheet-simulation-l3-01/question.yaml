@@ -1,0 +1,18 @@
+id: dwsim-chemical-steady-state-flowsheet-simulation-l3-01
+type: dwsim
+version: 1
+title: Flashing a Benzene–Toluene Feed
+skill: chemical_simulation
+topic: steady_state_flowsheet_simulation
+software: dwsim
+module_id: chemical_simulation.steady_state_flowsheet_simulation.unit_operations_dwsim_user_guide_part_1_of_2
+objective: Model an isothermal flash of a near-ideal binary and check its vapour fraction and phase compositions against an independent equilibrium calculation.
+cognitive_action: analyze
+references:
+- name: DWSIM User Guide
+  url: https://dwsim.org/help/main/
+files:
+  statement: statement.md
+  challenge: challenge.yaml
+  editorial: editorial.md
+  solution: reference/solution.dwxmz

@@ -1,0 +1,73 @@
+id: openfoam-chemical-cfd-flow-cases-l3-02
+version: 1
+title: Viscous Oil Between Plates
+discipline: mechanical
+software: openfoam
+difficulty: intermediate
+summary: Simulate a viscous oil in a 2 m channel at Re = 50 with at least 30 cells across, and validate the result.
+submission: { formats: [.zip], max_size_mb: 20 }
+facts: openfoam.channel
+engine: { solvers: [simpleFoam], max_cells: 50000, fields: [U, p] }
+grading:
+  steady: true
+  height: 0.1
+  nu: 0.0001
+  u_mean: 0.05
+  profile_x: 1.8
+  fit_x: [1.2, 1.9]
+  min_cells_across: 30
+  patches:
+    inlet: { U: { types: [fixedValue], value: [0.05, 0, 0] }, p: { types: [zeroGradient] } }
+    outlet: { U: { types: [zeroGradient, inletOutlet] }, p: { types: [fixedValue], value: 0 } }
+    walls: { U: { types: [noSlip, fixedValue], value: [0, 0, 0], value_for: [fixedValue] }, p: { types: [zeroGradient] } }
+    frontAndBack: { U: { types: [empty] }, p: { types: [empty] } }
+
+given:
+  columns: [Parameter, Value]
+  rows:
+    - [Channel, "2 m long, h = 0.1 m between the plates (2-D)"]
+    - [Kinematic viscosity ν, "1.0 × 10⁻⁴ m²/s"]
+    - [Mean (inlet) velocity, "0.05 m/s, uniform at the inlet"]
+    - [Reynolds number, "Re = U·h/ν = 50"]
+    - [Mesh, "at least 30 cells across the height, one cell in z"]
+    - [Patch names, "inlet, outlet, walls (top and bottom), frontAndBack (empty)"]
+
+expected_outputs:
+  columns: [Quantity, Expected]
+  rows:
+    - [Velocity profile at x = 1.8 m, "u(y) = 6 U (y/h)(1 − y/h), u_max = 0.075 m/s"]
+    - [Pressure gradient, "dp/dx = −12 ν U / h² = -0.006 m/s² (kinematic)"]
+
+constraints:
+  - "Solver: simpleFoam, laminar (simulationType laminar). Run until the residuals fall below 1e-5 or residualControl stops the run."
+  - "Inlet: fixed uniform velocity; outlet: fixed pressure p = 0; walls: no-slip."
+  - "Use exactly the patch names above. At most 50 000 cells."
+  - "Upload a .zip of the case folder (0/, constant/, system/). No function objects, coded or #codeStream entries, or libs."
+
+rubric:
+  - id: solver
+    label: Solver and flow model
+    marks: 10
+    check: all
+    items:
+      - { id: app, label: Solver, check: one_of, fact: case.solver, expected: [simpleFoam] }
+      - { id: laminar, label: Laminar, check: is_true, fact: case.laminar }
+  - id: mesh
+    label: Mesh quality and resolution
+    marks: 10
+    check: all
+    items:
+      - { id: ok, label: checkMesh, check: is_true, fact: mesh.ok }
+      - { id: res, label: Cells across the channel, check: is_true, fact: mesh.resolution_ok }
+  - { id: bcs, label: Boundary conditions, marks: 20, check: is_true, fact: bcs.ok, description: "Uniform inlet velocity, fixed outlet pressure, no-slip walls, empty front/back." }
+  - { id: nu, label: "Kinematic viscosity (Re = 50)", marks: 10, check: tolerance, fact: props.nu, expected: 0.0001, unit: m²/s, tolerance: 1.0e-07 }
+  - id: converged
+    label: Converged steady solution
+    marks: 10
+    check: all
+    items:
+      - { id: done, label: Completed, check: is_true, fact: run.completed }
+      - { id: conv, label: Converged, check: is_true, fact: run.converged }
+  - { id: profile, label: Velocity profile vs analytical, marks: 20, check: tolerance, fact: profile.max_error_pct, expected: 0, unit: "%", tolerance: 2, depends_on: [converged], description: "Largest deviation from the parabola at x = 1.8 m, within 2 % of u_max." }
+  - { id: dpdx, label: Pressure gradient vs analytical, marks: 10, check: tolerance, fact: flow.dpdx_error_pct, expected: 0, unit: "%", tolerance: 2, depends_on: [converged], description: "dp/dx fitted between x = 1.2 and 1.9 m along the centreline." }
+  - { id: mass, label: Mass conservation, marks: 10, check: tolerance, fact: mass.imbalance_pct, expected: 0, unit: "%", tolerance: 0.1, depends_on: [converged], description: "Inlet and outlet volume fluxes agree." }

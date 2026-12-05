@@ -1,0 +1,8 @@
+unit_id,resource_name,skill_area,resource_type,section,skill_id,is_primary,confidence,map_method,minutes,minutes_attributed,difficulty,role,url,url_status,extra_urls,content_scope,content_files,content_words
+CHE-107-01,FreeCAD Wiki tutorials (CAD),,Tutorials,Getting Started,equipment_cad,1,high,explicit,30,30,Beginner,,https://wiki.freecad.org/Getting_started,Existing link,,unit id,0,0
+CHE-107-02,FreeCAD Wiki tutorials (CAD),,Tutorials,Basic Sketcher Tutorial,equipment_cad,1,high,explicit,45,45,Beginner,,https://wiki.freecad.org/Basic_Sketcher_Tutorial,Existing link,,unit id,0,0
+CHE-107-03,FreeCAD Wiki tutorials (CAD),,Tutorials,Creating a Simple Part with PartDesign,equipment_cad,1,high,explicit,60,60,Beginner,,https://wiki.freecad.org/Creating_a_simple_part_with_PartDesign,Existing link,,unit id,0,0
+CHE-107-04,FreeCAD Wiki tutorials (CAD),,Tutorials,Basic Part Design Tutorial,equipment_cad,1,high,explicit,60,60,Intermediate,,https://wiki.freecad.org/Basic_Part_Design_Tutorial,Existing link,,unit id,0,0
+CHE-107-05,FreeCAD Wiki tutorials (CAD),,Tutorials,PartDesign Revolution,equipment_cad,1,high,explicit,15,15,Intermediate,,https://wiki.freecad.org/PartDesign_Revolution,Existing link,,unit id,0,0
+CHE-107-06,FreeCAD Wiki tutorials (CAD),,Tutorials,PartDesign Hole,equipment_cad,1,high,explicit,15,15,Intermediate,,https://wiki.freecad.org/PartDesign_Hole,Existing link,,unit id,0,0
+CHE-107-07,FreeCAD Wiki tutorials (CAD),,Tutorials,PartDesign PolarPattern,equipment_cad,1,high,explicit,15,15,Intermediate,,https://wiki.freecad.org/PartDesign_PolarPattern,Existing link,,unit id,0,0

@@ -1,0 +1,18 @@
+id: dwsim-chemical-steady-state-flowsheet-simulation-l1-01
+type: dwsim
+version: 1
+title: Mixing Hot and Cold Water
+skill: chemical_simulation
+topic: steady_state_flowsheet_simulation
+software: dwsim
+module_id: chemical_simulation.steady_state_flowsheet_simulation.compound_creator_dwsim_user_guide_process_modeli
+objective: Build a two-feed mixer flowsheet in DWSIM and read the mixed stream's flow and temperature from the solved flowsheet.
+cognitive_action: apply
+references:
+- name: DWSIM User Guide
+  url: https://dwsim.org/help/main/
+files:
+  statement: statement.md
+  challenge: challenge.yaml
+  editorial: editorial.md
+  solution: reference/solution.dwxmz

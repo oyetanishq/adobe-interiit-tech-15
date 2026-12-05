@@ -49,7 +49,7 @@ calls, so a roadmap is always rebuilt from the same four inputs.
 
 **1. Load the knowledge base.** `load_kb("seed")` reads the files and rejects a broken seed with a
 named error (an unknown topic, a prerequisite cycle, an elective that names no slot). The test
-catalogue, the original SDE catalogue plus the four domains, has 102 skills, 481 topics, 1,767 modules,
+catalogue, the original SDE catalogue plus the four domains, has 102 skills, 482 topics, 1,771 modules,
 326 prerequisite edges between topics and 101 courses. From the
 topic edges it derives which module blocks which: inside a topic each module needs the one before
 it, and an edge between topics attaches to the first module of the later topic.
@@ -455,9 +455,9 @@ student as fact yet. This is the shipped seed (`data/knowledge_base/`), not the 
 
 | Data | State |
 | --- | --- |
-| Domains, skills, topics | 4 domains (aiml, cbf, chemical, sde) with 67 skills and 340 topics, generated from the skill graphs (`scripts/skill_graph_to_seed.py`) |
+| Domains, skills, topics | 4 domains (aiml, cbf, chemical, sde) with 67 skills and 341 topics, generated from the skill graphs (`scripts/skill_graph_to_seed.py`; chemical's FreeCAD topic from `scripts/domain_extras/`) |
 | Goals | Per domain its career goals (18 in all, `goals.json`, from goals-to-modules by `scripts/goals_to_seed.py`) and "Just the basics", its always-on Foundations track; the student adds tracks on top (10 or 11 per domain), at Basics, Working or Full (`docs/roadmap/career-goals.md`). Goals and tracks are drafts for review; a goal's topic takes the importance its source gave it, and an add-on is at most SHOULD |
-| Modules | 1,476, from the sources each domain's graph lists |
+| Modules | 1,480, from the sources each domain's graph lists |
 | Prerequisite edges | 228 between topics, generated with the graphs, not reviewed |
 | Calendar | The 2025-26 calendars, with the institute's name and fest names removed. 2026-27 to 2028-29 are assumed: drafted from 2025-26, each later year's recess moved around Dussehra or Holi. Holidays: 2027's are the government's official list (DoPT, 16 July 2026), 2028's and early 2029's are projected from public holiday calendars, with moon-sighting dates marked tentative |
 | Courses | B.Tech Chemical, semesters 1 to 8, with anonymised codes: 42 core courses, 16 elective slots with their 30 listed options, honours projects and the summer term. Credits match the published totals (460, or 480 with honours). The 7 open electives are placeholders; language and management courses have no option list in the source |

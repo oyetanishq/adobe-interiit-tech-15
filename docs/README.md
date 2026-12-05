@@ -10,6 +10,7 @@ docs/
 ├── roadmap/           goals, domains, tracks and how the plan is scheduled
 ├── guidance-goals/    goals we guide but don't track: UPSC, startup, MS / PhD, MBA
 ├── assessment/        questions, checks, practice and the AI interviewer
+├── sim-practicals/    the first DWSIM, FreeCAD and OpenFOAM practicals
 ├── community/         Study Circles, video calls and the proactive buddy
 ├── personalisation/   the mastery model, trade-offs, and the strategy report
 ├── research-report/   the research report and build blueprint (LaTeX)
@@ -43,6 +44,12 @@ docs/
 | File | What it is |
 | --- | --- |
 | [README.md](guidance-goals/README.md) | **Built.** UPSC, startup, MS abroad / PhD and MBA / CAT as guidance-only goals, with what the buddy can and cannot verify |
+
+## sim-practicals/
+
+| File | What it is |
+| --- | --- |
+| [README.md](sim-practicals/README.md) | The first DWSIM, FreeCAD and OpenFOAM practicals, 6 each: what they check and how they were built (`questions-generator/part-d/`) |
 
 ## assessment/
 

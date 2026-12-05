@@ -1,0 +1,29 @@
+{
+ "reference": {
+  "kind": "cavity",
+  "size": 0.1,
+  "lid": 0.01,
+  "nu": 1e-05,
+  "cells": 40,
+  "dt": 0.2,
+  "end": 100.0
+ },
+ "alternates": {},
+ "traps": {
+  "stopped_at_10s": {
+   "spec": {
+    "kind": "cavity",
+    "size": 0.1,
+    "lid": 0.01,
+    "nu": 1e-05,
+    "cells": 40,
+    "dt": 0.2,
+    "end": 10.0
+   },
+   "loses": [
+    "u_ghia",
+    "v_ghia"
+   ]
+  }
+ }
+}

@@ -1,0 +1,100 @@
+id: dwsim-chemical-steady-state-flowsheet-simulation-l1-01
+version: 1
+title: Mixing Hot and Cold Water
+discipline: chemical
+software: dwsim
+difficulty: beginner
+summary: Mix a cold and a hot water stream in DWSIM and find the temperature of the combined stream.
+submission:
+  formats: [.dwxmz, .dwxml]
+  max_size_mb: 20
+facts: dwsim.mixer
+
+given:
+  columns: [Parameter, Value]
+  rows:
+    - [Compound, Water]
+    - [Property package, Steam Tables (IAPWS-IF97)]
+    - [Cold feed, "1000 kg/h at 25 °C, 1 atm"]
+    - [Hot feed, "500 kg/h at 80 °C, 1 atm"]
+    - [Unit operation, One Mixer]
+
+expected_outputs:
+  columns: [Quantity, Expected]
+  rows:
+    - [Mixed stream mass flow, From your flowsheet]
+    - [Mixed stream temperature, From your flowsheet]
+
+constraints:
+  - Use Water as the only compound and the Steam Tables property package.
+  - Use one Mixer with both feeds connected and one product stream; no other unit operations.
+  - Submit the flowsheet saved from DWSIM (.dwxmz or .dwxml).
+
+rubric:
+  - id: compounds
+    label: Correct compound selection
+    marks: 10
+    check: set_equals
+    fact: compounds
+    expected: [Water]
+
+  - id: property_package
+    label: Property package selection
+    marks: 10
+    description: Steam Tables, the reference model for pure water.
+    check: one_of
+    fact: property_package
+    expected: [steam-tables]
+    params:
+      display: [Steam Tables]
+
+  - id: feeds
+    label: Correct feed configuration
+    marks: 20
+    description: 1000 kg/h at 25 °C and 500 kg/h at 80 °C, both at 1 atm.
+    check: match_streams
+    fact: feeds
+    expected:
+      - { mass_flow_kg_h: [1000, 1], temperature_c: [25, 0.2], pressure_kpa: [101.325, 0.5] }
+      - { mass_flow_kg_h: [500, 1], temperature_c: [80, 0.2], pressure_kpa: [101.325, 0.5] }
+
+  - id: mixer
+    label: Mixer configuration
+    marks: 10
+    description: One Mixer and no other unit operations.
+    check: is_true
+    fact: mixer.configured
+
+  - id: connectivity
+    label: Correct connectivity
+    marks: 15
+    description: Both feeds enter the Mixer; its outlet is a product stream.
+    check: is_true
+    fact: mixer.connected
+
+  - id: converged
+    label: Simulation convergence
+    marks: 10
+    check: is_true
+    fact: converged
+
+  - id: outlet_flow
+    label: Mixed stream mass flow
+    marks: 10
+    check: tolerance
+    fact: mixer.outlet.mass_flow_kg_h
+    expected: 1500
+    unit: kg/h
+    tolerance: 1
+    depends_on: [converged]
+
+  - id: outlet_temperature
+    label: Mixed stream temperature
+    marks: 15
+    description: The energy balance over the Mixer, solved by DWSIM.
+    check: tolerance
+    fact: mixer.outlet.temperature_c
+    expected: 43.35
+    unit: °C
+    tolerance: 0.3
+    depends_on: [converged]

@@ -1,0 +1,116 @@
+id: freecad-chemical-equipment-cad-l3-02
+version: 1
+title: Eight-Bolt Nozzle Flange
+discipline: mechanical
+software: freecad
+difficulty: intermediate
+summary: Model a 200 mm flange with a Ø90 mm bore and 8 × Ø16 mm bolt holes on a 160 mm pitch circle.
+submission:
+  formats: [.fcstd]
+  max_size_mb: 20
+facts: freecad.flange
+
+given:
+  columns: [Parameter, Value]
+  rows:
+    - ["Outer diameter", "200 mm"]
+    - ["Central bore diameter", "90 mm"]
+    - ["Thickness", "20 mm"]
+    - ["Bolt holes", "8 × Ø16 mm through"]
+    - ["Pitch circle diameter", "160 mm"]
+    - ["Hole spacing", "45° intervals"]
+
+expected_outputs:
+  columns: [Quantity, Expected]
+  rows:
+    - [Volume, 149260π ≈ 468 914.1 mm³]
+
+constraints:
+  - Model in millimetres with a single PartDesign Body.
+  - All holes go through the full thickness, parallel to the flange axis.
+  - All sketches fully constrained (graded).
+  - Build the solid from sketch-based features (pads, pockets, revolutions, holes, patterns); no Part-workbench primitives or imported geometry.
+  - Submit the native FreeCAD document (.FCStd).
+
+rubric:
+  - id: od
+    label: Outer diameter
+    marks: 10
+    check: tolerance
+    fact: flange.outer_diameter_mm
+    expected: 200
+    unit: mm
+    tolerance: 0.1
+
+  - id: bore
+    label: Central bore diameter
+    marks: 10
+    check: tolerance
+    fact: flange.bore_diameter_mm
+    expected: 90
+    unit: mm
+    tolerance: 0.1
+
+  - id: thickness
+    label: Thickness
+    marks: 10
+    check: tolerance
+    fact: flange.thickness_mm
+    expected: 20
+    unit: mm
+    tolerance: 0.1
+
+  - id: hole_diameter
+    label: Hole diameters
+    marks: 10
+    check: list_within
+    fact: flange.hole_diameters_mm
+    expected: [16, 16, 16, 16, 16, 16, 16, 16]
+    unit: mm
+    tolerance: 0.05
+
+  - id: hole_position
+    label: Hole positioning
+    marks: 15
+    check: all
+    items:
+      - { id: pcd, label: Pitch circle diameter, check: tolerance, fact: flange.pcd_mm, expected: 160, unit: mm, tolerance: 0.2 }
+      - { id: on_pcd, label: All holes on the pitch circle, check: is_true, fact: flange.holes_on_pcd }
+      - { id: parallel, label: Holes parallel to axis, check: is_true, fact: flange.holes_parallel }
+
+  - id: symmetry
+    label: Hole count and symmetry
+    marks: 15
+    check: all
+    items:
+      - { id: count, label: Hole count, check: exact, fact: flange.hole_count, expected: 8 }
+      - { id: spacing, label: Equal angular spacing, check: is_true, fact: flange.holes_equally_spaced }
+
+  - id: volume
+    label: Volume
+    marks: 10
+    check: tolerance
+    fact: solid.volume_mm3
+    expected: 468914.1
+    unit: mm³
+    description: Catches a step, hole or wall in the wrong place that the other checks can miss.
+    tolerance: 469
+
+  - id: valid
+    label: Valid solid geometry
+    marks: 5
+    check: is_true
+    fact: solid.valid
+
+  - id: features
+    label: Feature history
+    marks: 5
+    description: One PartDesign Body built from sketch-based features.
+    check: is_true
+    fact: features.ok
+
+  - id: sketches
+    label: Fully constrained sketches
+    marks: 10
+    check: is_true
+    fact: sketches.ok

@@ -1,0 +1,1 @@
+With liquid heat capacities of about 136 J/(mol·K) for benzene and 157 J/(mol·K) for toluene, c_p,mix ≈ 146.5 J/(mol·K), and n = 100 kmol/h = 27.8 mol/s. So Q ≈ 27.8 × 146.5 × 55 ≈ 224 kW. DWSIM's Peng-Robinson enthalpies give 219.94 kW. A feed entered as 30/70 instead of 50/50 still solves but needs 228.3 kW; the grader catches it at the feed and the duty.

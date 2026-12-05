@@ -1,0 +1,30 @@
+{
+ "reference": {
+  "kind": "channel",
+  "length": 2.0,
+  "height": 0.1,
+  "nu": 0.0001,
+  "u_mean": 0.05,
+  "nx": 100,
+  "ny": 30,
+  "iters": 3000
+ },
+ "alternates": {},
+ "traps": {
+  "coarse_mesh": {
+   "spec": {
+    "kind": "channel",
+    "length": 2.0,
+    "height": 0.1,
+    "nu": 0.0001,
+    "u_mean": 0.05,
+    "nx": 100,
+    "ny": 20,
+    "iters": 3000
+   },
+   "loses": [
+    "mesh"
+   ]
+  }
+ }
+}

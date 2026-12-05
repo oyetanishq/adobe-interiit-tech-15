@@ -1,0 +1,33 @@
+{
+ "reference": {
+  "kind": "channel",
+  "length": 1.0,
+  "height": 0.1,
+  "nu": 1e-05,
+  "u_mean": 0.01,
+  "nx": 100,
+  "ny": 20,
+  "iters": 3000
+ },
+ "alternates": {},
+ "traps": {
+  "slip_walls": {
+   "spec": {
+    "kind": "channel",
+    "length": 1.0,
+    "height": 0.1,
+    "nu": 1e-05,
+    "u_mean": 0.01,
+    "nx": 100,
+    "ny": 20,
+    "iters": 3000,
+    "wall_bc": "slip"
+   },
+   "loses": [
+    "bcs",
+    "profile",
+    "dpdx"
+   ]
+  }
+ }
+}

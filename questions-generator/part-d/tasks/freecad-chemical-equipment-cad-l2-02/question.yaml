@@ -1,0 +1,18 @@
+id: freecad-chemical-equipment-cad-l2-02
+type: freecad
+version: 1
+title: Sensor Mounting Bracket
+skill: chemical_design
+topic: equipment_cad
+software: freecad
+module_id: chemical_design.equipment_cad.basic_part_design_tutorial
+objective: Model an L-bracket from a two-view drawing with a padded profile and pocketed holes, all sketches fully constrained.
+cognitive_action: apply
+references:
+- name: FreeCAD Wiki, Basic Part Design Tutorial
+  url: https://wiki.freecad.org/Basic_Part_Design_Tutorial
+files:
+  statement: statement.md
+  challenge: challenge.yaml
+  editorial: editorial.md
+  solution: reference/solution.FCStd

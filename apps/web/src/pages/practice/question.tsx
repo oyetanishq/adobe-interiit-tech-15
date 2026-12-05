@@ -3,16 +3,18 @@
  * code, SQL or a notebook in the editor; other practicals by upload (graded in the grader); or a written answer.
  */
 import { createContext, lazy, Suspense, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Link, useLocation, useParams, useSearchParams } from "react-router";
 import { Breadcrumb } from "@/components/breadcrumb";
 import { ITEM_LABEL, PRACTICE, topicCrumbs, type Crumb } from "@/lib/crumbs";
-import { Download, FolderOpen, Play, RotateCcw, Send, Upload } from "lucide-react";
+import { Download, FileText, FolderOpen, Play, RotateCcw, Send, Upload, X } from "lucide-react";
 import { Markdown } from "@/components/markdown";
 import { OptionText } from "@/components/option-text";
 import { NotebookCells } from "@/components/notebook-cells";
 import { Box, Note, Tag, type Tone } from "@/components/work-ui";
-import { learnApi, passMark, type AttemptView, type Graded, type Language, type McqReview, type QuestionDetail, type SqlDataset, type SqlTable, type StoryCase, type StoryHelp, type StoryHints, type WrittenGrade } from "@/lib/learn";
+import { learnApi, passMark, simVisual, type AttemptView, type Graded, type Language, type McqReview, type QuestionDetail, type SqlDataset, type SqlTable, type StoryCase, type StoryHelp, type StoryHints, type WrittenGrade } from "@/lib/learn";
 import { useGraderAttempt } from "@/lib/attempt";
+import SimVisualView, { CriteriaList, ScoreSummary } from "@/components/sim-result";
 import { fromIpynb, toIpynb } from "@/lib/notebook";
 import { useTypingSignals } from "@/lib/typing";
 import { LANGUAGE_LABEL, LANGUAGE_PREF, loadDraft, STAGE, startLanguage, store, TEMPLATES } from "@/lib/code-drafts";
@@ -39,6 +41,7 @@ export default function QuestionPage() {
 	const from = (useLocation().state as { from?: string } | null)?.from;
 	const fromPractice = from?.startsWith("/practice") && !from.startsWith("/practice/") ? from : null;
 	const [q, setQ] = useState<QuestionDetail | null>(null);
+	const [wide, setWide] = useState<HTMLDivElement | null>(null);
 	const [error, setError] = useState<string | null>(null);
 	const [loadedCase, setLoadedCase] = useState<StoryCase | null>(null);
 	const [hints, setHints] = useState<{ id: string; hints: StoryHints } | null>(null);
@@ -102,6 +105,7 @@ export default function QuestionPage() {
 				{q?.story && <StoryStrip q={q} storyCase={storyCase} hints={hints?.id === q.id ? hints.hints : null} onHints={(h) => setHints({ id: q.id, hints: h })} />}
 				{q?.kind === "mcq" && q.review && <McqReviewCard q={q} review={q.review} />}
 				{q && q.kind !== "mcq" && (
+					<WideContext.Provider value={wide}>
 					<StoryContext.Provider value={loadCase}>
 					<CheckContext.Provider value={check}>
 					<div className={`work-grid ${editorTask ? "is-editor" : ""}`}>
@@ -112,13 +116,18 @@ export default function QuestionPage() {
 						</Box>
 						<div className="work-side">{q.kind === "written" ? <WrittenBox q={q} /> : q.software === "notebook" ? <NotebookBox q={q} /> : editorTask ? <CodeBox q={q} /> : <SubmitBox q={q} />}</div>
 					</div>
+					<div ref={setWide} className="sim-slot" />
 					</CheckContext.Provider>
 					</StoryContext.Provider>
+					</WideContext.Provider>
 				)}
 			</div>
 		</div>
 	);
 }
+
+/** Where a graded simulation's view goes: under the task, full width (the side column is too narrow for it). */
+const WideContext = createContext<HTMLDivElement | null>(null);
 
 /** Reloads the story case after a graded submit, so a solved chapter shows its clue and the way on. */
 const StoryContext = createContext<() => void>(() => undefined);
@@ -617,16 +626,10 @@ function ResultPanel({ attempt }: { attempt: AttemptView }) {
 					</details>
 				)}
 				{!attempt.run && report && (
-					<ul className="work-marks">
-						{report.criteria.map((c) => (
-							<li key={c.id}>
-								<span>{c.label}</span>
-								<b>
-									{c.awarded_marks}/{c.max_marks}
-								</b>
-							</li>
-						))}
-					</ul>
+					<>
+						<ScoreSummary report={report} />
+						<CriteriaList criteria={report.criteria} />
+					</>
 				)}
 				{datasets.length > 0 && (
 					<ul className="work-rows">
@@ -667,9 +670,19 @@ function ResultPanel({ attempt }: { attempt: AttemptView }) {
 
 // ── Other practicals: upload a file ──────────────────────────────────────────
 
+// What a hands-on task's upload is, in the student's words; the grader's formats are lower-case
+const UPLOAD_WHAT: Record<string, string> = { dwsim: "your flowsheet", freecad: "your model", openfoam: "your case" };
+const FORMAT_LABEL: Record<string, string> = { ".fcstd": ".FCStd", ".dwxmz": ".dwxmz", ".dwxml": ".dwxml", ".zip": ".zip" };
+const fileSize = (n: number) => (n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`);
+
 function SubmitBox({ q }: { q: QuestionDetail }) {
 	const [file, setFile] = useState<File | null>(null);
+	const [over, setOver] = useState(false);
+	const [problem, setProblem] = useState<string | null>(null);
+	const input = useRef<HTMLInputElement>(null);
 	const { attempt, error, start, busy } = useAttempt();
+	const wide = useContext(WideContext);
+	const sim = simVisual(attempt?.result?.visual);
 	const g = q.grader;
 
 	if (!g?.available) {
@@ -679,6 +692,19 @@ function SubmitBox({ q }: { q: QuestionDetail }) {
 			</Box>
 		);
 	}
+	const formats = g.formats ?? [];
+	const shown = formats.map((f) => FORMAT_LABEL[f] ?? f).join(" or ");
+	const maxMb = g.max_size_mb ?? null;
+	// checked here so a wrong file is named at once (the grader checks again)
+	const take = (f: File | undefined) => {
+		if (!f) return;
+		const name = f.name.toLowerCase();
+		if (formats.length && !formats.some((ext) => name.endsWith(ext.toLowerCase()))) return setProblem(`“${f.name}” isn’t a ${shown} file.`);
+		if (maxMb && f.size > maxMb * 1024 * 1024) return setProblem(`“${f.name}” is ${fileSize(f.size)}: the most is ${maxMb} MB.`);
+		setProblem(null);
+		setFile(f);
+	};
+	const choose = () => input.current?.click();
 	return (
 		<>
 			{(g.files?.length ?? 0) > 0 && (
@@ -696,17 +722,82 @@ function SubmitBox({ q }: { q: QuestionDetail }) {
 			)}
 			<Box title="Submit your work">
 				<div className="work-form">
-					<input type="file" accept={g.formats?.join(",")} onChange={(e) => setFile(e.target.files?.[0] ?? null)} className="work-file" />
-					<p className="muted tiny">
-						{g.formats?.join(", ")} · up to {g.max_size_mb} MB
-					</p>
-					<button type="button" disabled={!file || busy} onClick={() => file && void start(() => learnApi.submit(q.id, file), false)} className="btn sm">
-						<Upload size={13} /> {busy ? "Grading…" : "Submit"}
-					</button>
+					{/* the button inside is the keyboard way in; the box around it is a bigger target to click, and the drop zone */}
+					<div
+						className={`work-drop ${over ? "is-over" : ""} ${file ? "has-file" : ""}`}
+						onClick={file || busy ? undefined : choose}
+						onDragOver={(e) => {
+							e.preventDefault();
+							setOver(true);
+						}}
+						onDragLeave={() => setOver(false)}
+						onDrop={(e) => {
+							e.preventDefault();
+							setOver(false);
+							if (!busy) take(e.dataTransfer.files[0]);
+						}}
+					>
+						<input
+							ref={input}
+							type="file"
+							accept={formats.join(",")}
+							hidden
+							onChange={(e) => {
+								take(e.target.files?.[0]);
+								e.target.value = ""; // the same file can be chosen again after removing it
+							}}
+						/>
+						<span className="work-drop-icon" aria-hidden="true">
+							{file ? <FileText size={18} /> : <Upload size={18} />}
+						</span>
+						{file ? (
+							<span className="work-drop-text">
+								<b title={file.name}>{file.name}</b>
+								<small>{fileSize(file.size)}</small>
+							</span>
+						) : (
+							<span className="work-drop-text">
+								<b className="wrap">{over ? "Drop it to upload" : `Upload ${UPLOAD_WHAT[q.software] ?? "your file"}`}</b>
+								<small>
+									{shown || "Any file"}
+									{maxMb ? `, up to ${maxMb} MB` : ""}. You can also drop it here.
+								</small>
+							</span>
+						)}
+						{file ? (
+							// keyed: a different button, not the same one changing colour
+							<button key="remove" type="button" className="btn ghost sm" disabled={busy} onClick={() => setFile(null)}>
+								<X size={13} /> Remove
+							</button>
+						) : (
+							<button
+								key="choose"
+								type="button"
+								className="btn sm"
+								onClick={(e) => {
+									e.stopPropagation(); // the box would open the picker a second time
+									choose();
+								}}
+							>
+								<FolderOpen size={13} /> Choose a file
+							</button>
+						)}
+					</div>
+					{problem && (
+						<p className="work-drop-problem" role="alert">
+							{problem}
+						</p>
+					)}
+					{file && (
+						<button type="button" disabled={busy} onClick={() => void start(() => learnApi.submit(q.id, file), false)} className="btn">
+							<Send size={14} /> {busy ? "Grading…" : "Submit for grading"}
+						</button>
+					)}
 					{error && <Note alert>{error}</Note>}
 				</div>
 			</Box>
 			{attempt && <ResultPanel attempt={attempt} />}
+			{wide && attempt?.status === "graded" && sim && createPortal(<SimVisualView visual={sim} attemptId={attempt.id} />, wide)}
 			{g.rubric && g.rubric.length > 0 && (
 				<Box title="How it’s marked">
 					<ul className="work-marks">

@@ -1,0 +1,18 @@
+id: dwsim-chemical-steady-state-flowsheet-simulation-l1-02
+type: dwsim
+version: 1
+title: Blending Methanol and Water
+skill: chemical_simulation
+topic: steady_state_flowsheet_simulation
+software: dwsim
+module_id: chemical_simulation.steady_state_flowsheet_simulation.compound_creator_dwsim_user_guide_process_modeli
+objective: Choose an activity-coefficient model for a polar mixture and solve a mixer energy balance that includes the heat of mixing.
+cognitive_action: apply
+references:
+- name: DWSIM User Guide
+  url: https://dwsim.org/help/main/
+files:
+  statement: statement.md
+  challenge: challenge.yaml
+  editorial: editorial.md
+  solution: reference/solution.dwxmz

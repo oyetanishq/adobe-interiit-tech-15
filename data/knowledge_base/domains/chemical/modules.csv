@@ -441,3 +441,7 @@ chemical_environment.wastewater_treatment.wastewater_engineering_metcalf_and_edd
 chemical_environment.wastewater_treatment.wastewater_engineering_metcalf_and_eddy_part_2_o,chemical_environment.wastewater_treatment,Physical and Chemical Unit Processes,3,480,2,,,draft,skill graph: Wastewater Engineering (Metcalf and Eddy)
 chemical_environment.wastewater_treatment.wastewater_engineering_metcalf_and_eddy_part_3_o,chemical_environment.wastewater_treatment,Biological Treatment Processes,3,480,3,,,draft,skill graph: Wastewater Engineering (Metcalf and Eddy)
 chemical_environment.wastewater_treatment.wastewater_engineering_metcalf_and_eddy_part_4_o,chemical_environment.wastewater_treatment,"Advanced Treatment, Disinfection, Sludge and Reuse",3,480,4,,,draft,skill graph: Wastewater Engineering (Metcalf and Eddy)
+chemical_design.equipment_cad.getting_started_basic_sketcher_tutorial,chemical_design.equipment_cad,Getting Started and the Sketcher,2,75,1,,,draft,skill graph: FreeCAD Wiki tutorials (CAD)
+chemical_design.equipment_cad.creating_a_simple_part_with_partdesign,chemical_design.equipment_cad,Creating a Simple Part with PartDesign,2,60,2,,,draft,skill graph: FreeCAD Wiki tutorials (CAD)
+chemical_design.equipment_cad.basic_part_design_tutorial,chemical_design.equipment_cad,Basic Part Design Tutorial,2,60,3,,,draft,skill graph: FreeCAD Wiki tutorials (CAD)
+chemical_design.equipment_cad.partdesign_revolution_partdesign_polarpattern,chemical_design.equipment_cad,"Revolutions, Holes and Polar Patterns",2,45,4,,,draft,skill graph: FreeCAD Wiki tutorials (CAD)

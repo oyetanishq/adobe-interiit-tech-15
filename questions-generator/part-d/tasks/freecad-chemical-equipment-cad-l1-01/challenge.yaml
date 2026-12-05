@@ -1,0 +1,80 @@
+id: freecad-chemical-equipment-cad-l1-01
+version: 1
+title: Stepped Shaft
+discipline: mechanical
+software: freecad
+difficulty: beginner
+summary: Model a two-step shaft (Ø30 × 60 mm and Ø20 × 40 mm) as one solid.
+submission:
+  formats: [.fcstd]
+  max_size_mb: 20
+facts: freecad.shaft
+
+given:
+  columns: [Parameter, Value]
+  rows:
+    - ["Section 1", "Ø30 mm, 60 mm long"]
+    - ["Section 2", "Ø20 mm, 40 mm long"]
+    - ["Overall length", "100 mm"]
+
+expected_outputs:
+  columns: [Quantity, Expected]
+  rows:
+    - [Volume, 17500π ≈ 54 977.9 mm³]
+
+constraints:
+  - Model in millimetres with a single PartDesign Body.
+  - Both sections are coaxial cylinders; the step is a plain shoulder (no fillet or chamfer).
+  - Build the solid from sketch-based features (pads, pockets, revolutions, holes, patterns); no Part-workbench primitives or imported geometry.
+  - Submit the native FreeCAD document (.FCStd).
+
+rubric:
+  - id: length
+    label: Overall length
+    marks: 15
+    check: tolerance
+    fact: shaft.length_mm
+    expected: 100
+    unit: mm
+    tolerance: 0.1
+
+  - id: section1
+    label: Section 1 diameter (Ø30)
+    marks: 15
+    check: tolerance
+    fact: shaft.section1_diameter_mm
+    expected: 30
+    unit: mm
+    tolerance: 0.1
+
+  - id: section2
+    label: Section 2 diameter (Ø20)
+    marks: 15
+    check: tolerance
+    fact: shaft.section2_diameter_mm
+    expected: 20
+    unit: mm
+    tolerance: 0.1
+
+  - id: volume
+    label: Volume
+    marks: 20
+    check: tolerance
+    fact: solid.volume_mm3
+    expected: 54977.9
+    unit: mm³
+    description: Catches a step, hole or wall in the wrong place that the other checks can miss.
+    tolerance: 55
+
+  - id: valid
+    label: Valid solid geometry
+    marks: 15
+    check: is_true
+    fact: solid.valid
+
+  - id: features
+    label: Feature history
+    marks: 20
+    description: One PartDesign Body built from sketch-based features.
+    check: is_true
+    fact: features.ok

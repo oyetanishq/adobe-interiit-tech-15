@@ -1,0 +1,20 @@
+id: openfoam-chemical-cfd-flow-cases-l2-01
+type: openfoam
+version: 1
+title: A 1 m Cavity at Re = 100
+skill: chemical_cfd
+topic: cfd_flow_cases
+software: openfoam
+module_id: chemical_cfd.cfd_flow_cases.lecture_1_review_of_fundamentals_of_transport_pr
+objective: Scale a validated CFD case to new dimensions at the same Reynolds number, choosing the time step and run time from the Courant number and the flow's time scale.
+cognitive_action: apply
+references:
+- name: OpenFOAM Tutorial Guide
+  url: https://www.openfoam.com/documentation/tutorial-guide
+- name: "Ghia, Ghia and Shin (1982), High-Re solutions for incompressible flow using the Navier-Stokes equations and a multigrid method, J. Comput. Phys. 48, 387-411"
+  url: https://doi.org/10.1016/0021-9991(82)90058-4
+files:
+  statement: statement.md
+  challenge: challenge.yaml
+  editorial: editorial.md
+  solution: reference/solution.zip

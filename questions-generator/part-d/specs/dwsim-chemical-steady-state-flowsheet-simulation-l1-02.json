@@ -1,0 +1,68 @@
+{
+ "reference": {
+  "compounds": [
+   "Methanol",
+   "Water"
+  ],
+  "package": "NRTL",
+  "feeds": [
+   {
+    "tag": "Methanol",
+    "t_c": 30,
+    "p_kpa": 101.325,
+    "kmol_h": {
+     "Methanol": 50
+    }
+   },
+   {
+    "tag": "Water",
+    "t_c": 60,
+    "p_kpa": 101.325,
+    "kmol_h": {
+     "Water": 50
+    }
+   }
+  ],
+  "unit": {
+   "kind": "mixer",
+   "tag": "MIX-100"
+  }
+ },
+ "alternates": {},
+ "traps": {
+  "raoult": {
+   "spec": {
+    "compounds": [
+     "Methanol",
+     "Water"
+    ],
+    "package": "Raoult",
+    "feeds": [
+     {
+      "tag": "Methanol",
+      "t_c": 30,
+      "p_kpa": 101.325,
+      "kmol_h": {
+       "Methanol": 50
+      }
+     },
+     {
+      "tag": "Water",
+      "t_c": 60,
+      "p_kpa": 101.325,
+      "kmol_h": {
+       "Water": 50
+      }
+     }
+    ],
+    "unit": {
+     "kind": "mixer",
+     "tag": "MIX-100"
+    }
+   },
+   "loses": [
+    "property_package"
+   ]
+  }
+ }
+}

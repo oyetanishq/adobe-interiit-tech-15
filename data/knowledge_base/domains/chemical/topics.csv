@@ -1,44 +1,44 @@
 topic_id,skill_id,name,level,order,description
 chemical_chemistry.lewis_structures_vsepr,chemical_chemistry,Lewis structures and VSEPR geometry,1,11,Draw Lewis structures and predict molecular geometry with VSEPR rules.
-chemical_chemistry.molecular_orbital_crystal_field,chemical_chemistry,Molecular orbital and crystal field theory,3,45,"Build molecular orbital diagrams and use crystal field theory to explain bonding, spectra and magnetism."
+chemical_chemistry.molecular_orbital_crystal_field,chemical_chemistry,Molecular orbital and crystal field theory,3,46,"Build molecular orbital diagrams and use crystal field theory to explain bonding, spectra and magnetism."
 chemical_chemistry.reaction_enthalpy_gibbs,chemical_chemistry,Reaction enthalpy and Gibbs energy,2,13,"Compute reaction enthalpies from bond enthalpies and use enthalpy, entropy and Gibbs energy to judge feasibility."
 chemical_chemistry.chemical_equilibrium,chemical_chemistry,Chemical equilibrium,2,14,Find equilibrium composition from equilibrium constants and predict shifts with Le Chatelier's principle.
 chemical_chemistry.acid_base_titration,chemical_chemistry,Acid-base equilibria and titration,2,15,"Calculate pH and buffers, and concentrations and equivalence points from titration data."
 chemical_chemistry.redox_electrochemistry,chemical_chemistry,Redox balancing and cell potentials,2,16,Balance oxidation-reduction reactions and calculate cell potentials.
-chemical_chemistry.organic_chemistry_synthesis,chemical_chemistry,Organic reactions and synthesis planning,3,46,Use functional-group reactivity and mechanisms to plan synthetic routes.
-chemical_polymer.polymer_science,chemical_polymer,Polymer characterisation and polymerisation kinetics,2,47,Interpret polymer molecular weight distributions and the kinetics of chain polymerisation.
+chemical_chemistry.organic_chemistry_synthesis,chemical_chemistry,Organic reactions and synthesis planning,3,47,Use functional-group reactivity and mechanisms to plan synthetic routes.
+chemical_polymer.polymer_science,chemical_polymer,Polymer characterisation and polymerisation kinetics,2,48,Interpret polymer molecular weight distributions and the kinetics of chain polymerisation.
 chemical_thermo.thermo_properties,chemical_thermo,Thermodynamic property estimation,2,17,"Estimate enthalpy, entropy and other properties of pure substances and mixtures from correlations."
-chemical_thermo.phase_equilibrium_vle,chemical_thermo,Phase equilibrium and activity models,3,48,"Compute vapour-liquid equilibrium using fugacity, activity coefficients, Gibbs-Duhem and models such as Wilson and NRTL."
+chemical_thermo.phase_equilibrium_vle,chemical_thermo,Phase equilibrium and activity models,3,49,"Compute vapour-liquid equilibrium using fugacity, activity coefficients, Gibbs-Duhem and models such as Wilson and NRTL."
 chemical_thermo.phase_diagrams,chemical_thermo,Phase diagrams,2,18,"Read P-T, P-h and composition diagrams to identify phases and operating regions."
-chemical_thermo.refrigeration_cycles,chemical_thermo,Refrigeration and power cycles,3,51,Analyse vapour-compression and absorption refrigeration cycles.
+chemical_thermo.refrigeration_cycles,chemical_thermo,Refrigeration and power cycles,3,52,Analyse vapour-compression and absorption refrigeration cycles.
 chemical_process.energy_balances,chemical_process,Energy balances,2,40,"Set up and solve first-law energy balances for process units, exchangers and reactors."
 chemical_process.material_balances,chemical_process,Material balances,1,1,"Write and solve steady-state material balances for single and multiple units, including mixing and solutions."
 chemical_process.reactive_balances_combustion,chemical_process,Balances with reaction and combustion,2,19,"Combine stoichiometry with material balances for reactive systems, combustion and bioprocesses."
 chemical_fluid.surface_tension,chemical_fluid,Surface tension and interfacial effects,2,20,Explain how surface tension affects fluid behaviour and calculate the related forces.
-chemical_fluid.bernoulli_mechanical_energy,chemical_fluid,"Continuity, Bernoulli and mechanical energy",3,52,"Apply the continuity equation and Bernoulli/mechanical energy balance to flow systems, steady and unsteady."
-chemical_fluid.pipe_flow_pressure_drop,chemical_fluid,Pipe flow and pressure drop,2,53,Estimate pressure loss in pipes and networks with Darcy-Weisbach and size piping.
+chemical_fluid.bernoulli_mechanical_energy,chemical_fluid,"Continuity, Bernoulli and mechanical energy",3,53,"Apply the continuity equation and Bernoulli/mechanical energy balance to flow systems, steady and unsteady."
+chemical_fluid.pipe_flow_pressure_drop,chemical_fluid,Pipe flow and pressure drop,2,54,Estimate pressure loss in pipes and networks with Darcy-Weisbach and size piping.
 chemical_fluid.dimensional_analysis,chemical_fluid,Dimensional analysis and similarity,1,2,Use the Buckingham Pi theorem to derive dimensionless groups and scale problems.
 chemical_fluid.viscous_laminar_flow,chemical_fluid,Viscous laminar flow,2,44,"Solve simplified Navier-Stokes problems for laminar flow, lubrication, oscillatory flow and drag on particles."
-chemical_fluid.turbulent_flow,chemical_fluid,Turbulent flow and turbulence models,3,54,Apply turbulence models and correlations to predict flow and pressure drop in turbulent regimes.
-chemical_fluid.boundary_layers,chemical_fluid,Boundary layers and similarity solutions,3,56,Predict velocity and temperature profiles near surfaces with boundary-layer theory and similarity solutions.
-chemical_fluid.potential_flow_vorticity,chemical_fluid,"Potential flow, vorticity and circulation",3,55,"Apply inviscid, irrotational flow solutions, conformal mapping, vorticity and circulation."
+chemical_fluid.turbulent_flow,chemical_fluid,Turbulent flow and turbulence models,3,55,Apply turbulence models and correlations to predict flow and pressure drop in turbulent regimes.
+chemical_fluid.boundary_layers,chemical_fluid,Boundary layers and similarity solutions,3,57,Predict velocity and temperature profiles near surfaces with boundary-layer theory and similarity solutions.
+chemical_fluid.potential_flow_vorticity,chemical_fluid,"Potential flow, vorticity and circulation",3,56,"Apply inviscid, irrotational flow solutions, conformal mapping, vorticity and circulation."
 chemical_transport.transport_conservation_equations,chemical_transport,Conservation equations of transport,2,43,"Derive and use the continuity, momentum and energy equations in different coordinate systems."
-chemical_transport.convective_transport_high_peclet,chemical_transport,Convective transport at high Peclet number,3,58,"Simplify heat and mass transfer in convection-dominated flow, e.g. from a sphere or flat plate."
-chemical_fluid.sediment_transport,chemical_fluid,Sediment transport,3,59,Calculate sediment load and bedform development in flowing fluids.
+chemical_transport.convective_transport_high_peclet,chemical_transport,Convective transport at high Peclet number,3,59,"Simplify heat and mass transfer in convection-dominated flow, e.g. from a sphere or flat plate."
+chemical_fluid.sediment_transport,chemical_fluid,Sediment transport,3,60,Calculate sediment load and bedform development in flowing fluids.
 chemical_math.vector_tensor_calculus,chemical_math,"Vectors, tensors and vector calculus",2,21,"Use gradient, divergence, curl, tensors and curvilinear coordinates for transport problems."
-chemical_math.pde_separation_of_variables,chemical_math,PDEs and separation of variables,3,60,"Solve linear PDEs of heat, mass and momentum transport analytically."
+chemical_math.pde_separation_of_variables,chemical_math,PDEs and separation of variables,3,61,"Solve linear PDEs of heat, mass and momentum transport analytically."
 chemical_heat.heat_conduction,chemical_heat,Steady and transient heat conduction,2,41,Apply Fourier's law to steady and transient conduction in different geometries.
-chemical_heat.heat_transfer_rates,chemical_heat,"Convection, radiation and heat-transfer coefficients",2,57,"Calculate conduction, convection and radiation rates and convective heat-transfer coefficients."
-chemical_heat.heat_exchanger_design,chemical_heat,Heat exchanger design,3,61,"Select, size and rate heat exchangers with standard correlations."
+chemical_heat.heat_transfer_rates,chemical_heat,"Convection, radiation and heat-transfer coefficients",2,58,"Calculate conduction, convection and radiation rates and convective heat-transfer coefficients."
+chemical_heat.heat_exchanger_design,chemical_heat,Heat exchanger design,3,62,"Select, size and rate heat exchangers with standard correlations."
 chemical_mass_transfer.diffusion_ficks_law,chemical_mass_transfer,Diffusion and Fick's law,2,22,"Calculate diffusive fluxes, steady-state diffusion and diffusion coefficients, including multicomponent mixtures."
 chemical_mass_transfer.mass_transfer_coefficients,chemical_mass_transfer,Mass-transfer coefficients and film theory,2,23,Estimate mass-transfer coefficients with film and surface-renewal theory and dimensionless correlations.
-chemical_mass_transfer.gas_liquid_mass_transfer,chemical_mass_transfer,Gas-liquid mass transfer,3,62,Calculate mass-transfer coefficients and rates for gas absorption into agitated liquids.
+chemical_mass_transfer.gas_liquid_mass_transfer,chemical_mass_transfer,Gas-liquid mass transfer,3,63,Calculate mass-transfer coefficients and rates for gas absorption into agitated liquids.
 chemical_mass_transfer.external_mass_transfer_catalyst,chemical_mass_transfer,External mass transfer to catalyst particles,2,24,Estimate external mass-transfer resistance in gas-solid catalytic systems.
-chemical_separation.separation_process_selection,chemical_separation,Separation process selection and mass-transfer equipment,3,65,"Choose and size separation units (absorption, extraction, drying, membranes) for a mixture."
-chemical_separation.distillation_columns,chemical_separation,Distillation column design,2,49,"Design continuous distillation with McCabe-Thiele, reflux, stages, feed location and tray efficiency."
-chemical_separation.batch_distillation_azeotropes,chemical_separation,Batch distillation and azeotropes,2,50,Compute batch distillation trajectories and choose methods to separate azeotropic mixtures.
-chemical_separation.absorption_columns,chemical_separation,Absorption column design,3,63,Select solvent and size absorption towers from mass-transfer criteria.
-chemical_separation.membrane_separation,chemical_separation,Membrane separation,3,64,Select membranes and compute permeate flux.
+chemical_separation.separation_process_selection,chemical_separation,Separation process selection and mass-transfer equipment,3,66,"Choose and size separation units (absorption, extraction, drying, membranes) for a mixture."
+chemical_separation.distillation_columns,chemical_separation,Distillation column design,2,50,"Design continuous distillation with McCabe-Thiele, reflux, stages, feed location and tray efficiency."
+chemical_separation.batch_distillation_azeotropes,chemical_separation,Batch distillation and azeotropes,2,51,Compute batch distillation trajectories and choose methods to separate azeotropic mixtures.
+chemical_separation.absorption_columns,chemical_separation,Absorption column design,3,64,Select solvent and size absorption towers from mass-transfer criteria.
+chemical_separation.membrane_separation,chemical_separation,Membrane separation,3,65,Select membranes and compute permeate flux.
 chemical_separation.adsorption_isotherms,chemical_separation,Adsorption isotherms,2,25,Fit Langmuir and Freundlich isotherms and interpret adsorption capacity.
 chemical_particle.particle_characterisation,chemical_particle,Particle size and shape characterisation,1,3,Measure and analyse particle size distributions and shape.
 chemical_particle.comminution,chemical_particle,Size reduction and comminution laws,2,26,Predict grinding and crushing outcomes using comminution laws.
@@ -47,53 +47,54 @@ chemical_reaction.rate_laws,chemical_reaction,Rate laws and kinetic parameters,2
 chemical_reaction.reaction_mechanisms,chemical_reaction,Reaction mechanisms and rate approximations,2,29,Propose mechanisms and simplify them with quasi-steady-state and quasi-equilibrium assumptions.
 chemical_reaction.yield_selectivity,chemical_reaction,"Conversion, yield and selectivity",1,4,Determine product yield and selectivity from conversion data.
 chemical_reaction.reaction_regimes,chemical_reaction,Reaction regimes and Damkohler number,2,30,"Classify slow, fast and instantaneous regimes from Damkohler numbers."
-chemical_catalysis.catalysis_deactivation,chemical_catalysis,Catalysis and catalyst deactivation,2,68,Quantify catalyst effect on rate and activation energy and include deactivation in reactor calculations.
-chemical_catalysis.internal_diffusion_effectiveness,chemical_catalysis,Thiele modulus and effectiveness factor,3,66,"Compute concentration profiles in catalyst pellets, the Thiele modulus and effectiveness factor."
-chemical_reactor.ideal_reactor_design,chemical_reactor,"Ideal reactor sizing (batch, CSTR, PFR)",3,67,"Size batch, CSTR and PFR reactors for conversion and production targets."
-chemical_reactor.catalytic_reactor_design,chemical_reactor,Packed-bed and fluidised-bed reactors,3,69,Design packed-bed and fluidised-bed reactors with heterogeneous mass balances and pressure drop.
-chemical_reactor.nonisothermal_reactors,chemical_reactor,Non-isothermal reactor design,4,88,"Include heat effects and temperature profiles in reactor energy balances, including autothermal operation."
-chemical_reactor.reactor_stability,chemical_reactor,Multiple steady states and reactor stability,4,89,Identify multiple steady states in a CSTR and analyse stability of reactor steady states.
-chemical_reactor.rtd_nonideal_reactors,chemical_reactor,Residence time distribution and non-ideal reactors,3,70,Interpret RTD data and model non-ideal flow with tanks-in-series and dispersion models.
-chemical_reactor.reactor_diagnosis_sensitivity,chemical_reactor,"Reactor diagnosis, sensitivity and lumping",3,71,"Diagnose poor reactor performance, run parametric sensitivity analysis and lump complex reaction networks."
+chemical_catalysis.catalysis_deactivation,chemical_catalysis,Catalysis and catalyst deactivation,2,69,Quantify catalyst effect on rate and activation energy and include deactivation in reactor calculations.
+chemical_catalysis.internal_diffusion_effectiveness,chemical_catalysis,Thiele modulus and effectiveness factor,3,67,"Compute concentration profiles in catalyst pellets, the Thiele modulus and effectiveness factor."
+chemical_reactor.ideal_reactor_design,chemical_reactor,"Ideal reactor sizing (batch, CSTR, PFR)",3,68,"Size batch, CSTR and PFR reactors for conversion and production targets."
+chemical_reactor.catalytic_reactor_design,chemical_reactor,Packed-bed and fluidised-bed reactors,3,70,Design packed-bed and fluidised-bed reactors with heterogeneous mass balances and pressure drop.
+chemical_reactor.nonisothermal_reactors,chemical_reactor,Non-isothermal reactor design,4,89,"Include heat effects and temperature profiles in reactor energy balances, including autothermal operation."
+chemical_reactor.reactor_stability,chemical_reactor,Multiple steady states and reactor stability,4,90,Identify multiple steady states in a CSTR and analyse stability of reactor steady states.
+chemical_reactor.rtd_nonideal_reactors,chemical_reactor,Residence time distribution and non-ideal reactors,3,71,Interpret RTD data and model non-ideal flow with tanks-in-series and dispersion models.
+chemical_reactor.reactor_diagnosis_sensitivity,chemical_reactor,"Reactor diagnosis, sensitivity and lumping",3,72,"Diagnose poor reactor performance, run parametric sensitivity analysis and lump complex reaction networks."
 chemical_bioprocess.bioprocess_engineering,chemical_bioprocess,Bioprocess engineering fundamentals,2,31,"Describe fermentation, cell culture and downstream purification processes."
-chemical_bioprocess.biochemical_reactors,chemical_bioprocess,"Enzyme and microbial kinetics, bioreactors",3,72,Model enzymatic and microbial kinetics and size bioreactors.
+chemical_bioprocess.biochemical_reactors,chemical_bioprocess,"Enzyme and microbial kinetics, bioreactors",3,73,Model enzymatic and microbial kinetics and size bioreactors.
 chemical_process.process_flow_diagrams,chemical_process,PFD and P&ID reading,1,5,Read process flow diagrams and piping and instrumentation diagrams.
-chemical_design.chemical_process_design,chemical_design,Chemical process design,3,73,Integrate unit operations into a process flow diagram and design basis.
-chemical_economics.process_economics,chemical_economics,Process economics and techno-economic analysis,2,74,"Estimate equipment and capital cost (CEPCI, scaling), operating cost and profitability."
-chemical_safety.process_safety,chemical_safety,"Process safety, hazard and risk analysis",3,75,Identify hazards with HAZOP/HAZID and assess risk for process plants.
-chemical_environment.air_pollution_control,chemical_environment,Air pollution control design,3,76,"Design equipment to remove particulates, gases and VOCs from process streams."
-chemical_environment.lca_sustainability,chemical_environment,Life-cycle and sustainability assessment,3,77,"Quantify environmental, economic and social impacts of a process."
-chemical_energy.renewable_energy_processes,chemical_energy,Renewable energy process design,3,78,"Design biofuel, fuel-cell and other renewable energy processes."
+chemical_design.chemical_process_design,chemical_design,Chemical process design,3,74,Integrate unit operations into a process flow diagram and design basis.
+chemical_economics.process_economics,chemical_economics,Process economics and techno-economic analysis,2,75,"Estimate equipment and capital cost (CEPCI, scaling), operating cost and profitability."
+chemical_safety.process_safety,chemical_safety,"Process safety, hazard and risk analysis",3,76,Identify hazards with HAZOP/HAZID and assess risk for process plants.
+chemical_environment.air_pollution_control,chemical_environment,Air pollution control design,3,77,"Design equipment to remove particulates, gases and VOCs from process streams."
+chemical_environment.lca_sustainability,chemical_environment,Life-cycle and sustainability assessment,3,78,"Quantify environmental, economic and social impacts of a process."
+chemical_energy.renewable_energy_processes,chemical_energy,Renewable energy process design,3,79,"Design biofuel, fuel-cell and other renewable energy processes."
 chemical_materials.corrosion_materials_selection,chemical_materials,Corrosion and materials selection,2,32,Identify corrosion mechanisms and choose materials for process equipment.
-chemical_petroleum.petroleum_refining,chemical_petroleum,Petroleum refining operations,3,79,Describe refinery unit operations and their design criteria.
-chemical_control.dynamic_process_modeling,chemical_control,Dynamic process modelling,3,80,Formulate and analyse dynamic models of process units and their transient response.
-chemical_control.feedback_control,chemical_control,Feedback control and PID tuning,3,82,"Design, tune and assess stability of feedback controllers for process loops."
-chemical_control.advanced_control,chemical_control,Advanced process control,4,90,"Apply cascade, model predictive, adaptive and multivariable control."
+chemical_petroleum.petroleum_refining,chemical_petroleum,Petroleum refining operations,3,80,Describe refinery unit operations and their design criteria.
+chemical_control.dynamic_process_modeling,chemical_control,Dynamic process modelling,3,81,Formulate and analyse dynamic models of process units and their transient response.
+chemical_control.feedback_control,chemical_control,Feedback control and PID tuning,3,83,"Design, tune and assess stability of feedback controllers for process loops."
+chemical_control.advanced_control,chemical_control,Advanced process control,4,91,"Apply cascade, model predictive, adaptive and multivariable control."
 chemical_control.instrumentation_measurement,chemical_control,Process instrumentation and measurement,2,33,Select sensors and transmitters and interpret measurement principles and transducer characteristics.
-chemical_simulation.steady_state_flowsheet_simulation,chemical_simulation,Steady-state flowsheet simulation,3,83,"Build, converge and interpret steady-state process simulations in Aspen, DWSIM or similar tools."
-chemical_simulation.dynamic_process_simulation,chemical_simulation,Dynamic process simulation,4,91,Set up and analyse dynamic simulations of loops and transient operations.
-chemical_simulation.simulator_api_automation,chemical_simulation,Process simulator API and automation,4,92,Drive and extract data from process simulators programmatically.
-chemical_computing.matlab_simulink,chemical_computing,MATLAB and Simulink modelling,2,81,Develop and simulate dynamic process models in MATLAB and Simulink.
-chemical_computing.comsol_multiphysics,chemical_computing,COMSOL multiphysics modelling,4,93,"Build and solve coupled heat, mass and flow models in COMSOL."
+chemical_simulation.steady_state_flowsheet_simulation,chemical_simulation,Steady-state flowsheet simulation,3,84,"Build, converge and interpret steady-state process simulations in Aspen, DWSIM or similar tools."
+chemical_simulation.dynamic_process_simulation,chemical_simulation,Dynamic process simulation,4,92,Set up and analyse dynamic simulations of loops and transient operations.
+chemical_simulation.simulator_api_automation,chemical_simulation,Process simulator API and automation,4,93,Drive and extract data from process simulators programmatically.
+chemical_computing.matlab_simulink,chemical_computing,MATLAB and Simulink modelling,2,82,Develop and simulate dynamic process models in MATLAB and Simulink.
+chemical_computing.comsol_multiphysics,chemical_computing,COMSOL multiphysics modelling,4,94,"Build and solve coupled heat, mass and flow models in COMSOL."
 chemical_cfd.cfd_setup_openfoam,chemical_cfd,CFD case setup (OpenFOAM),2,34,"Prepare geometry, mesh and boundary conditions for OpenFOAM cases."
-chemical_cfd.cfd_flow_cases,chemical_cfd,CFD flow simulation cases,3,84,"Run and analyse incompressible, compressible and multiphase flow cases."
-chemical_cfd.fea_stress_analysis,chemical_cfd,Stress analysis (FEA),4,94,Perform structural stress analysis on components.
+chemical_cfd.cfd_flow_cases,chemical_cfd,CFD flow simulation cases,3,85,"Run and analyse incompressible, compressible and multiphase flow cases."
+chemical_cfd.fea_stress_analysis,chemical_cfd,Stress analysis (FEA),4,95,Perform structural stress analysis on components.
 chemical_computing.python_programming,chemical_computing,Python programming for engineering,1,6,Write and debug Python for engineering calculations.
 chemical_computing.numpy_arrays,chemical_computing,NumPy array operations,1,7,"Manipulate arrays with broadcasting, slicing and vectorised functions."
 chemical_computing.data_visualisation,chemical_computing,Data visualisation,1,8,Create plots and charts to communicate results.
 chemical_data_science.statistics_regression,chemical_data_science,Statistics and regression,2,35,"Run hypothesis tests, confidence intervals and linear and nonlinear regression on experimental data."
-chemical_data_science.machine_learning_applications,chemical_data_science,Machine learning for process data,4,95,Apply supervised learning and surrogate models to predict process outcomes.
-chemical_data_science.reinforcement_learning,chemical_data_science,Reinforcement learning basics,4,96,Formulate and solve simple reinforcement learning problems.
-chemical_computing.parallel_computing,chemical_computing,Parallel computing,4,97,Implement parallel algorithms to speed up simulations.
+chemical_data_science.machine_learning_applications,chemical_data_science,Machine learning for process data,4,96,Apply supervised learning and surrogate models to predict process outcomes.
+chemical_data_science.reinforcement_learning,chemical_data_science,Reinforcement learning basics,4,97,Formulate and solve simple reinforcement learning problems.
+chemical_computing.parallel_computing,chemical_computing,Parallel computing,4,98,Implement parallel algorithms to speed up simulations.
 chemical_numerics.linear_algebra_numerical,chemical_numerics,Linear algebra and linear systems,2,36,Solve linear systems and eigenvalue problems with direct and iterative methods.
 chemical_numerics.ode_solving,chemical_numerics,Solving ordinary differential equations,2,38,Integrate ODEs with explicit and implicit schemes and solve boundary-value problems.
 chemical_numerics.numerical_integration,chemical_numerics,Numerical integration,1,9,Approximate definite integrals with quadrature rules.
 chemical_numerics.nonlinear_equation_solving,chemical_numerics,Nonlinear equation solving,2,37,"Locate roots of nonlinear equations with Newton-Raphson, secant and bisection."
-chemical_optimization.linear_programming,chemical_optimization,Linear programming,3,85,Formulate and solve linear programmes for resource allocation.
-chemical_optimization.nonlinear_process_optimization,chemical_optimization,Nonlinear and process optimisation,4,98,Formulate and solve constrained nonlinear and convex optimisation problems for process design and operation.
+chemical_optimization.linear_programming,chemical_optimization,Linear programming,3,86,Formulate and solve linear programmes for resource allocation.
+chemical_optimization.nonlinear_process_optimization,chemical_optimization,Nonlinear and process optimisation,4,99,Formulate and solve constrained nonlinear and convex optimisation problems for process design and operation.
 chemical_chemistry.atomic_structure_periodic_trends,chemical_chemistry,Atomic structure and periodic trends,1,10,"Describe atomic structure, orbitals, wave-particle duality and periodic trends."
 chemical_thermo.first_second_law,chemical_thermo,"First and second law, work and heat engines",2,39,"Apply the first and second laws, entropy, Carnot cycles and work calculations to closed and open systems."
 chemical_fluid.fluid_kinematics_statics_cv,chemical_fluid,"Fluid kinematics, statics and control volumes",2,42,"Describe fluid motion (Lagrangian/Eulerian), pressure in static fluids and apply control-volume theorems."
-chemical_reaction.noncatalytic_fluid_solid_reactions,chemical_reaction,Non-catalytic fluid-solid reactions,3,86,Model shrinking-core and other gas-solid and fluid-solid non-catalytic reactions.
+chemical_reaction.noncatalytic_fluid_solid_reactions,chemical_reaction,Non-catalytic fluid-solid reactions,3,87,Model shrinking-core and other gas-solid and fluid-solid non-catalytic reactions.
 chemical_design.chemical_process_industries,chemical_design,Chemical process industries and technology,1,12,"Describe major industrial chemical processes, feedstocks and products."
-chemical_environment.wastewater_treatment,chemical_environment,Wastewater treatment,3,87,"Describe and size physical, chemical and biological wastewater treatment processes."
+chemical_environment.wastewater_treatment,chemical_environment,Wastewater treatment,3,88,"Describe and size physical, chemical and biological wastewater treatment processes."
+chemical_design.equipment_cad,chemical_design,Equipment modelling in CAD (FreeCAD),2,45,"Model process equipment parts (shafts, brackets, flanges) as constrained, sketch-based solids in FreeCAD PartDesign."

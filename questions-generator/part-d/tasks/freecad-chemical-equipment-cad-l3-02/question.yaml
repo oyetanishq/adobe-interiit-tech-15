@@ -1,0 +1,18 @@
+id: freecad-chemical-equipment-cad-l3-02
+type: freecad
+version: 1
+title: Eight-Bolt Nozzle Flange
+skill: chemical_design
+topic: equipment_cad
+software: freecad
+module_id: chemical_design.equipment_cad.partdesign_revolution_partdesign_polarpattern
+objective: Model a bolted flange with 8 equally spaced holes on a pitch circle, using a polar pattern or a fully constrained hole sketch.
+cognitive_action: create
+references:
+- name: FreeCAD Wiki, Basic Part Design Tutorial
+  url: https://wiki.freecad.org/Basic_Part_Design_Tutorial
+files:
+  statement: statement.md
+  challenge: challenge.yaml
+  editorial: editorial.md
+  solution: reference/solution.FCStd

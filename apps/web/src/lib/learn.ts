@@ -824,6 +824,8 @@ export interface GraderResult {
 		obtained_marks: number;
 		percentage: number;
 		criteria: { id: string; label: string; max_marks: number; awarded_marks: number; status: string; explanation?: string }[];
+		warnings?: string[];
+		app?: { name: string; version: string };
 	};
 	feedback?: { overall?: string } | null;
 	visual?: {
@@ -838,6 +840,41 @@ export interface GraderResult {
 		completed?: boolean;
 	} | null;
 	error?: { code: string; message: string };
+}
+
+/** What the grader measured from a DWSIM, FreeCAD or OpenFOAM submission, drawn under the task (components/sim-result.tsx) */
+export type SimVisual = FlowsheetVisual | CadVisual | CfdVisual;
+/** A result's visual when it is one of these (the grader's `visual` is typed loosely for the others) */
+export const simVisual = (v: unknown): SimVisual | null => {
+	const kind = (v as { kind?: unknown } | null)?.kind;
+	return kind === "flowsheet" || kind === "cad" || kind === "cfd" ? (v as SimVisual) : null;
+};
+export interface FlowsheetVisual {
+	kind: "flowsheet";
+	nodes: { id: string; label: string; type: "material_stream" | "energy_stream" | "unit_op"; subtype?: string | null; x: number; y: number }[];
+	edges: { id: string; source: string; target: string }[];
+	streams: { tag: string; temperature_c: number | null; pressure_kpa: number | null; mass_flow_kg_h: number | null; molar_flow_kmol_h: number | null; vapor_fraction: number | null; composition: Record<string, number> }[];
+	unit_ops: { tag: string; type: string | null; details: Record<string, unknown> }[];
+}
+export interface CadVisual {
+	kind: "cad";
+	/** The grader's own path; the page asks the API for it (learnApi.previewUrl) */
+	preview_url: string | null;
+}
+export interface ChartSeries {
+	label: string;
+	points: [number, number][];
+	style?: "line" | "points";
+}
+export interface CfdVisual {
+	kind: "cfd";
+	solver: string | null;
+	version: string | null;
+	mesh: { cells: number | null; ok: boolean | null; max_non_orthogonality: number | null; max_skewness?: number | null; max_aspect_ratio?: number | null };
+	run: { completed: boolean | null; converged: boolean | null; steps: number | null; wall_s: number | null; courant_max: number | null; final_residuals: Record<string, number>; message: string | null };
+	/** Initial residual per field, by iteration or time step */
+	residuals: Record<string, [number, number][]>;
+	profiles: { name: string; x_label: string; y_label: string; series: ChartSeries[] }[];
 }
 
 export interface SqlTable {
@@ -1199,6 +1236,8 @@ export const learnApi = {
 	code: (id: string, code: string, mode: "run" | "submit", language?: Language) =>
 		request<{ attempt_id: number; mode: string }>(`/api/me/questions/${encodeURIComponent(id)}/code`, { method: "POST", body: { code, mode, language } }),
 	attempt: (id: number) => request<AttemptView>(`/api/me/attempts/${id}`),
+	/** A graded CAD submission's model, as STL */
+	previewUrl: (attemptId: number) => `${BASE_URL}/api/me/attempts/${attemptId}/preview`,
 	written: (id: string, text: string, signals?: TypingSignals) => request<WrittenGrade>(`/api/me/questions/${encodeURIComponent(id)}/written`, { method: "POST", body: { text, signals } }),
 
 	/** Start a check, or pick up the open one for the same topic, purpose and task */

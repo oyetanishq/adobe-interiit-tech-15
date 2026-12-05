@@ -1,0 +1,31 @@
+{
+ "reference": {
+  "kind": "channel",
+  "length": 1.0,
+  "height": 0.02,
+  "nu": 1e-06,
+  "u_mean": 0.005,
+  "nx": 100,
+  "ny": 20,
+  "iters": 3000
+ },
+ "alternates": {},
+ "traps": {
+  "nu_of_air": {
+   "spec": {
+    "kind": "channel",
+    "length": 1.0,
+    "height": 0.02,
+    "nu": 1.5e-05,
+    "u_mean": 0.005,
+    "nx": 100,
+    "ny": 20,
+    "iters": 3000
+   },
+   "loses": [
+    "nu",
+    "dpdx"
+   ]
+  }
+ }
+}

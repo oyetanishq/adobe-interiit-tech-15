@@ -71,6 +71,14 @@ def file(challenge_id: str, name: str) -> httpx.Response:
         raise GraderError("The grader is not reachable") from exc
 
 
+def preview(token: str) -> httpx.Response:
+    """A graded CAD submission's model as STL, for the results page's 3D view (the grader keeps it for a while)."""
+    try:
+        return httpx.get(_url(f"/api/v1/submissions/{token}/preview"), timeout=30)
+    except httpx.HTTPError as exc:
+        raise GraderError("The grader is not reachable") from exc
+
+
 def submit(challenge_id: str, filename: str, content: bytes, language: str | None = None) -> str:
     """Queue a submission. For a coding task, `language` (cpp or python) picks the executor; without it the
     grader goes by the file extension."""

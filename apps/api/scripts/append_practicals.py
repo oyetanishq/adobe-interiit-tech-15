@@ -1,8 +1,9 @@
-"""Append hands-on tasks (code, notebook, sql) to the question seed (data/knowledge_base/questions/<domain>.jsonl).
+"""Append hands-on tasks (code, notebook, sql, dwsim, freecad, openfoam) to the question seed (data/knowledge_base/questions/<domain>.jsonl).
 
 Each argument is a task folder in the question generator's bank layout (question.yaml, challenge.yaml,
 statement.md, editorial.md and the grader's files: cases/, data/, starter/, expected/, reference/), as
 apps/executor/templates shows. question.yaml may also carry `objective`, `cognitive_action` and `module_id`.
+Non-text files (a reference .dwxmz, .FCStd or case .zip) go into the record's binary_files as base64.
 
 The record is built by questions_to_seed.record, so it has the same shape as every other practical. This script
 checks that the id is new, the topic and module exist, and the rubric's marks sum to 100. The grader checks the
@@ -27,11 +28,11 @@ from typing import Any
 import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from questions_to_seed import content_hash, record  # noqa: E402
+from questions_to_seed import _files, content_hash, record  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[3]
 KB = ROOT / "data" / "knowledge_base"
-SOFTWARE = {"code", "notebook", "sql"}
+SOFTWARE = {"code", "notebook", "sql", "dwsim", "freecad", "openfoam"}
 DIFFICULTY = {"beginner", "beginner-intermediate", "intermediate"}
 ACTIONS = {"remember", "understand", "apply", "analyze", "evaluate", "create"}
 
@@ -61,7 +62,8 @@ def build(folder: Path) -> dict[str, Any]:
         raise SystemExit(f"{qid}: difficulty {ch.get('difficulty')!r} (one of {sorted(DIFFICULTY)})")
     if q.get("cognitive_action") not in ACTIONS:
         raise SystemExit(f"{qid}: cognitive_action {q.get('cognitive_action')!r}")
-    crlf = [str(p.relative_to(folder)) for p in folder.rglob("*") if p.is_file() and b"\r\n" in p.read_bytes()[:65536]]
+    text, _ = _files(folder)  # binary files (a .FCStd or .dwxmz is a zip) can hold \r\n bytes by chance
+    crlf = [rel for rel, body in text.items() if "\r\n" in body]
     if crlf:  # the seed keeps text files as text and the grader would write them back with \n
         raise SystemExit(f"{qid}: CRLF line endings in {', '.join(crlf)}")
     domain = qid.split("-")[1]
@@ -134,7 +136,7 @@ def main() -> None:
         if clash:
             raise SystemExit(f"already in the seed: {', '.join(clash)}")
         for r in mine:
-            print(f"{r['id']}: {r['title']} ({len(r['grading']['files'])} files)")
+            print(f"{r['id']}: {r['title']} ({len(r['grading']['files'])} text files, {len(r['grading'].get('binary_files') or {})} binary: {', '.join(sorted(r['grading'].get('binary_files') or {}))})")
         if not a.dry_run:
             _write(seed_file, rows + mine)
 

@@ -1,0 +1,7 @@
+# Folder layout: README.md, "Inputs and outputs"
+
+# Inputs: tasks/, specs/ and lib/ are small and written by hand, so they stay in git.
+
+# Outputs: the task folders `sims.py build` writes (with the built reference files) and the engines' runs
+out/
+work/

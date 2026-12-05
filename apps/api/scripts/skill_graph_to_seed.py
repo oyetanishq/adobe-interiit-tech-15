@@ -4,7 +4,9 @@ Source: one folder per domain from adobe-final-boss/question-generation/skills-r
 (skills.csv, skill_prerequisites.csv, resource_skill_map.csv). Output: data/knowledge_base/domains/<domain>/
 (skills.csv, topics.csv, modules.csv, prerequisites.csv, order_links.csv, resources.csv, domain.json,
 tracks.json, report.md). The tracks are hand-written in scripts/domain_tracks/<domain>.json (in git, so they can be
-reviewed); the script checks every target against the graph, then copies the file.
+reviewed); the script checks every target against the graph, then copies the file. Topics the graph lacks are added
+from scripts/domain_extras/<domain>/ (the same three CSVs, appended to the graph's rows), e.g. chemical's FreeCAD
+topic (docs/sim-practicals/README.md).
 
 How the graph maps onto the engine (docs/roadmap/domain-roadmaps.md):
 - a graph area ("Web development")       -> an engine skill   <domain>_<area>
@@ -38,6 +40,8 @@ ROOT = Path(__file__).resolve().parents[3]
 SRC = ROOT.parent / "adobe-final-boss" / "question-generation" / "skills-requirement"
 OUT = ROOT / "data" / "knowledge_base" / "domains"
 TRACKS = Path(__file__).resolve().parent / "domain_tracks"
+# topics the skill graph lacks, in its own CSV format, kept here in git (the skill graph folder is not versioned)
+EXTRAS = Path(__file__).resolve().parent / "domain_extras"
 TITLES = OUT / "titles.csv"  # kind (module | section), id (module id | unit id), title
 MINUTES = OUT / "minutes.csv"  # module_id, minutes, basis
 SPLITS = OUT / "splits.csv"  # unit_id, title, minutes, basis: a whole course cut along its own lectures and labs, in order
@@ -149,10 +153,16 @@ def topo_order(ids: list[str], edges: list[tuple[str, str]], level: dict[str, in
     return out
 
 
+def source_rows(domain: str, src: Path, name: str) -> list[dict[str, str]]:
+    """The skill graph's rows, then this repo's extra rows for the domain (scripts/domain_extras/<domain>/<name>)."""
+    extra = EXTRAS / domain / name
+    return rows(src / name) + (rows(extra) if extra.exists() else [])
+
+
 def convert(domain: str, src: Path, out: Path) -> dict:
-    skills = rows(src / "skills.csv")
-    links = rows(src / "skill_prerequisites.csv")
-    res = rows(src / "resource_skill_map.csv")
+    skills = source_rows(domain, src, "skills.csv")
+    links = source_rows(domain, src, "skill_prerequisites.csv")
+    res = source_rows(domain, src, "resource_skill_map.csv")
     report: list[str] = [f"# {DOMAINS[domain]}: conversion report", ""]
 
     # areas -> engine skills, graph skills -> engine topics
