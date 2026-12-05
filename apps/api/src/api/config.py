@@ -42,8 +42,7 @@ class Settings(BaseSettings):
 
     # The roadmap engine reads its whole seed folder (skills, topics, modules, goals, calendar, policy).
     engine_seed_dir: str = str(DATA / "kb")
-    # The engine's "today". The seed calendar covers 2025-26 only, so the demo runs on a date inside it.
-    # Empty means the real date.
+    # The engine's "today": empty means the real date. The seed calendar runs from July 2025 to May 2029.
     app_today: str = ""  # empty: the real date. The tests pin it (tests/conftest.py); nothing else sets it
     # The timezone "today" and "now" are read on (api/clock.py) when the student's own is unknown. The server runs in
     # UTC; the students are in India.

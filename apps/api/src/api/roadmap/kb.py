@@ -232,6 +232,9 @@ class KB:
     # courses taught only for a minor or double major (minors.json's own `courses`): name, department, credits, ltp,
     # description and topics. Kept out of the catalogue, so they change neither enrolment nor an elective's fit
     minor_courses: dict[str, dict] = field(default_factory=dict)
+    # what each holiday is (calendar.json's `holidays`): date -> [{name, official, tentative}], two on a day when two
+    # holidays fall together. A holiday given as a bare date has no entry
+    holiday_names: dict[date, list[dict]] = field(default_factory=dict)
     # each academic seed file's own `status` line (open_electives, timetable, minors), kept so the app can say where
     # a rule comes from (api/eligibility.provenance); rules.json keeps its status inside `rules`
     sources: dict[str, str] = field(default_factory=dict)
@@ -304,6 +307,23 @@ def _d(value: str) -> date:
 
 def _span(pair) -> tuple[date, date]:
     return (_d(pair[0]), _d(pair[1]))
+
+
+def _holidays(rows: list) -> tuple[frozenset[date], dict[date, list[dict]]]:
+    """calendar.json's holidays: a bare date, or {date, name, official, tentative}. official: from the government's
+    published list; tentative: the date turns on moon sighting, or the calendars it was taken from disagree."""
+    days: set[date] = set()
+    names: dict[date, list[dict]] = {}
+    for row in rows:
+        if isinstance(row, str):
+            days.add(_d(row))
+            continue
+        if not isinstance(row, dict) or not row.get("date") or not str(row.get("name") or "").strip():
+            raise KBError("BAD_HOLIDAY", f"calendar.json holiday {row!r}: give a date, or a date and a name")
+        d = _d(row["date"])
+        days.add(d)
+        names.setdefault(d, []).append({"name": row["name"].strip(), "official": bool(row.get("official")), "tentative": bool(row.get("tentative"))})
+    return frozenset(days), names
 
 
 META_FIELDS = ("valid_from", "valid_to", "checked", "version", "superseded_by", "conflict")
@@ -414,10 +434,11 @@ def load_kb(seed_dir: str | Path) -> KB:
 
     terms: list[Term] = []
     holidays: frozenset[date] = frozenset()
+    holiday_names: dict[date, list[dict]] = {}
     cal_path = seed / "calendar.json"
     if cal_path.exists():
         cal = json.loads(cal_path.read_text())
-        holidays = frozenset(_d(x) for x in cal.get("holidays", []))
+        holidays, holiday_names = _holidays(cal.get("holidays", []))
         for t in cal["terms"]:
             terms.append(
                 Term(
@@ -456,6 +477,7 @@ def load_kb(seed_dir: str | Path) -> KB:
                 _meta(row, f"rules.json {pid} credits_per_semester[{i}]")
             if prog.get("overload"):
                 _meta(prog["overload"], f"rules.json {pid} overload")
+    kb.holiday_names = holiday_names
     if cal_path.exists():
         kb.sources["calendar"] = " ".join(x for x in (cal.get("status"), cal.get("source")) if x)
         meta = _meta(cal, "calendar.json")

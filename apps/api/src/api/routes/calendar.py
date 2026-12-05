@@ -54,6 +54,14 @@ def _teaching(term: Term, d: date) -> bool:
     )
 
 
+def holiday_title(h: dict[str, Any] | None) -> str:
+    """"Holiday: Holi"; "Holiday: Id-ul-Fitr, date may move" when the date turns on moon sighting or isn't settled;
+    "Holiday" for one the calendar gives without a name."""
+    if not h:
+        return "Holiday"
+    return f"Holiday: {h['name']}, date may move" if h["tentative"] else f"Holiday: {h['name']}"
+
+
 def _academic(d: date) -> list[dict[str, Any]]:
     """The academic calendar's all-day markers for a day."""
     out = []
@@ -71,7 +79,8 @@ def _academic(d: date) -> list[dict[str, Any]]:
         if d in t.no_class_days:
             out.append({"title": "No classes", "kind": "break"})
     if d in kb().holidays:
-        out.append({"title": "Holiday", "kind": "break"})
+        for h in kb().holiday_names.get(d) or [None]:
+            out.append({"title": holiday_title(h), "kind": "break"})
     return out
 
 

@@ -651,6 +651,15 @@ def get_course(db: Conn, uid: int, course: str) -> dict[str, Any]:
     }
 
 
+def _holiday(d: date) -> dict[str, Any]:
+    """A holiday for get_calendar: its date, and its name and whether the date may still move (moon sighting, or not
+    settled) when the calendar gives them. Two holidays on one day are named together."""
+    named = kb().holiday_names.get(d)
+    if not named:
+        return {"date": d.isoformat()}
+    return {"date": d.isoformat(), "name": " and ".join(h["name"] for h in named), "tentative": any(h["tentative"] for h in named)}
+
+
 def get_calendar(db: Conn, uid: int) -> dict[str, Any]:
     from api.roadmap.daycap import term_for
 
@@ -692,9 +701,9 @@ def get_calendar(db: Conn, uid: int) -> dict[str, Any]:
         "current_term": term_view(term) if term else None,
         "teaching_days_left": teaching_left,
         "coming_up": sorted(events, key=lambda e: e["from"]),
-        "next_holidays": [h.isoformat() for h in holidays],
+        "next_holidays": [_holiday(h) for h in holidays],
         "next_term": term_view(nxt[0]) if nxt else None,
-        "note": "Dates come from the institute calendar on file (2025-26).",
+        "note": "Dates come from the institute calendar on file. Terms after 2025-26 are drafted from it, and holidays after 2027 are projected, so say so when a date matters.",
     }
 
 
