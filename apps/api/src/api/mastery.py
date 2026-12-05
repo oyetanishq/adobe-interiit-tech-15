@@ -187,7 +187,11 @@ def mastery(db: Conn, user_id: int) -> dict[str, Any]:
         elif status == "mastered" and level < req:
             reason += ". Level 3 needs a hands-on task passed (\"prove it\", booked on the roadmap)" if hands_on else f". Level 3 needs an estimate of 0.98 (now {ts.estimate:.2f})"
         elif status == "unknown" and t.topic_id in state.weak_grade:
-            reason = f"{state.weak_grade[t.topic_id]}: a weak pass, so nothing is skipped"
+            reason = f"{state.weak_grade[t.topic_id]}: a weak pass, " + (
+                "so a short test-out check confirms level 1" if t.topic_id in state.testing
+                else "taken as level 1 on the roadmap" if t.topic_id in state.trusted
+                else "so nothing is skipped"
+            )
         return (
             {
                 "topic_id": t.topic_id,

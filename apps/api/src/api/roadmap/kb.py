@@ -245,6 +245,8 @@ class KB:
     produce: frozenset[str] = frozenset()
     # topics with only multiple-choice questions: no way to show more than recognising, so the 0.98 bar applies
     mcq_only: frozenset[str] = frozenset()
+    # topics with enough multiple-choice questions for a test-out check after a passed course (set by the caller)
+    checkable: frozenset[str] = frozenset()
     # the domains a student can pick, their resources per module, and each topic's one-line description
     domains: dict[str, Domain] = field(default_factory=dict)
     resources: dict[str, list[Resource]] = field(default_factory=dict)

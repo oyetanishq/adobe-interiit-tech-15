@@ -5,6 +5,13 @@ The log is append-only. Nothing here is stored: reset and admin edits are just a
 What the student has shown comes from one model per topic (evidence.py), fed by one `answer` event per
 counted answer. A course grade and a pass in the skill check only make a topic provisional: the first
 module is skipped and the rest stay, so the next module's check confirms it.
+
+A passed course vouches for its topics up to a level (`grade_level`, docs/semester-and-roadmap.md 3.3 and 7): the
+course's own level, at most 2 for B- or better and 1 for C to D (`policy.grade_levels`). A topic the bank can check
+(`kb.checkable`) is tested out at that level: while its short check is booked (`testing`) the planner takes it as
+known, a pass (a `test_out` event) keeps it so, a fail brings its modules back. A topic the bank can't check is
+trusted at that level without a check (`trusted`). Either way it is a planning level, not a level shown: Mastery
+still waits for answers, and the first wrong one ends what the grade vouched for.
 """
 
 from __future__ import annotations
@@ -37,6 +44,17 @@ class State:
     # (module level, time spent / planned, when) per finished module with a usable time, for F-027
     timed: list[tuple[int, float, datetime]] = field(default_factory=list)
     type_pace: dict[int, int] = field(default_factory=dict)  # module level -> per mille, only with enough data
+    grade_level: dict[str, int] = field(default_factory=dict)  # topic -> the level a passed course vouches for
+    grade_of: dict[str, str] = field(default_factory=dict)  # topic -> the grade behind it ("CH2-03 grade B")
+    tested_out: dict[str, int] = field(default_factory=dict)  # topic -> the level a passed test-out check showed
+    test_failed: set[str] = field(default_factory=set)  # topics whose test-out check was not passed: studied again
+    testing: dict[str, int] = field(default_factory=dict)  # topic -> grade level, while its test-out check is booked
+    trusted: dict[str, int] = field(default_factory=dict)  # topic -> grade level, for a topic the bank can't check
+
+    def planned_level(self, topic_id: str) -> int:
+        """The level the planner takes as known: shown, or a grade's level while its test-out check is booked or, for
+        a topic the bank can't check, as the grade vouches for it."""
+        return max(self.topic_level.get(topic_id, 0), self.testing.get(topic_id, 0), self.trusted.get(topic_id, 0))
 
     def pace_for(self, level: int) -> int:
         """Per mille of planned minutes for a module of this level: its own shrunk estimate (F-027) when there is
@@ -106,6 +124,7 @@ def build_state(kb: KB, profile: dict, events: list[dict]) -> State:
     policy = kb.policy
     st = State(spread=int(policy["default_spread"] * 1000))
     strong: dict[str, int] = {}  # topic -> the level a strongly passed course covers it to
+    vouched: dict[str, tuple[int, str]] = {}  # topic -> (the level a passed course vouches for, the grade behind it)
 
     def note(topic: str, source: str, detail: str, at: str | None = None) -> None:
         st.evidence.setdefault(topic, []).append({"source": source, "level": 0, "detail": detail, "at": at})
@@ -113,6 +132,8 @@ def build_state(kb: KB, profile: dict, events: list[dict]) -> State:
     def apply_grade(course_id: str, grade: str, at: str | None) -> None:
         strength = policy["grade_levels"].get(grade, 0)
         for topic, covered in sorted(kb.course_topics.get(course_id, {}).items()):
+            if strength >= 1 and min(covered, strength) > vouched.get(topic, (0, ""))[0]:
+                vouched[topic] = (min(covered, strength), f"{course_id} grade {grade}")
             if strength >= 2:
                 strong[topic] = max(strong.get(topic, 0), covered)
                 st.weak_grade.pop(topic, None)
@@ -120,7 +141,7 @@ def build_state(kb: KB, profile: dict, events: list[dict]) -> State:
             elif strength == 1:
                 if topic not in strong:
                     st.weak_grade[topic] = f"{course_id} grade {grade}"
-                note(topic, "grade", f"{course_id} grade {grade}: a weak pass, nothing is skipped", at)
+                note(topic, "grade", f"{course_id} grade {grade}: a weak pass, it vouches for level 1 at most", at)
 
     def topic_state(topic: str) -> TopicState:
         ts = st.topics.get(topic)
@@ -180,6 +201,16 @@ def build_state(kb: KB, profile: dict, events: list[dict]) -> State:
                 new_method(st.topics[e["topic_id"]], _when(e))
         elif kind == "score":
             continue  # one score per sitting, kept for the history pages: mastery reads the answers
+        elif kind == "test_out":
+            # a test-out check after a passed course: the last result stands
+            topic = e["topic_id"]
+            if e.get("passed"):
+                st.tested_out[topic] = int(e["level"])
+                st.test_failed.discard(topic)
+            else:
+                st.tested_out.pop(topic, None)
+                st.test_failed.add(topic)
+            note(topic, "test_out", f"test-out check {'passed' if e.get('passed') else 'not passed'} at level {e['level']}", e.get("at"))
         else:
             raise ValueError(f"unknown event type: {kind}")
 
@@ -242,6 +273,19 @@ def build_state(kb: KB, profile: dict, events: list[dict]) -> State:
             else:
                 st.weak[topic] = (lvl, ts.missed_at)
                 st.recall.add(topic)
+
+    # a passed test-out check counts the topic as shown up to the grade's level. Until then a grade the answers
+    # haven't gone against is taken as known to its level: while its check is booked when the bank can check the
+    # topic (build.testout_tasks), on the grade alone when it can't
+    st.grade_level = {t: lvl for t, (lvl, _) in vouched.items()}
+    st.grade_of = {t: why for t, (_, why) in vouched.items()}
+    for topic, lvl in sorted(st.tested_out.items()):
+        st.topic_level[topic] = max(st.topic_level.get(topic, 0), lvl)
+    for topic, lvl in sorted(st.grade_level.items()):
+        ts = st.topics.get(topic)
+        if st.topic_level.get(topic, 0) >= lvl or topic in st.tested_out or topic in st.test_failed or (ts is not None and not ts.clean):
+            continue
+        (st.testing if topic in kb.checkable else st.trusted)[topic] = lvl
 
     window = st.ratios[-policy["pace_window"] :]
     if len(st.ratios) >= policy["pace_min_modules"]:

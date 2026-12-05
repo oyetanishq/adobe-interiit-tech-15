@@ -26,6 +26,7 @@ from api import consent
 from api import bank, comeback, diagnostic, engine, next_action, question_levels, resources, semester, stuck, tools
 from api.db import Db
 from api.engine import kb
+from api.roadmap import coverage
 from api.roadmap.daycap import pause
 from api.roadmap.replan import replan
 from api.roadmap.state import build_state, clamp_minutes
@@ -87,7 +88,7 @@ def _route(e: dict[str, Any], goal_skills: set[str] | None = None) -> str:
     topic = e.get("topic_id")
     if e["kind"] == "extra" and topic and e.get("task_id"):
         return f"/practice/quiz/{topic}?task={quote(e['task_id'])}"
-    if e["kind"] in ("goal", "one_shot"):
+    if e["kind"] in ("goal", "one_shot") or (e["kind"] == "semester" and e.get("module_id")):
         module = (e.get("modules") or [e.get("module_id")])[0]
         if module and goal_skills is not None and topic in kb().topics and kb().topics[topic].skill_id not in goal_skills:
             return "/journey"
@@ -103,7 +104,9 @@ def _days(db: Db, uid: int, plan: dict[str, Any]) -> list[dict[str, Any]]:
 
 
 def _needs_check(e: dict[str, Any]) -> bool:
-    return e["kind"] in ("goal", "one_shot") and needs_check(_entry_id(e))
+    """A learning module (the goal's, or a course's own) is completed by passing its short check, when it has one."""
+    module = e["kind"] in ("goal", "one_shot") or (e["kind"] == "semester" and bool(e.get("module_id")))
+    return module and needs_check(_entry_id(e))
 
 
 def _activities(day: dict[str, Any] | None, marks: dict[str, Any], today: str, checked: dict[str, Any] | None = None, goal_skills: set[str] | None = None) -> list[dict[str, Any]]:
@@ -125,8 +128,30 @@ def _activities(day: dict[str, Any] | None, marks: dict[str, Any], today: str, c
             # learning modules are completed by passing a short check (routes/plan.py), tests by taking them
             "check": _needs_check(e),
             "status": done or mark or "upcoming",
+            # a course's study block with no module behind it: ticked done here, and can be reopened
+            **({"block": True} if e.get("block_id") else {}),
+            # a course's own module: done like a goal module (docs/semester-and-roadmap.md)
+            **({"course": e.get("course"), "course_id": e["course_id"]} if e["kind"] == "semester" and e.get("module_id") else {}),
         })
     return out
+
+
+def _with_course(profile: dict[str, Any], today: date, *lists: list[dict[str, Any]]) -> None:
+    """A course's module on Today: the exams it is due before, the date, and the half of the term it can move to
+    (tools.move_course_module), from the same bookings the roadmap was built with (roadmap/coverage.py)."""
+    acts = [a for acts in lists for a in acts if a.get("course_id")]
+    if not acts:
+        return
+    booked = coverage.bookings(kb(), profile, today)
+    terms = {w.term_id: w for w in coverage.windows(kb(), profile, today)}
+    for a in acts:
+        b = next((x for x in booked.get(a["id"], []) if x.course_id == a["course_id"]), None)
+        if b is None:
+            continue
+        w = terms[b.term_id]
+        a["due"] = b.due.isoformat()
+        a["exams"] = "mid-sem" if b.due < w.midsem[0] else "end-sem"
+        a["move_to"] = coverage.move_to(b, w, today)
 
 
 def _with_resources(acts: list[dict[str, Any]], settings: dict[str, Any]) -> list[dict[str, Any]]:
@@ -558,6 +583,8 @@ def dashboard(user: CurrentStudent, db: Db) -> dict[str, Any]:
     if rec is not None:
         _log_recommendation(db, uid, today, data, rec.pop("_log", None))
     missed = sum(1 for d in days if d["date"] < t for e in d["entries"] if e["kind"] != "semester" and not e["done"])
+    upcoming = _activities(by_date.get(tomorrow), {}, tomorrow, None, goal_skills)
+    _with_course(profile, today, activities, upcoming)
     adjustments = [a for a in data["adjustments"] if not a.get("undone")]
     return engine.to_json({
         "today": t,
@@ -567,7 +594,7 @@ def dashboard(user: CurrentStudent, db: Db) -> dict[str, Any]:
         "version": cur["version"],
         "summary": engine.plan_summary(plan),
         "activities": _with_resources(activities, s),
-        "tomorrow_tasks": _with_resources(_activities(by_date.get(tomorrow), {}, tomorrow, None, goal_skills), s),
+        "tomorrow_tasks": _with_resources(upcoming, s),
         # the formats the student ranks resources by (the "prefer this" control on a task writes learning_formats)
         "resource_prefs": {"learning_formats": s.get("learning_formats") or [], "formats": resources.wanted(s.get("learning_formats"))},
         "recommendation": rec,

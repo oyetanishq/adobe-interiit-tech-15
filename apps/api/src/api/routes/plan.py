@@ -49,8 +49,12 @@ def _decorate(day: dict[str, Any], done: set[str], blocks: dict[str, Any] | None
         ident = e.get("module_id") or e.get("task_id") or e.get("unit_id")
         members = e.get("modules") or ([ident] if ident else [])
         topic = e.get("topic_id") or (kb().modules[members[0]].topic_id if members and members[0] in kb().modules else None)
-        # a module's title as the catalogue has it now: a saved roadmap keeps the title it was built with
-        title = {"title": kb().modules[e["module_id"]].title} if not e.get("modules") and e.get("module_id") in kb().modules else {}
+        # a module's title as the catalogue has it now: a saved roadmap keeps the title it was built with. A course's
+        # module keeps its course in front ("Heat Transfer Operations · Heat exchanger design")
+        title = {}
+        if not e.get("modules") and e.get("module_id") in kb().modules:
+            name = kb().modules[e["module_id"]].title
+            title = {"title": f"{e['course']} · {name}" if e.get("course") else name}
         entries.append({**e, **title, "done": bool(members) and all(m in done for m in members), "topic_id": topic, "skill_id": _skill_of(members[0] if members else None)})
     return {**day, "entries": entries}
 
@@ -289,6 +293,7 @@ def plan_map(user: CurrentStudent, db: Db) -> dict[str, Any]:
         if level is not None:
             req_levels[t.topic_id] = level
     tasks_done = {e["task_id"]: e["at"] for e in evs if e["type"] == "finished" and e.get("task_id")}
+    today_iso = engine.today_for(db, uid).isoformat()
     task_defs = {t["id"]: t for t in engine.settings_row(db, uid)["extra_tasks"]}
 
     # where each stop first appears in the roadmap's days: the study order
@@ -351,6 +356,30 @@ def plan_map(user: CurrentStudent, db: Db) -> dict[str, Any]:
                 rows.append({"id": mod.module_id, "kind": "known", "topic_id": tid, "title": mod.title, "level": mod.level, "minutes": mod.minutes,
                              "first_day": day, "last_day": day, "done_at": after.isoformat(), "note": note})
 
+    # what a passed course's grade vouches for on a topic the bank can't check (state.trusted): never scheduled, so
+    # drawn as known, before anything done in the app, with the grade behind it
+    drawn = {r["id"] for r in rows}
+    for tid, lvl in sorted(state.trusted.items()):
+        for mod in kb().chain.get(tid, []):
+            if mod.level <= min(lvl, req_levels.get(tid, 0)) and mod.module_id not in drawn and mod.module_id not in state.finished_at:
+                grade = state.grade_of.get(tid, "a passed course")
+                rows.append({"id": mod.module_id, "kind": "known", "topic_id": tid, "title": mod.title, "level": mod.level, "minutes": mod.minutes,
+                             "first_day": today_iso, "last_day": today_iso, "done_at": "0001-01-01T00:00:00", "grade": grade,
+                             "note": f"Not scheduled: {grade} vouches for level {lvl} of this topic, and there are no questions yet to check it"})
+
+    # what a course of this term or a later one teaches before the goal's date (docs/semester-and-roadmap.md): part of
+    # the goal but not goal work, so drawn in its place, "in your course", with the course and the exams it is due before
+    drawn = {r["id"] for r in rows}
+    for mid, b in (plan.get("booked") or {}).items():
+        mod = kb().modules.get(mid)
+        if mod is None or mid in drawn:
+            continue
+        when = "this term" if b.get("placed") else f"in semester {b['semester']}"
+        exams = "mid-sem" if b["half"] == "before" and not b.get("catch_up") else "end-sem"
+        rows.append({"id": mid, "kind": "course", "topic_id": mod.topic_id, "title": mod.title, "level": mod.level, "minutes": b["minutes"],
+                     "first_day": b["release"], "last_day": b["due"], "done_at": None, "course": b["course"],
+                     "note": f"Taught in {b['course']} {when}: study it there, before the {exams} exams. It isn't goal work, so it's not counted twice."})
+
     rows = [r for r in rows if r["topic_id"] in kb().topics and kb().topics[r["topic_id"]].skill_id in variant.skills]
     def study(r: dict[str, Any]) -> tuple:  # the catalogue's order: what was done (or shown) at one moment, in study order
         mod = kb().modules.get(r["id"])
@@ -388,7 +417,9 @@ def plan_map(user: CurrentStudent, db: Db) -> dict[str, Any]:
                 "first_day": r["first_day"],
                 "last_day": r["last_day"],
                 # where to learn it, the student's formats first (api/resources.py): to revise a known one too
-                **({"resources": resources.for_module(r["id"], picks, avoid, resources.domain_of(s))} if r["kind"] in ("module", "known") else {}),
+                **({"resources": resources.for_module(r["id"], picks, avoid, resources.domain_of(s))} if r["kind"] in ("module", "known", "course") else {}),
+                **({"course": r["course"]} if r.get("course") else {}),
+                **({"grade": r["grade"]} if r.get("grade") else {}),
                 **({"note": r["note"]} if r.get("note") else {}),
             }
         )

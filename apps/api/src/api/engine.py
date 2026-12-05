@@ -7,6 +7,7 @@ Postgres, and stores the roadmap versions the student accepts. Nothing the engin
 from __future__ import annotations
 
 import json
+from collections import Counter
 from datetime import date, datetime
 from functools import lru_cache
 from typing import Any
@@ -17,7 +18,7 @@ from psycopg.types.json import Jsonb
 
 from api import clock
 from api.config import get_settings
-from api.roadmap.build import build_plan
+from api.roadmap.build import TESTOUT_MIN_MCQ, build_plan
 from api.roadmap.daycap import PAUSE_DEFAULT
 from api.roadmap.kb import KB, load_kb
 from api.roadmap.replan import fit_options, replan
@@ -37,6 +38,8 @@ def kb() -> KB:
     k.hands_on = frozenset(r["topic_id"] for r in questions.records() if r["kind"] == "practical")
     k.produce = frozenset(r["topic_id"] for r in questions.records() if r["kind"] in ("practical", "written"))
     k.mcq_only = frozenset(r["topic_id"] for r in questions.records()) - k.produce
+    mcq = Counter(r["topic_id"] for r in questions.records() if r["kind"] == "mcq")
+    k.checkable = frozenset(t for t, n in mcq.items() if n >= TESTOUT_MIN_MCQ)  # a test-out check needs a few questions
     return k
 
 
@@ -76,7 +79,7 @@ def update_settings(db: Conn, user_id: int, **fields: Any) -> None:
     vals: list[Any] = []
     for k, v in fields.items():
         cols.append(f"{k} = %s")
-        vals.append(Jsonb(v) if k in ("breaks", "extra_tasks", "self_rating", "onboarding_draft", "elective_choices", "skill_confidence", "practice_style", "preference_notes", "routine", "goals", "exam_pause", "focus") else v)
+        vals.append(Jsonb(v) if k in ("breaks", "extra_tasks", "self_rating", "onboarding_draft", "elective_choices", "skill_confidence", "practice_style", "preference_notes", "routine", "goals", "exam_pause", "focus", "course_halves") else v)
     db.execute(f"UPDATE learner_settings SET {', '.join(cols)}, updated_at = now() WHERE user_id = %s", (*vals, user_id))
 
 
@@ -147,17 +150,20 @@ def engine_profile(db: Conn, user_id: int, overrides: dict[str, Any] | None = No
         prof["goals"] = goals
     if (s.get("focus") or {}).get("topic_id"):
         prof["focus"] = s["focus"]["topic_id"]  # only when set, so a profile without one is unchanged
+    if s.get("course_halves"):  # modules the student moved to the other half of their course's term
+        prof["course_halves"] = s["course_halves"]
     return prof
 
 
 def events(db: Conn, user_id: int) -> list[dict[str, Any]]:
     """The engine's event log: what the student started and finished, plus one `answer` event per
     counted answer (api/answers.py decides which count). `score` rows (one per sitting) stay in the table for
-    the history pages and the streak; mastery no longer reads them. course_block is the api's own."""
+    the history pages and the streak; mastery no longer reads them. course_block is the api's own. `test_out` is a
+    test-out check's result after a strongly passed course (roadmap/state.py)."""
     from api import answers  # imported here: answers imports this module
 
     rows = db.execute(
-        "SELECT type, payload, at, source FROM learner_events WHERE user_id = %s AND type IN ('started', 'finished') ORDER BY id",
+        "SELECT type, payload, at, source FROM learner_events WHERE user_id = %s AND type IN ('started', 'finished', 'test_out') ORDER BY id",
         (user_id,),
     ).fetchall()
     log = [{**r["payload"], "type": r["type"], "at": r["at"].isoformat(), "source": r["payload"].get("source", r["source"])} for r in rows]
@@ -285,6 +291,8 @@ def plan_summary(plan: dict[str, Any]) -> dict[str, Any]:
         "slack_hours": round(s.get("slack_minutes", 0) / 60, 1),
         "modules": len(plan.get("modules", {})),
         "cuts": len(plan.get("cuts", [])),
+        # the goal's modules a course teaches before its date: part of the goal, studied in the course
+        **({"in_courses_hours": round(sum(b["minutes"] for b in plan["booked"].values()) / 60, 1), "in_courses_modules": len(plan["booked"])} if plan.get("booked") else {}),
         # several goals (B15): each goal's own date and status
         **(
             {"goals": [{k: g[k] for k in ("variant_id", "name", "primary", "share", "hard_date", "status", "finish_date")} for g in plan["goals"]]}

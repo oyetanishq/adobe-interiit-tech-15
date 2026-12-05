@@ -5,12 +5,13 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 
+from .coverage import bookings, owned
 from .daycap import day_info, on_break
 from .enrol import credit_checks, enrolment
 from .goals import allot, check_goals, lanes, other_goals
 from .kb import KB, KBError
 from .policy import r5
-from .build import _part_floor, with_prove_tasks
+from .build import MIDSEM_SHORT, _part_floor, with_prove_tasks
 from .state import build_state
 
 
@@ -46,6 +47,7 @@ def verify(kb: KB, profile: dict, events: list[dict], plan: dict) -> list[str]:
     used_goal: dict[str, int] = {}
     include_semester = profile.get("include_semester", True)
     task_minutes: dict[str, int] = {}
+    course_pieces: dict[str, list[tuple[str, str | None, int]]] = {}  # a course's module -> (day, course, minutes)
     for day in plan["days"]:
         d = date.fromisoformat(day["date"])
         if not today <= d <= horizon:
@@ -68,6 +70,8 @@ def verify(kb: KB, profile: dict, events: list[dict], plan: dict) -> list[str]:
                 cid = e.get("course_id")
                 if cid is not None and cid not in kb.courses:
                     problems.append(f"{day['date']}: unknown course {cid}")
+                if "module_id" in e:
+                    course_pieces.setdefault(e["module_id"], []).append((day["date"], cid, e["minutes"]))
                 continue
             pos += 1
             if e["kind"] == "extra":
@@ -122,7 +126,7 @@ def verify(kb: KB, profile: dict, events: list[dict], plan: dict) -> list[str]:
 
     def shown(mid: str) -> bool:
         m = kb.modules[mid]
-        return mid in state.finished_at or state.level(m.topic_id) >= m.level
+        return mid in state.finished_at or state.planned_level(m.topic_id) >= m.level
 
     def confirmed_later(mid: str, up_to: int | None = None) -> bool:
         """The first module of a provisional or mastered topic counts as covered while a later module of
@@ -133,11 +137,15 @@ def verify(kb: KB, profile: dict, events: list[dict], plan: dict) -> list[str]:
         later = [x for x in kb.chain[m.topic_id][1:] if up_to is None or x.level <= up_to]
         return any(x.module_id in modules or x.module_id in state.finished_at for x in later)
 
-    covered: dict[str, int] = {}
-    info_today = day_info(kb, profile, today)
-    for cid, _, _ in enrolled.get(info_today.term_id or "") or []:
-        for topic, level in kb.course_topics.get(cid, {}).items():
-            covered[topic] = max(covered.get(topic, 0), level)
+    # what this term's and later courses teach (coverage.py): every goal leaves to them what they teach before its date
+    booked = bookings(kb, profile, today)
+    mine = owned(booked, horizon)  # the latest goal's view: the earlier goals' are part of it
+    problems += _check_courses(kb, profile, plan, state, booked, mine, course_pieces, first, today)
+
+    def taught(mid: str, hard_: date = hard) -> bool:
+        """A course teaches this module before the goal's date (and it is not on the goal side for an earlier goal)."""
+        b = mine.get(mid)
+        return b is not None and b.due <= hard_
 
     cut_ids = {c["module_id"] for c in plan["cuts"] if c["action"] == "dropped"}
     group_of = {m: key for key in one_shot_groups for m in key}
@@ -151,16 +159,24 @@ def verify(kb: KB, profile: dict, events: list[dict], plan: dict) -> list[str]:
                     problems.append(f"{mid} is placed before its prerequisite {p} is finished")
             elif p in cut_ids:
                 problems.append(f"{mid} is kept but its prerequisite {p} was dropped")
-            elif not (shown(p) or covered.get(kb.modules[p].topic_id, 0) >= kb.modules[p].level or (kb.modules[p].topic_id == m.topic_id and confirmed_later(p))):
+            elif p in mine and not shown(p):
+                # a course teaches it: what builds on it waits for the course (its last piece, or the day after it is due)
+                pieces = course_pieces.get(p)
+                short = any(x.get("module_id") == p and x["reason"] != MIDSEM_SHORT for x in plan["semester_shortfall"])
+                ready = max(d for d, _, _ in pieces) if pieces and not short else (mine[p].due + timedelta(days=1)).isoformat()
+                if first[mid][0] < ready:
+                    problems.append(f"{mid} is placed before its prerequisite {p}, which {mine[p].course} teaches, is done ({ready})")
+            elif not (shown(p) or (kb.modules[p].topic_id == m.topic_id and confirmed_later(p))):
                 problems.append(f"{mid} is placed but its prerequisite {p} is neither done nor in the roadmap")
         kind = modules[mid]["kind"]
         if kind in ("goal", "prerequisite"):
             if mid in state.finished_at:
                 problems.append(f"{mid}: already finished, yet placed again")
-            elif state.level(m.topic_id) >= m.level:
-                problems.append(f"{mid}: {m.topic_id} is already shown at level {state.level(m.topic_id)}")
-            elif covered.get(m.topic_id, 0) >= m.level:
-                problems.append(f"{mid}: this term's courses already cover it")
+            elif state.planned_level(m.topic_id) >= m.level:
+                why = "is being tested out" if m.topic_id in state.testing else "is taken from a grade" if m.topic_id in state.trusted else "is already shown"
+                problems.append(f"{mid}: {m.topic_id} {why} at level {state.planned_level(m.topic_id)}")
+            elif taught(mid, _goal_date(plan, modules[mid], hard)):
+                problems.append(f"{mid}: {mine[mid].course} teaches it, due {mine[mid].due.isoformat()}, before the goal's date")
             elif kind == "goal" and confirmed_later(mid):
                 problems.append(f"{mid}: the start of {m.topic_id} is already covered ({state.status(m.topic_id)})")
         elif m.topic_id not in state.weak and not any(e.dst in state.weak for e in kb.edges if e.src == m.topic_id):
@@ -184,15 +200,15 @@ def verify(kb: KB, profile: dict, events: list[dict], plan: dict) -> list[str]:
         if c["action"] == "dropped" and c["module_id"] in kb.modules and kb.modules[c["module_id"]].topic_id == profile.get("focus"):
             problems.append(f"{c['module_id']}: the student's focus topic was dropped")
 
-    def must_needed(v) -> list:
-        """The MUST modules goal `v` still needs."""
+    def must_needed(v, hard_: date = hard) -> list:
+        """The MUST modules goal `v` (due on `hard_`) still needs: not done, and not taught by a course before then."""
         out = []
         for m in kb.modules.values():
             gs = v.skills.get(kb.topics[m.topic_id].skill_id)
             needed_level = v.required(kb.topics[m.topic_id])
             if gs is None or needed_level is None or v.necessity(kb.topics[m.topic_id]) < policy["must_cut"]:
                 continue
-            if m.level > needed_level or shown(m.module_id) or covered.get(m.topic_id, 0) >= m.level:
+            if m.level > needed_level or shown(m.module_id) or taught(m.module_id, hard_):
                 continue
             if confirmed_later(m.module_id, needed_level):
                 continue
@@ -241,10 +257,13 @@ def verify(kb: KB, profile: dict, events: list[dict], plan: dict) -> list[str]:
 
     # semester units end before their exam
     unit_due: dict[str, date] = {}
+    late = {x.get("unit_id") for x in plan["semester_shortfall"] if x["reason"] == MIDSEM_SHORT}
     for term in kb.terms:
         for cid, _, _ in enrolled.get(term.term_id) or []:
             for u in kb.units.get(cid, []):
-                unit_due[u.unit_id] = (term.midsem[0] if u.before_midsem else term.endsem[0]) - timedelta(days=1)
+                # a unit due before the mid-sem and not done by then goes on after it, up to the end-sems
+                before = u.before_midsem and u.unit_id not in late and today < term.midsem[0]
+                unit_due[u.unit_id] = (term.midsem[0] if before else term.endsem[0]) - timedelta(days=1)
     unit_minutes: dict[str, int] = {}
     for day in plan["days"]:
         for e in day["entries"]:
@@ -254,7 +273,7 @@ def verify(kb: KB, profile: dict, events: list[dict], plan: dict) -> list[str]:
             unit_minutes[uid] = unit_minutes.get(uid, 0) + e["minutes"]
             if uid in unit_due and day["date"] > unit_due[uid].isoformat():
                 problems.append(f"semester unit {uid} is placed after its exam")
-    short = {s["unit_id"] for s in plan["semester_shortfall"]}
+    short = {s.get("unit_id") for s in plan["semester_shortfall"]}
     all_units = {u.unit_id: u for us in kb.units.values() for u in us}
     for uid, got in unit_minutes.items():
         if uid not in short and got != all_units[uid].minutes:
@@ -301,7 +320,7 @@ def _check_goals(kb: KB, profile: dict, plan: dict, lanes_: list, today: date, e
             problems.append(f"goal {lane.variant_id} is not in the roadmap's goals")
             continue
         fits = plan["status"] == "fits"
-        for m in must_needed(kb.variants[lane.variant_id]):
+        for m in must_needed(kb.variants[lane.variant_id], lane.hard):
             info = plan["modules"].get(m.module_id)
             if info is None or info.get("form") != "full":
                 if fits:
@@ -315,4 +334,59 @@ def _check_goals(kb: KB, profile: dict, plan: dict, lanes_: list, today: date, e
             slack = sum(caps[k][li] - used[k][li] for k in range(start, len(seq)) if seq[k][0] <= lane.hard)
             if slack < g["buffer_minutes"]:
                 problems.append(f"{lane.variant_id}: only {slack} free minutes before its date, buffer is {g['buffer_minutes']}")
+    return problems
+
+
+def _goal_date(plan: dict, info: dict, hard: date) -> date:
+    """The date of the goal a module is planned for: its lane's (several goals), else the roadmap's."""
+    lane = info.get("lane")
+    for g in plan.get("goals") or []:
+        if g["variant_id"] == lane:
+            return date.fromisoformat(g["hard_date"])
+    return hard
+
+
+def _check_courses(kb: KB, profile: dict, plan: dict, state, booked: dict, mine: dict, course_pieces: dict, first: dict, today: date) -> list[str]:
+    """The owner rule (docs/semester-and-roadmap.md): a module is studied once. A course's module is placed in the
+    first course that teaches it, inside that course's term, by its due date (or reported short), in full; it is not
+    done already and not on the goal side too. What the roadmap lists as booked, a course teaches before the goal's date."""
+    problems: list[str] = []
+    terms = {t.term_id: t for t in kb.terms}
+    last_day = plan["days"][-1]["date"] if plan["days"] else today.isoformat()
+    short = {x.get("module_id") for x in plan["semester_shortfall"] if x["reason"] != MIDSEM_SHORT}
+    late = {x.get("module_id") for x in plan["semester_shortfall"] if x["reason"] == MIDSEM_SHORT}
+    for mid, pieces in course_pieces.items():
+        if mid not in kb.modules:
+            problems.append(f"course study names unknown module {mid}")
+            continue
+        m = kb.modules[mid]
+        if mid in plan["modules"]:
+            problems.append(f"{mid}: placed on the goal side and in a course: studied twice")
+        if mid in state.finished_at or state.planned_level(m.topic_id) >= m.level:
+            problems.append(f"{mid}: already done, yet placed in a course")
+        bs = booked.get(mid)
+        if not bs:
+            problems.append(f"{mid}: placed in a course that does not teach it")
+            continue
+        b = bs[0]
+        term = terms.get(b.term_id)
+        # a module not done by the mid-sem goes on after it, up to the end-sems
+        due = term.endsem[0] - timedelta(days=1) if term is not None and (mid in late or b.catch_up) else b.due
+        for d, cid, _ in pieces:
+            if cid != b.course_id:
+                problems.append(f"{mid}: placed in {cid}, but {b.course_id} is the first course to teach it")
+            if term is None or not term.teaching_start.isoformat() <= d <= term.end.isoformat():
+                problems.append(f"{d}: {mid} is placed outside the term of {b.course}")
+            if d > due.isoformat():
+                problems.append(f"{d}: {mid} is placed after it is due for {b.course} ({due.isoformat()})")
+        want = max(5, r5(m.minutes * state.pace_for(m.level) / 1000))
+        got = sum(n for _, _, n in pieces)
+        if mid not in short and due.isoformat() <= last_day and got != want:
+            problems.append(f"{mid}: {got} minutes placed in {b.course}, {want} planned")
+    for mid, info in (plan.get("booked") or {}).items():
+        b = mine.get(mid)
+        if b is None or b.course_id != info["course_id"]:
+            problems.append(f"{mid}: listed as taught by {info.get('course_id')}, which is not the course that teaches it first before the goal's date")
+        if mid in plan["modules"]:
+            problems.append(f"{mid}: listed as taught by a course and placed on the goal side")
     return problems

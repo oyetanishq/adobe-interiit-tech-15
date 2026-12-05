@@ -19,6 +19,9 @@ export interface PlanSummary {
 	slack_hours: number;
 	modules: number;
 	cuts: number;
+	/** The goal's modules a college course teaches before its date: studied there, not counted as goal work */
+	in_courses_hours?: number;
+	in_courses_modules?: number;
 	/** Courses with units the roadmap can't fit before their exam, and how many hours are left out */
 	semester_behind?: { course_id: string; name: string; hours: number }[];
 }
@@ -704,7 +707,8 @@ export interface PlaygroundRun {
 
 // ── Checks (docs/mastery-checks.md): the ladder that replaced the quiz ─────
 
-export type CheckPurpose = "daily" | "weekly" | "recheck" | "checkpoint" | "prove" | "practice";
+/** testout: after a strongly passed course, a short check that keeps the topic's modules off the roadmap when passed */
+export type CheckPurpose = "daily" | "weekly" | "recheck" | "checkpoint" | "prove" | "practice" | "testout";
 /** How sure the student was of an MCQ answer: 0 guessing, 1 fairly sure, 2 certain */
 export type Confidence = 0 | 1 | 2;
 /** How a written answer was entered, measured on the page: the share pasted in, and the typing speed */
@@ -762,6 +766,9 @@ export interface Check {
 		shown_by: ("recognise" | "explain" | "do")[];
 		/** the roadmap step this check was for is done */
 		ticked: boolean;
+		/** a test-out check: passed, and the course level it tested up to */
+		tested_out?: boolean;
+		level?: number;
 		topic: { state: string; state_label: string; reason: string; estimate: number | null; misconception: boolean; task_count: number };
 	};
 }

@@ -126,7 +126,7 @@ A 4×4 matrix of the axes. Each cell names the mechanism that handles that pair.
 | `default_spread`, `min_spread` | Time | 0.30, 0.05 | policy.json | `state.py` (spread) | S | [TRACED] |
 | `one_shot_floor` | Time ↔ Effectiveness | 0.40 | policy.json | `build.py:39-46` | A | [VERIFIED] on test catalogue |
 | `must_cut`, `should_cut` | Effectiveness ↔ Time | 75, 50 | policy.json, `policy.py:51-56` | class of a module | A | [VERIFIED]; every domain-goal module is ≥75 |
-| `grade_levels` | Load ↔ Effectiveness | A*–B- = 2; C–D = 1; F = 0 | policy.json | `state.py:115-125` | A | [CONFIG-ONLY] in shipped seed (no course→topic links) |
+| `grade_levels` | Load ↔ Effectiveness | A*–B- = 2; C–D = 1; F = 0 | policy.json | `state.py` (`apply_grade`, `grade_level`) | A | The level a passed course vouches for, capped by the course's own level: tested out where the bank can check the topic, trusted where it can't (docs/semester-and-roadmap.md 7) |
 | `strong_score`, `weak_score` | — | 0.8, 0.5 | policy.json only | nowhere | — | [CONFIG-ONLY], dead |
 | `min_part_minutes` | Time ↔ Complexity | 30 | policy.json | `build.py:455 _take`; `goals.py:111` | A | [VERIFIED] |
 | `max_extra_minutes_per_day`, `max_extra_days` | Time | 360, 365 | policy.json | `replan.py:113-139` | A | [VERIFIED] |
@@ -220,7 +220,7 @@ A 4×4 matrix of the axes. Each cell names the mechanism that handles that pair.
 
 1. **Tension.** Taking a skill-building elective helps the goal but may add load. Equally, a strong course grade could save goal time.
 2. **Signals.**
-   - Grades: `grade_levels`. A*–B- = strong (prior 0.45, provisional); C–D = weak pass (flagged, nothing skipped); F = no evidence.
+   - Grades: `grade_levels`. A*–B- vouch for level 2, C–D for level 1, capped by the course's level; F for nothing. A topic the bank can check is tested out at that level, any other is trusted at it. A*–B- also make the topic provisional (prior 0.45).
    - The elective's mapped skills against the goal's remaining gap.
    - The elective's L-T-P hours against the student's weekly hours.
 3. **Decision logic.**

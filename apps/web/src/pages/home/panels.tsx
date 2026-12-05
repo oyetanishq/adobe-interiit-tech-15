@@ -11,7 +11,9 @@ import { COMPANIONS } from "@/lib/buddy";
 import { useMyBuddy } from "@/lib/use-my-buddy";
 import { toast } from "@/lib/toast";
 import { useActiveClock } from "@/lib/active-time";
-import { isStale, learnApi, type StoredPreview, type UpdatePreview } from "@/lib/learn";
+import { Decision } from "@/components/buddy/chat";
+import { knowsApi } from "@/lib/knows";
+import { isStale, learnApi, type Proposal, type StoredPreview, type UpdatePreview } from "@/lib/learn";
 import {
 	dashboardApi,
 	dayLabel,
@@ -354,7 +356,8 @@ function UpdateRoadmap({ close, reload, say }: ViewProps) {
 			<span>{label}</span>
 			<strong>Finish on {date(s.finish_date)}</strong>
 			<p>
-				{s.goal_hours}h of goal work · {s.modules} modules{s.status === "fits" ? "" : ` · does not fit, short by ${s.shortfall_hours}h`}
+				{s.goal_hours}h of goal work · {s.modules} modules{s.in_courses_hours ? ` · ${s.in_courses_hours}h more in your courses` : ""}
+				{s.status === "fits" ? "" : ` · does not fit, short by ${s.shortfall_hours}h`}
 			</p>
 		</div>
 	);
@@ -408,7 +411,8 @@ function TaskView({ view, open, close, reload, say, id, out }: ViewProps & { id:
 	const a = view.activities.find((x) => x.id === id) ?? view.tomorrow_tasks.find((x) => x.id === id);
 	if (!a) return out("Today’s plan", "Activity unavailable", <p>This activity is no longer on your plan.</p>);
 	const finished = a.status === "done" || a.status === "verified" || a.status === "skipped";
-	const reopenable = a.status === "skipped" || (a.status === "done" && a.kind === "semester");
+	// a course's study block can be ticked again; a module (a course's or the goal's) stays finished once it is
+	const reopenable = a.status === "skipped" || (a.status === "done" && !!a.block);
 	const suggestion = view.recommendation?.task === a.id && view.recommendation.title !== a.title ? view.recommendation : null;
 	const outcome = async (o: "done" | "partial" | "skipped" | "upcoming") => {
 		try {
@@ -436,6 +440,7 @@ function TaskView({ view, open, close, reload, say, id, out }: ViewProps & { id:
 					<Icon name="spark" /> A must-have for your {view.goal} goal.
 				</p>
 			)}
+			{a.course && <CourseNote activity={a} reload={reload} />}
 			{a.check && !finished && (
 				<div className="dash-notice">
 					<h3>Complete it with a short check</h3>
@@ -497,6 +502,56 @@ function TaskView({ view, open, close, reload, say, id, out }: ViewProps & { id:
 			{a.topic_id && <TopicHistory key={a.topic_id} topic={a.topic_id} />}
 		</>,
 		`${dayLabel(view.activities.includes(a) ? view.today : view.tomorrow, view.today)} · ${duration(a.minutes)}`,
+	);
+}
+
+/** A course's own module (docs/semester-and-roadmap.md): it is on the roadmap once, in the course, due before its
+ * exams. It can move to the other half of the term on a card (tools.move_course_module), like any roadmap change. */
+function CourseNote({ activity: a, reload }: { activity: Activity; reload: () => Promise<unknown> }) {
+	const [card, setCard] = useState<Proposal | null>(null);
+	const [busy, setBusy] = useState(false);
+	const [refused, setRefused] = useState<string | null>(null);
+	const finished = a.status === "done" || a.status === "verified";
+	const move = async (half: "before" | "after") => {
+		setBusy(true);
+		setRefused(null);
+		try {
+			setCard(await knowsApi.propose({ tool: "move_course_module", args: { module_id: a.id, half } }));
+		} catch (e) {
+			setRefused(message(e));
+		} finally {
+			setBusy(false);
+		}
+	};
+	return (
+		<div className="dash-notice">
+			<h3>Part of {a.course}</h3>
+			<p>
+				You study it once, here in the course
+				{a.due ? `, by ${formatDate(a.due, { day: "numeric", month: "short" })}, before the ${a.exams === "mid-sem" ? "mid-sem" : "end-sem"} exams` : ""}. Your courses move
+				together: a share of each one every day.
+			</p>
+			{!finished && a.move_to && !card && (
+				<DashButton kind="chip" disabled={busy} onClick={() => void move(a.move_to as "before" | "after")}>
+					{a.move_to === "after" ? "Study it after the mid-sem" : "Study it before the mid-sem"}
+				</DashButton>
+			)}
+			{refused && (
+				<p className="dash-helper" role="status">
+					{refused}
+				</p>
+			)}
+			{card && (
+				<Decision
+					key={card.id}
+					proposal={card}
+					onDecided={(accepted) => {
+						setCard(null);
+						if (accepted) void reload().catch(() => undefined);
+					}}
+				/>
+			)}
+		</div>
 	);
 }
 

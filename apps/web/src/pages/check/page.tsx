@@ -27,7 +27,7 @@ import { useMyBuddy } from "@/lib/use-my-buddy";
 
 const two = (n: number) => String(n).padStart(2, "0");
 const pct = (s: number) => `${Math.round(s * 100)}%`;
-const PURPOSES: CheckPurpose[] = ["daily", "weekly", "recheck", "checkpoint", "prove", "practice"];
+const PURPOSES: CheckPurpose[] = ["daily", "weekly", "recheck", "checkpoint", "prove", "practice", "testout"];
 
 const RUNGS = [
 	{ rung: 1, name: "Recognise", note: "Multiple choice" },
@@ -42,6 +42,7 @@ const TITLE: Record<CheckPurpose, string> = {
 	checkpoint: "The module’s check",
 	prove: "Prove it",
 	practice: "Check yourself",
+	testout: "Test out",
 };
 const INTRO: Record<CheckPurpose, string> = {
 	daily: "A few questions at your level. Only a first attempt counts.",
@@ -50,6 +51,7 @@ const INTRO: Record<CheckPurpose, string> = {
 	checkpoint: "A few questions, then one written answer: the module is done once you’ve explained it.",
 	prove: "One hands-on task. Passing it shows you can use the topic, not only recognise it.",
 	practice: "Questions at your level; answer well and you’ll be asked to explain one in your own words.",
+	testout: "You did well in the course that taught this. A few questions: pass, and its modules stay off your roadmap. If not, they come back so you can go over it again.",
 };
 const CONFIDENCE: { value: Confidence; label: string }[] = [
 	{ value: 0, label: "Guessing" },
@@ -369,8 +371,12 @@ function Result({ check }: { check: Check }) {
 	const r = check.result;
 	const topic = r?.topic;
 	const counted = check.asked.filter((a) => a.counted);
-	const title =
-		topic?.state === "mastered"
+	const testedOut = check.purpose === "testout" && r?.tested_out !== undefined;
+	const title = testedOut
+		? r?.tested_out
+			? "Tested out."
+			: "Worth going over again."
+		: topic?.state === "mastered"
 			? "Mastered."
 			: check.ended === "struggling"
 				? "Time to go back over it."
@@ -398,6 +404,13 @@ function Result({ check }: { check: Check }) {
 			</div>
 			<h1 className="display">{title}</h1>
 			<p className="sub">{why}</p>
+			{testedOut && (
+				<p className="sub">
+					{r?.tested_out
+						? `Its modules up to level ${r?.level} stay off your roadmap: the course covered them and you still know them.`
+						: `Its modules up to level ${r?.level} are back on your roadmap, so you can go over it again.`}
+				</p>
+			)}
 			{check.task_id && !r?.ticked && check.purpose === "checkpoint" && <p className="sub">The module is ticked once you’ve answered its written question: come back to it after another look at the material.</p>}
 			<div className="grid3 grid4">
 				<div className="card">

@@ -20,6 +20,15 @@ export interface Activity {
 	status: ActivityStatus;
 	/** A learning module's resources, the student's formats first (api/resources.py); nothing is left out */
 	resources?: Resource[];
+	/** A course's study block with no module behind it: ticked done, and can be reopened */
+	block?: boolean;
+	/** A course's own module (docs/semester-and-roadmap.md): its course, the exams it is due before and the day */
+	course?: string;
+	course_id?: string;
+	due?: string;
+	exams?: "mid-sem" | "end-sem";
+	/** The half of the term it can move to, or null when it can't move any more */
+	move_to?: "before" | "after" | null;
 }
 
 export interface Recommendation {

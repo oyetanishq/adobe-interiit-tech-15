@@ -12,6 +12,9 @@ Which rungs a check reaches depends on its purpose (docs/mastery-checks.md, 4 an
     practice     rungs 1-2 inside the session length (from the Mastery or Practice page)
     recheck      one written item at level 3 (an MCQ at level 3 when none is left)
     prove        rung 3: one practical, 25-40 min (rung 2 when the topic has no task left)
+    testout      rung 1 only: up to 6 MCQs on the topic up to the level a passed course's grade vouches for, 15 min. Passed with
+                 70% right from 3 or more (testout_passed): the topic counts as known up to that level
+                 (docs/semester-and-roadmap.md, 3.3)
 
 A topic with an open misconception or an unverified hands-on pass starts on rung 2. After each MCQ the estimate
 moves (soft BKT, evidence.py); two right in a row with p >= CLIMB climbs to rung 2, p < STOP after two or more
@@ -31,11 +34,12 @@ from datetime import datetime
 from typing import Any
 
 from api import answers, bank, difficulty
+from api.roadmap.build import TESTOUT_MCQ, TESTOUT_MIN_MCQ, TESTOUT_MINUTES, TESTOUT_PASS
 from api.roadmap.evidence import GUESS_UNSURE, bkt_soft, guess_slip
 
-PURPOSES = ("daily", "weekly", "recheck", "checkpoint", "prove", "practice")
+PURPOSES = ("daily", "weekly", "recheck", "checkpoint", "prove", "practice", "testout")
 # the time budget in minutes: daily and module checks follow the session length the student set
-BUDGET = {"weekly": 15, "recheck": 5, "prove": 40}
+BUDGET = {"weekly": 15, "recheck": 5, "prove": 40, "testout": TESTOUT_MINUTES}
 SESSION_BUDGET = {"5–10 min": 7, "15–30 min": 10, "30+ min": 15}
 DEFAULT_BUDGET = 10
 CLIMBS = {"checkpoint", "weekly", "practice"}  # purposes that go on from MCQs to a written item
@@ -73,6 +77,8 @@ def new_state(
         band = (1, 3)  # the whole topic
     if purpose == "daily" and max_mcq is None:
         max_mcq = DAILY_MCQ
+    if purpose == "testout" and max_mcq is None:
+        max_mcq = TESTOUT_MCQ
     return {
         "topic_id": topic_id,
         "purpose": purpose,
@@ -202,7 +208,7 @@ def advance(state: dict[str, Any]) -> None:
         if purpose == "checkpoint":
             state["rung"] = 2  # the module's end: its written item, whatever the time
         else:
-            state["ended"] = "time"
+            state["ended"] = "done" if out_of_mcq and purpose == "testout" else "time"
 
 
 def skip(state: dict[str, Any], rung: int, why: str) -> None:
@@ -284,3 +290,11 @@ def shown_by(state: dict[str, Any]) -> list[str]:
 def passed(a: dict[str, Any]) -> bool:
     """One answer of a check: right (MCQ) or at its kind's pass mark."""
     return a["s"] >= 1 if a["kind"] == "mcq" else answers.passes(a["kind"], a["s"])
+
+
+def testout_passed(state: dict[str, Any]) -> bool:
+    """A test-out check is passed with TESTOUT_PASS of its answers right, from TESTOUT_MIN_MCQ or more, unless it
+    stopped early because the answers went wrong."""
+    asked = [a for a in state["asked"] if a["rung"] == 1]
+    right = sum(1 for a in asked if passed(a))
+    return state["ended"] != "struggling" and len(asked) >= TESTOUT_MIN_MCQ and right >= TESTOUT_PASS * len(asked)

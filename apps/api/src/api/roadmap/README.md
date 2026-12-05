@@ -24,7 +24,7 @@ flowchart TD
     PROFILE[student profile] --> STATE
     EVENTS[event log] --> STATE
     KB --> STATE["2: student state (state.py)"]
-    KB --> ENROL["3: this term's courses (enrol.py)"]
+    KB --> ENROL["3: this term's and later courses, and what each teaches (enrol.py, coverage.py)"]
     PROFILE --> ENROL
     STATE --> NEED["4: goal modules still needed (build.py)"]
     ENROL --> NEED
@@ -56,14 +56,16 @@ it, and an edge between topics attaches to the first module of the later topic.
 
 **2. Work out the student's state.** State is recomputed from the profile's grades and the event
 log every time. `S001` has no events yet, only grades. The B in Computer Programming makes the four
-topics that course covers provisional: a grade is a starting point, not mastery. (The other strong
-grades do the same for the chemical engineering topics their courses cover, which this goal does not need.)
+topics that course covers provisional: a grade is a starting point, not mastery. The bank has questions on all
+four, so each is booked for a short test-out check instead of being studied again (`testing`,
+docs/semester-and-roadmap.md). (The other strong grades do the same for the chemical engineering topics their
+courses cover, which this goal does not need.)
 
 ```
-programming.syntax_control_flow   provisional   (CH2-03 grade B: a strong pass)
-programming.functions_recursion   provisional
-programming.collections_strings   provisional
-programming.io_files_errors       provisional
+programming.syntax_control_flow   provisional, test-out booked   (CH2-03 grade B: a strong pass)
+programming.functions_recursion   provisional, test-out booked
+programming.collections_strings   provisional, test-out booked
+programming.io_files_errors       provisional, test-out booked
 ```
 
 Each topic has one estimate, the probability that the student knows it, moved by every counted
@@ -73,8 +75,8 @@ number are in `docs/personalisation/README.md`.
 
 | Evidence | What it does to the state |
 | --- | --- |
-| Course grade of B- or better | The course's topics are provisional and their estimate starts at 0.45, not 0.20. The first module of each is skipped; the rest stay to confirm it |
-| Course grade of C to D | Nothing is skipped. The topic is flagged as a weak pass |
+| A passed course grade | It vouches for each of the course's topics up to a level: the course's own level, at most 2 for B- or better and 1 for C to D (`grade_levels`; F vouches for nothing). A topic with 3 or more multiple-choice questions in the bank (`kb.checkable`) is tested out at that level: a 15-minute check goes first in the roadmap, and while it is booked the topic's modules up to that level are left out. Any other topic is trusted at that level: its modules up to it are left out without a check (`trusted`; on My Journey they are known stops "From your grade"). Neither is a level shown, and the first wrong answer on the topic ends it. B- or better also makes the topics provisional, with an estimate starting at 0.45, not 0.20, which covers their first module too |
+| Test-out check (`test_out` event) | Passed (70% right of 3 to 6 questions): the topic counts as shown up to the grade's level, and its modules stay out. Not passed: they come back |
 | Three correct of three in the skill check | The topic is provisional, and so are the topics it builds on. One wrong counted answer later ends that |
 | Counted answers | Mastered when the estimate reaches 0.95 (0.98 for a gateway topic, one that three or more topics depend on), the last three counted answers are correct and there are three or more. A topic the bank has written or hands-on items for also needs one of them passed (a written answer at half its marks, a hands-on task at 70%): multiple choice alone never masters it. The level shown is then 2 |
 | A hands-on task passed at its first full submit, on a mastered topic | The level shown is 3. Where the bank has no hands-on task for the topic, an estimate of 0.98 does the same |
@@ -85,7 +87,7 @@ number are in `docs/personalisation/README.md`.
 | "I already know this" | Nothing is skipped on the student's word: the app books a short check before the topic's modules (`claim_known`), and its counted answers decide |
 | Time spent on finished modules | Sets the pace once five modules are done: the median of time spent over planned time for the last ten, kept between 0.7 and 1.5 |
 
-**3. Work out this term's courses.** The profile says semester 5, and 4 August falls in the odd
+**3. Work out the courses, and what they teach.** The profile says semester 5, and 4 August falls in the odd
 term, so the odd term is semester 5 and the even term after it is semester 6. The courses come
 from the catalogue: the core courses, plus the chosen elective for each slot, or the slot itself
 while it is undecided.
@@ -98,10 +100,19 @@ while it is undecided.
 2025-even  semester 6   61 credits
 ```
 
+A module a course teaches belongs to that course (`coverage.py`, docs/semester-and-roadmap.md). A course teaches
+the modules of its topics (`course_topics.csv`) up to the level listed there, in study order, split at the
+mid-sem: the first part before it, in proportion to the teaching days before it (47% in 2025-odd), the rest after.
+Each module is due the day before its half's exams. The courses looked at are this term's and every later one;
+the semesters past the calendar take the dates of the last calendar term of the same season, a year on for every
+two semesters. An elective slot not chosen yet teaches nothing. For a goal, a module is booked to the earliest
+course that has it due on or before the goal's date. A goal due earlier keeps the module, and the course revises it.
+
 **4. Pick the goal modules still needed.** A module is needed when its topic belongs to a skill of
 the goal, its level is at or below the level the goal requires for that skill, and nothing already
-covers it. Covered means finished, shown at that level by the answers, or taught by one
-of this term's courses. The first module of a provisional or mastered topic is covered too, but
+covers it. Covered means finished, shown at that level by the answers, booked to a course (step 3; the
+roadmap lists these in `booked`), or up to a passed grade's level (while its test-out check is booked, or trusted when the bank can't check the topic). The first
+module of a provisional or mastered topic is covered too, but
 only while a later module of the same topic stays in the roadmap to confirm it: a pass never
 removes a whole topic. Prerequisites that are not covered are then pulled in, even from outside
 the goal.
@@ -109,9 +120,9 @@ the goal.
 ```
 137 modules in the goal's skills
 - 53 above the level the goal requires
--  4 first modules of the four topics the programming grade makes provisional
+-  8 modules of the four programming topics, left to their test-out checks
 +  1 pulled in as a prerequisite (the HTTP and DNS module from networks, needed before web backend)
-= 81 modules to do, 206 hours
+= 77 modules to do, 200 hours
 ```
 
 **5. Weigh and order them.** A module's weight is the necessity of its skill for this goal,
@@ -120,7 +131,7 @@ The weight gives the class.
 
 | Class | Weight | `S001` | Hours |
 | --- | --- | --- | --- |
-| MUST | 0.75 and up | 50 modules | 112.5 |
+| MUST | 0.75 and up | 46 modules | 106.5 |
 | SHOULD | 0.50 to 0.74 | 26 modules | 75.5 |
 | COULD | below 0.50 | 5 modules | 18 |
 
@@ -133,7 +144,8 @@ each track added on top, before weight). A module never comes before its prerequ
 order stays on the topic, then the skill, it is on while one of them is ready: without that, skills
 of equal weight would take turns, the first topic of each, then the second of each, and a skill's
 topics would be scattered over the roadmap (and its island on My Journey). For `S001` the
-roadmap opens with the programming modules the grade left to confirm, then DSA.
+roadmap opens with the four test-out checks, then the programming topic no course covers (testing and
+debugging), then DSA.
 
 **Focus.** When the profile names a `focus` topic (the student chose to study it now), its modules still to do, and
 every module they need first all the way down, come right after a module already started, before everything else.
@@ -155,26 +167,38 @@ decides how the self-study minutes split.
 
 **7. Place semester work, then goal work.** Semester work goes first, in the semester minutes.
 
-- With a syllabus, each unit is due the day before its exam: the midsem for units before the cut,
-  the endsem for the rest. Units are released across the teaching weeks and the earliest due goes
-  first, so the courses interleave. Units that cannot fit their share take goal minutes.
-- Without a syllabus, which is the seed today, the semester minutes are cut into 60-minute blocks
-  and handed to courses in proportion to their credits.
+- Each course's modules (step 3) first, and its syllabus units when the catalogue has them (none today). A
+  course's modules are released evenly over their half of the term, and every day's semester minutes go to
+  released work, earliest due first: the term's courses move together, about half of each done by the mid-sem.
+  Work that cannot be finished in the semester minutes left before its exam takes goal minutes now. A module not
+  done by the mid-sem is reported (`does not fit before the mid-sem`) and goes on after it, due before the
+  end-sems; what does not fit before the end-sems is reported too (`semester_shortfall`).
+- The rest of the semester minutes are cut into 60-minute blocks, "revision" for a course with modules and
+  "self-study" for one without, handed to courses in proportion to their credits, counting the minutes each
+  course's modules already took.
 
-Goal modules then fill the goal minutes in study order. A module that does not fit in the rest of
+Goal modules then fill the goal minutes in study order. One that builds on a module a course teaches waits for
+the course: from the day its last piece is placed, or, when the course doesn't place it in this roadmap (a later
+term, college courses off), the day after it is due. The entries after it don't wait with it unless they need it
+too. A module that does not fit in the rest of
 a day is split into parts of at least 30 minutes, or of the student's longest goal day when that is shorter.
 When the rest of a module can't be cut into parts that long and no later day takes it whole, the day takes
 what fits and the last part is short. Minutes on a day too short for a part are not counted as room for goal work.
 
 ```
 2025-08-04 teaching  semester 1h30, goal 1h30
-    sem  1h00  Essentials of Biochemistry: self-study
-    sem  0h30  Chemical Technology: self-study
-    goal 1h30  Conditionals and loops
+    sem  1h00  Chemical Technology · Trace feed preparation, conversion, recovery and recycle on a block diagram
+    sem  0h30  Heat Transfer Operations Laboratory · Choose between LMTD and effectiveness-NTU calculations (part 1/2)
+    test 0h15  Test out: Lists dictionaries and strings
+    test 0h15  Test out: Functions and recursion
+    test 0h15  Test out: Input output files and error handling
+    test 0h15  Test out: Syntax and control flow
+    goal 0h30  Reading errors and debugging (part 1/2)
 2025-08-05 teaching  semester 1h30, goal 1h30
-    sem  1h00  Equipment Design: self-study
-    sem  0h30  New Separation Process: self-study
-    goal 1h30  Recursion and the call stack (part 1/2)
+    sem  0h30  Heat Transfer Operations Laboratory · Choose between LMTD and effectiveness-NTU calculations (part 2/2)
+    sem  1h00  Process Instrumentation · Read equipment tags, instrument symbols and signal lines
+    goal 0h30  Reading errors and debugging (part 2/2)
+    goal 1h00  Writing tests (part 1/2)
 ```
 
 **8. Check the fit.** Time per module is the module's minutes times the student's pace, which is
@@ -184,11 +208,11 @@ larger of 10% of the goal work and 1.28 times the combined spread of the module 
 module's spread starts at 30% of its minutes and later follows the student's own timings.
 
 ```
-goal work          206h00
+goal work          201h00   (200 hours of modules and the four 15-minute test-outs)
 room for goal work 465h30   (4 Aug 2025 to 31 Mar 2026)
-buffer              20h40
-finishes           2025-12-04
-free after finish  259h30   -> fits
+buffer              20h10
+finishes           2025-12-03
+free after finish  264h30   -> fits
 ```
 
 When it does not fit, mode `full` returns the roadmap marked `does_not_fit` with the shortfall,
@@ -199,7 +223,10 @@ base without calling the planner. It returns the list of broken rules; empty mea
 It checks that no day is over its minutes, every module has all its minutes placed, prerequisites
 come first, nothing already shown is placed again, every needed MUST module is there in full,
 one-shots follow the length rule, the buffer is still free, semester units end before their exam,
-and the registration is inside the credit limit.
+and the registration is inside the credit limit. It re-derives what the courses teach (`coverage.py`) and checks
+that no module is studied twice (on the goal side and in a course), a course's module is placed in the first
+course that teaches it, inside its term and by its due date (or reported short), nothing a course teaches before
+the goal's date is on the goal side, and nothing that builds on a course's module comes before it.
 
 ### Replanning
 
@@ -225,13 +252,13 @@ flowchart TD
 `replan` never replaces the roadmap itself. It returns both choices as complete roadmaps, each
 with a list of what changed and why, and the caller stores the one the student picks.
 
-**Missed work.** `S001` follows the roadmap for ten days, then does nothing for three. Four
-modules are missed.
+**Missed work.** `S001` follows the roadmap for ten days, passing the four test-outs, then does nothing for
+three. Four modules are missed.
 
 | Choice | Result |
 | --- | --- |
-| Shift | Offered. Every module stays; the finish moves from 4 to 5 December |
-| Compress | Offered. The finish stays on 4 December; two COULD modules are shortened from 240 to 100 minutes each |
+| Shift | Offered. Every module stays; the finish moves from 3 to 4 December |
+| Compress | Offered. The finish stays on 3 December; two COULD modules are shortened, from 120 to 50 minutes and from 240 to 100 |
 
 Compress first tries to keep the previous finish date. If even the MUST modules cannot finish by
 then, it cuts against the hard date instead and says so.
@@ -251,15 +278,15 @@ A weak topic with no prerequisite repeats its own finished module instead.
 **A hard date that is too close.** With the hard date moved to 20 October 2025:
 
 ```
-full roadmap      does_not_fit, short by 90 hours
-would fit with    165 more minutes a day, or a hard date of 2025-12-08
-compress          fits: 114.5 hours in 51 modules, finishes 2025-10-09
-                  30 modules dropped, all 50 MUST modules untouched
+full roadmap      does_not_fit, short by 84 hours
+would fit with    150 more minutes a day, or a hard date of 2025-12-07
+compress          fits: 116h50 of goal work in 53 modules and the test-outs, finishes 2025-10-10
+                  24 modules dropped and 7 shortened, all 46 MUST modules untouched
 ```
 
 Three weeks into that roadmap with nothing done, neither choice is offered: the MUST modules
 alone no longer fit. The engine says so and reports what would work (300 more minutes a day, or
-16 December).
+15 December).
 
 ### How compress chooses
 
@@ -288,8 +315,8 @@ more it is cut.
 | Layered model and encapsulation | 240 | 0.36 | 86 | 96 | 100 |
 
 **Merging.** Shortened modules that sit next to each other in the same topic become one entry.
-The first two rows are neighbours. With the hard date on 29 November 2025 both are shortened, and
-they appear as one one-shot of 215 minutes (placed over two days) in place of two modules of 330. Each member is still tracked on its own, and finishing a one-shot counts as
+The first two rows are neighbours. With the hard date on 27 November 2025 both are shortened, and
+they appear as one one-shot of 215 minutes (placed over three days) in place of two modules of 330. Each member is still tracked on its own, and finishing a one-shot counts as
 exposure one level below the module's level.
 
 ### What a roadmap looks like
@@ -306,12 +333,12 @@ exposure one level below the module's level.
   "hard_date": "2026-03-31",
   "status": "fits",
   "summary": {
-    "goal_minutes": 12360,
+    "goal_minutes": 12060,
     "goal_capacity_minutes": 27930,
-    "buffer_minutes": 1240,
-    "slack_minutes": 15570,
+    "buffer_minutes": 1210,
+    "slack_minutes": 15870,
     "shortfall_minutes": 0,
-    "finish_date": "2025-12-04",
+    "finish_date": "2025-12-03",
     "pace": 1.0
   },
   "days": [
@@ -320,7 +347,11 @@ exposure one level below the module's level.
       "kind": "teaching",
       "minutes": {"available": 180, "semester": 90, "goal": 90},
       "entries": [
-        {"kind": "semester", "course_id": "CH5-02", "title": "Essentials of Biochemistry: self-study", "minutes": 60},
+        {"kind": "semester", "course_id": "CH5-01", "module_id": "chemical_technology.flows.analysis",
+         "topic_id": "chemical_technology.flows", "course": "Chemical Technology",
+         "title": "Chemical Technology · Trace feed preparation, conversion, recovery and recycle on a block diagram", "minutes": 60},
+        {"kind": "extra", "task_id": "testout:programming.collections_strings", "topic_id": "programming.collections_strings",
+         "title": "Test out: Lists dictionaries and strings", "minutes": 15},
         {"kind": "goal", "module_id": "programming.testing_debugging.reading_errors_debugging",
          "title": "Reading errors and debugging", "minutes": 60, "class": "MUST"}
       ]
@@ -328,7 +359,7 @@ exposure one level below the module's level.
   ],
   "modules": {
     "dsa.graphs.shortest_paths": {"form": "full", "minutes": 150, "class": "MUST", "weight": 1.0,
-                                  "kind": "goal", "first_day": "2025-09-11", "last_day": "2025-09-12"}
+                                  "kind": "goal", "first_day": "2025-08-26", "last_day": "2025-08-28"}
   },
   "cuts": [],
   "rule_checks": [{"term_id": "2025-odd", "credits": 57, "min": null, "max": 75, "status": "ok", "source": "..."}],
@@ -339,12 +370,13 @@ exposure one level below the module's level.
 | Field | Meaning |
 | --- | --- |
 | `status` | `fits` or `does_not_fit`. `summary.shortfall_minutes` says by how much |
-| `days` | One entry per day that has work. An entry is `semester`, `goal` or `one_shot`; a split module carries `part` |
+| `days` | One entry per day that has work. An entry is `semester`, `goal`, `one_shot` or `extra`; a split module carries `part`. A `semester` entry with a `module_id` is a course's module (`course`: its name), done by finishing the module; one without is a revision or self-study block |
 | `modules` | Every goal module in the roadmap: its form (`full` or `one_shot`), class, weight and first and last day |
 | `cuts` | What compress shortened or dropped, with minutes before and after |
 | `focus` | Only with a focus topic: `{"topic_id", "modules", "done"}`, `modules` being how many of the topic's own modules are left |
 | `unplaced` | Goal entries that did not fit before the hard date |
-| `semester_shortfall` | Syllabus units that cannot be done before their exam |
+| `booked` | Only when there are some: the modules a goal needs that a course teaches before its date, each with its course, term, semester, half, due date, minutes and whether this roadmap places it (`placed`) |
+| `semester_shortfall` | A course's modules (or syllabus units) that cannot be done before their exam: `does not fit before the mid-sem` (then placed after it), `does not fit before its exam`, `its exam has passed` |
 | `rule_checks` | Credits registered per term against the institute's limit |
 | `fingerprint` | Hash of the roadmap's content. The same inputs always give the same value |
 
@@ -377,8 +409,9 @@ term is the next semester. Optional fields: `honours: true` adds the honours pro
 | `hours.weekday_minutes` | 7 ints, Monday first | The day's minutes, in place of `teaching_day_minutes`/`free_day_minutes`. The kind of day still decides the semester/goal split. `extra_minutes` (fit options) adds to every weekday |
 | `breaks` | `[{"from": "YYYY-MM-DD", "to": "YYYY-MM-DD", "reason"?}]` | Those days have 0 minutes (day kind `off`); nothing is placed on them |
 | `focus` | a topic id, optional | Study this topic, and what it needs first, before the rest (step 5). Never cut by compress |
+| `course_halves` | `{course_id: {module_id: "before" \| "after"}}` | The student's own split of a course's modules at the mid-sem (`coverage.split`), in place of the split by teaching days: the module is due before that half's exams. Written by an accepted `move_course_module` card (`api/tools.py`) |
 | `include_semester` | bool, default `true` | `false`: no semester work at all, every minute goes to the goal. The roadmap carries `"include_semester": false` |
-| `extra_tasks` | `[{"id", "topic_id", "title", "minutes", "after_module"?}]` | Placed as goal work, never cut by compress: after `after_module` if it is in the roadmap, else after the last entry of its topic, else after the last entry of an earlier topic of the same skill, else first. Entry: `{"kind": "extra", "task_id", "topic_id", "title", "minutes"}`. The roadmap lists them in `extra_tasks` with first and last day. A `finished` event with `task_id` removes one. The planner adds its own "prove it" tasks (`prove:<topic>:<n>`, `build.prove_tasks`, docs/mastery-checks.md 9.2) to these before placing them, and `verify` adds the same ones |
+| `extra_tasks` | `[{"id", "topic_id", "title", "minutes", "after_module"?}]` | Placed as goal work, never cut by compress: after `after_module` if it is in the roadmap, else after the last entry of its topic, else after the last entry of an earlier topic of the same skill, else first. Entry: `{"kind": "extra", "task_id", "topic_id", "title", "minutes"}`. The roadmap lists them in `extra_tasks` with first and last day. A `finished` event with `task_id` removes one. The planner adds its own "prove it" tasks (`prove:<topic>:<n>`, `build.prove_tasks`, docs/mastery-checks.md 9.2) and test-out checks (`testout:<topic>`, `build.testout_tasks`, marked `first`: they go at the start) to these before placing them, and `verify` adds the same ones |
 
 Bad values raise `KBError` with code `BAD_HOURS`, `BAD_BREAK`, `BAD_TASK`, `BAD_MINUTES`, `UNKNOWN_TOPIC` or
 `UNKNOWN_MODULE`. `verify` also checks that break days are empty, no semester work is placed when courses are off,
@@ -393,7 +426,8 @@ and every unfinished extra task is placed in full.
 | `answer` | `topic_id`, `question_id`, `kind` (`mcq`, `practical`, `written`), `correct`, `source`, `at`, `seq` | One counted answer: one update of the topic's estimate. `source: "diagnostic"` marks the skill check. `seq` keeps answers saved in the same second in order |
 | `method` | `topic_id`, `method`, `at` | The student tried another way in (a worked example). A stuck topic goes back to learning |
 | `score` | `topic_id`, `score`, `source`, `at` | Ignored. The app keeps one per sitting for its history pages |
-| `grade` | `course_id`, `grade`, `at` | As a grade in the profile: provisional (B- or better) or a flagged weak pass |
+| `grade` | `course_id`, `grade`, `at` | As a grade in the profile: it vouches for the course's topics up to level 2 (B- or better) or 1 (C to D) |
+| `test_out` | `topic_id`, `task_id`, `level`, `passed`, `at` | A test-out check's result: passed, the topic counts as shown up to `level`; not passed, its modules come back. The last one stands |
 
 ## Where things live
 
@@ -403,8 +437,9 @@ and every unfinished extra task is placed in full.
 | `tracks.py` | Domain goal ids (`aiml:@data_scientist+nlp@1`): a career goal and the tracks on top of it, at a depth, compiled into one goal |
 | `daycap.py` | Minutes in a day and the split between semester and goal work |
 | `enrol.py` | Which courses a student takes in each term, from the catalogue, and the credit-limit check |
+| `coverage.py` | What each course of this term and later ones teaches, split at the mid-sem with due dates, and which course owns a module for a goal |
 | `evidence.py` | The mastery model: one estimate per topic from counted answers, the states, the re-check intervals |
-| `state.py` | Event log to state: each topic's state and level shown, which first modules are covered, pace, claims, weak topics |
+| `state.py` | Event log to state: each topic's state and level shown, which first modules are covered, the test-outs booked and their results, pace, claims, weak topics |
 | `build.py` | Needed modules, weights, study order, placement on days, the fit check |
 | `compress.py` | Exact choice of what to shorten or drop (OR-Tools CP-SAT, one worker) |
 | `replan.py` | Missed work, the shift and compress choices, the change list, "what would make it fit" |
@@ -426,7 +461,7 @@ student as fact yet. This is the shipped seed (`data/kb/`), not the test catalog
 | Prerequisite edges | 228 between topics, generated with the graphs, not reviewed |
 | Calendar | The 2025-26 calendars, with the institute's name and fest names removed. The 2026-27 calendars are assumed: drafted from 2025-26 |
 | Courses | B.Tech Chemical, semesters 1 to 8, with anonymised codes: 42 core courses, 16 elective slots with their 30 listed options, honours projects and the summer term. Credits match the published totals (460, or 480 with honours). The 7 open electives are placeholders; language and management courses have no option list in the source |
-| Syllabus | None collected, so semester work appears as per-course blocks split by credits |
+| Syllabus | None collected, so a course's study is its linked modules (`course_topics.csv`), split at the mid-sem by teaching days, and per-course blocks split by credits for the rest |
 | Course coverage | 44 courses mapped to 95 topics (`course_topics.csv`), every row assumed from the course name until a syllabus is checked |
 | Grade scale | Assumed: a 10-point scale, with S and X for pass or fail. Not checked against the institute's rules |
 | Credit limit | At most 75 credits a semester, no minimum, as the project team gave it. The clause it comes from is not recorded yet |

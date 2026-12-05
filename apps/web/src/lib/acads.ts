@@ -69,7 +69,22 @@ export interface TermCourse {
 	fit: GoalFit;
 	sessions: ClassSession[];
 	placeholder: boolean;
+	/** What it teaches of the roadmap's modules before and after the mid-sem, and how much is done; null when nothing */
+	study?: CourseStudy | null;
 }
+
+/** A course's modules for one half of the term (docs/semester-and-roadmap.md): due the day before that half's exams */
+export interface CourseHalf {
+	modules: number;
+	done: number;
+	minutes: number;
+	done_minutes: number;
+	due: string;
+}
+export type CourseStudy = Record<"before" | "after", CourseHalf>;
+
+/** Hours, to the half hour, for a number of minutes */
+export const hoursLabel = (minutes: number) => `${Math.round(minutes / 30) / 2} h`;
 
 export interface ElectiveOption {
 	course_id: string;
@@ -94,6 +109,8 @@ export interface ElectiveOption {
 	sessions: ClassSession[];
 	/** What past students found (api/course_insights.py summaries); a value is null below the minimum number of students */
 	stats?: OptionStats | null;
+	/** Chosen for this slot: the roadmap modules it would teach, which then come off the roadmap (slot options only) */
+	roadmap?: { modules: number; minutes: number } | null;
 }
 
 export interface OptionStats {

@@ -372,7 +372,7 @@ def what_kibo_knows(user: CurrentStudent, db: Db) -> dict[str, Any]:
 class ProposeIn(BaseModel):
     """A change that moves the roadmap: only ever a preview here, accepted on the card (POST /api/me/proposals/{id})."""
 
-    tool: Literal["change_goal", "change_deadline", "set_hours", "claim_known", "set_goals", "add_break", "lighter_day", "focus_topic"]
+    tool: Literal["change_goal", "change_deadline", "set_hours", "claim_known", "set_goals", "add_break", "lighter_day", "focus_topic", "move_course_module"]
     args: dict[str, Any] = Field(default_factory=dict)
 
 

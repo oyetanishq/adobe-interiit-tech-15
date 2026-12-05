@@ -8,7 +8,7 @@
 
 Every answer is saved as an attempt with the check's id; api/answers.py still decides what counts. A finished check
 leaves one `score` event for the history pages, ticks its module when it reached a written answer (a module
-check), and fills the week's row (a weekly check or a re-check).
+check), fills the week's row (a weekly check or a re-check), and records a test-out check's result (`test_out`).
 """
 
 from __future__ import annotations
@@ -26,7 +26,7 @@ from api import answers, bank, checks, difficulty, engine, llm, question_levels
 from api.db import Db
 from api.engine import kb
 from api.mastery import STATE_LABEL, student_state
-from api.roadmap.build import PROVE
+from api.roadmap.build import PROVE, TESTOUT
 from api.roadmap.evidence import P0
 from api.roadmap.state import clamp_minutes
 from api.routes.dashboard import WEEKLY_TOPICS, _is_recheck, _monday, _weekly_open
@@ -44,14 +44,15 @@ SOURCE = {
     "checkpoint": "checkpoint check",
     "prove": "prove it",
     "practice": "practice check",
+    "testout": "test-out check",
 }
 RESUME_HOURS = 12
 
 
 class CheckIn(BaseModel):
     topic_id: str | None = None  # left out: the topic of task_id, a roadmap module
-    purpose: str = Field(default="practice", pattern="^(daily|weekly|recheck|checkpoint|prove|practice)$")
-    task_id: str | None = None  # the roadmap entry this check is for (a module check or "prove it")
+    purpose: str = Field(default="practice", pattern="^(daily|weekly|recheck|checkpoint|prove|practice|testout)$")
+    task_id: str | None = None  # the roadmap entry this check is for (a module check, "prove it" or a test-out)
     count: int | None = Field(default=None, ge=1, le=10)  # a daily check's most MCQs (the dashboard's 3-question check)
     activity_minutes: float | None = Field(default=None, ge=0, le=24 * 60)  # a module's check: the active minutes on it before
 
@@ -155,7 +156,17 @@ def _finish(db: Db, uid: int, row: dict[str, Any], state: dict[str, Any]) -> Non
     if state["asked"]:
         _score_event(db, uid, topic_id, checks.score(state), SOURCE[row["purpose"]], clamp_minutes(state["spent_ms"] / 60000))
     ticked = False
-    if row["task_id"] and row["purpose"] in ("checkpoint", "prove") and state["ended"] != "struggling" and (checks.produced(state) or state["ended"] == "no_items"):
+    if row["task_id"] and row["purpose"] == "testout":
+        # taken, whatever the result: a pass keeps the topic's modules out of the roadmap, a fail brings them back
+        engine.add_event(
+            db, uid, "test_out",
+            {"topic_id": topic_id, "task_id": row["task_id"], "level": state.get("level", 2), "passed": checks.testout_passed(state)},
+            "student",
+        )
+        engine.add_event(db, uid, "finished", {"task_id": row["task_id"]}, "student")
+        state["passed"] = checks.testout_passed(state)
+        ticked = True
+    elif row["task_id"] and row["purpose"] in ("checkpoint", "prove") and state["ended"] != "struggling" and (checks.produced(state) or state["ended"] == "no_items"):
         if row["task_id"] in kb().modules:  # a module: its one-shot partners, measured minutes and dashboard record too
             spent = (state.get("activity_minutes") or 0) + state["spent_ms"] / 60000
             right = sum(1 for a in state["asked"] if checks.passed(a))
@@ -182,6 +193,7 @@ def _finish(db: Db, uid: int, row: dict[str, Any], state: dict[str, Any]) -> Non
         "score": round(checks.score(state), 3),
         "shown_by": checks.shown_by(state),
         "ticked": ticked,
+        **({"tested_out": state["passed"], "level": state.get("level", 2)} if "passed" in state else {}),
         "topic": {
             "state": state_now,
             "state_label": STATE_LABEL[state_now],
@@ -211,8 +223,10 @@ def start(body: CheckIn, user: CurrentStudent, db: Db) -> dict[str, Any]:
     now = engine.engine_now(db, uid)
     purpose = body.purpose
     if body.task_id and purpose == "practice":
-        # a roadmap task: "prove it", or a module's (or an added test's) check, which ticks it
-        purpose = "prove" if body.task_id.startswith(PROVE) else "checkpoint"
+        # a roadmap task: "prove it", a test-out check, or a module's (or an added test's) check, which ticks it
+        purpose = "prove" if body.task_id.startswith(PROVE) else "testout" if body.task_id.startswith(TESTOUT) else "checkpoint"
+    if purpose == "testout" and body.task_id != f"{TESTOUT}{body.topic_id}":
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "A test-out check is the roadmap's task for its topic")
     if purpose == "weekly":
         _weekly_open(db, uid)
         if _is_recheck(db, uid, body.topic_id):
@@ -230,10 +244,16 @@ def start(body: CheckIn, user: CurrentStudent, db: Db) -> dict[str, Any]:
     except Exception:  # measuring difficulty must never stop a check
         log.exception("could not refresh item difficulty")
     st = student_state(db, uid)
+    if purpose == "testout" and body.topic_id not in st.testing:
+        raise HTTPException(status.HTTP_409_CONFLICT, "No test-out is booked for this topic: it needs a strong grade in a course that covers it")
     ts = st.topics.get(body.topic_id)
     p = ts.estimate if ts else P0
     module_id = body.task_id if body.task_id and question_levels.module_band(body.task_id) else None
     band = question_levels.module_band(module_id) if module_id else question_levels.topic_band(body.topic_id, st.finished_at)
+    # a test-out check asks across the topic up to the level the course covered it to
+    tested = st.testing.get(body.topic_id) or st.grade_level.get(body.topic_id) or 2
+    if purpose == "testout":
+        band = (1, tested)
     style = engine.settings_row(db, uid)["practice_style"] or {}
     minutes = checks.budget(purpose, style.get("len"), WEEKLY_TOPICS)
     state = checks.new_state(
@@ -242,6 +262,8 @@ def start(body: CheckIn, user: CurrentStudent, db: Db) -> dict[str, Any]:
     )
     if body.activity_minutes is not None:
         state["activity_minutes"] = body.activity_minutes
+    if purpose == "testout":
+        state["level"] = tested
     seed = random.SystemRandom().randrange(1, 2**31)
     row = db.execute(
         "INSERT INTO checks (user_id, purpose, topics, task_id, budget_min, seed, state, started_at) VALUES (%s, %s, %s, %s, %s, %s, %s, %s) RETURNING *",

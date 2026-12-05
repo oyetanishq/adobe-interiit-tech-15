@@ -269,14 +269,30 @@ def test_grades_strong_is_provisional_weak_is_flagged_fail_is_nothing():
     d = build_state(kb(), profile(grades={course: "D"}), [])
     assert set(d.weak_grade) == set(topics)
     assert build_state(kb(), profile(grades={course: "F"}), []).evidence == {}
-    # a strong grade removes the first module of each covered topic that has more than one needed module
+    # a grade vouches for the course's level, at most 2 for B- or better and 1 for C to D (docs/semester-and-roadmap.md
+    # 3.3, 7). A topic the bank can check is tested out at that level, so its modules up to it leave the roadmap while
+    # the check is booked; any other is trusted at it. Neither counts as a level shown
+    level = kb().course_topics[course]
+    for grade, top in (("B", 2), ("C-", 1)):
+        st = build_state(kb(), profile(grades={course: grade}), [])
+        vouched = {t: min(level[t], top) for t in topics}
+        assert st.grade_level == vouched and st.topic_level == {}
+        assert st.testing == {t: v for t, v in vouched.items() if t in kb().checkable}
+        assert st.trusted == {t: v for t, v in vouched.items() if t not in kb().checkable}
     base = build_plan(kb(), profile(), [], TODAY)
-    plan = build_plan(kb(), profile(grades={course: "A"}), [], TODAY)
-    gone = set(base["modules"]) - set(plan["modules"])
-    assert gone and all(kb().chain[kb().modules[m].topic_id][0].module_id == m for m in gone)
-    assert verify(kb(), profile(grades={course: "A"}), [], plan) == []
-    weak_plan = build_plan(kb(), profile(grades={course: "C"}), [], TODAY)
-    assert set(weak_plan["modules"]) == set(base["modules"])
+    for grade, top in (("A", 2), ("C", 1)):
+        plan = build_plan(kb(), profile(grades={course: grade}), [], TODAY)
+        gone = set(base["modules"]) - set(plan["modules"])
+        vouched = {m for m in gone if kb().modules[m].level <= min(level.get(kb().modules[m].topic_id, 0), top)}
+        assert vouched and all(kb().modules[m].topic_id in topics for m in vouched)
+        # a strong grade also makes the topic provisional, which covers its first module whatever its level
+        assert all(kb().chain[kb().modules[m].topic_id][0].module_id == m for m in gone - vouched)
+        booked = {e["task_id"] for d in plan["days"] for e in d["entries"] if e["kind"] == "extra"}
+        assert {f"testout:{kb().modules[m].topic_id}" for m in vouched if kb().modules[m].topic_id in kb().checkable} <= booked
+        assert verify(kb(), profile(grades={course: grade}), [], plan) == []
+    # a failed grade vouches for nothing
+    f = build_state(kb(), profile(grades={course: "F"}), [])
+    assert f.grade_level == {} and f.testing == {} and f.trusted == {}
 
 
 def test_the_reason_of_a_provisional_topic_says_what_was_tested():

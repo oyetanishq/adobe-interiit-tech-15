@@ -15,14 +15,17 @@
  * No search or filters. While planning is closed everything is read-only.
  */
 import { Check, Plus } from "lucide-react";
+import { formatDate } from "@/lib/dashboard";
 import {
 	clashText,
+	hoursLabel,
 	meetingTimes,
 	provenanceLabel,
 	provenanceNote,
 	type AcadsView,
 	type Backlog,
 	type ClassSession,
+	type CourseStudy,
 	type CourseTopic,
 	type ElectiveSlot,
 	type PlanCheck,
@@ -103,9 +106,32 @@ function CourseCard({ course }: { course: TermCourse }) {
 					<Times sessions={course.sessions} />
 					{course.source === "registered" && <span>Registered</span>}
 				</div>
+				{course.study && <Study study={course.study} />}
 				<Topics topics={course.topics} />
 			</div>
 		</article>
+	);
+}
+
+/** The course's modules, before and after the mid-sem: the roadmap studies the term's courses side by side, each due
+ * the day before its half's exams (docs/semester-and-roadmap.md) */
+function Study({ study }: { study: CourseStudy }) {
+	const halves = (["before", "after"] as const).filter((half) => study[half].modules > 0);
+	if (!halves.length) return null;
+	return (
+		<ul className="sp-topic-list" aria-label="Study in your roadmap">
+			{halves.map((half) => {
+				const h = study[half];
+				return (
+					<li key={half}>
+						{half === "before" ? "Before the mid-sem" : "After the mid-sem"}: {h.done} of {h.modules} {h.modules === 1 ? "module" : "modules"} done
+						<small>
+							{hoursLabel(h.minutes)} · by {formatDate(h.due, { day: "numeric", month: "short" })}
+						</small>
+					</li>
+				);
+			})}
+		</ul>
 	);
 }
 

@@ -9,7 +9,7 @@ suggestion becomes planned work only through the usual preview card ("Add to my 
 from __future__ import annotations
 
 from collections import defaultdict
-from datetime import date
+from datetime import date, timedelta
 from typing import Any
 
 from api.roadmap.daycap import term_for
@@ -59,11 +59,12 @@ def courses_in(db: Conn, uid: int, term: Term) -> tuple[int | None, list[dict[st
 
 
 def block_ids(day: dict[str, Any]) -> list[str | None]:
-    """A stable id for each semester block of a day: date|course|n. None for non-semester entries."""
+    """A stable id for each semester block of a day: date|course|n. None for other entries, and for a course's
+    module (docs/semester-and-roadmap.md): that is done like any module, by finishing it."""
     seen: dict[str, int] = defaultdict(int)
     out: list[str | None] = []
     for e in day["entries"]:
-        if e["kind"] != "semester":
+        if e["kind"] != "semester" or e.get("module_id"):
             out.append(None)
             continue
         key = e.get("course_id") or e.get("unit_id") or e["title"]
@@ -77,24 +78,76 @@ def blocks_done(db: Conn, uid: int) -> dict[str, dict[str, Any]]:
     return {r["payload"]["block_id"]: {**r["payload"], "at": r["at"]} for r in rows}
 
 
-def course_progress(db: Conn, uid: int, plan: dict[str, Any], term: Term) -> dict[str, dict[str, int]]:
-    """Per course this term: self-study minutes planned, planned up to today, and done."""
+def finished_ids(db: Conn, uid: int) -> set[str]:
+    return {e.get("module_id") or e.get("task_id") or e.get("unit_id") or "" for e in engine.events(db, uid) if e["type"] == "finished"}
+
+
+def course_progress(db: Conn, uid: int, plan: dict[str, Any], term: Term) -> dict[str, dict[str, Any]]:
+    """Per course this term: study minutes planned, planned up to today, and done, in all and for each half
+    (`halves`: before and after the mid-sem). A block is done when it is ticked, a course's module when it is finished."""
     done = blocks_done(db, uid)
+    finished = finished_ids(db, uid)
     today = engine.today_for(db, uid).isoformat()
     lo, hi = term.teaching_start.isoformat(), term.end.isoformat()
-    out: dict[str, dict[str, int]] = defaultdict(lambda: {"planned": 0, "due": 0, "done": 0})
+    mid = term.midsem[0].isoformat()
+
+    def fresh() -> dict[str, Any]:
+        return {"planned": 0, "due": 0, "done": 0, "halves": {h: {"planned": 0, "due": 0, "done": 0, "modules": 0, "modules_done": 0} for h in ("before", "after")}}
+
+    out: dict[str, dict[str, Any]] = defaultdict(fresh)
+    counted: set[str] = set()
     for d in plan["days"]:
         if not lo <= d["date"] <= hi:
             continue
         for e, bid in zip(d["entries"], block_ids(d)):
-            if bid is None or not e.get("course_id"):
+            module = e.get("module_id") if e["kind"] == "semester" else None
+            if (bid is None and module is None) or not e.get("course_id"):
                 continue
             p = out[e["course_id"]]
-            p["planned"] += e["minutes"]
-            if d["date"] <= today:
-                p["due"] += e["minutes"]
-            if bid in done:
-                p["done"] += e["minutes"]
+            h = p["halves"]["before" if d["date"] < mid else "after"]
+            is_done = bid in done if bid is not None else module in finished
+            for x in (p, h):
+                x["planned"] += e["minutes"]
+                if d["date"] <= today:
+                    x["due"] += e["minutes"]
+                if is_done:
+                    x["done"] += e["minutes"]
+            if module is not None and module not in counted:
+                counted.add(module)
+                h["modules"] += 1
+                h["modules_done"] += int(module in finished)
+    return out
+
+
+def course_study(db: Conn, uid: int, term: Term) -> dict[str, dict[str, Any]]:
+    """Per course of `term`, what it teaches (roadmap/coverage.py), before and after the mid-sem: its modules, their
+    minutes, how many are finished, and the day they are due by. Counted from the course, not the roadmap's days,
+    which drop a finished module when they are rebuilt. A module two courses teach counts for the first."""
+    from api.roadmap import coverage
+
+    try:
+        profile = engine.engine_profile(db, uid)
+    except LookupError:
+        return {}
+    today = engine.today_for(db, uid)
+    finished = finished_ids(db, uid)
+    w = next((w for w in coverage.windows(kb(), profile, today) if w.term_id == term.term_id), None)
+    if w is None:
+        return {}
+    due = {"before": (w.midsem[0] - timedelta(days=1)).isoformat(), "after": (w.endsem[0] - timedelta(days=1)).isoformat()}
+    out: dict[str, dict[str, Any]] = {}
+    for mid, bs in coverage.bookings(kb(), profile, today).items():
+        b = bs[0]
+        if b.term_id != term.term_id:
+            continue
+        halves = out.setdefault(b.course_id, {h: {"modules": 0, "done": 0, "minutes": 0, "done_minutes": 0, "due": due[h]} for h in coverage.HALVES})
+        h = halves[b.half]
+        minutes = kb().modules[mid].minutes
+        h["modules"] += 1
+        h["minutes"] += minutes
+        if mid in finished:
+            h["done"] += 1
+            h["done_minutes"] += minutes
     return out
 
 

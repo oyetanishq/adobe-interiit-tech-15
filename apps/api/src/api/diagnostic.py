@@ -19,9 +19,11 @@ State lives in learner_settings.onboarding_draft["diagnostic"], so a refresh res
 from __future__ import annotations
 
 import random
+from datetime import date
 from typing import Any
 
-from api.roadmap.build import covered_now, goal_items
+from api.roadmap.build import goal_items
+from api.roadmap.coverage import owned_modules
 from api.roadmap.evidence import LOW, MIN_ANSWERS, bkt_soft, guess_slip
 from api.roadmap.state import State, build_state
 
@@ -326,8 +328,11 @@ def summary(db: Conn, user_id: int, diag: dict[str, Any] | None) -> dict[str, An
     results = (diag or {}).get("results", {}) if is_current(diag) else {}
     # what the roadmap would hold right now: a module counts as skipped only if the engine really leaves it out
     profile = engine.academic_profile(db, user_id) or {}
-    covered = covered_now(kb(), profile, engine.today_for(db, user_id)) if profile and s["include_semester"] else {}
-    in_plan = {it.module_id for it in goal_items(kb(), variant, state, covered)[0]}
+    # what a course teaches before the goal's date is left to the course, with college courses on or off
+    hard = s.get("hard_date")
+    hard = date.fromisoformat(hard) if isinstance(hard, str) else hard
+    booked = owned_modules(kb(), profile, engine.today_for(db, user_id), hard) if profile and hard else {}
+    in_plan = {it.module_id for it in goal_items(kb(), variant, state, booked)[0]}
     # what the student chose for each question of the check, so the wrong ones can be shown with the right answer
     given = {
         r["question_id"]: r

@@ -15,6 +15,7 @@ the academic calendar and this view for the term that window plans. While the wi
 from __future__ import annotations
 
 import re
+from datetime import date
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, status
@@ -24,6 +25,7 @@ from api import course_insights, eligibility, engine, fit, planning_window, seme
 from api.db import Db
 from api.engine import kb
 from api.profiles import load_profile
+from api.roadmap import coverage
 from api.roadmap.kb import Term
 from api.security import CurrentStudent
 
@@ -77,6 +79,28 @@ def planning(user: CurrentStudent, db: Db) -> dict[str, Any]:
     return {"window": engine.to_json(win), "view": view}
 
 
+def _roadmap_overlap(db: Db, uid: int, today: date) -> Any:
+    """option, slot -> {modules, minutes}: the roadmap modules the option would teach before the goal's date if it
+    filled the slot (the owner rule, roadmap/coverage.py), so they come off the goal's side. None without a roadmap."""
+    cur = engine.current_plan(db, uid)
+    try:
+        profile = engine.engine_profile(db, uid) if cur else None
+    except LookupError:
+        profile = None
+    if profile is None or cur is None:
+        return lambda option, slot: None
+    plan = cur["plan"]
+    minutes = {m: v["minutes"] for m, v in {**plan.get("booked", {}), **plan.get("modules", {})}.items()}
+    hard = date.fromisoformat(profile["goal"]["hard_date"])
+
+    def overlap(option: str, slot: str) -> dict[str, int]:
+        mine = coverage.owned_modules(kb(), {**profile, "electives": {**profile["electives"], slot: option}}, today, hard)
+        mods = [m for m, b in mine.items() if b.course_id == option and m in minutes]
+        return {"modules": len(mods), "minutes": sum(minutes[m] for m in mods)}
+
+    return overlap
+
+
 def _view(db: Db, uid: int, for_term: Term | None = None) -> dict[str, Any]:
     """This term's courses and elective slots (or `for_term`'s), the electives on offer, minors and double majors."""
     student = load_profile(db, uid)
@@ -107,6 +131,8 @@ def _view(db: Db, uid: int, for_term: Term | None = None) -> dict[str, Any]:
     if for_term is not None and for_term.term_id != term.term_id:
         term, current_term = for_term, for_term.teaching_start <= today <= for_term.end
     sem, courses = semester.courses_in(db, uid, term)
+    study = semester.course_study(db, uid, term)
+    overlap = _roadmap_overlap(db, uid, today)
     registered: dict[str, str] = (engine.academic_profile(db, uid) or {}).get("electives", {})
     planned: dict[str, str] = {k: v for k, v in (s["elective_choices"] or {}).items() if k not in registered}
     slot_of = {course: slot for slot, course in {**planned, **registered}.items()}
@@ -137,6 +163,8 @@ def _view(db: Db, uid: int, for_term: Term | None = None) -> dict[str, Any]:
             "fit": fit_of(cid),
             "sessions": _sessions(cid, slot_id),
             "placeholder": bool(kb().course_meta.get(cid, {}).get("placeholder")),
+            # what it teaches of the roadmap's modules, before and after the mid-sem, and how much is done
+            "study": study.get(cid),
         })
 
     def option_row(o, for_slot: str | None = None) -> dict[str, Any]:
@@ -162,6 +190,8 @@ def _view(db: Db, uid: int, for_term: Term | None = None) -> dict[str, Any]:
             "placeholder": bool(kb().course_meta.get(o.course_id, {}).get("placeholder")),
             "sessions": _sessions(o.course_id, for_slot) if for_slot else [],
             "stats": summary.get(o.course_id),
+            # chosen for this slot: the roadmap modules it would teach, which then come off the roadmap
+            **({"roadmap": overlap(o.course_id, for_slot)} if for_slot else {}),
         }
 
     options = [c for c in kb().courses.values() if c.kind == "option" and c.programme == prog["id"]]

@@ -35,12 +35,12 @@ export function ModuleRows({ modules, selected, onModule }: { modules: PlanModul
 						<span>{module.title}</span>
 						{module.kind === "known" ? (
 							// proved by the student's answers: ticked, its time faded because it was never scheduled
-							<small className="is-proved" title="Proved by your answers: not scheduled">
+							<small className="is-proved" title={module.grade ? `From your grade (${module.grade}): not scheduled` : "Proved by your answers: not scheduled"}>
 								<Icon name="check" />
 								{formatMinutes(module.minutes)}
 							</small>
 						) : (
-							<small>{module.kind === "test" ? "Test" : formatMinutes(module.minutes)}</small>
+							<small>{module.kind === "test" ? "Test" : module.kind === "course" ? `Course · ${formatMinutes(module.minutes)}` : formatMinutes(module.minutes)}</small>
 						)}
 					</button>
 				</li>
@@ -217,10 +217,11 @@ export function ModulePanel({ world, entry, onClose, onIsland, onTopic, onModule
 		>
 			<span className={`journey-state is-${module.status}`}>
 				{module.status === "done" && <Icon name="check" />}
-				{statusLabel(module.kind, module.status)}
+				{module.grade ? "From your grade" : statusLabel(module.kind, module.status)}
 			</span>
 			{module.kind === "practice" && <span className="journey-state is-plain">Optional</span>}
 			{module.kind === "test" && <span className="journey-state is-plain">Test</span>}
+			{module.kind === "course" && module.course && <span className="journey-state is-plain">{module.course}</span>}
 			<p>
 				<button type="button" className="journey-text-action" onClick={() => onIsland(island)}>
 					{skill.name}
@@ -245,8 +246,8 @@ export function ModulePanel({ world, entry, onClose, onIsland, onTopic, onModule
 					<>
 						<dt>Time</dt>
 						<dd>{module.kind === "known" ? `${formatMinutes(module.minutes)}, not scheduled` : formatMinutes(module.minutes)}</dd>
-						<dt>{module.kind === "known" ? "Proved" : "Scheduled"}</dt>
-						<dd>{module.kind === "known" ? formatDay(module.first_day) : formatDays(module.first_day, module.last_day)}</dd>
+						<dt>{module.grade ? "Covered by" : module.kind === "known" ? "Proved" : module.kind === "course" ? "In the course" : "Scheduled"}</dt>
+						<dd>{module.grade ? module.grade : module.kind === "known" ? formatDay(module.first_day) : formatDays(module.first_day, module.last_day)}</dd>
 						<dt>Level</dt>
 						<dd>
 							{module.level} <span>(skill needs level {skill.required_level})</span>

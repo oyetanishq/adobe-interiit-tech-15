@@ -8,10 +8,12 @@ from __future__ import annotations
 
 import heapq
 import math
+from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from datetime import date, timedelta
 
 from .canon import fingerprint
+from .coverage import Booking, bookings, owned
 from .daycap import PAUSE_MAX, Day, days_between, term_for
 from .enrol import Enrolment, credit_checks, enrolment
 from .goals import Lane, allot, check_goals, lanes, other_goals
@@ -80,21 +82,13 @@ def reweigh(items: list["Item"], edges: list[tuple[str, str]], policy: dict, ali
     return changed
 
 
-def covered_now(kb: KB, profile: dict, today: date) -> dict[str, int]:
-    """Topics this term's courses already teach, so the goal side does not schedule them again."""
-    term = term_for(kb, today)
-    covered: dict[str, int] = {}
-    if term is None:
-        return covered
-    for cid, _, _ in enrolment(kb, profile, today).get(term.term_id) or []:
-        for topic, level in kb.course_topics.get(cid, {}).items():
-            covered[topic] = max(covered.get(topic, 0), level)
-    return covered
-
-
-def goal_items(kb: KB, variant: Variant, state: State, covered: dict[str, int], focus: str | None = None) -> tuple[list[Item], list[tuple[str, str]]]:
-    """The goal modules still to do, in study order, and the blocking edges among them. `focus`: the topic the
-    student chose to study now; it and what it needs first come right after a module already started."""
+def goal_items(
+    kb: KB, variant: Variant, state: State, booked: Mapping[str, object], focus: str | None = None, booked_out: set[str] | None = None
+) -> tuple[list[Item], list[tuple[str, str]]]:
+    """The goal modules still to do, in study order, and the blocking edges among them. `booked`: the modules a
+    course teaches before the goal's date (coverage.owned), which the goal side leaves to the course; the ones the
+    goal would otherwise need are added to `booked_out`. `focus`: the topic the student chose to study now; it and
+    what it needs first come right after a module already started."""
     policy = kb.policy
     required: dict[str, int] = {}
     necessity: dict[str, int] = {}
@@ -104,12 +98,17 @@ def goal_items(kb: KB, variant: Variant, state: State, covered: dict[str, int], 
             required[t.topic_id] = level
             necessity[t.topic_id] = variant.necessity(t)
 
+    def known(m) -> bool:
+        return m.module_id in state.finished_at or state.planned_level(m.topic_id) >= m.level
+
     def satisfied(m) -> bool:
-        return (
-            m.module_id in state.finished_at
-            or state.level(m.topic_id) >= m.level
-            or covered.get(m.topic_id, 0) >= m.level
-        )
+        if known(m):
+            return True
+        if m.module_id in booked:
+            if booked_out is not None:
+                booked_out.add(m.module_id)
+            return True
+        return False
 
     needed: dict[str, tuple[str, str]] = {}
     for m in kb.modules.values():
@@ -234,12 +233,15 @@ def goal_items(kb: KB, variant: Variant, state: State, covered: dict[str, int], 
     return items, edges
 
 
-def merge_goal_items(kb: KB, lanes_: list[Lane], state: State, covered: dict[str, int], focus: str | None = None):
+def merge_goal_items(
+    kb: KB, lanes_: list[Lane], state: State, booked: dict[str, list[Booking]], focus: str | None = None, booked_out: set[str] | None = None
+):
     """Several goals' modules as one list (strategy B15). A module more than one goal needs is planned once, with
     the highest weight any goal gives it, in the lane of the earliest-due goal that needs it; a prerequisite is
-    moved to its dependent's lane when that lane comes first, so prerequisites never wait for a later lane.
+    moved to its dependent's lane when that lane comes first, so prerequisites never wait for a later lane. Each
+    goal leaves to the courses what they teach before its own date (`booked`: coverage.bookings).
     Returns the items in study order (lane by lane), the edges, each module's lane index, and the goals needing it."""
-    per = [goal_items(kb, kb.variants[lane.variant_id], state, covered, focus) for lane in lanes_]
+    per = [goal_items(kb, kb.variants[lane.variant_id], state, owned(booked, lane.hard), focus, booked_out) for lane in lanes_]
     first: dict[str, Item] = {}
     pos: dict[str, tuple[int, int]] = {}
     needed_by: dict[str, list[int]] = {}
@@ -438,9 +440,36 @@ def prove_tasks(kb: KB, profile: dict, state: State) -> list[dict]:
     return out
 
 
+TESTOUT = "testout:"
+TESTOUT_MINUTES = 15
+TESTOUT_MIN_MCQ = 3  # multiple-choice questions a topic needs in the bank before it can be tested out
+TESTOUT_MCQ = 6  # asked at most
+TESTOUT_PASS = 0.7  # the share right to pass, from at least TESTOUT_MIN_MCQ answers
+
+
+def testout_tasks(kb: KB, profile: dict, state: State) -> list[dict]:
+    """The test-out checks the planner books (docs/semester-and-roadmap.md, 3.3): one short check, about 15 minutes,
+    for each topic a passed course covers that the bank can check and nothing has tested yet (state.testing), when a
+    goal still needs one of its modules up to the grade's level (the course's level, at most 2 for B- or better and 1
+    for C to D). They come first in the
+    roadmap. Until a check is taken those modules are left out; a pass keeps them out, a fail brings them back."""
+    variants = [kb.variants.get((g or {}).get("variant_id", "")) for g in (profile.get("goal"), *(profile.get("goals") or []))]
+    variants = [v for v in variants if v is not None]
+    out = []
+    for topic_id, lvl in sorted(state.testing.items()):
+        topic = kb.topics.get(topic_id)
+        if topic is None or f"{TESTOUT}{topic_id}" in state.finished_at:
+            continue
+        need = max((v.required(topic) or 0 for v in variants), default=0)
+        if not any(m.level <= min(lvl, need) and m.module_id not in state.finished_at for m in kb.chain.get(topic_id, [])):
+            continue
+        out.append({"id": f"{TESTOUT}{topic_id}", "topic_id": topic_id, "title": f"Test out: {topic.name}", "minutes": TESTOUT_MINUTES, "first": True})
+    return out
+
+
 def with_prove_tasks(kb: KB, profile: dict, state: State) -> dict:
-    """The profile with the booked "prove it" tasks among its extra tasks. Unchanged when there are none."""
-    booked = prove_tasks(kb, profile, state)
+    """The profile with the booked "prove it" and test-out tasks among its extra tasks. Unchanged when there are none."""
+    booked = testout_tasks(kb, profile, state) + prove_tasks(kb, profile, state)
     if not booked:
         return profile
     return {**profile, "extra_tasks": [*(profile.get("extra_tasks") or []), *booked]}
@@ -449,9 +478,18 @@ def with_prove_tasks(kb: KB, profile: dict, state: State) -> dict:
 def add_extra_tasks(kb: KB, profile: dict, state: State, entries: list[dict]) -> list[dict]:
     """Put the student's extra tasks (tests, practice) into the goal entries. Each goes after
     `after_module` when that is in the roadmap, else after the last entry of its topic, else after
-    the last entry of an earlier topic of the same skill, else first."""
+    the last entry of an earlier topic of the same skill, else first. A task marked `first` (a test-out
+    check) goes at the start, in the order given."""
     out = list(entries)
+    leading = 0
     for t in profile.get("extra_tasks") or []:
+        if t.get("first") and t["id"] not in state.finished_at:
+            topic = kb.topics[t["topic_id"]]
+            out.insert(leading, {"kind": "extra", "task_id": t["id"], "topic_id": topic.topic_id, "title": t.get("title") or f"Extra task: {topic.name}", "minutes": int(t["minutes"])})
+            leading += 1
+    for t in profile.get("extra_tasks") or []:
+        if t.get("first"):
+            continue
         if t["id"] in state.finished_at:
             continue
         topic = kb.topics[t["topic_id"]]
@@ -523,13 +561,44 @@ def _place(left: int, caps: list[int], start: int, stop: int, floor: int) -> lis
     return pieces if left == 0 else None
 
 
-def _semester(kb: KB, enrolled: Enrolment, state: State, days: list[Day]):
-    """Place semester self-study. Returns entries per day, goal minutes taken per day, and what cannot be met."""
+# why semester work is short: only the mid-sem one is placed after all, before the end-sems
+MIDSEM_SHORT = "does not fit before the mid-sem"
+EXAM_SHORT = "does not fit before its exam"
+
+
+def course_work(kb: KB, booked: dict[str, list[Booking]], state: State, goal_side: set[str]) -> list[Booking]:
+    """What the semester side studies: each module a course teaches (coverage.bookings), in the first course that
+    teaches it, unless it is done, already shown, or on the goal side (a goal due before the course teaches it now).
+    A provisional topic's first module is left out while a later module of the topic is studied, as on the goal
+    side (state.skip_first)."""
+    out = [
+        bs[0]
+        for mid, bs in sorted(booked.items())
+        if mid not in goal_side and mid not in state.finished_at and state.planned_level(bs[0].topic_id) < kb.modules[mid].level
+    ]
+    studied = {b.module_id for b in out} | goal_side | set(state.finished_at)
+    return [
+        b for b in out
+        if not (state.covers_first(kb, kb.modules[b.module_id]) and any(x.module_id in studied for x in kb.chain[b.topic_id][1:]))
+    ]
+
+
+def _semester(kb: KB, enrolled: Enrolment, state: State, days: list[Day], course: list[Booking] = ()):
+    """Place semester study. The work comes first: the modules each course teaches (`course`, see course_work) and
+    its syllabus units when the catalogue has them, each released evenly over its half of the term and due before
+    that half's exams. Every day's minutes go to released work, earliest due first, so the term's courses move
+    together. Work that no longer fits the semester minutes before its exam takes goal minutes now. The rest of the
+    minutes are revision or self-study blocks, shared out by credits, counting the work each course already got.
+    Returns entries per day, goal minutes taken per day, and what cannot be met."""
     policy = kb.policy
     min_part, block = policy["min_part_minutes"], policy["semester_block_minutes"]
     entries: dict[date, list[dict]] = {d.date: [] for d in days}
     spill: dict[date, int] = {d.date: 0 for d in days}
     shortfall: list[dict] = []
+    horizon = days[-1].date if days else None
+    by_term: dict[str, list[Booking]] = {}
+    for b in course:
+        by_term.setdefault(b.term_id, []).append(b)
 
     for term in kb.terms:
         tdays = [d for d in days if d.term_id == term.term_id]
@@ -558,12 +627,56 @@ def _semester(kb: KB, enrolled: Enrolment, state: State, days: list[Day]):
                     if u.unit_id in state.finished_at:
                         continue
                     release = start + timedelta(days=(k * span) // len(group))
-                    work.append({"unit": u, "release": release, "due": due, "left": u.minutes, "ci": ci})
-        work.sort(key=lambda w: (w["due"], w["release"], w["ci"], w["unit"].order, w["unit"].unit_id))
+                    work.append({
+                        "ids": {"unit_id": u.unit_id}, "course_id": u.course_id, "title": u.title, "release": release, "due": due,
+                        "then": term.endsem[0] - one if u.before_midsem else None, "left": u.minutes, "ci": ci, "order": u.order,
+                    })
+        for b in by_term.get(term.term_id, []):
+            m = kb.modules[b.module_id]
+            work.append({
+                "ids": {"module_id": b.module_id, "topic_id": b.topic_id, "course": b.course},
+                "course_id": b.course_id,
+                "title": f"{b.course} · {m.title}",
+                "release": b.release,
+                "due": b.due,
+                "then": term.endsem[0] - one if b.due < term.midsem[0] else None,
+                "left": max(5, r5(m.minutes * state.pace_for(m.level) / 1000)),
+                "ci": course_ids.index(b.course_id) if b.course_id in course_ids else len(course_ids),
+                "order": b.pos,
+            })
+
+        def order(w: dict):
+            return (w["due"], w["release"], w["ci"], w["order"], next(iter(w["ids"].values())))
+
+        def short(w: dict, reason: str) -> dict:
+            key = "unit_id" if "unit_id" in w["ids"] else "module_id"
+            return {key: w["ids"][key], "course_id": w["course_id"], "minutes": w["left"], "reason": reason}
+
+        def catch_up(day: date, report: bool) -> None:
+            """Work due before the mid-sem and not done by then is due before the end-sems: the end-sems examine it too."""
+            moved = False
+            for w in work:
+                if w["left"] > 0 and w["due"] < day and w["then"] is not None:
+                    if report:
+                        shortfall.append(short(w, MIDSEM_SHORT))
+                    w["due"], w["then"], moved = w["then"], None, True
+            if moved:
+                work.sort(key=order)
+
+        work.sort(key=order)
+        catch_up(tdays[0].date, False)
         for w in work:
             if w["due"] < tdays[0].date:
-                shortfall.append({"unit_id": w["unit"].unit_id, "course_id": w["unit"].course_id, "minutes": w["left"], "reason": "its exam has passed"})
+                shortfall.append(short(w, "its exam has passed"))
                 w["left"] = 0
+
+        deficit = {c[0]: 0 for c in courses}
+
+        def credit(cid: str, size: int) -> None:
+            """A course got `size` semester minutes: every course is owed its share of them, by credits."""
+            for c in courses:
+                deficit[c[0]] += c[2] * size
+            deficit[cid] -= total_credits * size
 
         def place_units(day: Day, cap: int, released_only: bool) -> int:
             used = 0
@@ -573,19 +686,19 @@ def _semester(kb: KB, enrolled: Enrolment, state: State, days: list[Day]):
                 take = _take(w["left"], cap - used, min_part)
                 if take <= 0:
                     break
-                u = w["unit"]
-                entries[day.date].append(
-                    {"kind": "semester", "course_id": u.course_id, "unit_id": u.unit_id, "title": u.title, "minutes": take}
-                )
+                entries[day.date].append({"kind": "semester", "course_id": w["course_id"], **w["ids"], "title": w["title"], "minutes": take})
+                if w["course_id"] in deficit:
+                    credit(w["course_id"], take)
                 w["left"] -= take
                 used += take
             return used
 
-        dues = sorted({w["due"] for w in work})
-        deficit = {c[0]: 0 for c in courses}
+        # work due after the roadmap ends goes on after it: only what is due inside it can run short
+        dues = sorted({d for w in work for d in (w["due"], w["then"]) if d is not None and (horizon is None or d <= horizon)})
         for i, day in enumerate(tdays):
+            catch_up(day.date, True)
             used = place_units(day, day.semester, True)
-            # units that cannot be finished in the semester minutes left before their exam take goal minutes now
+            # work that cannot be finished in the semester minutes left before its exam takes goal minutes now
             gap = 0
             for due in dues:
                 if due < day.date:
@@ -604,31 +717,72 @@ def _semester(kb: KB, enrolled: Enrolment, state: State, days: list[Day]):
                 size = min(block, rest)
                 if rest - size < min_part:
                     size = rest
-                for c in courses:
-                    deficit[c[0]] += c[2] * size
-                cid, name, _ = max(courses, key=lambda c: (deficit[c[0]], -courses.index(c)))
-                deficit[cid] -= total_credits * size
-                label = "revision" if kb.units.get(cid) else "self-study"
-                entry = {"kind": "semester", "title": f"{name}: {label}", "minutes": size}
+                # the course owed most once these minutes are shared out (credit() below adds them)
+                cid, name, _ = max(courses, key=lambda c: (deficit[c[0]] + c[2] * size, -courses.index(c)))
+                credit(cid, size)
+                taught = kb.units.get(cid) or any(w["course_id"] == cid for w in work)
+                entry = {"kind": "semester", "title": f"{name}: {'revision' if taught else 'self-study'}", "minutes": size}
                 if cid:
                     entry["course_id"] = cid
                 entries[day.date].append(entry)
                 rest -= size
         for w in work:
-            if w["left"] > 0:
-                shortfall.append({"unit_id": w["unit"].unit_id, "course_id": w["unit"].course_id, "minutes": w["left"], "reason": "does not fit before its exam"})
+            if w["left"] > 0 and (horizon is None or w["due"] <= horizon):
+                shortfall.append(short(w, EXAM_SHORT))
+
+    # a module studied over several days is numbered in parts, as on the goal side
+    pieces: dict[str, int] = {}
+    for d in days:
+        for e in entries[d.date]:
+            if "module_id" in e:
+                pieces[e["module_id"]] = pieces.get(e["module_id"], 0) + 1
+    seen: dict[str, int] = {}
+    for d in days:
+        for e in entries[d.date]:
+            mid = e.get("module_id")
+            if mid is not None and pieces[mid] > 1:
+                seen[mid] = seen.get(mid, 0) + 1
+                e["part"] = f"{seen[mid]}/{pieces[mid]}"
     return entries, spill, shortfall
 
 
-def schedule(kb: KB, profile: dict, state: State, today: date, hard_date: date, goal_entries: list[dict], extra: int = 0) -> dict:
+def _course_ready(days: list[Day], sem_entries: dict[date, list[dict]], shortfall: list[dict], booked: Mapping[str, Booking]) -> dict[str, int]:
+    """Each module a course teaches for the goal -> the first day (an index into `days`) the goal side may build
+    on it: the day its last piece is placed in the course's study, or, when the course doesn't place all of it
+    here (a later term, college courses off, a shortfall), the day after it is due."""
+    last: dict[str, int] = {}
+    for k, d in enumerate(days):
+        for e in sem_entries[d.date]:
+            if "module_id" in e:
+                last[e["module_id"]] = k
+    short = {s.get("module_id") for s in shortfall if s["reason"] != MIDSEM_SHORT}
+    start = days[0].date if days else date.min
+    return {mid: last[mid] if mid in last and mid not in short else (b.due - start).days + 1 for mid, b in booked.items()}
+
+
+def _semester_side(kb: KB, profile: dict, state: State, days: list[Day], enrolled: Enrolment, course: list[Booking]):
+    if profile.get("include_semester", True):
+        return _semester(kb, enrolled, state, days, course)
+    return {d.date: [] for d in days}, {d.date: 0 for d in days}, []
+
+
+def _entry_modules(entry: dict) -> list[str]:
+    return entry.get("modules") or ([entry["module_id"]] if "module_id" in entry else [])
+
+
+def schedule(
+    kb: KB, profile: dict, state: State, today: date, hard_date: date, goal_entries: list[dict], extra: int = 0,
+    course: list[Booking] = (), booked: Mapping[str, Booking] | None = None,
+) -> dict:
+    """Place the semester study (`course`: course_work), then the goal entries in order. An entry that builds on a
+    module a course teaches (`booked`) waits for the course (_course_ready); the entries after it don't wait with
+    it unless they need it too."""
     policy = kb.policy
     min_part = policy["min_part_minutes"]
     enrolled = enrolment(kb, profile, today)
     days = days_between(kb, profile, today, hard_date, extra, enrolled)
-    if profile.get("include_semester", True):
-        sem_entries, spill, sem_shortfall = _semester(kb, enrolled, state, days)
-    else:
-        sem_entries, spill, sem_shortfall = {d.date: [] for d in days}, {d.date: 0 for d in days}, []
+    sem_entries, spill, sem_shortfall = _semester_side(kb, profile, state, days, enrolled, course)
+    ready = _course_ready(days, sem_entries, sem_shortfall, booked or {})
 
     free = {d.date: d.goal - spill[d.date] for d in days}
     floor = _part_floor(free.values(), min_part)
@@ -636,12 +790,17 @@ def schedule(kb: KB, profile: dict, state: State, today: date, hard_date: date, 
     placed: dict[date, list[dict]] = {d.date: [] for d in days}
     unplaced: list[dict] = []
     finish: date | None = None
+    last_day: dict[str, int] = {}
     di = 0
     for entry in goal_entries:
         if unplaced:  # keep the order: nothing is placed after something that did not fit
             unplaced.append(dict(entry))
             continue
-        at = _place(entry["minutes"], [free[d.date] for d in days], di, len(days), floor)
+        mids = _entry_modules(entry)
+        prereqs = [p for m in mids for p in kb.prereqs[m] if p not in mids]
+        start = max([di] + [last_day[p] for p in prereqs if p in last_day])
+        wait = max([start] + [ready[p] for p in prereqs if p in ready])
+        at = _place(entry["minutes"], [free[d.date] for d in days], wait, len(days), floor)
         if at is None:
             unplaced.append(dict(entry))
             continue
@@ -653,7 +812,11 @@ def schedule(kb: KB, profile: dict, state: State, today: date, hard_date: date, 
                 piece["part"] = f"{n}/{len(pieces)}"
             placed[day].append(piece)
             free[day] -= minutes
-        di, finish = j, pieces[-1][0]
+        for m in mids:
+            last_day[m] = j
+        if wait == di:  # an entry that waited for a course (or for one that did) doesn't hold up the next
+            di = j
+        finish = max(finish, pieces[-1][0]) if finish else pieces[-1][0]
 
     needed = sum(e["minutes"] for e in goal_entries)
     spread = state.spread / 1000
@@ -693,7 +856,8 @@ def schedule(kb: KB, profile: dict, state: State, today: date, hard_date: date, 
 
 
 def schedule_multi(
-    kb: KB, profile: dict, state: State, today: date, lanes_: list[Lane], lane_entries: list[list[dict]], shared: dict[str, list[int]], extra: int = 0
+    kb: KB, profile: dict, state: State, today: date, lanes_: list[Lane], lane_entries: list[list[dict]], shared: dict[str, list[int]], extra: int = 0,
+    course: list[Booking] = (), booked: Mapping[str, Booking] | None = None,
 ) -> dict:
     """schedule() for several goals (strategy B15). Each day's goal minutes are allotted to the goals in blocks, so
     every goal gets its share over the week (goals.allot). Lanes are placed in order, the earliest-due goal first;
@@ -701,15 +865,14 @@ def schedule_multi(
     (`shared`: module -> lane indices) may also use the minutes of those other goals, so shared work comes first in
     every share it belongs to; a piece paid from more than one goal says so in `paid_by`. An entry starts no earlier
     than the day its prerequisites in an earlier lane end (on that day it comes after them). Every goal keeps its own
-    buffer, slack and status; the summary adds them up, and the roadmap fits only if every goal fits."""
+    buffer, slack and status; the summary adds them up, and the roadmap fits only if every goal fits. As in
+    schedule(), an entry that builds on a module a course teaches (`booked`) waits for the course."""
     policy = kb.policy
     min_part = policy["min_part_minutes"]
     enrolled = enrolment(kb, profile, today)
     days = days_between(kb, profile, today, max(lane.hard for lane in lanes_), extra, enrolled)
-    if profile.get("include_semester", True):
-        sem_entries, spill, sem_shortfall = _semester(kb, enrolled, state, days)
-    else:
-        sem_entries, spill, sem_shortfall = {d.date: [] for d in days}, {d.date: 0 for d in days}, []
+    sem_entries, spill, sem_shortfall = _semester_side(kb, profile, state, days, enrolled, course)
+    ready = _course_ready(days, sem_entries, sem_shortfall, booked or {})
 
     floor = _part_floor([d.goal - spill[d.date] for d in days], min_part)
     caps = allot([(d.date, d.goal - spill[d.date]) for d in days], lanes_, floor)
@@ -734,8 +897,9 @@ def schedule_multi(
                 continue
             payers = [li] + sorted({g for m in mids for g in shared.get(m, [])} - {li})
             j = max([di] + [last_day[p] for p in prereqs if p in last_day])
+            wait = max([j] + [ready[p] for p in prereqs if p in ready])
             stop = sum(1 for d in days if d.date <= lane.hard)  # due by this goal's own date
-            pieces = _place(entry["minutes"], [sum(free[g][k] for g in payers) for k in range(len(days))], j, stop, floor)
+            pieces = _place(entry["minutes"], [sum(free[g][k] for g in payers) for k in range(len(days))], wait, stop, floor)
             if pieces is None:
                 unplaced.append(dict(entry))
                 lost.update(mids)
@@ -757,7 +921,9 @@ def schedule_multi(
                 placed[days[k].date].append(piece)
             for m in mids:
                 last_day[m] = pieces[-1][0]
-            di = finish = pieces[-1][0]
+            if wait == j:  # an entry that waited for a course doesn't hold up the next
+                di = pieces[-1][0]
+            finish = max(finish, pieces[-1][0]) if finish is not None else pieces[-1][0]
         needed = sum(e["minutes"] for e in lane_entries[li])
         variance = sum((spread * e["minutes"]) ** 2 for e in lane_entries[li])
         buffer = max(policy["buffer_z"] * math.sqrt(variance), policy["buffer_min_share"] * needed)
@@ -846,16 +1012,27 @@ def build_plan(
     profile = with_prove_tasks(kb, profile, state)
     # several goals (B15): only when the profile lists other goals, so a one-goal roadmap is built exactly as before
     lanes_ = lanes(profile, hard) if other_goals(profile) else None
+    # what this term's and later courses teach (coverage.py): the goal side leaves it to them
+    booked = bookings(kb, profile, today)
+    left_to_courses: set[str] = set()  # modules a goal needs that a course teaches before its date
     if lanes_ is None:
-        items, edges = goal_items(kb, variant, state, covered_now(kb, profile, today), profile.get("focus"))
+        mine = owned(booked, hard)
+        items, edges = goal_items(kb, variant, state, mine, profile.get("focus"), left_to_courses)
     else:
-        items, edges, owner, goals_of = merge_goal_items(kb, lanes_, state, covered_now(kb, profile, today), profile.get("focus"))
+        items, edges, owner, goals_of = merge_goal_items(kb, lanes_, state, booked, profile.get("focus"), left_to_courses)
+        mine = {}
+        for lane in reversed(lanes_):  # the earliest goal's view of a module wins
+            mine.update(owned(booked, lane.hard))
     tasks = [t for t in profile.get("extra_tasks") or [] if t["id"] not in state.finished_at]
     task_minutes = sum(int(t["minutes"]) for t in tasks)
 
     def run() -> dict:
+        goal_side = {it.module_id for it in items if it.form != "dropped"}
+        course = course_work(kb, booked, state, goal_side)
+        waits = {mid: b for mid, b in mine.items() if mid not in goal_side}
         if lanes_ is None:
-            return schedule(kb, profile, state, today, hard, add_extra_tasks(kb, profile, state, to_entries(kb, items)), extra_minutes)
+            entries = add_extra_tasks(kb, profile, state, to_entries(kb, items))
+            return schedule(kb, profile, state, today, hard, entries, extra_minutes, course, waits)
         per_lane = []
         for li, lane in enumerate(lanes_):
             entries = to_entries(kb, [it for it in items if owner[it.module_id] == li])
@@ -863,7 +1040,7 @@ def build_plan(
                 entries = add_extra_tasks(kb, profile, state, entries)
             per_lane.append([dict(e, goal=lane.variant_id) for e in entries])
         shared = {mid: [lanes_.index(lane) for lane in lanes_ if lane.variant_id in vids] for mid, vids in goals_of.items() if len(vids) > 1}
-        return schedule_multi(kb, profile, state, today, lanes_, per_lane, shared, extra_minutes)
+        return schedule_multi(kb, profile, state, today, lanes_, per_lane, shared, extra_minutes, course, waits)
 
     def over(s: dict) -> int:
         """Goal minutes that break the target: past the hard date (buffer included) or past finish_by."""
@@ -975,7 +1152,22 @@ def build_plan(
         "semester_shortfall": sched["semester_shortfall"],
         "rule_checks": credit_checks(kb, profile, today),
     }
+    # the modules a goal needs that a course teaches before the goal's date: studied in the course, not here.
+    # `placed`: on a day of this roadmap, as the course's study (a later term, or courses off: not placed)
+    goal_side = {it.module_id for it in items if it.form != "dropped"}
+    in_course = {e["module_id"] for day in sched["days"] for e in day["entries"] if e["kind"] == "semester" and "module_id" in e}
+    left = sorted(left_to_courses - goal_side)
     # only present when the profile uses them, so older roadmaps keep their exact content
+    if left:
+        plan["booked"] = {
+            mid: {
+                **mine[mid].view(),
+                "minutes": max(5, r5(kb.modules[mid].minutes * state.pace_for(kb.modules[mid].level) / 1000)),
+                "placed": mid in in_course,
+            }
+            for mid in left
+            if mid in mine
+        }
     if "extra_tasks" in profile:
         plan["extra_tasks"] = extra_tasks
     if not profile.get("include_semester", True):

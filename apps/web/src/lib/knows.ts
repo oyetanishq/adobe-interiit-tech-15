@@ -158,7 +158,7 @@ export interface LearnerModel {
 /** The preferences this page corrects (the onboarding answers); the goal, date and time go through a preview */
 export type PreferenceUpdate = Pick<SettingsUpdate, "overall_level" | "skill_confidence" | "learning_formats" | "practice_types" | "practice_style"> & { preference_notes?: PreferenceNotes };
 
-export type GoalChange = { tool: "change_goal"; args: { variant_id: string } } | { tool: "change_deadline"; args: { date: string; mode?: "full" | "compress" } } | { tool: "set_hours"; args: Record<string, number> } | { tool: "claim_known"; args: { topic_id: string } } | { tool: "set_goals"; args: { goals: GoalPick[] } } | { tool: "add_break"; args: { from: string; to: string; reason?: string } } | { tool: "lighter_day"; args: Record<string, never> } | { tool: "focus_topic"; args: { topic_id: string } };
+export type GoalChange = { tool: "change_goal"; args: { variant_id: string } } | { tool: "change_deadline"; args: { date: string; mode?: "full" | "compress" } } | { tool: "set_hours"; args: Record<string, number> } | { tool: "claim_known"; args: { topic_id: string } } | { tool: "set_goals"; args: { goals: GoalPick[] } } | { tool: "add_break"; args: { from: string; to: string; reason?: string } } | { tool: "lighter_day"; args: Record<string, never> } | { tool: "focus_topic"; args: { topic_id: string } } | { tool: "move_course_module"; args: { module_id: string; half: "before" | "after" } };
 
 /** One of the student's other goals (strategy B15), best first */
 export interface GoalPick {

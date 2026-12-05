@@ -13,7 +13,7 @@
  */
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { ArrowDown, ArrowUp, ChevronsUp, GripVertical, Lock, LockOpen } from "lucide-react";
-import { acadsApi, fitLabel, meetingTimes, type AcadsView, type ElectiveSlot, type GoalFit } from "@/lib/acads";
+import { acadsApi, fitLabel, hoursLabel, meetingTimes, type AcadsView, type ElectiveSlot, type GoalFit } from "@/lib/acads";
 import { SORTS, sortAround, type SortKey } from "@/lib/semester/ranking-sort";
 import { clashesWith, slotLabel, startingOrder } from "@/lib/semester/sections";
 import CourseDetails from "./course-details";
@@ -193,6 +193,11 @@ export default function RankingDialog({ slot, view, editable, onClose, onSaved }
 											{clash.length > 0 && <span className="sp-clash">Clashes with {clash.map((c) => `${c.course_id} (${c.minutes} min a week)`).join(", ")}</span>}
 											<FitChip fit={course.fit} />
 											{slot.chosen?.course_id === id && <span>On your roadmap</span>}
+											{course.roadmap && course.roadmap.modules > 0 && (
+												<span className="sp-goal" title="Studied in the course, not twice: these come off your roadmap">
+													Teaches {course.roadmap.modules} roadmap {course.roadmap.modules === 1 ? "module" : "modules"} · {hoursLabel(course.roadmap.minutes)} off your roadmap
+												</span>
+											)}
 											{course.stats?.rating != null && <span title={`${course.stats.reviews} reviews`}>★ {course.stats.rating.toFixed(1)}</span>}
 											{course.stats?.hours != null && <span title="Median independent study a week, from reviews">{course.stats.hours} h a week</span>}
 										</div>

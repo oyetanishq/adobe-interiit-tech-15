@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+from datetime import date
+
 import pytest
 
 from api.engine import kb
 from api.roadmap import tracks as T
-from api.roadmap.build import build_plan, covered_now, goal_items
+from api.roadmap.build import build_plan, goal_items
+from api.roadmap.coverage import owned_modules
 from api.roadmap.kb import KBError
 from api.roadmap.state import build_state
 from api.roadmap.verify import verify
@@ -29,7 +32,7 @@ def topic_order(plan: dict) -> list[str]:
     out: list[str] = []
     for d in plan["days"]:
         for e in d["entries"]:
-            mid = e.get("module_id")
+            mid = e.get("module_id") if e["kind"] != "semester" else None  # a course's own modules are not the goal's order
             if mid and kb().modules[mid].topic_id not in out:
                 out.append(kb().modules[mid].topic_id)
     return out
@@ -63,7 +66,7 @@ def test_the_study_order_leaves_a_skill_only_when_nothing_of_it_is_ready(gid: st
     K = kb()
     variant = K.variants[gid]
     p = profile(gid)
-    items, edges = goal_items(K, variant, build_state(K, p, []), covered_now(K, p, TODAY))
+    items, edges = goal_items(K, variant, build_state(K, p, []), owned_modules(K, p, TODAY, date.fromisoformat(p["goal"]["hard_date"])))
     needs: dict[str, set[str]] = {}
     for a, b in edges:
         needs.setdefault(b, set()).add(a)
@@ -168,7 +171,7 @@ def test_every_domain_goal_has_optional_work_to_trim() -> None:
     """B1: every domain-goal module used to be MUST, so compress and the lighter day had nothing they could cut."""
     for gid in (*(f"{d}:foundations" for d in ("sde", "aiml", "chemical")), DSA, "cbf:foundations+personal_finance"):
         p = profile(gid)
-        items, _ = goal_items(kb(), kb().variants[gid], build_state(kb(), p, []), covered_now(kb(), p, TODAY))
+        items, _ = goal_items(kb(), kb().variants[gid], build_state(kb(), p, []), owned_modules(kb(), p, TODAY, date.fromisoformat(p["goal"]["hard_date"])))
         assert {it.cls for it in items} - {"MUST"}, f"{gid}: everything is MUST"
 
 

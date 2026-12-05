@@ -189,6 +189,14 @@ WRITE_TOOLS = [
         {"topic_id": {"type": "string", "description": "the topic's id (find_topic), or empty to stop the focus"}},
         ["topic_id"],
     ),
+    _fn(
+        "move_course_module",
+        "Propose studying one of a college course's modules (Today lists them as 'Course · Module') in the other half of its term: "
+        "'before' or 'after' the mid-sem. The term's courses keep running side by side; the module is due the day before that "
+        "half's exams. Moving it back to where the roadmap first put it undoes an earlier move.",
+        {"module_id": {"type": "string"}, "half": {"type": "string", "enum": ["before", "after"]}},
+        ["module_id", "half"],
+    ),
     _fn("replan_missed", "Propose a replan after missed work: 'shift' keeps all work and moves the finish date, 'compress' keeps the date and trims optional work.", {"option": {"type": "string", "enum": ["shift", "compress"]}}, ["option"]),
     _fn(
         "set_goals",
@@ -898,6 +906,8 @@ def overrides_for(db: Conn, uid: int, name: str, args: dict[str, Any], earlier: 
         return _goals_overrides(s, args, today)
     if name == "focus_topic":
         return _focus_overrides(s, str(args.get("topic_id") or "").strip(), today)
+    if name == "move_course_module":
+        return _halves_overrides(db, uid, s, str(args.get("module_id") or "").strip(), str(args.get("half") or "").strip(), today)
     if name in ("add_track", "remove_track", "add_topic", "remove_topic"):
         from api import domain_goal
         from api.roadmap import tracks as T
@@ -1295,6 +1305,40 @@ def _focus_overrides(s: dict[str, Any], ref: str, today: date) -> tuple[dict[str
             raise ToolError(f"{name} isn't part of your goal, so it can't be studied first: {exc}") from None
         label = f"Add {name} and study it first"
     return out, label, None
+
+
+def _halves_overrides(db: Conn, uid: int, s: dict[str, Any], mid: str, half: str, today: date) -> tuple[dict[str, Any], str, None]:
+    """A course's module in the other half of its term (docs/semester-and-roadmap.md 4.2). The choice is kept in
+    learner_settings.course_halves and wins over the split by teaching days; a move back to that split is dropped."""
+    from api.roadmap import coverage
+
+    k = kb()
+    if half not in coverage.HALVES:
+        raise ToolError("half is 'before' or 'after' the mid-sem")
+    mid = k.resolve(mid) if mid not in k.modules else mid
+    if mid not in k.modules:
+        raise ToolError(f"no module {mid!r}")
+    title = k.modules[mid].title
+    if any(e["type"] == "finished" and e.get("module_id") == mid for e in engine.events(db, uid)):
+        raise ToolError(f"{title} is already done")
+    profile = engine.engine_profile(db, uid)
+    b = next(iter(coverage.bookings(k, profile, today).get(mid, [])), None)
+    if b is None:
+        raise ToolError(f"no course of this term or a later one teaches {title}")
+    w = next(w for w in coverage.windows(k, profile, today) if w.term_id == b.term_id)
+    where = "before the mid-sem" if half == "before" else "after the mid-sem"
+    if b.half == half and not b.catch_up:
+        raise ToolError(f"{title} is already {where} in {b.course}")
+    if coverage.move_to(b, w, today) != half:
+        raise ToolError(f"{title} can't move {where} any more: the mid-sem has begun" if half == "before" else f"{title} is already after the mid-sem in {b.course}")
+    moves = {c: dict(m) for c, m in (s.get("course_halves") or {}).items()}
+    mine = moves.setdefault(b.course_id, {})
+    if coverage.split(k, b.course_id, w.share).get(mid) == half:
+        mine.pop(mid, None)
+    else:
+        mine[mid] = half
+    moves = {c: m for c, m in moves.items() if m}
+    return {"course_halves": moves}, f"Study {title} ({b.course}) {where}", None
 
 
 def propose(db: Conn, uid: int, name: str, args: dict[str, Any]) -> dict[str, Any]:
