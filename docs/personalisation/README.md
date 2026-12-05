@@ -25,7 +25,7 @@ New to this part of the code? Read [the simple guide](simple-guide.md) first: th
 | 1 The skill check is the same for everyone | Fixed. The starting topic comes from the rating, a pass moves deeper and a miss moves back, and the questions come from a shuffle seeded per student | `api/diagnostic.py` |
 | 2 The lowest ratings switch the check off | Fixed. Every rating is checked; a low one starts at the first topic | `api/diagnostic.py` |
 | 3 Scores recorded at the level the goal requires | Fixed. There is no level on a score any more: the level comes from the topic's state | `api/roadmap/state.py` |
-| 4 A C- counts like an A*, a D counts for nothing | Fixed. B- or better is provisional, C to D is a flagged weak pass | `data/kb/policy.json`, `state.py` |
+| 4 A C- counts like an A*, a D counts for nothing | Fixed. B or better is provisional, B- to D is a flagged weak pass (B- moved down on 5 Dec 2026) | `data/kb/policy.json`, `state.py` |
 | 5 Pace is not measured | Fixed by not pretending: no time is sent, so pace stays 1.00 until real timing exists | `routes/plan.py`, `routes/dashboard.py` |
 | 6 A quick "I'm not sure yet" is thrown away | Fixed. It always counts, as a wrong answer | `api/answers.py` |
 | 7 "Do this later" has no later | Fixed. Home offers the check until it is taken, and another round any time | `/skill-check`, `routes/dashboard.py` |
@@ -269,7 +269,7 @@ The spec sets a target of 5% false mastery or less. Its threshold alone does not
 | Repeated and helped answers | Repeats excluded; hinted or second attempts scored wrong | The first attempt at a question counts once. Later attempts are practice and never move mastery | The first attempt is already scored; scoring the retry wrong would count one mistake twice |
 | A pass in the skill check | Provisional: skips the primer only | Provisional skips the topic's first module, and only while a later module of the topic stays in the plan to confirm it. A pass never removes a whole topic | It fits our modules: 136 of 141 topics have exactly two. *Measured:* an all-correct check removes 12 to 47.5 hours, by rating, and keeps 8 to 51.5 hours to confirm. Before, it removed 52 hours and kept nothing |
 | How the check adapts | Not specified | By topic: the starting topic comes from the student's rating; a pass moves deeper, a miss moves back. A pass also covers the start of what comes before it: the topics it builds on, and the earlier topics of the same skill that are not harder. No difficulty tags | The spec's own research: difficulty labels written by an LLM correlate weakly with real difficulty. We dropped our earlier plan to tag 2,564 questions, so the question bank did not change. Without the "what comes before" rule a confident student who passed a middle topic had 2.5 hours skipped; with it, 26 |
-| Grades | A starting estimate only | B- or better: Provisional, and a higher starting estimate (0.45). C to D: nothing skipped, and flagged as a weak signal | Both friend documents agree. It also makes the brief's "weak grade" case visible. *Measured:* three correct answers confirm a topic after a strong grade (0.982); four are needed without one |
+| Grades | A starting estimate only | B or better: Provisional, and a higher starting estimate (0.45). B- to D: a weak pass, flagged. Either vouches for the course's topics up to level 2 or 1 (docs/semester-and-roadmap.md 7) | Both friend documents agree. It also makes the brief's "weak grade" case visible. *Measured:* three correct answers confirm a topic after a strong grade (0.982); four are needed without one |
 | Forgetting | Recall halves every 7 days at first; refresh when recall falls under 0.8 | Fixed re-check intervals: 7 days after mastery, then 14, then 28. A miss halves the interval | With a 7-day half-life the spec's formula asks for a refresh after 2.25 days, but its own retention rule only counts answers 7 or more days later. Intervals satisfy both |
 | Stuck students | 10 valid answers without mastery: change strategy | The same. Our earlier "three failed sittings" is dropped | Per-answer, like the rest of the model |
 | Written answers | Grade 3 times; a spread over 1 rubric point is provisional and goes to a reviewer | Grade 3 times and take the median. A spread over 1 point is not counted, and the student is told | We have no reviewer role yet; "not counted" is the safe default |
@@ -335,7 +335,7 @@ This is the mastery spec's lifecycle with one addition: three wrong answers in a
 | State | How a topic gets there | What the roadmap does |
 | --- | --- | --- |
 | Unknown | No evidence | Every module stays |
-| Provisional | Three correct of three in the skill check; or a later topic passed it (inferred); or a course grade of B- or better. It lasts until the first wrong counted answer | The first module is skipped, while a later module of the topic stays in the plan to confirm it. A topic with one needed module keeps it |
+| Provisional | Three correct of three in the skill check; or a later topic passed it (inferred); or a course grade of B or better. It lasts until the first wrong counted answer | The first module is skipped, while a later module of the topic stays in the plan to confirm it. A topic with one needed module keeps it |
 | Learning | A counted answer, mastery rule not yet passed | Every module stays. An estimate under 0.40 after three answers puts a prerequisite review in front |
 | Mastered | Estimate 0.95 or above (0.98 for the 12 gateway topics that three or more topics depend on), last three counted answers correct, three or more answers | Modules up to level 2 are skipped. Level-3 modules are skipped once a hands-on task on the topic passes at its first full submit; where the bank has none, an estimate of 0.98 does it |
 | Stuck | 10 counted answers without mastery | The plan does not change. My Growth names the topic and the reason, and opening a worked example counts as a new way in. A change of resource and the mentor suggestion are not built |
@@ -419,7 +419,7 @@ Size: S is under a day, M is one to two days, L is three or more. Steps 1 to 4 a
 | Change | Size | Status |
 | --- | --- | --- |
 | A module check completes its module and nothing more | S | Done. The check's answers are counted like any others; nothing else is skipped by a pass |
-| Put levels back in `policy.json` (B- and above 2, C to D 1) | S | Done, with the sign-off. The numbers now mean how strong a pass is |
+| Put levels back in `policy.json` (B and above 2, B- to D 1; B- was 2 until 5 Dec 2026) | S | Done, with the sign-off. The numbers now mean how strong a pass is |
 | Stop sending planned minutes as time spent | S | Done. Nothing is sent, so pace stays 1.00 |
 | "I'm not sure yet" always counts | S | Done |
 

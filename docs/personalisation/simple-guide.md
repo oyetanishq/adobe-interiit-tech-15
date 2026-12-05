@@ -54,7 +54,7 @@ Follow one student from start to end.
 2. **The student does onboarding.** The student picks a goal, says their overall level, rates their confidence in each skill, takes a short skill check, picks how they like to learn, and sets weekly hours and a target date.
 3. **The skill check adapts.** For each skill it starts at a topic that fits the student's rating. Up to 3 questions per topic. A pass moves to a later topic, a miss moves to an earlier one. It stops after 24 questions at most.
 4. **The engine gives every topic a state.** There are six states (section 8.2). The important ones:
-   - A grade of B- or better, or 3 right out of 3 in the skill check: the topic is **Provisional**. The plan skips the first module of the topic and keeps the rest.
+   - A grade of B or better, or 3 right out of 3 in the skill check: the topic is **Provisional**. The plan skips the first module of the topic and keeps the rest.
    - Enough right answers in a row: the topic is **Mastered**. The plan skips its modules.
    - A finished module: nothing changes. Finishing is not proof of learning.
 5. **The engine builds the roadmap.** It takes every module the goal needs, removes what the states allow, and puts the rest on calendar days. Then a second piece of code (`roadmap/verify.py`) checks the plan for mistakes.
@@ -103,7 +103,7 @@ The app keeps two things apart, which the brief asks for:
 ### Bug 4: A grade of C- counted the same as A*
 
 - **Why:** the file `data/kb/policy.json` had grade points in it (A* = 10, C- = 5) where the engine wanted small levels. Grade D was missing.
-- **Fixed:** the file now says: B- or better is a strong pass (2), C to D is a weak pass (1). A strong pass makes the topic Provisional. A weak pass skips nothing and is shown as "weak grade" on My Growth.
+- **Fixed:** the file now says: B or better is a strong pass (2), B- to D is a weak pass (1). A strong pass makes the topic Provisional. A weak pass is shown as "weak grade" on My Growth. On the roadmap a grade covers the course's topics up to level 2 (strong) or 1 (weak): a short test-out check where there are questions, trusted where there aren't.
 - **Why it matters:** the brief has this case: "the student wants data science but has a weak grade in linear algebra". Now we can see a weak grade.
 
 ### Bug 5: The pace number was fake
@@ -189,7 +189,7 @@ Why does the guess rate matter? An MCQ has 4 options, so a lucky guess is right 
 | Which answers count? | Only the first try at a question, not too fast, and not after seeing the answer | Fixes bugs 6 and 9 |
 | What does a pass in the skill check do? | It makes the topic Provisional: we skip only the first module. A later module stays, and its check proves it | A short check is not strong proof |
 | How does the skill check adapt? | By topic. A confident student starts at a later topic. A pass moves forward, a miss moves back | We do not need "easy/hard" tags on 2,564 questions. So **the question bank did not change** |
-| What does a grade do? | B- or better: the topic starts as Provisional, and the estimate starts at 0.45 (not 0.20). C to D: nothing is skipped, and we flag it | A grade is an average over many topics, and it gets old |
+| What does a grade do? | B or better: the topic starts as Provisional, and the estimate starts at 0.45 (not 0.20). B- to D: a weak pass, and we flag it. Either one covers the course's topics up to level 2 or 1 on the roadmap | A grade is an average over many topics, and it gets old |
 | Do students forget? | Yes. We re-check after 7 days, then 14, then 28 | The mastery document's formula would re-check after 2 days, which is too early for its own "7 days" rule |
 | What if a student is stuck? | After 10 counted answers with no mastery, the topic is marked Stuck | Asking the same quiz again does not help |
 | How do we grade written answers? | The AI grades 3 times and the middle grade is used. If the 3 grades are far apart, the answer does not count | One AI grade is not reliable enough |

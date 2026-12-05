@@ -269,12 +269,15 @@ def test_grades_strong_is_provisional_weak_is_flagged_fail_is_nothing():
     d = build_state(kb(), profile(grades={course: "D"}), [])
     assert set(d.weak_grade) == set(topics)
     assert build_state(kb(), profile(grades={course: "F"}), []).evidence == {}
-    # a grade vouches for the course's level, at most 2 for B- or better and 1 for C to D (docs/semester-and-roadmap.md
+    # a grade vouches for the course's level, at most 2 for B or better and 1 for B- to D (docs/semester-and-roadmap.md
     # 3.3, 7). A topic the bank can check is tested out at that level, so its modules up to it leave the roadmap while
     # the check is booked; any other is trusted at it. Neither counts as a level shown
     level = kb().course_topics[course]
-    for grade, top in (("B", 2), ("C-", 1)):
+    for grade, top in (("B", 2), ("B-", 1), ("C-", 1)):
         st = build_state(kb(), profile(grades={course: grade}), [])
+        # B or better is a strong pass (provisional); B- to D a weak one, flagged
+        assert (set(st.weak_grade) == set(topics)) is (top == 1)
+        assert all((st.status(t) == "provisional") is (top == 2) for t in topics)
         vouched = {t: min(level[t], top) for t in topics}
         assert st.grade_level == vouched and st.topic_level == {}
         assert st.testing == {t: v for t, v in vouched.items() if t in kb().checkable}

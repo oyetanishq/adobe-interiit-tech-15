@@ -25,9 +25,10 @@ DEFAULTS: dict = {
     "one_shot_floor": 0.40,
     "must_cut": 75,
     "should_cut": 50,
-    # how strong a pass is: 2 makes the course's topics provisional and raises their starting estimate,
-    # 1 is a weak pass (nothing skipped, flagged), 0 or missing is no evidence. Mastery itself is in evidence.py
-    "grade_levels": {"A*": 2, "A": 2, "A-": 2, "B": 2, "B-": 2, "C": 1, "C-": 1, "D": 1},
+    # how strong a pass is, and the level it vouches for (capped by the course's level; tested out or trusted,
+    # roadmap/state.py): 2 also makes the course's topics provisional and raises their starting estimate, 1 is a weak
+    # pass (flagged), 0 or missing is no evidence. Mastery itself is in evidence.py
+    "grade_levels": {"A*": 2, "A": 2, "A-": 2, "B": 2, "B-": 1, "C": 1, "C-": 1, "D": 1},
     # smallest piece a module may be split into across days
     "min_part_minutes": 30,
     # search limits for the "what would make it fit" options

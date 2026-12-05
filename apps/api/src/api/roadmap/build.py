@@ -450,8 +450,8 @@ TESTOUT_PASS = 0.7  # the share right to pass, from at least TESTOUT_MIN_MCQ ans
 def testout_tasks(kb: KB, profile: dict, state: State) -> list[dict]:
     """The test-out checks the planner books (docs/semester-and-roadmap.md, 3.3): one short check, about 15 minutes,
     for each topic a passed course covers that the bank can check and nothing has tested yet (state.testing), when a
-    goal still needs one of its modules up to the grade's level (the course's level, at most 2 for B- or better and 1
-    for C to D). They come first in the
+    goal still needs one of its modules up to the grade's level (the course's level, at most 2 for B or better and 1
+    for B- to D). They come first in the
     roadmap. Until a check is taken those modules are left out; a pass keeps them out, a fail brings them back."""
     variants = [kb.variants.get((g or {}).get("variant_id", "")) for g in (profile.get("goal"), *(profile.get("goals") or []))]
     variants = [v for v in variants if v is not None]

@@ -75,7 +75,7 @@ number are in `docs/personalisation/README.md`.
 
 | Evidence | What it does to the state |
 | --- | --- |
-| A passed course grade | It vouches for each of the course's topics up to a level: the course's own level, at most 2 for B- or better and 1 for C to D (`grade_levels`; F vouches for nothing). A topic with 3 or more multiple-choice questions in the bank (`kb.checkable`) is tested out at that level: a 15-minute check goes first in the roadmap, and while it is booked the topic's modules up to that level are left out. Any other topic is trusted at that level: its modules up to it are left out without a check (`trusted`; on My Journey they are known stops "From your grade"). Neither is a level shown, and the first wrong answer on the topic ends it. B- or better also makes the topics provisional, with an estimate starting at 0.45, not 0.20, which covers their first module too |
+| A passed course grade | It vouches for each of the course's topics up to a level: the course's own level, at most 2 for B or better and 1 for B- to D (`grade_levels`; F vouches for nothing). A topic with 3 or more multiple-choice questions in the bank (`kb.checkable`) is tested out at that level: a 15-minute check goes first in the roadmap, and while it is booked the topic's modules up to that level are left out. Any other topic is trusted at that level: its modules up to it are left out without a check (`trusted`; on My Journey they are known stops "From your grade"). Neither is a level shown, and the first wrong answer on the topic ends it. B or better also makes the topics provisional, with an estimate starting at 0.45, not 0.20, which covers their first module too |
 | Test-out check (`test_out` event) | Passed (70% right of 3 to 6 questions): the topic counts as shown up to the grade's level, and its modules stay out. Not passed: they come back |
 | Three correct of three in the skill check | The topic is provisional, and so are the topics it builds on. One wrong counted answer later ends that |
 | Counted answers | Mastered when the estimate reaches 0.95 (0.98 for a gateway topic, one that three or more topics depend on), the last three counted answers are correct and there are three or more. A topic the bank has written or hands-on items for also needs one of them passed (a written answer at half its marks, a hands-on task at 70%): multiple choice alone never masters it. The level shown is then 2 |
@@ -426,7 +426,7 @@ and every unfinished extra task is placed in full.
 | `answer` | `topic_id`, `question_id`, `kind` (`mcq`, `practical`, `written`), `correct`, `source`, `at`, `seq` | One counted answer: one update of the topic's estimate. `source: "diagnostic"` marks the skill check. `seq` keeps answers saved in the same second in order |
 | `method` | `topic_id`, `method`, `at` | The student tried another way in (a worked example). A stuck topic goes back to learning |
 | `score` | `topic_id`, `score`, `source`, `at` | Ignored. The app keeps one per sitting for its history pages |
-| `grade` | `course_id`, `grade`, `at` | As a grade in the profile: it vouches for the course's topics up to level 2 (B- or better) or 1 (C to D) |
+| `grade` | `course_id`, `grade`, `at` | As a grade in the profile: it vouches for the course's topics up to level 2 (B or better) or 1 (B- to D) |
 | `test_out` | `topic_id`, `task_id`, `level`, `passed`, `at` | A test-out check's result: passed, the topic counts as shown up to `level`; not passed, its modules come back. The last one stands |
 
 ## Where things live

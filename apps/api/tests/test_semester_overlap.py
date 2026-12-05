@@ -314,7 +314,7 @@ def test_a_passed_test_out_keeps_the_modules_out_and_a_failed_one_brings_them_ba
 
 
 def test_a_grade_on_a_topic_the_bank_cant_check_is_trusted_at_its_level(monkeypatch: pytest.MonkeyPatch) -> None:
-    """No questions to test it out with: the grade is trusted, the course's level at most 2 for B- or better and 1 for
+    """No questions to test it out with: the grade is trusted, the course's level at most 2 for B or better and 1 for
     C to D. The modules up to it leave the roadmap with no check booked, it is not a level shown, and the first wrong
     answer on the topic brings them back."""
     k = kb()

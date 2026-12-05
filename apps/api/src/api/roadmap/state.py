@@ -7,7 +7,7 @@ counted answer. A course grade and a pass in the skill check only make a topic p
 module is skipped and the rest stay, so the next module's check confirms it.
 
 A passed course vouches for its topics up to a level (`grade_level`, docs/semester-and-roadmap.md 3.3 and 7): the
-course's own level, at most 2 for B- or better and 1 for C to D (`policy.grade_levels`). A topic the bank can check
+course's own level, at most 2 for B or better and 1 for B- to D (`policy.grade_levels`). A topic the bank can check
 (`kb.checkable`) is tested out at that level: while its short check is booked (`testing`) the planner takes it as
 known, a pass (a `test_out` event) keeps it so, a fail brings its modules back. A topic the bank can't check is
 trusted at that level without a check (`trusted`). Either way it is a planning level, not a level shown: Mastery
