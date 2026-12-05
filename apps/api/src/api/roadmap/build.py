@@ -411,7 +411,7 @@ def check_profile(kb: KB, profile: dict) -> None:
     check_goals(kb, profile)
 
 
-PROVE_AT = 0.85  # the estimate at which "prove it" is booked (docs/mastery-checks.md, 4)
+PROVE_AT = 0.85  # the estimate at which "prove it" is booked (docs/assessment/mastery-checks.md, 4)
 PROVE_MINUTES = 35
 PROVE_TRIES = 3  # a practical counts up to three times (api/answers.py PRACTICAL_COUNTED)
 PROVE = "prove:"
@@ -448,7 +448,7 @@ TESTOUT_PASS = 0.7  # the share right to pass, from at least TESTOUT_MIN_MCQ ans
 
 
 def testout_tasks(kb: KB, profile: dict, state: State) -> list[dict]:
-    """The test-out checks the planner books (docs/semester-and-roadmap.md, 3.3): one short check, about 15 minutes,
+    """The test-out checks the planner books (docs/roadmap/semester-and-roadmap.md, 3.3): one short check, about 15 minutes,
     for each topic a passed course covers that the bank can check and nothing has tested yet (state.testing), when a
     goal still needs one of its modules up to the grade's level (the course's level, at most 2 for B or better and 1
     for B- to D). They come first in the

@@ -1,4 +1,4 @@
-"""Study Together: a circle's scheduled video calls (docs/circle-video-calls/README.md).
+"""Study Together: a circle's scheduled video calls (docs/community/circle-video-calls.md).
 
 - Any member schedules a session; its creator or the circle's owner edits or cancels it (cancelled sessions stay, so
   members see it was called off). Every change is pushed to the circle's open pages (`session` event).

@@ -1,5 +1,5 @@
 /**
- * Cuts one person's microphone into utterances for speech to text (docs/circle-video-calls/README.md). It is fed
+ * Cuts one person's microphone into utterances for speech to text (docs/community/circle-video-calls.md). It is fed
  * 32 ms frames of 16 kHz audio, each with the speech detector's probability (Silero VAD, in speech.worker.ts), and
  * says when to transcribe:
  *

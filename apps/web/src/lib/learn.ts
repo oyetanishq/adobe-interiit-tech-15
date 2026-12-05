@@ -34,7 +34,7 @@ export interface GoalOption {
 	skills: { skill_id: string; name: string; importance: Importance; required_level: number }[];
 	/** A first small step: the earliest module of the goal's most necessary skill */
 	first_experiment: { title: string; minutes: number; topic: string; skill: string } | null;
-	/** A domain goal (docs/domain-roadmaps, docs/career-goals.md): its domain and hours, and whether it is a career
+	/** A domain goal (docs/roadmap/domain-roadmaps.md, docs/roadmap/career-goals.md): its domain and hours, and whether it is a career
 	 * goal (Data scientist, ...) or the domain's "Just the basics"; the tracks a student can add on top later */
 	domain?: string;
 	domain_name?: string;
@@ -190,7 +190,7 @@ export interface Question {
 	languages?: string[];
 	statement_md: string;
 	options: { id: string; text: string }[];
-	/** A chapter (or a written debrief) of a SQL story case (docs/sql-game/sql-story-questions.md) */
+	/** A chapter (or a written debrief) of a SQL story case (docs/assessment/sql-game/sql-story-questions.md) */
 	story?: StoryPlace | null;
 }
 
@@ -243,7 +243,7 @@ export interface StoryHelp {
 	hints: StoryHints | null;
 }
 
-/** The case room (docs/sql-game/sql-case-room.md): one case for one student, gated by what they have solved */
+/** The case room (docs/assessment/sql-game/sql-case-room.md): one case for one student, gated by what they have solved */
 export interface CaseRoom {
 	case_id: string;
 	title: string;
@@ -707,7 +707,7 @@ export interface TopicPractice {
 	items: { id: string; kind: string; software: string; languages?: string[]; title: string; difficulty: string | null; last: { score: number | null; status: string } | null; story?: StoryPlace | null }[];
 }
 
-// ── The Practice page: every question, searched and filtered (docs/practice-library.md) ─────
+// ── The Practice page: every question, searched and filtered (docs/assessment/practice-library.md) ─────
 
 export type LibraryKind = "mcq" | "written" | "practical";
 export type LibraryMineState = "new" | "tried" | "passed";
@@ -902,7 +902,7 @@ export interface PlaygroundRun {
 	error?: string;
 }
 
-// ── Checks (docs/mastery-checks.md): the ladder that replaced the quiz ─────
+// ── Checks (docs/assessment/mastery-checks.md): the ladder that replaced the quiz ─────
 
 /** testout: after a strongly passed course, a short check that keeps the topic's modules off the roadmap when passed */
 export type CheckPurpose = "daily" | "weekly" | "recheck" | "checkpoint" | "prove" | "practice" | "testout";

@@ -1,4 +1,4 @@
-"""Mastery checks (docs/mastery-checks.md, section 5.1).
+"""Mastery checks (docs/assessment/mastery-checks.md, section 5.1).
 
 - `checks`: one row per check a student starts: a ladder of an MCQ rung, an explain rung (a written item) and a do
   rung (a practical), sized by minutes. Its state (rung, items asked, the estimate so far, a practical waiting for

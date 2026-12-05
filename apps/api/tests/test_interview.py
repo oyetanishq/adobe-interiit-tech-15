@@ -1,4 +1,4 @@
-"""Interview Studio without a database (docs/ai-interviewer.md): the seed meets its rules, a reading of a resume or JD
+"""Interview Studio without a database (docs/assessment/ai-interviewer.md): the seed meets its rules, a reading of a resume or JD
 keeps only what is really in the text, the plan is chosen by code and repeats with its seed, follow-ups are chosen by
 code, and the report is counted. The marker's agreement with the seed's examples is replayed from recorded replies."""
 

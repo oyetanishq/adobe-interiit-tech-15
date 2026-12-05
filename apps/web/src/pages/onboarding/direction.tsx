@@ -210,7 +210,7 @@ function domainCards(goals: GoalOption[]): GoalOption[] {
 	return out;
 }
 
-/** The career goals of a domain, then Just the basics (docs/career-goals.md). */
+/** The career goals of a domain, then Just the basics (docs/roadmap/career-goals.md). */
 function domainGoals(goals: GoalOption[], domain: string | undefined): GoalOption[] {
 	const mine = goals.filter((g) => g.domain === domain);
 	return [...mine.filter((g) => g.kind === "goal"), ...mine.filter((g) => g.kind !== "goal")];

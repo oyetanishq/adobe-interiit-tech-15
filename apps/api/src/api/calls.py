@@ -1,4 +1,4 @@
-"""Study Together calls (docs/circle-video-calls/README.md): when a session can be joined, ending sessions that ran
+"""Study Together calls (docs/community/circle-video-calls.md): when a session can be joined, ending sessions that ran
 out of time, and the summary written after a call.
 
 The summary follows the app's rule for the model: it reads the transcript and sorts what it read into our own lists;

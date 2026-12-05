@@ -1,5 +1,5 @@
 /**
- * Study Together captions (docs/circle-video-calls/README.md): posts the microphone to the page as 16 kHz mono, in
+ * Study Together captions (docs/community/circle-video-calls.md): posts the microphone to the page as 16 kHz mono, in
  * frames of 512 samples (32 ms), for the speech worker. Runs in the browser's audio thread; nothing leaves it.
  *
  * The page normally runs this in a 16 kHz AudioContext, where the browser has already resampled the microphone

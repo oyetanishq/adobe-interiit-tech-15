@@ -4,7 +4,7 @@ A case folder holds:
 
     case.yaml          id, title, topic, intro, the tables' descriptions
     world.py           build(variant) -> {table: world.Table} for variant "sample" and "hidden"
-    chapters/NN.yaml   one SQL practical each (docs/sql-game/sql-story-questions.md, section 4)
+    chapters/NN.yaml   one SQL practical each (docs/assessment/sql-game/sql-story-questions.md, section 4)
     written.json       rung-2 written items for append_written.py (optional)
 
 Task folders go to questions-generator/part-b/out/<id>/ in the question generator's bank layout.
@@ -29,7 +29,7 @@ HERE = Path(__file__).resolve().parents[1]
 CASES = HERE / "cases"
 OUT = HERE / "out"
 DIFFICULTY = {1: "beginner", 2: "beginner-intermediate", 3: "intermediate"}
-# a chapter's concepts as the case room labels them (docs/sql-game/sql-case-room.md), e.g. "CTE + LAG"
+# a chapter's concepts as the case room labels them (docs/assessment/sql-game/sql-case-room.md), e.g. "CTE + LAG"
 CONCEPT_LABEL = {
     "where": "WHERE", "order_by": "ORDER BY", "limit": "LIMIT", "group_by": "GROUP BY", "having": "HAVING",
     "join": "JOIN", "join3": "3-table JOIN", "left_join": "LEFT JOIN", "anti_join": "Anti-join", "subquery": "Subquery",

@@ -1,5 +1,5 @@
 /*
- * The SQL case room (pages/case-room, docs/sql-game/sql-case-room.md): the look of the template "The Last
+ * The SQL case room (pages/case-room, docs/assessment/sql-game/sql-case-room.md): the look of the template "The Last
  * Statement" (template/the-last-semester), ported. Every rule is scoped under .case-room and its animations are
  * named cr-*, so nothing reaches the rest of the app. The template's notes on the design:
  *

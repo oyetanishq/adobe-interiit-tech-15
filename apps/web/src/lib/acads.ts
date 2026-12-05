@@ -73,7 +73,7 @@ export interface TermCourse {
 	study?: CourseStudy | null;
 }
 
-/** A course's modules for one half of the term (docs/semester-and-roadmap.md): due the day before that half's exams */
+/** A course's modules for one half of the term (docs/roadmap/semester-and-roadmap.md): due the day before that half's exams */
 export interface CourseHalf {
 	modules: number;
 	done: number;

@@ -1,4 +1,4 @@
-"""An interview's report (docs/ai-interviewer.md, section 6). Every number, band, verdict and note here is counted by
+"""An interview's report (docs/assessment/ai-interviewer.md, section 6). Every number, band, verdict and note here is counted by
 code from the turns; the model's only words in it are each answer's 2-3 sentences of feedback.
 
 - A turn's score: the checks' credit / checks in the guide (a check made only "partly" earns half; one earned only

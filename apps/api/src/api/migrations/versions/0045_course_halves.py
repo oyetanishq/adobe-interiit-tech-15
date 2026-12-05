@@ -1,4 +1,4 @@
-"""The student's own split of a course's modules at the mid-sem (docs/semester-and-roadmap.md, 4.2).
+"""The student's own split of a course's modules at the mid-sem (docs/roadmap/semester-and-roadmap.md, 4.2).
 
 learner_settings.course_halves: {course_id: {module_id: "before" | "after"}}, the modules the student moved to the
 other half of the term. The roadmap engine reads it (roadmap/coverage.py): a moved module is due before that half's

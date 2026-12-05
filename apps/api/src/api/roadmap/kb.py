@@ -116,7 +116,7 @@ class GoalTopic:
 
 @dataclass(frozen=True)
 class Goal:
-    """A career goal of a domain (data/kb/domains/<id>/goals.json, docs/career-goals.md): what a student picks in
+    """A career goal of a domain (data/kb/domains/<id>/goals.json, docs/roadmap/career-goals.md): what a student picks in
     onboarding. Its topics come from whole tracks, from skills up to a level, and from single topics, less the
     excluded ones; tracks stay available as add-ons on top of it."""
 
@@ -258,7 +258,7 @@ class KB:
     resources: dict[str, list[Resource]] = field(default_factory=dict)
     topic_text: dict[str, str] = field(default_factory=dict)
     topic_domain: dict[str, str] = field(default_factory=dict)  # topic id -> the domain it came from
-    # shared topics (docs/shared-skills.md): folders marked "shared" in domain.json (today only `core`). Their
+    # shared topics (docs/roadmap/shared-skills.md): folders marked "shared" in domain.json (today only `core`). Their
     # topics belong to every domain: a domain's tracks and prerequisites may name them, and nobody picks them.
     shared_domains: frozenset[str] = frozenset()
     # old topic or module id -> the id that replaced it (core/aliases.csv). Ids stored before a merge (answers,
@@ -510,7 +510,7 @@ def _load_domains(kb: KB, root: Path) -> None:
     """Each domain folder made by scripts/skill_graph_to_seed.py joins the catalogue. Its ids carry the domain's
     prefix, so two domains (or the top-level seed) can never name the same skill, topic or module.
 
-    A folder whose domain.json says `"shared": true` (core, docs/shared-skills.md) holds topics several domains
+    A folder whose domain.json says `"shared": true` (core, docs/roadmap/shared-skills.md) holds topics several domains
     need. It is loaded first, has no tracks, is not a domain a student can pick, and may carry aliases.csv (old
     id -> new id) and related.csv (pairs of close topics)."""
     if not root.is_dir():
@@ -597,7 +597,7 @@ IMPORTANCES = ("MUST", "SHOULD", "COULD")
 
 
 def _read_goals(path: Path) -> dict[str, Goal]:
-    """goals.json, when the domain has one (docs/career-goals.md). Checked by _check_goals once every domain is in."""
+    """goals.json, when the domain has one (docs/roadmap/career-goals.md). Checked by _check_goals once every domain is in."""
     if not path.exists():
         return {}
     out: dict[str, Goal] = {}
@@ -652,7 +652,7 @@ def _check_goals(kb: KB, d: Domain) -> None:
             if gt.importance not in IMPORTANCES:
                 raise bad(g, f"importance of {tid} is {gt.importance!r}, not MUST, SHOULD or COULD")
             if gt.level is not None and not any(m.level <= gt.level for m in kb.modules.values() if m.topic_id == tid):
-                # until modules have levels inside a topic (docs/career-goals.md, Later), that is only the topic's own
+                # until modules have levels inside a topic (docs/roadmap/career-goals.md, Later), that is only the topic's own
                 raise bad(g, f"level {gt.level} of {tid} leaves none of its modules (the topic's level is {kb.topics[tid].level})")
         for s in g.suggested_tracks:
             if s not in d.tracks:

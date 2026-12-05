@@ -1,4 +1,4 @@
-"""Checks: the ladder that replaces the quiz (api/checks.py has the rules; docs/mastery-checks.md the plan).
+"""Checks: the ladder that replaces the quiz (api/checks.py has the rules; docs/assessment/mastery-checks.md the plan).
 
     POST /api/me/checks                 start a check on a topic (or resume the open one for the same topic and purpose)
     GET  /api/me/checks/{id}            where it stands; a practical waiting for the grader is looked up again

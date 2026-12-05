@@ -1,4 +1,4 @@
-"""The Practice page: every question, searched and filtered (api/library.py, routes/practice.py; docs/practice-library.md).
+"""The Practice page: every question, searched and filtered (api/library.py, routes/practice.py; docs/assessment/practice-library.md).
 
 Search and filters run on the fixture bank without a database; the routes run against the throwaway database (skipped
 without one, see conftest.py)."""

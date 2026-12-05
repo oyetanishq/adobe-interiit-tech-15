@@ -1,5 +1,5 @@
 /**
- * A circle's feed (docs/study-circles.md, "Circle Feed"): messages and doubts in one live stream, newest at the
+ * A circle's feed (docs/community/study-circles.md, "Circle Feed"): messages and doubts in one live stream, newest at the
  * bottom. A doubt is a card with its own reply thread (opened beside the feed) and can be marked solved. No Buddy here:
  * only people in the circle answer.
  */

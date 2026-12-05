@@ -2,7 +2,7 @@
 catalogue with skills below necessity 75. The shipped domain goals are all MUST (tracks.py:126), so this path never
 cuts anything for them. Read-only. Run from apps/api, with the tests' environment:
 
-    cd apps/api && ../../apps/api/.venv/bin/python ../../docs/_tradeoff_scratch/run_compress_fixture.py
+    cd apps/api && ../../apps/api/.venv/bin/python ../../docs/personalisation/tradeoff-scripts/run_compress_fixture.py
 """
 
 import os

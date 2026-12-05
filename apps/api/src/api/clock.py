@@ -1,4 +1,4 @@
-"""The app's clock (B20 in docs/tradeoffs_and_adaptation.md). The server runs in UTC (Cloud Run) while the students
+"""The app's clock (B20 in docs/personalisation/tradeoffs_and_adaptation.md). The server runs in UTC (Cloud Run) while the students
 are in India, so date.today() on the server turned over at 5:30 in the morning there, and a "today" counted on
 Postgres' now() did the same. Every today and now goes through here instead: on the student's own timezone when it
 is known (the browser reports it, learner_settings.routine.tz), else APP_TZ (Asia/Kolkata unless set).

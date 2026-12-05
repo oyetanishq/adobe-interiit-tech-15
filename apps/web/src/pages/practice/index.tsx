@@ -1,5 +1,5 @@
 /**
- * Practice (/practice, in "Your space"): every question in the bank, with search and filters (docs/practice-library.md).
+ * Practice (/practice, in "Your space"): every question in the bank, with search and filters (docs/assessment/practice-library.md).
  * The filters live in the URL, so a filtered view can be linked to and Back works. Results come grouped by topic in
  * course order, 50 at a time.
  *

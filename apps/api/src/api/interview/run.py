@@ -1,4 +1,4 @@
-"""Running an interview (docs/ai-interviewer.md, section 4): sessions and turns, kept in Postgres.
+"""Running an interview (docs/assessment/ai-interviewer.md, section 4): sessions and turns, kept in Postgres.
 
     start ─► (review what was read ─► confirm) ─► open turn ─► answer ─► mark ─► follow-up? ─► … ─► finish ─► report
 

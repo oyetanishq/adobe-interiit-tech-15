@@ -1,4 +1,4 @@
-"""One rule for a week of study time (B10 in docs/tradeoffs_and_adaptation.md). Onboarding, Profile and the chat each
+"""One rule for a week of study time (B10 in docs/personalisation/tradeoffs_and_adaptation.md). Onboarding, Profile and the chat each
 had their own: up to 16 hours a day in the API, 8 in the day editor, 80 a week in onboarding's custom box, and only
 Profile refused a week with no time at all. The web app's day editors use the same 8 hours (lib/short-days.ts)."""
 

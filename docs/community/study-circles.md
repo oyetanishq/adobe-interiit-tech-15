@@ -9,7 +9,7 @@ It has its own look, not the template's: the app's shell, fonts and colours, wit
 | Template part | Decision |
 |---|---|
 | Skill Exchange | **Keep.** Skills now come from the mastery model. |
-| Study Together | **Built:** scheduled group video calls (see [circle-video-calls](circle-video-calls/README.md)). |
+| Study Together | **Built:** scheduled group video calls (see [circle-video-calls](circle-video-calls.md)). |
 | Circle Library | **Keep, links only.** No file uploads (we have no S3). |
 | Doubt Board | **Merged into one live Circle Feed.** |
 | Shared Commitments | **Removed.** |
@@ -37,7 +37,7 @@ So a circle has four parts: **Feed**, **Skill Exchange**, **Library** and **Stud
 - You can **add or hide** any item. We store only your changes, so the mastery-based list keeps updating by itself.
 - The tab pairs people inside the circle: "Riya can help you with Heat Transfer; you can help her with Python."
 - The same lists drive the Discover ranking.
-- **Shared and related topics (4 Dec 2026, docs/shared-skills.md).** Python basics and SQL querying are one topic
+- **Shared and related topics (4 Dec 2026, docs/roadmap/shared-skills.md).** Python basics and SQL querying are one topic
   for every domain, so an AI-ML student strong in SQL and an SDE student stuck on it now match. Topics from the
   student's other goals count too. A member who knows a topic *related* to one you need (for example Python basics
   and Chemical's Python for engineering) is a weaker match: it scores 1 instead of 3 in Discover ("Asha knows
@@ -64,7 +64,7 @@ So a circle has four parts: **Feed**, **Skill Exchange**, **Library** and **Stud
 
 ## 5. Study Together
 
-Members plan call sessions; they show in everyone's calendar, and from 10 minutes before the start members join a video call (our own LiveKit server) with chat, screen share, optional in-browser captions and a summary afterwards. The full design: [`docs/circle-video-calls/README.md`](circle-video-calls/README.md).
+Members plan call sessions; they show in everyone's calendar, and from 10 minutes before the start members join a video call (our own LiveKit server) with chat, screen share, optional in-browser captions and a summary afterwards. The full design: [`docs/community/circle-video-calls.md`](circle-video-calls.md).
 
 ## Data (new tables, one migration)
 

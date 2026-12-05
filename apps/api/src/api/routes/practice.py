@@ -110,7 +110,7 @@ def practice_library(
     offset: Annotated[int, Query(ge=0)] = 0,
     limit: Annotated[int, Query(ge=1, le=library.MAX_LIMIT)] = library.LIMIT,
 ) -> dict[str, Any]:
-    """Every question in the bank, searched and filtered (docs/practice-library.md, section 4.1). "My goal" keeps the
+    """Every question in the bank, searched and filtered (docs/assessment/practice-library.md, section 4.1). "My goal" keeps the
     goal's topics; a student with no goal yet sees all. Each facet's counts apply every filter but its own."""
     uid = user["id"]
     variant = engine.settings_row(db, uid)["goal_variant_id"]
@@ -278,7 +278,7 @@ MCQ_SEALED = "This question is part of a check or timed set you haven't finished
 def _met_mcq(db: Db, uid: int, qid: str) -> bank.Question:
     """A multiple-choice question the student may review or answer again: one they have met (answered, or seen as a
     worked example), outside a check or timed set still running. Any other MCQ is asked only in a check, where a first
-    answer counts (docs/practice-library.md, section 2)."""
+    answer counts (docs/assessment/practice-library.md, section 2)."""
     q = bank.get(qid)
     if q is None or q.kind != "mcq":
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Unknown question")
@@ -355,7 +355,7 @@ def answer_mcq_again(qid: str, body: McqAgain, user: CurrentStudent, db: Db) -> 
 
 @router.post("/questions/{qid}/hint")
 def reveal_hint(qid: str, user: CurrentStudent, db: Db) -> dict[str, Any]:
-    """A SQL story chapter's next hint, one at a time (docs/sql-game/sql-case-room.md). Before the chapter is solved
+    """A SQL story chapter's next hint, one at a time (docs/assessment/sql-game/sql-case-room.md). Before the chapter is solved
     each one lowers its case score; after, they're free."""
     q = _question(qid)
     if not q.story or q.kind != "practical":
@@ -496,14 +496,14 @@ def _hint_times(db: Db, uid: int, qids: list[str]) -> dict[str, list[Any]]:
 
 @router.get("/practice/cases")
 def cases(user: CurrentStudent, db: Db) -> list[dict[str, Any]]:
-    """The SQL story cases (docs/sql-game/sql-story-questions.md): chapters in order, each with this student's state."""
+    """The SQL story cases (docs/assessment/sql-game/sql-story-questions.md): chapters in order, each with this student's state."""
     qids = [q.id for qs in stories.case_questions().values() for q in qs]
     return stories.board(_story_history(db, user["id"], qids))
 
 
 @router.get("/practice/cases/{case_id}")
 def case_room(case_id: str, user: CurrentStudent, db: Db) -> dict[str, Any]:
-    """One case's room (docs/sql-game/sql-case-room.md): chapters, tables, and what solving them has revealed."""
+    """One case's room (docs/assessment/sql-game/sql-case-room.md): chapters, tables, and what solving them has revealed."""
     qids = [q.id for q in stories.case_questions().get(case_id, [])]
     room = stories.room(case_id, _story_history(db, user["id"], qids), _hint_times(db, user["id"], qids))
     if room is None:

@@ -1,5 +1,5 @@
 /**
- * Captions and the transcript for Study Together (docs/circle-video-calls/README.md): this browser turns its own
+ * Captions and the transcript for Study Together (docs/community/circle-video-calls.md): this browser turns its own
  * microphone into text, and nothing else. No audio leaves the page; only the text does.
  *
  * mic track → AudioContext at 16 kHz (the browser resamples) → AudioWorklet (public/audio/pcm-capture.js, 32 ms

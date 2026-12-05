@@ -2,7 +2,7 @@
 
 Plan only. Nothing here has been built, and no data has been changed yet.
 
-> **Shared topics (4 Dec 2026, docs/shared-skills.md):** besides the four domains there is now a shared folder,
+> **Shared topics (4 Dec 2026, docs/roadmap/shared-skills.md):** besides the four domains there is now a shared folder,
 > `domains/core/`, for skills several domains need (Python basics, SQL querying). It has no tracks and nobody picks
 > it; domain tracks and prerequisites point into it, and old per-domain ids resolve through `core/aliases.csv`.
 
@@ -183,7 +183,7 @@ deploy commit and push `data/`.
 
 ## Goal variants (built 5 Dec 2026)
 
-See **`docs/career-goals.md`**. Onboarding asks for a career goal, and tracks become add-ons on My Journey with a
+See **`docs/roadmap/career-goals.md`**. Onboarding asks for a career goal, and tracks become add-ons on My Journey with a
 depth (Basics, Working or Full). The goals come from
 `adobe-final-boss/goals-to-modules/output/<d>/goals.csv` and `goal_skills.csv`. The plan imports their `target`
 rows (priority `must` / `should` / `nice` becomes MUST / SHOULD / COULD) into a new
@@ -199,7 +199,7 @@ already produce all of them. `apps/api/scripts/goals_to_seed.py` writes them; ha
 | Chemical | `chemical_engineering_core` (GATE CH), `process_design_engineer`, `reaction_engineer` |
 
 Every domain also keeps "Just the basics" (`<d>:foundations`). A goal id becomes `<d>:@<goal>+<track>@<depth>`,
-for example `aiml:@data_scientist+nlp@1`. Today's ids without `@` keep working. `docs/career-goals.md` has the
+for example `aiml:@data_scientist+nlp@1`. Today's ids without `@` keep working. `docs/roadmap/career-goals.md` has the
 hours and track coverage of each goal, and the goal each seed student moves to.
 
 ## Open questions (answered 2 Dec 2026, kept for the record)

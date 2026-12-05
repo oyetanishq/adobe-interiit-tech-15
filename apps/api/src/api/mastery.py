@@ -224,7 +224,7 @@ def mastery(db: Conn, user_id: int) -> dict[str, Any]:
                 "modules_left_minutes": sum(
                     planned[m.module_id].get("minutes", m.minutes) for m in mods if m.module_id in planned and m.module_id not in finished
                 ),
-                # docs/mastery-checks.md 2.4-2.7: what the student has shown (recognise, explain, do), a wrong answer
+                # docs/assessment/mastery-checks.md 2.4-2.7: what the student has shown (recognise, explain, do), a wrong answer
                 # given as "certain" not yet put right, and how often their "certain" was right
                 "shown_by": [k for k in SHOWN_ORDER if ts and k in ts.shown],
                 "misconception": bool(ts and ts.misconception),
@@ -286,7 +286,7 @@ def mastery(db: Conn, user_id: int) -> dict[str, Any]:
         )
     # Topics only the student's other goals need (strategy B15): shown apart, so the primary goal's readiness keeps
     # its meaning, but listed, so their progress is visible and circles can match on them. A shared topic
-    # (docs/shared-skills.md) that the primary goal also needs is already above, once.
+    # (docs/roadmap/shared-skills.md) that the primary goal also needs is already above, once.
     extra_req: dict[str, int] = {}
     for g in s.get("goals") or []:
         if g.get("variant_id") in kb().variants and g["variant_id"] != variant_id:

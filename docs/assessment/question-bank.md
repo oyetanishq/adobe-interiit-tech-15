@@ -53,14 +53,14 @@ dropped. The seed now holds 3,516 items, 2,720 of them MCQs.
 
 **Added 3 Dec 2026:** 485 AI-ML written items (`scripts/append_written.py`), written from topic names, descriptions and module titles. Each topic gets one per module, at the top of that module's level band, plus three level-3 re-checks; 205 carry a `module_id` (the rest are re-checks, or modules whose title names no concept). Every item has 2–4 criteria with 2 checks each and three example answers (strong, middle, weak) with the checks each earns. A separate agent marked the examples blind, without labels or found lists; 39 items where it disagreed were reworded and marked blind again until they agreed. AI-ML now has 589 written items, at least 3 at level 3 in every topic. The seed now holds 4,121 items.
 
-**Changed 4 Dec 2026 (docs/shared-skills.md):** 84 questions moved to two shared topics in a new file,
+**Changed 4 Dec 2026 (docs/roadmap/shared-skills.md):** 84 questions moved to two shared topics in a new file,
 `data/kb/questions/core.jsonl`: `core_programming.python_basics` and `core_data.sql_querying` (50 MCQs, 24
 written, 10 practicals). They come from AI-ML's SQL topic, SDE's two beginner Python topics, the basics part of
 AI-ML's P4E topic, and SDE's query-writing SQL items. Each moved record has a new hash and version, so restart the
 grader. `scripts/apply_shared_topics.py` does the move and is idempotent; `questions_to_seed.py` runs it after a
 rebuild, so the generator's per-domain tags don't bring the old topics back.
 
-**Changed 5 Dec 2026 (docs/sql-game/sql-story-questions.md):** `core_data.sql_querying`'s practicals are now 18 SQL
+**Changed 5 Dec 2026 (docs/assessment/sql-game/sql-story-questions.md):** `core_data.sql_querying`'s practicals are now 18 SQL
 story chapters, two cases of nine ("The Leaderboard Leak", "The Placement Leak"), 6 per level, each a
 `software: sql` practical graded by the SQL runner on a sample and a hidden dataset. They replace 7 items that
 didn't run SQL or couldn't pass (3 Python programs, 1 notebook, CS50's 3 `favorites` queries including an INSERT
@@ -72,7 +72,7 @@ that doc's section 0. Every reference gets full marks through the grader's own l
 trap query loses the rows marks, a blind agent solved all 18 from the statements alone, and a blind marker
 agreed with the written items' example marks. The seed now holds 4,132 items, 733 of them practicals.
 
-**Added 5 Dec 2026 (docs/practice-library.md):** the Practice page lists every item, with search and filters. MCQs
+**Added 5 Dec 2026 (docs/assessment/practice-library.md):** the Practice page lists every item, with search and filters. MCQs
 the student hasn't met are listed but asked only in a check; met ones can be reviewed and answered again as practice.
 
 **Gap:** AI-ML is nearly complete (Foundations 9 of 12 topics). The other domains' Foundations tracks are thin:
@@ -102,7 +102,7 @@ the hash. These records carry `module_id` (or null) and `sources: ["written …"
 `apps/api/scripts/append_written.py FILE.json… [--dry-run]` appends written items (title, task, criteria with checks, three marked examples) as `manual-<domain>-<topic>-l<level>-NN` records. It checks topic and module, 2–4 criteria with exactly 2 checks each, that the strong example earns every check, the middle some and the weak at most a quarter, and that the title is new in its topic; it writes nothing if any item fails. `--remove ID…` takes items out.
 
 **Levels.** A question's `level` (1–3) is difficulty inside its topic. Which levels a quiz may ask comes from
-the module's position in its topic (`api/question_levels.py`, docs/mastery-checks.md §2.2), not the module's
+the module's position in its topic (`api/question_levels.py`, docs/assessment/mastery-checks.md §2.2), not the module's
 own level, which is the topic's depth in the domain.
 
 ## Files
@@ -115,7 +115,7 @@ own level, which is the topic's depth in the domain.
 - `apps/api/src/api/questions.py`: `records`, `sync` (seed → table)
 - `apps/grader/core/src/grader_core/seed.py`: the grader's reader (seed → its challenge folders)
 - `apps/api/src/api/bank.py`: the bank the API uses, read from the table
-- `apps/api/src/api/library.py`: the Practice page's list of every question, its search and filters (docs/practice-library.md)
+- `apps/api/src/api/library.py`: the Practice page's list of every question, its search and filters (docs/assessment/practice-library.md)
 - `apps/api/src/api/grader.py`: `check_version` before every graded submission
 - `apps/api/src/api/migrations/versions/0032_questions.py`: the table
 - `apps/api/tests/test_question_seed.py`: the seed is complete, the grader loads it, versions, sync, version check

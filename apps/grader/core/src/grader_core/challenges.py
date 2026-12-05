@@ -1,6 +1,6 @@
 """Challenge definitions: schema, loading and validation.
 
-The grader is given the question seed (a folder of ``*.jsonl``, docs/question-bank.md); ``load_challenges``
+The grader is given the question seed (a folder of ``*.jsonl``, docs/assessment/question-bank.md); ``load_challenges``
 unpacks its practicals into the folder layout below first (seed.py). A folder of challenge folders also works.
 
 Each challenge lives in ``challenges/<id>/``:

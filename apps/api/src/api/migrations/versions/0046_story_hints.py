@@ -1,4 +1,4 @@
-"""SQL case room: the hints a student revealed on a story chapter (docs/sql-game/sql-case-room.md, decision 3).
+"""SQL case room: the hints a student revealed on a story chapter (docs/assessment/sql-game/sql-case-room.md, decision 3).
 
 One row per hint, in order: step 1 is the chapter's first hint. A hint revealed before the chapter was solved costs
 part of the case's display-only score (api/stories.py); `at` is the engine clock, the same as attempts.at.

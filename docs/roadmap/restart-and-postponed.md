@@ -1,6 +1,6 @@
 # Lighter restart after a silent week, and postponed topics first
 
-Two rules from the Personalised Learning Journey (`docs/Personalised_Learning_Journey.html`):
+Two rules from the Personalised Learning Journey (`docs/personalisation/Personalised_Learning_Journey.html`):
 
 - C · Semester: "After a silent week the restart is ~60% load for 2–3 days."
 - D · Adapt: "Postponed topics return first."

@@ -1,4 +1,4 @@
-"""Test-out checks after a strongly passed course (docs/semester-and-roadmap.md, 3.3).
+"""Test-out checks after a strongly passed course (docs/roadmap/semester-and-roadmap.md, 3.3).
 
 learner_events: `test_out`, the result of one: the topic, the course's level, and whether it was passed. The roadmap
 engine reads it (roadmap/state.py): a pass counts the topic as known up to that level, a fail brings its modules back.

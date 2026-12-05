@@ -92,7 +92,7 @@ export default function Journey() {
 							</span>
 						)}
 						{
-							// a domain roadmap (docs/domain-roadmaps) has tracks to add or take out
+							// a domain roadmap (docs/roadmap/domain-roadmaps.md) has tracks to add or take out
 							plan.goal.goal_id.includes(":") && (
 								<button type="button" className="journey-text-action" aria-haspopup="dialog" onClick={() => setTracks(true)}>
 									Goal &amp; tracks

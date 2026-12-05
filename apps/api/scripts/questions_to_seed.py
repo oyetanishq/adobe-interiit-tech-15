@@ -1,4 +1,4 @@
-"""Question bank folders → seed JSON (docs/question-bank.md).
+"""Question bank folders → seed JSON (docs/assessment/question-bank.md).
 
 Reads a bank in the question generator's layout (index.json, and one folder per question with question.yaml,
 statement.md, answer.yaml / marking.yaml / challenge.yaml and the grader's files) and writes one self-contained
@@ -199,7 +199,7 @@ def main() -> None:
     print(convert(args.bank, args.out, args.meta))
     if args.out == ROOT / "data" / "kb" / "questions":
         # the generator tags questions with each domain's own copy of a shared skill: move them back to the
-        # shared topic (docs/shared-skills.md)
+        # shared topic (docs/roadmap/shared-skills.md)
         from apply_shared_topics import apply
 
         print(apply()["questions"])

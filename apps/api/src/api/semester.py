@@ -60,7 +60,7 @@ def courses_in(db: Conn, uid: int, term: Term) -> tuple[int | None, list[dict[st
 
 def block_ids(day: dict[str, Any]) -> list[str | None]:
     """A stable id for each semester block of a day: date|course|n. None for other entries, and for a course's
-    module (docs/semester-and-roadmap.md): that is done like any module, by finishing it."""
+    module (docs/roadmap/semester-and-roadmap.md): that is done like any module, by finishing it."""
     seen: dict[str, int] = defaultdict(int)
     out: list[str | None] = []
     for e in day["entries"]:

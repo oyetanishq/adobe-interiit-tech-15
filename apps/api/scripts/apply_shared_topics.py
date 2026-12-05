@@ -1,4 +1,4 @@
-"""Apply the approved shared topics (scripts/shared_topics/shared_topics.json) to the seed (docs/shared-skills.md).
+"""Apply the approved shared topics (scripts/shared_topics/shared_topics.json) to the seed (docs/roadmap/shared-skills.md).
 
 Each shared topic in the decisions file has:
 
@@ -220,7 +220,7 @@ def apply(dry: bool = False) -> dict[str, Any]:
                     x["name"], x["description"] = sp.get("name", x["name"]), sp.get("description", x["description"])
             upsert(
                 seed.rows(folder / "prerequisites.csv"),
-                {"from_topic": new_id, "to_topic": stay, "level": "1", "status": "high", "note": f"{t['name']} first: the shared base (docs/shared-skills.md)."},
+                {"from_topic": new_id, "to_topic": stay, "level": "1", "status": "high", "note": f"{t['name']} first: the shared base (docs/roadmap/shared-skills.md)."},
                 ("from_topic", "to_topic"),
             )
             question_moves[stay] = (new_id, set(sp.get("stay_questions", [])), {m["module_id"] for m in mods})

@@ -1,5 +1,5 @@
 /**
- * A check (docs/mastery-checks.md, 2.1): one page runs every rung of the ladder.
+ * A check (docs/assessment/mastery-checks.md, 2.1): one page runs every rung of the ladder.
  *
  *   Rung 1  RECOGNISE  multiple-choice questions, with optional "how sure are you?" buttons
  *   Rung 2  EXPLAIN    a written item, marked by the AI against its marking guide (twice, inside a check)

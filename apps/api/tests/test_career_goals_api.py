@@ -1,4 +1,4 @@
-"""Career goals through the app (docs/career-goals.md): the goal and its add-ons on GET /tracks, adding a track at a
+"""Career goals through the app (docs/roadmap/career-goals.md): the goal and its add-ons on GET /tracks, adding a track at a
 depth and going deeper with a preview card, a track the goal already covers, switching goal while keeping the
 add-ons, and the goal cards onboarding shows. Needs the throwaway database (see conftest.py); skipped without it."""
 

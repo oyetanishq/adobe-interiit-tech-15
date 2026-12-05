@@ -1,4 +1,4 @@
-"""The marking test (docs/mastery-checks.md, 3): can the written-answer grader be trusted?
+"""The marking test (docs/assessment/mastery-checks.md, 3): can the written-answer grader be trusted?
 
 Every marking guide comes with example answers and, for each, the checks it should earn. This marks every example
 (the example itself left out of the prompt) and reports:

@@ -505,7 +505,7 @@ function TaskView({ view, open, close, reload, say, id, out }: ViewProps & { id:
 	);
 }
 
-/** A course's own module (docs/semester-and-roadmap.md): it is on the roadmap once, in the course, due before its
+/** A course's own module (docs/roadmap/semester-and-roadmap.md): it is on the roadmap once, in the course, due before its
  * exams. It can move to the other half of the term on a card (tools.move_course_module), like any roadmap change. */
 function CourseNote({ activity: a, reload }: { activity: Activity; reload: () => Promise<unknown> }) {
 	const [card, setCard] = useState<Proposal | null>(null);

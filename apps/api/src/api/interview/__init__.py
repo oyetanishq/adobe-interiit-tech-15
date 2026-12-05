@@ -1,4 +1,4 @@
-"""Interview Studio, the AI interviewer (docs/ai-interviewer.md, docs/ai-interviewer-explained.md).
+"""Interview Studio, the AI interviewer (docs/assessment/ai-interviewer.md, docs/assessment/ai-interviewer-explained.md).
 
 The model reads and writes; code chooses and counts:
 

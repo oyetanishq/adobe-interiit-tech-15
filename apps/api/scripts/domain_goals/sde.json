@@ -1,7 +1,7 @@
 {
  "domain": "sde",
  "status": "draft, 2026-12-04: hand edits on top of goals-to-modules, for review",
- "about": "Per goal: a name in sentence case, and optionally suggested_tracks, tracks, skills, topics (importance overrides) and exclude. Applied by scripts/goals_to_seed.py on top of the source's goals.csv and goal_skills.csv (docs/career-goals.md).",
+ "about": "Per goal: a name in sentence case, and optionally suggested_tracks, tracks, skills, topics (importance overrides) and exclude. Applied by scripts/goals_to_seed.py on top of the source's goals.csv and goal_skills.csv (docs/roadmap/career-goals.md).",
  "goals": {
   "backend_developer": {
    "name": "Backend developer"

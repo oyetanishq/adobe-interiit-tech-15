@@ -1,4 +1,4 @@
-"""Chat messages can carry resource cards (the buddy's find_resources tool, docs/domain-roadmaps).
+"""Chat messages can carry resource cards (the buddy's find_resources tool, docs/roadmap/domain-roadmaps.md).
 
 Adds one nullable column; no rows change.
 

@@ -1,4 +1,4 @@
-"""Shared topics (docs/shared-skills.md): one SQL and one Python for every domain, aliases for the old ids, head
+"""Shared topics (docs/roadmap/shared-skills.md): one SQL and one Python for every domain, aliases for the old ids, head
 starts on related topics, and circles matching on them. Pure engine tests on the seed; no database."""
 
 from __future__ import annotations

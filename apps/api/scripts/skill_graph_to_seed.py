@@ -6,7 +6,7 @@ Source: one folder per domain from adobe-final-boss/question-generation/skills-r
 tracks.json, report.md). The tracks are hand-written in scripts/domain_tracks/<domain>.json (in git, so they can be
 reviewed); the script checks every target against the graph, then copies the file.
 
-How the graph maps onto the engine (docs/domain-roadmaps/README.md):
+How the graph maps onto the engine (docs/roadmap/domain-roadmaps.md):
 - a graph area ("Web development")       -> an engine skill   <domain>_<area>
 - a graph skill ("backend_apis_nodejs")  -> an engine topic   <domain>_<area>.<skill>
 - the units of the topic's main resource -> modules, merged to about an hour, long ones split
@@ -346,7 +346,7 @@ def main() -> None:
         print(convert(d, a.src / d, a.out / d))
     if a.out == OUT:
         # the converter writes every domain's own copy of shared skills again: merge them back into core
-        # (docs/shared-skills.md, scripts/shared_topics/shared_topics.json)
+        # (docs/roadmap/shared-skills.md, scripts/shared_topics/shared_topics.json)
         from apply_shared_topics import apply
 
         print(apply())

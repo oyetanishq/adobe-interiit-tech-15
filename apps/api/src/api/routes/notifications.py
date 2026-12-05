@@ -1,4 +1,4 @@
-"""The bell (docs/proactive-buddy.md): what the buddy said first, and the student's answers to it.
+"""The bell (docs/community/proactive-buddy.md): what the buddy said first, and the student's answers to it.
 
 - GET lists the latest notifications, and marks the student as seen (the background loop only checks students
   seen in the last two weeks).

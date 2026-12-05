@@ -187,7 +187,7 @@ function StoryStrip({ q, storyCase, hints, onHints }: { q: QuestionDetail; story
 }
 
 /** A story chapter's hints: those revealed so far, and a button for the next. Before the chapter is solved each
- * one lowers its case score (docs/sql-game/sql-case-room.md). */
+ * one lowers its case score (docs/assessment/sql-game/sql-case-room.md). */
 function StoryHintsView({ q, hints, solved, onHints }: { q: QuestionDetail; hints: StoryHints; solved: boolean; onHints(h: StoryHints): void }) {
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState<string | null>(null);

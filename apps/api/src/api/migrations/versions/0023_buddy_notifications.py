@@ -1,4 +1,4 @@
-"""The proactive buddy (docs/proactive-buddy.md): what the buddy says first, through the bell.
+"""The proactive buddy (docs/community/proactive-buddy.md): what the buddy says first, through the bell.
 
 - buddy_notifications: one row per thing the buddy said. `trigger_key` names the reason (e.g.
   "recheck:t_recursion:2026-11-30") and is unique per student, so the same reason never speaks twice. `chips` are

@@ -1,5 +1,5 @@
 /**
- * Speech to text for Study Together captions, inside the browser (docs/circle-video-calls/README.md).
+ * Speech to text for Study Together captions, inside the browser (docs/community/circle-video-calls.md).
  *
  * The page streams its own microphone here as 32 ms frames of 16 kHz audio. For each frame Silero VAD says how
  * likely it is to be speech; segmenter.ts turns that into utterances; Moonshine (base) turns each into text.
@@ -8,7 +8,7 @@
  *
  * Runs on the CPU (WebAssembly), on several threads where the page is cross-origin isolated (the call page is, see
  * vite.config.ts and the nginx configs), otherwise on one. Both models are 8-bit: measured on noisy speech, the
- * full-precision encoder was no more accurate and four times the download (docs/circle-video-calls/README.md).
+ * full-precision encoder was no more accurate and four times the download (docs/community/circle-video-calls.md).
  *
  * Both models and the runtime come from our own server: /models/ (downloaded when the web image is built,
  * scripts/fetch-speech-models.mjs) and /ort/. Without these settings the library would fetch them from

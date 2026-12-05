@@ -1,5 +1,5 @@
 /**
- * One interview's page (docs/ai-interviewer.md): check what was read from a resume or JD before it starts, and the
+ * One interview's page (docs/assessment/ai-interviewer.md): check what was read from a resume or JD before it starts, and the
  * report once it is over. The interview itself runs in the interview room (room.tsx), a full-window call with the
  * interviewer: an interview in progress opens there.
  */

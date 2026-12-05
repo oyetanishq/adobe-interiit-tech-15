@@ -113,7 +113,7 @@ class ExamPauseIn(BaseModel):
 
 @router.post("/profile/exam-pause/preview")
 def exam_pause_preview(body: ExamPauseIn, user: CurrentStudent, db: Db) -> dict[str, Any]:
-    """New exam-pause settings (docs/exam-pause.md), as a preview like a change of daily times: the roadmap
+    """New exam-pause settings (docs/roadmap/exam-pause.md), as a preview like a change of daily times: the roadmap
     re-planned from tomorrow, applied only with POST /profile/exam-pause."""
     uid = user["id"]
     new = body.model_dump()

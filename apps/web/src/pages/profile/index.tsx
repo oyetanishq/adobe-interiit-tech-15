@@ -335,7 +335,7 @@ const PAUSE_FIELDS: { key: "before" | "rest" | "ramp"; label: string; hint: stri
 	{ key: "ramp", label: "Come back over", hint: "Starts at about a third of your usual time and grows to full.", max: 21 },
 ];
 
-/** The exam pause (docs/exam-pause.md): on/off and its three day counts, previewed and applied like new times. */
+/** The exam pause (docs/roadmap/exam-pause.md): on/off and its three day counts, previewed and applied like new times. */
 function ExamPauseDialog({ pause, breaks, today, onClose, onChanged }: { pause: ExamPause; breaks: OnboardingState["settings"]["breaks"]; today: string; onClose: () => void; onChanged: (c: { id: string; summary: string; exam_pause: ExamPause }) => void }) {
 	const [draft, setDraft] = useState<ExamPause>(pause);
 	const [preview, setPreview] = useState<ExamPausePreview | null>(null);
@@ -891,7 +891,7 @@ function BuddyChoice() {
 	);
 }
 
-/** How often the buddy may speak up first, in the bell (docs/proactive-buddy.md) */
+/** How often the buddy may speak up first, in the bell (docs/community/proactive-buddy.md) */
 function BuddyVoice({ name }: { name: string }) {
 	const [voice, setVoice] = useState<Voice | null>(null);
 	const [error, setError] = useState<string | null>(null);

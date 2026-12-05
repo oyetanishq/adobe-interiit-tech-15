@@ -1,7 +1,7 @@
 # Interview Studio question generator
 
 Writes Interview Studio's own items: HR, pitch, motivation, situational and format questions, and resume, JD and
-explain templates with slots (docs/ai-interviewer.md, sections 2 and 7). Each item is a question plus its marking
+explain templates with slots (docs/assessment/ai-interviewer.md, sections 2 and 7). Each item is a question plus its marking
 guide: 2 to 4 criteria with 2 checks each, three example answers (strong, middle, weak) with the checks each one
 earns, and at most 2 follow-ups.
 
@@ -21,7 +21,7 @@ part-c/
     └── eval/replies.json    eval_interview_marker.py --record: the marker's replies, for --replay (kept out of out/*.json)
 ```
 
-The agents also read `docs/ai-interviewer.md` (sections 2, 3 and 7) and the item rules in
+The agents also read `docs/assessment/ai-interviewer.md` (sections 2, 3 and 7) and the item rules in
 `apps/api/src/api/interview/items.py`. The batches end up in the seed, `data/kb/questions/interview/` (`hr.jsonl`,
 `templates.jsonl`, `formats.jsonl`).
 

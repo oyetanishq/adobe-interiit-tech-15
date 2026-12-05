@@ -9,7 +9,7 @@ checks that the id is new, the topic and module exist, and the rubric's marks su
 rest when it starts (it refuses an invalid challenge), so restart it and grade the reference solution afterwards.
 
 Note: questions_to_seed.py rebuilds <domain>.jsonl from the generator's bank, so a later run of it drops what
-this script appended (docs/question-bank.md).
+this script appended (docs/assessment/question-bank.md).
 
     uv run python scripts/append_practicals.py TASK_DIR [TASK_DIR ...] [--dry-run]
     uv run python scripts/append_practicals.py --remove ID [ID ...]      # take appended tasks out again
@@ -88,7 +88,7 @@ def build(folder: Path) -> dict[str, Any]:
     assert r is not None
     r["module_id"] = module_id
     r["domain"] = domain  # questions_to_seed only knows the generator's four domains; "core" is ours
-    if q.get("story"):  # a chapter of a SQL story case (docs/sql-game/sql-story-questions.md); its hints stay on the server
+    if q.get("story"):  # a chapter of a SQL story case (docs/assessment/sql-game/sql-story-questions.md); its hints stay on the server
         r["story"] = q["story"]
     r["version"] = 1
     r["grading"]["challenge"]["version"] = 1

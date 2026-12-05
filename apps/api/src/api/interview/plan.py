@@ -1,4 +1,4 @@
-"""The interview's plan: every turn, chosen by code before the first question (docs/ai-interviewer.md, section 3).
+"""The interview's plan: every turn, chosen by code before the first question (docs/assessment/ai-interviewer.md, section 3).
 
 Random choices use a generator seeded with the session's seed, so the same inputs and the same seed give the same
 interview. A retake gets a new seed: different items of the same kinds. Items the student met before come last.

@@ -12,7 +12,7 @@ right (hints, score, suspects, evidence, the database). Around that sit an evide
 suspect dossier, a records browser, a verdict and a final report. It runs its own SQLite (sql.js) in the browser
 and keeps its answers in a sealed blob on the page.
 
-Our SQL cases (docs/sql-game/sql-story-questions.md) already have the harder half: two investigations of nine chapters
+Our SQL cases (docs/assessment/sql-game/sql-story-questions.md) already have the harder half: two investigations of nine chapters
 each, every chapter a real `software: sql` practical graded by the grader on a sample and a hidden dataset, a
 clue per solved chapter, three hints per chapter, a diagnosis after a miss, and written debriefs. What they lack
 is the room. Today a case is a list of cards (`/practice/cases`) and each chapter opens the generic task page.

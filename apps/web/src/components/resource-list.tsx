@@ -3,7 +3,7 @@ import type { Resource } from "@/lib/resources";
 import "@/styles/resources.css";
 
 /**
- * Where to learn a module (docs/domain-roadmaps). The API has already ranked the resources (the student's
+ * Where to learn a module (docs/roadmap/domain-roadmaps.md). The API has already ranked the resources (the student's
  * formats first); here a row of tabs filters them by format, and nothing is ever hidden: "All" shows every one.
  * `limit` shows that many per tab before "Show all".
  */

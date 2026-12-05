@@ -1,4 +1,4 @@
-"""Students on an old goal start onboarding again (docs/domain-roadmaps/README.md).
+"""Students on an old goal start onboarding again (docs/roadmap/domain-roadmaps.md).
 
 The old goals (sde_entry_level, sde_backend, chemical_core_graduate_trainee), their topics and the question bank
 were replaced by four domains with tracks. A goal id without ':' is an old one: the engine no longer knows it,

@@ -1,5 +1,5 @@
 """The student's domain goal: its career goal (or "Just the basics"), which tracks and topics it has on top, and the
-goal id after a change (docs/career-goals.md, docs/domain-roadmaps/README.md).
+goal id after a change (docs/roadmap/career-goals.md, docs/roadmap/domain-roadmaps.md).
 
 The goal id is the whole state (api/roadmap/tracks.py), so a change is just a new `goal_variant_id`, previewed
 and accepted like any other goal change (tools.propose -> decide).

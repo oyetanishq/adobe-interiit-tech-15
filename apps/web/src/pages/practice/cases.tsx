@@ -1,7 +1,7 @@
 /**
- * The SQL story cases (docs/sql-game/sql-story-questions.md): each case is a set of SQL practicals told as chapters of one
+ * The SQL story cases (docs/assessment/sql-game/sql-story-questions.md): each case is a set of SQL practicals told as chapters of one
  * investigation. Here each case is a folder on the desk: its number, its line, how far this student has got, and its
- * case files in order. A case is played in the case room (pages/case-room, docs/sql-game/sql-case-room.md), full window.
+ * case files in order. A case is played in the case room (pages/case-room, docs/assessment/sql-game/sql-case-room.md), full window.
  */
 import { useEffect, useState } from "react";
 import { Link } from "react-router";

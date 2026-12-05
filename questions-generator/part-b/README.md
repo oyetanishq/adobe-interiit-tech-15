@@ -1,7 +1,7 @@
 # SQL story case generator
 
 Builds the SQL practicals that run as detective cases: each case is a story told over 9 chapters, and each chapter
-is one SQL query that finds the next clue (docs/sql-game/sql-story-questions.md). Today there are two cases,
+is one SQL query that finds the next clue (docs/assessment/sql-game/sql-story-questions.md). Today there are two cases,
 `leaderboard_leak` (AI-ML) and `placement_leak` (SDE), so 18 practicals plus their written debriefs.
 
 Every chapter is checked before a task folder is written. The reference query must run on both datasets, every

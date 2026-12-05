@@ -1,4 +1,4 @@
-"""Which course teaches each module: the owner rule (docs/semester-and-roadmap.md).
+"""Which course teaches each module: the owner rule (docs/roadmap/semester-and-roadmap.md).
 
 A module a course teaches belongs to that course. A course teaches the modules of its topics
 (data/kb/course_topics.csv) up to the level it lists, in study order, and splits them at the mid-sem:

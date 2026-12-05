@@ -1,6 +1,6 @@
 """The mastery model (api.roadmap.evidence) and how the roadmap reads it (state, build, verify).
 
-The gate cases are the mastery spec's (docs/mastery-criteria.pdf): CCC, CCCW, WCC, CCCCW, a repeated or rushed
+The gate cases are the mastery spec's (docs/assessment/mastery-criteria.pdf): CCC, CCCW, WCC, CCCCW, a repeated or rushed
 answer (left out before the model sees it, see test_counting.py), a student with no events, the same input twice.
 The engine runs on the seed files, with a made-up student. No database.
 """
@@ -269,7 +269,7 @@ def test_grades_strong_is_provisional_weak_is_flagged_fail_is_nothing():
     d = build_state(kb(), profile(grades={course: "D"}), [])
     assert set(d.weak_grade) == set(topics)
     assert build_state(kb(), profile(grades={course: "F"}), []).evidence == {}
-    # a grade vouches for the course's level, at most 2 for B or better and 1 for B- to D (docs/semester-and-roadmap.md
+    # a grade vouches for the course's level, at most 2 for B or better and 1 for B- to D (docs/roadmap/semester-and-roadmap.md
     # 3.3, 7). A topic the bank can check is tested out at that level, so its modules up to it leave the roadmap while
     # the check is booked; any other is trusted at it. Neither counts as a level shown
     level = kb().course_topics[course]
@@ -362,7 +362,7 @@ def test_every_goal_plans_and_verifies_with_mixed_evidence(goal):
         assert verify(kb(), profile(goal), evs, plan) == []
 
 
-# ---------------------------------------------------------------- partial credit and the produce rule (docs/mastery-checks.md 2.4)
+# ---------------------------------------------------------------- partial credit and the produce rule (docs/assessment/mastery-checks.md 2.4)
 
 
 def test_partial_credit_matches_the_plan():

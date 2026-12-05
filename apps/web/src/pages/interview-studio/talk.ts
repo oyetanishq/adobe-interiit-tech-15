@@ -1,5 +1,5 @@
 /**
- * What the interviewer says, and when an answer is over, for the interview room (room.tsx, docs/ai-interviewer.md).
+ * What the interviewer says, and when an answer is over, for the interview room (room.tsx, docs/assessment/ai-interviewer.md).
  * No DOM or React here, so it is tested on its own (tests/interview-talk.test.ts).
  *
  * Everything spoken is written by code: fixed sentences around the question's own text, as the questions themselves

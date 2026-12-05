@@ -113,7 +113,7 @@ services:
       api:
         condition: service_healthy
 
-  # ── Study Together video calls (docs/circle-video-calls/README.md): our own LiveKit media server ──────────────────
+  # ── Study Together video calls (docs/community/circle-video-calls.md): our own LiveKit media server ──────────────────
   # Video, audio and screen share go only through here. use_external_ip is off, so it never asks a public STUN server
   # for its address (that would be a call out); node_ip is the address browsers send media to. For a demo across
   # machines on a LAN, set LIVEKIT_NODE_IP to this machine's LAN address and LIVEKIT_BIND=0.0.0.0.

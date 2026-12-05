@@ -1,5 +1,5 @@
 /**
- * The interview room (docs/ai-interviewer.md): a full-window video call with the interviewer, Russell. Loaded only
+ * The interview room (docs/assessment/ai-interviewer.md): a full-window video call with the interviewer, Russell. Loaded only
  * when opened (React.lazy), so the rest of the app doesn't carry the speech models.
  *
  * 1. The lobby: camera and microphone, headphones or not, and the voice and speech models loading.

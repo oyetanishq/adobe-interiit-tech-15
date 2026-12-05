@@ -14,7 +14,7 @@ strong example that earns every check, a middle one that earns some, a weak one 
 the topic and module, and that the title is new in its topic; it gives the next free id and writes the hash.
 
 Note: questions_to_seed.py rebuilds <domain>.jsonl from the generator's bank, so a later run of it drops what
-this script appended (docs/question-bank.md).
+this script appended (docs/assessment/question-bank.md).
 
     uv run python scripts/append_written.py FILE.json [FILE.json ...] [--dry-run]
     uv run python scripts/append_written.py --remove ID [ID ...]
@@ -138,7 +138,7 @@ def record(it: dict[str, Any], topic: dict[str, str], qid: str) -> dict[str, Any
         "sources": ["written from the topic name, description and module titles"],
         "grading": None,
     }
-    if it.get("story"):  # set in a SQL story case (docs/sql-game/sql-story-questions.md): {case_id, case_title, after_chapter}
+    if it.get("story"):  # set in a SQL story case (docs/assessment/sql-game/sql-story-questions.md): {case_id, case_title, after_chapter}
         r["story"] = it["story"]
     r["hash"] = content_hash(r)
     return r

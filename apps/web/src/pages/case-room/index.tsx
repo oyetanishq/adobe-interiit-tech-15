@@ -1,5 +1,5 @@
 /**
- * The SQL case room (docs/sql-game/sql-case-room.md): a case's chapters played in the look of the template "The
+ * The SQL case room (docs/assessment/sql-game/sql-case-room.md): a case's chapters played in the look of the template "The
  * Last Statement" (template/the-last-semester). Three screens: the intro (the investigator's office), the case
  * dossier, and the work screen: a rail of case files on the left, the open view under a window whose sky moves from
  * dusk to dawn as files close, and the case's intelligence on the right.

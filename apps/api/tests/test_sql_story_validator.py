@@ -1,4 +1,4 @@
-"""The offline validator every SQL story chapter must pass before it reaches the seed (docs/sql-game/sql-story-questions.md,
+"""The offline validator every SQL story chapter must pass before it reaches the seed (docs/assessment/sql-game/sql-story-questions.md,
 5.2): a trap that gives the right answer, a reference that skips its concept, DuckDB-only syntax, an answer that
 hard-coding the sample would match, and a column DuckDB misreads as a date are all rejected."""
 

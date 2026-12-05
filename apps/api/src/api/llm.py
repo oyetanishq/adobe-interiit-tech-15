@@ -176,7 +176,7 @@ def _grade_guided_once(statement_md: str, guide: dict[str, Any], answer: str) ->
     return score_checks(guide, answer, guided_reply(statement_md, guide, answer))
 
 
-# Interview Studio's own items (docs/ai-interviewer.md, section 6): a spoken answer, marked on what it means, with
+# Interview Studio's own items (docs/assessment/ai-interviewer.md, section 6): a spoken answer, marked on what it means, with
 # half a point for a point made only in part. The bank's written tasks keep the strict prompt below: they decide mastery.
 SPOKEN_MARKER = (
     "You check a student's answer in a mock interview against a list of checks. You do not give a score. "
@@ -221,7 +221,7 @@ def guided_reply(statement_md: str, guide: dict[str, Any], answer: str, spoken: 
 
 def agree(guide: dict[str, Any], answer: str, first: dict[str, Any], second: dict[str, Any]) -> dict[str, Any]:
     """Two markings of one answer, counted together: a point counts only when both runs give it, each with a quote
-    found in the answer (docs/mastery-checks.md, 3). `disagreed` lists the checks the runs differed on."""
+    found in the answer (docs/assessment/mastery-checks.md, 3). `disagreed` lists the checks the runs differed on."""
     a = {c["id"]: c for c in score_checks(guide, answer, first)["checks"]}
     b = {c["id"]: c for c in score_checks(guide, answer, second)["checks"]}
     both = [{"id": i, "found": c["found"] and b.get(i, {}).get("found", False), "quote": c["quote"]} for i, c in a.items()]

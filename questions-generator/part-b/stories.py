@@ -1,4 +1,4 @@
-"""SQL story cases (docs/sql-game/sql-story-questions.md): check them, build their task folders, try a query.
+"""SQL story cases (docs/assessment/sql-game/sql-story-questions.md): check them, build their task folders, try a query.
 
 Run from this folder with the API's environment (the build imports `api.stories`; the checks use apps/grader
 and apps/executor):

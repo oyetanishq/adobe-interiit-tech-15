@@ -1,4 +1,4 @@
-"""The question bank's seed (docs/question-bank.md): the converter, versions, the grader's folders, the table sync,
+"""The question bank's seed (docs/assessment/question-bank.md): the converter, versions, the grader's folders, the table sync,
 and the version check before grading."""
 
 from __future__ import annotations

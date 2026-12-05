@@ -13,7 +13,7 @@ For each question this script:
 - writes a complete seed record with its content hash and version 1, in the same shape as questions_to_seed.py.
 
 Note: questions_to_seed.py rebuilds <domain>.jsonl from the generator's bank, so a later run of it drops what
-this script appended (docs/question-bank.md).
+this script appended (docs/assessment/question-bank.md).
 
     uv run python scripts/append_questions.py --topic aiml_math_statistics.probability_basics FILE.json [--dry-run]
 """

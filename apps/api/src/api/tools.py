@@ -902,7 +902,7 @@ def overrides_for(db: Conn, uid: int, name: str, args: dict[str, Any], earlier: 
 
         cur = s["goal_variant_id"]
         if T.is_domain_goal(v) and T.is_domain_goal(cur) and cur in kb().variants and T.spec(cur).domain == T.spec(v).domain:
-            try:  # the same domain: keep the tracks added on top (docs/career-goals.md, decision 8)
+            try:  # the same domain: keep the tracks added on top (docs/roadmap/career-goals.md, decision 8)
                 new, label = domain_goal.switch(cur, v)
             except domain_goal.Refused as exc:
                 raise ToolError(str(exc)) from None
@@ -1317,7 +1317,7 @@ def _focus_overrides(s: dict[str, Any], ref: str, today: date) -> tuple[dict[str
 
 
 def _halves_overrides(db: Conn, uid: int, s: dict[str, Any], mid: str, half: str, today: date) -> tuple[dict[str, Any], str, None]:
-    """A course's module in the other half of its term (docs/semester-and-roadmap.md 4.2). The choice is kept in
+    """A course's module in the other half of its term (docs/roadmap/semester-and-roadmap.md 4.2). The choice is kept in
     learner_settings.course_halves and wins over the split by teaching days; a move back to that split is dropped."""
     from api.roadmap import coverage
 

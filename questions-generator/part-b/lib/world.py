@@ -14,7 +14,7 @@ import random
 from dataclasses import dataclass, field
 from typing import Any
 
-# Fictional names only (docs/sql-game/sql-story-questions.md, risks): no real people, institutes or companies.
+# Fictional names only (docs/assessment/sql-game/sql-story-questions.md, risks): no real people, institutes or companies.
 FIRST = [
     "Aarav", "Aditi", "Akash", "Ananya", "Arjun", "Bhavna", "Chirag", "Deepa", "Dev", "Diya", "Farhan", "Gauri",
     "Harsh", "Ira", "Ishaan", "Jaya", "Kabir", "Kavya", "Lakshya", "Meera", "Mihir", "Naina", "Nikhil", "Ojas",

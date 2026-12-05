@@ -1,7 +1,7 @@
 """Runs the adaptation scenarios S1-S12 and the metrics against the pure roadmap engine on the real seed.
 Read-only: nothing is written to the database or the seed. Output is pasted into Appendix A of the doc.
 
-    cd docs/_tradeoff_scratch
+    cd docs/personalisation/tradeoff-scripts
     SEED=<repo>/data/seed <repo>/apps/api/.venv/bin/python run_scenarios.py > output.txt
 """
 

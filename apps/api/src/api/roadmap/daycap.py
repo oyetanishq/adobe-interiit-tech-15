@@ -52,7 +52,7 @@ PAUSE_DEFAULT = {"on": True, "before": 7, "rest": 2, "ramp": 5}
 
 
 def pause(kb: KB, profile: dict, d: date) -> tuple[str, float, date] | None:
-    """How the exam pause (`profile["exam_pause"]`, docs/exam-pause.md) changes day d, if it does:
+    """How the exam pause (`profile["exam_pause"]`, docs/roadmap/exam-pause.md) changes day d, if it does:
     ("exam_prep" | "exam", 0, exam end) no roadmap tasks in the days before an exam and during it;
     ("exam_rest", 0, rest end) no study at all for a few days after it;
     ("ramp", share, ramp end) a part of the usual time, growing from a third to full, after an exam or a vacation.

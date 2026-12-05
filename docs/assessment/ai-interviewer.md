@@ -59,8 +59,8 @@ Code's jobs:
 | 2,720 MCQs, 679 written items, 722 practicals (code, notebook, sql, dwsim and others) | the bank | The technical rounds |
 | A grader with hidden tests that makes no outside calls | `apps/grader`, `apps/executor` | The coding, SQL and notebook rounds |
 | Timed sets, including a three-question written `interview_set` worth 45 minutes, and `GOAL_BARS` | `api/sets.py` | A passed interview can count as an `interview_set` (see §6.4) |
-| BKT with a separate guess and slip for each kind of item, and the "produce" rule | `docs/mastery-checks.md` §2.4 | Technical answers in an interview become ordinary evidence |
-| Paste and rush detection | `docs/mastery-checks.md` §2.7 | The same rules apply in an interview |
+| BKT with a separate guess and slip for each kind of item, and the "produce" rule | `docs/assessment/mastery-checks.md` §2.4 | Technical answers in an interview become ordinary evidence |
+| Paste and rush detection | `docs/assessment/mastery-checks.md` §2.7 | The same rules apply in an interview |
 | 80 opportunities, each with `required` skill levels, `exercises` and `type` | `data/seed/opportunities.json` | The opportunity mode needs no model to read its input |
 | Speech to text inside the browser (Moonshine), so no audio leaves the page | `apps/web/src/components/buddy/dictation.ts` | Voice mode stays within the egress rule |
 
@@ -73,7 +73,7 @@ Code's jobs:
 | Opportunity formats (proposal pitch, case interview and others) | **0** | About 24 items over 8 formats |
 | An "explain your solution" guide for each practical | **0** | One per practical used in interviews. Start with about 300 DSA items. |
 | Written technical items outside AI-ML | SDE 33, CBF 32, Chemical 25 | Enough for at least 2 per must-have skill |
-| SQL practicals that are really graded as SQL | **3** | Comes from `docs/sql-game/sql-story-questions.md`. Until then, the SQL round is off. |
+| SQL practicals that are really graded as SQL | **3** | Comes from `docs/assessment/sql-game/sql-story-questions.md`. Until then, the SQL round is off. |
 | A list of technology names mapped to skill ids (e.g. "Redis" to `sde_systems_and_databases`) | **none** | About 300 entries, so code does most of the mapping instead of the model |
 
 ---
@@ -212,7 +212,7 @@ judged by the model, and they never change the score:
 - The ratio of "I" to "we". Too much "we" means the student's own role is unclear.
 - Answer length in words, or speaking time when spoken.
 - Time to the first word.
-- Pasted text, using the same rule as in `docs/mastery-checks.md` §2.7.
+- Pasted text, using the same rule as in `docs/assessment/mastery-checks.md` §2.7.
 
 The report shows them as delivery notes.
 
@@ -419,7 +419,7 @@ Which practical comes from which bank, by track:
 |---|---|---|
 | SDE | CSES DSA (`cses.jsonl`, C++ or Python) and SDE code tasks | 300 DSA tasks are ready now |
 | AI-ML | AI-ML code and notebook tasks (126 code, 148 notebook) | ML written items for the explain part |
-| SQL (any track) | `software: sql` practicals | Off until `docs/sql-game/sql-story-questions.md` is built: today only 3 exist, and one cannot pass |
+| SQL (any track) | `software: sql` practicals | Off until `docs/assessment/sql-game/sql-story-questions.md` is built: today only 3 exist, and one cannot pass |
 | Chemical core | Numerical code and notebook tasks (48) | DWSIM is too slow for a live interview; use it only in the opportunity mode's design review |
 | Finance, Business | `cbf` notebook tasks (26), plus a case item with numbers | |
 
@@ -503,7 +503,7 @@ earned 3 of 4 checks on cache invalidation."
 
 ## 7. Writing the content
 
-The process copies `append_written.py` (docs/question-bank.md):
+The process copies `append_written.py` (docs/assessment/question-bank.md):
 
 1. **Draft offline.** Claude writes the items from the competency and track tables above, three examples per
    item: strong, middle and weak. The brief and the per-batch agent prompts that wrote the seed are in
@@ -520,7 +520,7 @@ The process copies `append_written.py` (docs/question-bank.md):
    If any item fails, it writes nothing. `--remove ID…` takes items out.
 3. **Mark blind.** A separate agent marks the examples without their labels. Items where it disagrees are
    reworded and marked blind again until they agree, as with the 485 AI-ML written items.
-4. **Measure the marker.** Run `scripts/eval_written_grader.py` (`docs/mastery-checks.md` §3) on the interview
+4. **Measure the marker.** Run `scripts/eval_written_grader.py` (`docs/assessment/mastery-checks.md` §3) on the interview
    examples. The target is 90% agreement on the checks, and an average score error of 0.1 or less.
 
 **How much to write.**

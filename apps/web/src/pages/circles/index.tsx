@@ -1,5 +1,5 @@
 /**
- * Study Circles' home (docs/study-circles.md): invitations to you, your circles as cards with their seat ring and
+ * Study Circles' home (docs/community/study-circles.md): invitations to you, your circles as cards with their seat ring and
  * latest message, and Discover: open circles in your college, best match first, with the reasons they fit.
  */
 import { useCallback, useEffect, useState } from "react";

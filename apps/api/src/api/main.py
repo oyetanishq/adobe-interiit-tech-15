@@ -28,15 +28,15 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         if (added := seed.load_if_empty(db)) is not None:
             log.info("loaded the seed: %d rows", sum(added.values()))
         questions.sync(db)  # the question seed into its table (only what changed)
-        interview_items.sync(db)  # Interview Studio's own seed (docs/ai-interviewer.md), the same way
-        shared_topics.apply(db)  # rows saved before a topic merge get the current ids (docs/shared-skills.md)
+        interview_items.sync(db)  # Interview Studio's own seed (docs/assessment/ai-interviewer.md), the same way
+        shared_topics.apply(db)  # rows saved before a topic merge get the current ids (docs/roadmap/shared-skills.md)
     reload_bank()
     interview_items.reload()
     redis_client.ping()
     kb()  # load and validate the engine's seed once
     bank()  # and the question bank
     if get_settings().buddy_loop:
-        proactive.start_loop()  # the proactive buddy's checks (docs/proactive-buddy.md)
+        proactive.start_loop()  # the proactive buddy's checks (docs/community/proactive-buddy.md)
     yield
     proactive.stop_loop()
     redis_client.close()

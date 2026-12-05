@@ -22,7 +22,7 @@ export interface Activity {
 	resources?: Resource[];
 	/** A course's study block with no module behind it: ticked done, and can be reopened */
 	block?: boolean;
-	/** A course's own module (docs/semester-and-roadmap.md): its course, the exams it is due before and the day */
+	/** A course's own module (docs/roadmap/semester-and-roadmap.md): its course, the exams it is due before and the day */
 	course?: string;
 	course_id?: string;
 	due?: string;

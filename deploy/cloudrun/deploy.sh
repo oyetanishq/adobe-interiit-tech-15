@@ -30,7 +30,7 @@ LLM_MODEL="${LLM_MODEL:-}" LLM_API_KEY="${LLM_API_KEY:-}" LLM_API_BASE="${LLM_AP
 LLM_MAX_TOKENS_BUDDY="${LLM_MAX_TOKENS_BUDDY:-4000}" LLM_MAX_TOKENS_WRITTEN="${LLM_MAX_TOKENS_WRITTEN:-3000}"
 LLM_MAX_TOKENS_MEMORY="${LLM_MAX_TOKENS_MEMORY:-6000}" LLM_MAX_TOKENS_PROFILE="${LLM_MAX_TOKENS_PROFILE:-2500}"
 LLM_MAX_TOKENS_BELL="${LLM_MAX_TOKENS_BELL:-2000}"
-# Study Together calls need a LiveKit server Cloud Run can't host (no UDP): a small VM (docs/circle-video-calls).
+# Study Together calls need a LiveKit server Cloud Run can't host (no UDP): a small VM (docs/community/circle-video-calls.md).
 # Left empty, calls are off on the deployed app; sessions can still be scheduled.
 LIVEKIT_URL="${LIVEKIT_URL:-}" LIVEKIT_PUBLIC_URL="${LIVEKIT_PUBLIC_URL:-}"
 LIVEKIT_API_KEY="${LIVEKIT_API_KEY:-}" LIVEKIT_API_SECRET="${LIVEKIT_API_SECRET:-}"

@@ -1,4 +1,4 @@
-"""Practice: every question in the bank as one list, with search, filters and counts (docs/practice-library.md).
+"""Practice: every question in the bank as one list, with search, filters and counts (docs/assessment/practice-library.md).
 
 The list is built once from the bank (`index`) and kept with it, so `bank.reload()` drops it too. A request filters
 and counts it in memory; the only database reads are what the student has done (`mine`) and which questions sit in a
@@ -6,7 +6,7 @@ check or a timed set that hasn't ended (`sealed`).
 
 A row is what anyone may see of a question: never an MCQ's statement, options, answer or explanation, a written
 item's marking guide, a practical's files or a story's clue and hints. An MCQ the student hasn't met is listed, but it
-is opened only in a check, so their first answer can count (docs/practice-library.md, section 2).
+is opened only in a check, so their first answer can count (docs/assessment/practice-library.md, section 2).
 """
 
 from __future__ import annotations

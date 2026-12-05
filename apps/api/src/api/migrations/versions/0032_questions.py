@@ -1,4 +1,4 @@
-"""The question bank in the database (docs/question-bank.md).
+"""The question bank in the database (docs/assessment/question-bank.md).
 
 One row per question, filled from data/kb/questions/*.jsonl by api.questions.sync at startup (only rows whose
 content changed are written). `record` is what the API uses (statement, options, the MCQ answer, the marking

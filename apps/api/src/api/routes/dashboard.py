@@ -130,7 +130,7 @@ def _activities(day: dict[str, Any] | None, marks: dict[str, Any], today: str, c
             "status": done or mark or "upcoming",
             # a course's study block with no module behind it: ticked done here, and can be reopened
             **({"block": True} if e.get("block_id") else {}),
-            # a course's own module: done like a goal module (docs/semester-and-roadmap.md)
+            # a course's own module: done like a goal module (docs/roadmap/semester-and-roadmap.md)
             **({"course": e.get("course"), "course_id": e["course_id"]} if e["kind"] == "semester" and e.get("module_id") else {}),
         })
     return out
@@ -611,7 +611,7 @@ def dashboard(user: CurrentStudent, db: Db) -> dict[str, Any]:
         "celebrated": data["celebrated"],
         "missed_count": missed,
         "skill_check": skill,
-        # the exam pause (docs/exam-pause.md) when it changes today: why the plan is empty or light, and until when
+        # the exam pause (docs/roadmap/exam-pause.md) when it changes today: why the plan is empty or light, and until when
         "pause": {"kind": paused[0], "share": round(paused[1], 2), "until": paused[2].isoformat()} if paused else None,
         # a break of the student's own (a day off from Home, a trip, an illness) that today falls in
         "break_today": next(

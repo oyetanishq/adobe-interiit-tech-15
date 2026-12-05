@@ -1,4 +1,4 @@
-"""Which questions a quiz asks, by where the student is in the topic (docs/mastery-checks.md, "Question levels").
+"""Which questions a quiz asks, by where the student is in the topic (docs/assessment/mastery-checks.md, "Question levels").
 
 A module's level (1-4) says how deep its whole topic sits in the domain: every module of a topic has the same one.
 A question's level (1-3) is difficulty inside the topic: 1 foundation, 2 application, 3 transfer. So the module's

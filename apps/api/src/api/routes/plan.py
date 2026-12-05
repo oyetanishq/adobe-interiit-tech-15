@@ -367,7 +367,7 @@ def plan_map(user: CurrentStudent, db: Db) -> dict[str, Any]:
                              "first_day": today_iso, "last_day": today_iso, "done_at": "0001-01-01T00:00:00", "grade": grade,
                              "note": f"Not scheduled: {grade} vouches for level {lvl} of this topic, and there are no questions yet to check it"})
 
-    # what a course of this term or a later one teaches before the goal's date (docs/semester-and-roadmap.md): part of
+    # what a course of this term or a later one teaches before the goal's date (docs/roadmap/semester-and-roadmap.md): part of
     # the goal but not goal work, so drawn in its place, "in your course", with the course and the exams it is due before
     drawn = {r["id"] for r in rows}
     for mid, b in (plan.get("booked") or {}).items():

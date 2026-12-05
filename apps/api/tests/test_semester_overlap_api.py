@@ -1,4 +1,4 @@
-"""Semester courses and the roadmap through the api (docs/semester-and-roadmap.md): a test-out check after a strongly
+"""Semester courses and the roadmap through the api (docs/roadmap/semester-and-roadmap.md): a test-out check after a strongly
 passed course, and a course's module on Today. Run against the throwaway database (skipped without one, conftest.py)."""
 
 from __future__ import annotations

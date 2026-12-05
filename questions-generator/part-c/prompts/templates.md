@@ -1,6 +1,6 @@
 <!-- Agent: Write resume/JD/explain templates (general-purpose). Writes out/templates.json -->
 
-Read the brief at questions-generator/part-c/BRIEF.md and follow it exactly. Read docs/ai-interviewer.md section 2.3 and docs/ai-interviewer-explained.md section 5 (in the repo) closely: you are writing the TEMPLATES.
+Read the brief at questions-generator/part-c/BRIEF.md and follow it exactly. Read docs/assessment/ai-interviewer.md section 2.3 and docs/assessment/ai-interviewer-explained.md section 5 (in the repo) closely: you are writing the TEMPLATES.
 
 Write 13 templates to questions-generator/part-c/out/templates.json . Every template: `tracks: ["any"]`, an `id` starting `tpl-`, `slots`, and every example with `"from_task": true`. Slot values are filled at interview time ONLY with words quoted from the student's resume or the job description, so the checks must read naturally with any project or technology name substituted. Write the examples about a concrete made-up project (e.g. a campus food-ordering app using Redis, or a crop-disease classifier, or a heat-exchanger design project), but the checks themselves stay generic with slots.
 

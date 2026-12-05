@@ -1,7 +1,7 @@
 """Copy the Mermaid diagrams from architecture-diagrams.md into how-it-works.html.
 
 Each diagram in the Markdown file has a `<!-- id: name -->` line before its ```mermaid block; the page
-has a matching `<!--M:name-->...<!--/M:name-->` slot. Run from anywhere: python3 docs/build_how_it_works.py
+has a matching `<!--M:name-->...<!--/M:name-->` slot. Run from anywhere: python3 docs/architecture/build_how_it_works.py
 """
 
 import html

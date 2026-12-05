@@ -1,4 +1,4 @@
-"""Interview Studio's DSA round (docs/ai-interviewer.md, "The DSA round"): a fifth kind of interview, `dsa`. Its
+"""Interview Studio's DSA round (docs/assessment/ai-interviewer.md, "The DSA round"): a fifth kind of interview, `dsa`. Its
 choices (topics, level, problems, minutes, explaining) are kept in the session's `parse`, which the plan is made from.
 
 Revision ID: 0042

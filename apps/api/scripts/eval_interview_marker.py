@@ -1,4 +1,4 @@
-"""The marking test for Interview Studio's own items (docs/ai-interviewer.md, section 7, step 4): the blind marking.
+"""The marking test for Interview Studio's own items (docs/assessment/ai-interviewer.md, section 7, step 4): the blind marking.
 
 Every interview item comes with three example answers and the checks each one earns. This marks every example with
 the live marker (llm.guided_reply, the same call an interview makes), the example itself left out of the prompt so

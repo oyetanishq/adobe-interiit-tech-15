@@ -1,4 +1,4 @@
-/** The bell: what the buddy said first (docs/proactive-buddy.md, api/routes/notifications.py). */
+/** The bell: what the buddy said first (docs/community/proactive-buddy.md, api/routes/notifications.py). */
 import { request } from "@/lib/api";
 import type { Proposal } from "@/lib/learn";
 

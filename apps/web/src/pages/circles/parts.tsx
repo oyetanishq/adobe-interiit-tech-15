@@ -1,5 +1,5 @@
 /**
- * Study Circles' shared pieces (docs/study-circles.md): the seat ring (members sitting around a circle, empty seats
+ * Study Circles' shared pieces (docs/community/study-circles.md): the seat ring (members sitting around a circle, empty seats
  * dashed), faces, the circle's accent tones, and the create and ask-to-join dialogs.
  */
 import { useState, type ReactNode } from "react";

@@ -57,4 +57,4 @@ sde_web_development.html_css_javascript,sde_security.web_application_attacks,1,l
 sde_operating_systems.cpu_scheduling,sde_real_time_systems.realtime_scheduling,3,low,Real-time scheduling extends general CPU scheduling.
 sde_real_time_systems.realtime_scheduling,sde_real_time_systems.realtime_resource_sharing,3,medium,Priority inversion arises under real-time scheduling.
 sde_systems_and_databases.system_design_fundamentals,sde_systems_and_databases.system_design_case_studies,2,medium,Case studies apply the design building blocks.
-core_data.sql_querying,sde_systems_and_databases.databases_and_sql,1,high,SQL querying first: the shared base (docs/shared-skills.md).
+core_data.sql_querying,sde_systems_and_databases.databases_and_sql,1,high,SQL querying first: the shared base (docs/roadmap/shared-skills.md).

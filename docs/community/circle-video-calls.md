@@ -1,7 +1,7 @@
 # Study Together: group video calls in Study Circles
 
 Status: **built** (branch `circle-video-calls`). It replaces the "coming soon" Study Together tab described in
-[`docs/study-circles.md`](../study-circles.md). This page describes what is built. [How we got here](#how-we-got-here)
+[`docs/community/study-circles.md`](study-circles.md). This page describes what is built. [How we got here](#how-we-got-here)
 covers how speech to text reached its current form (the first version used Whisper and was slow and inaccurate), and
 [Changes from the first plan](#changes-from-the-first-plan) lists every other place the code differs from the
 original plan.

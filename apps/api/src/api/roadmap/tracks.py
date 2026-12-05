@@ -1,4 +1,4 @@
-"""Domain goals made of tracks (docs/domain-roadmaps/README.md) and career goals (docs/career-goals.md).
+"""Domain goals made of tracks (docs/roadmap/domain-roadmaps.md) and career goals (docs/roadmap/career-goals.md).
 
 A student picks one domain (sde, aiml, cbf, chemical). Their goal is stored as one goal id, so everything that
 already reads `kb.variants[goal_variant_id]` keeps working. Two kinds of id:
@@ -38,7 +38,7 @@ FORBIDDEN = (SEP_DOMAIN, SEP_TRACK, SEP_PART, SEP_DEPTH, ",", "=")
 # policy.json's must_cut 75 and should_cut 50 turn them back into the class.
 NECESSITY = {"MUST": 100, "SHOULD": 64, "COULD": 36}
 # An add-on on top of a career goal is at most SHOULD: when time is short, the goal the student signed up for keeps
-# its MUST topics and the add-on is trimmed first (docs/career-goals.md, decision 4)
+# its MUST topics and the add-on is trimmed first (docs/roadmap/career-goals.md, decision 4)
 ADDON_CAP = NECESSITY["SHOULD"]
 
 BASICS, WORKING, FULL = 1, 2, 3
@@ -270,7 +270,7 @@ def remake(kb: KB, s: Spec, **change) -> str:
 
 
 def upgrade(kb: KB, goal_id: str) -> str:
-    """The goal id with every merged topic id replaced by the one that took its place (docs/shared-skills.md),
+    """The goal id with every merged topic id replaced by the one that took its place (docs/roadmap/shared-skills.md),
     in canonical form. A goal with no old ids comes back unchanged."""
     s = spec(goal_id)
     if not any(t in kb.aliases for t in (*s.add, *s.drop)):

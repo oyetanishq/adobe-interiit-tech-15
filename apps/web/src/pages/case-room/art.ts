@@ -2,7 +2,7 @@
  * The case room's pictures, ported from the template (template/the-last-semester, "Illustration"): the view from
  * the investigator's window (a campus by a lake, in seven lighting stages from dusk to dawn), the office of the
  * opening screen, and sepia portraits. All are SVG markup built from fixed seeds: nothing here comes from a user,
- * so it is safe to render as HTML. docs/sql-game/sql-case-room.md, section 5.
+ * so it is safe to render as HTML. docs/assessment/sql-game/sql-case-room.md, section 5.
  */
 
 let seed = 7;

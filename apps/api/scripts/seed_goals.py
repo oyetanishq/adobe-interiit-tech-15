@@ -1,4 +1,4 @@
-"""Move the seed students onto career goals (docs/career-goals.md, "Seed students").
+"""Move the seed students onto career goals (docs/roadmap/career-goals.md, "Seed students").
 
 Each student in STUDENTS gets the goal closest to the tracks they had, with their extra tracks as add-ons; the rest
 keep their id on purpose (an old track id, and "Just the basics" plus a track). Goal ids live in two seed files:

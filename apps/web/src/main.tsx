@@ -86,7 +86,7 @@ createRoot(document.getElementById("root")!).render(
 						<Route path="/onboarding" element={<Onboarding />} />
 						{/* The skill check after onboarding (skipped then, or another round): the same calm frame */}
 						<Route path="/skill-check" element={<SkillCheck />} />
-						{/* A circle's video call, full window (docs/circle-video-calls/README.md) */}
+						{/* A circle's video call, full window (docs/community/circle-video-calls.md) */}
 						<Route
 							path="/study-circles/:id/call/:sid"
 							element={
@@ -95,7 +95,7 @@ createRoot(document.getElementById("root")!).render(
 								</Suspense>
 							}
 						/>
-						{/* An interview in progress: a call with the interviewer, full window (docs/ai-interviewer.md) */}
+						{/* An interview in progress: a call with the interviewer, full window (docs/assessment/ai-interviewer.md) */}
 						<Route
 							path="/interview-studio/:sessionId/room"
 							element={
@@ -104,7 +104,7 @@ createRoot(document.getElementById("root")!).render(
 								</Suspense>
 							}
 						/>
-						{/* A SQL case, played in the case room, full window (docs/sql-game/sql-case-room.md) */}
+						{/* A SQL case, played in the case room, full window (docs/assessment/sql-game/sql-case-room.md) */}
 						{["/practice/cases/:caseId", "/practice/cases/:caseId/:view"].map((path) => (
 							<Route
 								key={path}
@@ -137,9 +137,9 @@ createRoot(document.getElementById("root")!).render(
 							<Route path="/practice/set/:setId" element={<SetPage />} />
 							{/* A topic's hands-on and written tasks, as a list */}
 							<Route path="/practice/tasks/:topicId" element={<TopicTasks />} />
-							{/* SQL story cases: the list; each case opens in the case room above (docs/sql-game/sql-story-questions.md) */}
+							{/* SQL story cases: the list; each case opens in the case room above (docs/assessment/sql-game/sql-story-questions.md) */}
 							<Route path="/practice/cases" element={<CasesPage />} />
-							{/* Practice: every question in the bank, with search and filters (docs/practice-library.md) */}
+							{/* Practice: every question in the bank, with search and filters (docs/assessment/practice-library.md) */}
 							<Route path="/practice" element={<PracticeLibrary />} />
 							<Route path="/practice/:topicId" element={<TopicQuiz />} />
 							<Route path="/playground" element={<PlaygroundPage />} />

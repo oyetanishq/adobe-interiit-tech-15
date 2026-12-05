@@ -3,7 +3,7 @@
 Status: **built** (5 Dec 2026). Planned 3 Dec; section 0 says what was built and where it differs from the plan,
 which is kept below as written.
 
-> **Update, 4 Dec 2026 (docs/shared-skills.md):** the two SQL topics are now one shared topic,
+> **Update, 4 Dec 2026 (docs/roadmap/shared-skills.md):** the two SQL topics are now one shared topic,
 > `core_data.sql_querying`, for every domain. AI-ML's SQL questions and SDE's query-writing questions moved to it;
 > SDE keeps "Database systems and internals" (CS186) for indexes, transactions and storage. Both cases were built
 > anyway, on `core_data.sql_querying`: 18 chapters, three per level from each case.
@@ -455,7 +455,7 @@ The bank and mastery need nothing new. The story view needs:
 | **3. SDE case** | same for "The Placement Leak" + 1 written item | same |
 | **4. Story view** | `story` field, migration, `/api/practice/cases`, case board, chapter header | a student can play 1→9 in order; picking a chapter from a module check also works |
 | **5. Hints** | after a wrong run, code compares the sample result (row count, missing/extra columns, duplicates, NULLs) and picks the matching hint from `hints[]`; optionally `feedback.py` rewords it. Never the reference, never hidden data | hints never quote the reference (test); grading unchanged |
-| **6. Docs** | update `docs/question-bank.md` ("Added …" entry, counts) and `docs/mastery-checks.md` (rung-3 counts) | |
+| **6. Docs** | update `docs/assessment/question-bank.md` ("Added …" entry, counts) and `docs/assessment/mastery-checks.md` (rung-3 counts) | |
 
 Phases 1 and 2 should land together, so the AI-ML SQL topic never has an empty rung 3. Phase 1's removal of
 the broken INSERT item can land on its own straight away.

@@ -1,7 +1,7 @@
-"""Where to learn a module (strategy B14, docs/domain-roadmaps/README.md): every resource, the student's formats first.
+"""Where to learn a module (strategy B14, docs/roadmap/domain-roadmaps.md): every resource, the student's formats first.
 
 Nothing is hidden. The order is: formats the student picked first, then formats they said to avoid last, then
-resources from the student's own domain (a shared topic pools several domains' resources, docs/shared-skills.md),
+resources from the student's own domain (a shared topic pools several domains' resources, docs/roadmap/shared-skills.md),
 then the module's main resource, the link's confidence, a link over no link, and shorter first.
 """
 

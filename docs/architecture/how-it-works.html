@@ -165,7 +165,7 @@ td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
   T4 --&gt; R3
   R3 --&gt; O1 &amp; O2 &amp; O3 &amp; O4
   O1 -- "on accept" --&gt; P</pre></div><!--/M:dataflow-->
-<p class="loop">Facts are written once. The middle column is recomputed on every read and never stored, so a rule change or an admin correction is just a recompute. Diagram sources: <code>docs/architecture-diagrams.md</code>.</p>
+<p class="loop">Facts are written once. The middle column is recomputed on every read and never stored, so a rule change or an admin correction is just a recompute. Diagram sources: <code>docs/architecture/architecture-diagrams.md</code>.</p>
 
 <h2>The ground rules</h2>
 <div class="grid3">
@@ -283,7 +283,7 @@ td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 <div class="eng"><b>For engineers</b><code>answers.all_answers()</code> applies the rules on read; <code>answers.events()</code> turns counted answers into <code>answer</code> events. <code>engine.events()</code> = <code>learner_events</code> (started, finished, claim) + those answer events + <code>method</code> events. <code>score</code> rows still exist for history pages and the streak, but mastery doesn't read them. Plans are the one stored output: <code>save_plan</code> appends a version under a row lock.</div>
 
 <h2>2. How mastery is checked today</h2>
-<p><strong>Changed 3 Dec 2026:</strong> the quiz described below is replaced by <em>checks</em>, a ladder of multiple choice, a written answer and a hands-on task, with partial credit and a rule that a topic is mastered only after a written or hands-on answer at 70% or more. See <code>docs/mastery-checks.md</code>, section 9, for what was built.</p>
+<p><strong>Changed 3 Dec 2026:</strong> the quiz described below is replaced by <em>checks</em>, a ladder of multiple choice, a written answer and a hands-on task, with partial credit and a rule that a topic is mastered only after a written or hands-on answer at 70% or more. See <code>docs/assessment/mastery-checks.md</code>, section 9, for what was built.</p>
 <p>A student meets seven kinds of check. Four of them, the ones on the daily path, ask only multiple-choice questions. Written answers and hands-on tasks have their own graders, but the student reaches them from Practice or a timed set, not from the daily plan. Whatever the check, every answer goes through the same counting rules (section 1), and each counted answer becomes one step of the topic's estimate (section 3).</p>
 <!--M:assess--><div class="scroll mm"><pre class="mermaid">flowchart LR
   classDef st fill:#ffffff,stroke:#5b6170,color:#10131a
@@ -353,7 +353,7 @@ skill transfer      hands-on + written tasks passed, smoothed ≥ 0.65 (3 of 4)
                       or a timed skill quiz ≥ 70% where the skill has no task
 re-check            1 new MCQ, 7 · 14 · 28 days after mastery</code>
 <p>The <code>score</code> rows a quiz leaves (its percentage) feed the history pages and the streak only; mastery reads the counted answers.</p>
-<div class="eng"><b>Known limits, and the plan to fix them</b><p>Four right multiple-choice answers from a fresh start master a topic (0.53, 0.82, 0.948, 0.987), at any question level, so recognition alone can reach "mastered". Questions now follow the module's place in its topic, but a topic has only about 4 per level, so new questions run out (AI-ML is being filled to 8 per level). Partial marks on tasks are thrown away, there is no confidence signal, and the hands-on work a skill's transfer rule needs is never put in the daily plan. <code>docs/mastery-checks.md</code> plans the replacement: a check that climbs from MCQ to a written answer to a hands-on task, picks questions by level, uses partial credit, and requires one written or hands-on result before a topic counts as mastered.</p></div>
+<div class="eng"><b>Known limits, and the plan to fix them</b><p>Four right multiple-choice answers from a fresh start master a topic (0.53, 0.82, 0.948, 0.987), at any question level, so recognition alone can reach "mastered". Questions now follow the module's place in its topic, but a topic has only about 4 per level, so new questions run out (AI-ML is being filled to 8 per level). Partial marks on tasks are thrown away, there is no confidence signal, and the hands-on work a skill's transfer rule needs is never put in the daily plan. <code>docs/assessment/mastery-checks.md</code> plans the replacement: a check that climbs from MCQ to a written answer to a hands-on task, picks questions by level, uses partial credit, and requires one written or hands-on result before a topic counts as mastered.</p></div>
 <div class="eng"><b>For engineers</b><p>Quizzes: <code>routes/practice.py</code> (<code>start_quiz</code>, <code>quiz_answer</code>; length from <code>QUIZ_LENGTH</code>). Weekly check and re-checks: <code>routes/dashboard.py</code> (<code>WEEKLY_TOPICS</code>, <code>WEEKLY_QUESTIONS</code>, <code>WEEKLY_RECHECKS</code>, <code>weekly_answer</code>). Skill check: <code>diagnostic.py</code>. Tasks: <code>routes/practice.py</code> (<code>submit</code>, <code>resolve_attempt</code>, <code>written</code>) with <code>grader.py</code> and <code>llm.grade_written</code> → <code>score_checks</code>. Sets: <code>sets.py</code>. Counting: <code>answers.py</code>. Estimate and level: <code>roadmap/evidence.py</code> (<code>add_answer</code>, <code>level</code>). Skill rules: <code>mastery.py</code> (<code>skill_rules</code>).</p></div>
 
 <h2>3. How learning is measured: one topic</h2>
@@ -591,7 +591,7 @@ spread = max(0.05, standard deviation of those ratios ÷ pace)</code>
 <ul>
 <li>A fix for each weekly cause (fewer tasks, easier practice, swap the resource type, a smaller step), each re-checked after 7 days. Today the cause is detected and asked about, but nothing acts on it.</li>
 <li>Catch-up slots: filling only 80–85% of free time each week. Today there's a statistical buffer before the target date.</li>
-<li>A lighter restart (60% for 3 days) after a silent week, and postponed topics first. Planned in <code>docs/restart-and-postponed.md</code>.</li>
+<li>A lighter restart (60% for 3 days) after a silent week, and postponed topics first. Planned in <code>docs/roadmap/restart-and-postponed.md</code>.</li>
 <li>CGPA in the roadmap, editable course offering semesters, next-semester course recommendations with reasons, and advice drawn from semester patterns.</li>
 <li>A follow-up for a skipped check (ask again, then a morning warm-up), skipping an intro for a fast, strong student, an adaptive weekly test, and the student's own busy time shaping the roadmap.</li>
 </ul>

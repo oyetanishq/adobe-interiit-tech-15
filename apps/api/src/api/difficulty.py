@@ -1,4 +1,4 @@
-"""How hard each item is, and the chance a student answers it right (docs/mastery-checks.md, 2.3).
+"""How hard each item is, and the chance a student answers it right (docs/assessment/mastery-checks.md, 2.3).
 
 Every item has a difficulty b on the same scale as the student's ability θ = ln(p / (1 − p)):
 

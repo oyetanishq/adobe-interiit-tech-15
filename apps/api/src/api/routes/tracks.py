@@ -1,4 +1,4 @@
-"""The student's domain goal (docs/career-goals.md): their career goal and the tracks on top of it. See them, and
+"""The student's domain goal (docs/roadmap/career-goals.md): their career goal and the tracks on top of it. See them, and
 preview adding a track (at a depth), changing its depth, removing it, adding or removing a topic, or switching goal.
 
 A preview is the usual proposal card (tools.propose); the student accepts it with POST /api/me/proposals/{id}.

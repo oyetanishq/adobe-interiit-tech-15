@@ -45,7 +45,7 @@ def bkt(p: float, correct: bool, guess: float = GUESS["mcq"]) -> float:
 
 def guess_slip(kind: str, level: int | None = None, action: str | None = None) -> tuple[float, float]:
     """The chance of a right answer without knowing (guess) and of a wrong one despite knowing (slip), per item
-    (docs/mastery-checks.md, 2.4). An MCQ we know nothing about keeps the old 0.25 / 0.10."""
+    (docs/assessment/mastery-checks.md, 2.4). An MCQ we know nothing about keeps the old 0.25 / 0.10."""
     if kind == "practical":
         return 0.03, SLIP  # hidden tests almost never pass by luck
     if kind == "written":
@@ -94,7 +94,7 @@ class TopicState:
     lost: str | None = None  # why mastery was lost last time: recheck | low
     last_at: datetime | None = None
     # the "produce" rule: a topic the bank has written or hands-on items for is mastered only once one of them
-    # passed: a written answer at half its marks, a task at 70% (docs/mastery-checks.md, 2.4). False keeps the old rule.
+    # passed: a written answer at half its marks, a task at 70% (docs/assessment/mastery-checks.md, 2.4). False keeps the old rule.
     needs_produce: bool = False
     produced: bool = False
     shown: set[str] = field(default_factory=set)  # recognise | explain | do: kinds of answer that passed

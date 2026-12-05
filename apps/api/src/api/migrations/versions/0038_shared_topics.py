@@ -1,4 +1,4 @@
-"""Shared topics (docs/shared-skills.md): remember which set of merged ids has been applied to stored data.
+"""Shared topics (docs/roadmap/shared-skills.md): remember which set of merged ids has been applied to stored data.
 
 When topics from several domains are merged into one shared topic, rows saved before the merge still carry the
 old ids (answers, weekly checks, circle items, plans, goal ids). At startup api.shared_topics rewrites them to the

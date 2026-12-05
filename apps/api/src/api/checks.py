@@ -1,10 +1,10 @@
-"""A check: the ladder that replaces the quiz (docs/mastery-checks.md, 2.1).
+"""A check: the ladder that replaces the quiz (docs/assessment/mastery-checks.md, 2.1).
 
     Rung 1  RECOGNISE   an MCQ in the module's band           ~1 min    marked by code
     Rung 2  EXPLAIN     a written item                        4-6 min   the model ticks checks twice, code counts
     Rung 3  DO          a practical                           20+ min   the grader's hidden tests
 
-Which rungs a check reaches depends on its purpose (docs/mastery-checks.md, 4 and 8):
+Which rungs a check reaches depends on its purpose (docs/assessment/mastery-checks.md, 4 and 8):
 
     daily        rung 1 only: 3-4 MCQs in the module's band (the written answer comes once per module, at its end)
     checkpoint   the module's end: MCQs, then always one written item; the module is ticked only after it
@@ -14,7 +14,7 @@ Which rungs a check reaches depends on its purpose (docs/mastery-checks.md, 4 an
     prove        rung 3: one practical, 25-40 min (rung 2 when the topic has no task left)
     testout      rung 1 only: up to 6 MCQs on the topic up to the level a passed course's grade vouches for, 15 min. Passed with
                  70% right from 3 or more (testout_passed): the topic counts as known up to that level
-                 (docs/semester-and-roadmap.md, 3.3)
+                 (docs/roadmap/semester-and-roadmap.md, 3.3)
 
 A topic with an open misconception or an unverified hands-on pass starts on rung 2. After each MCQ the estimate
 moves (soft BKT, evidence.py); two right in a row with p >= CLIMB climbs to rung 2, p < STOP after two or more
@@ -191,7 +191,7 @@ def _over(state: dict[str, Any]) -> str:
 
 
 def advance(state: dict[str, Any]) -> None:
-    """After an answer: stay on the rung, climb, or end (docs/mastery-checks.md, 2.1 flow)."""
+    """After an answer: stay on the rung, climb, or end (docs/assessment/mastery-checks.md, 2.1 flow)."""
     last = state["asked"][-1]
     purpose = state["purpose"]
     if purpose == "recheck" or last["rung"] >= 2:

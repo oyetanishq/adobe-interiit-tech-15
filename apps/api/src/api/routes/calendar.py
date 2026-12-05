@@ -7,7 +7,7 @@ sleep routine.
   in recess, on no-class days or holidays, or in an exam week.
 - Roadmap work is planned by day, not at clock times, so it is listed per day (the page shows it above the hours).
 - The routine (sleep) is shown as protected time; it doesn't change the roadmap yet.
-- Study Together calls of the student's circles (docs/circle-video-calls/README.md) are read straight from the
+- Study Together calls of the student's circles (docs/community/circle-video-calls.md) are read straight from the
   circles' sessions, not copied into calendar_items, so edits, cancels and leaving a circle show at once. Their times
   are in the student's own timezone (the browser reports it; the server's when unknown).
 """

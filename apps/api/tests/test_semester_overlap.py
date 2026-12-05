@@ -1,4 +1,4 @@
-"""Semester courses and the roadmap (docs/semester-and-roadmap.md): a module a course teaches is studied once, in the
+"""Semester courses and the roadmap (docs/roadmap/semester-and-roadmap.md): a module a course teaches is studied once, in the
 course, and the term's courses run side by side to the mid-sem. Pure engine tests on the test catalogue, whose
 calendar has two terms: 2025-odd (teaching from 18 Jul, mid-sems 3-9 Sep, end-sems from 10 Nov) and 2025-even
 (from 19 Dec, mid-sems 9-13 Feb, end-sems from 22 Apr)."""

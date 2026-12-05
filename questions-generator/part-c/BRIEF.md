@@ -6,7 +6,7 @@ guide written now, before any interview runs. At interview time a language model
 the student's answer word for word as proof; code counts the points. So the checks you write ARE the rubric.
 
 Read these for context (do not edit them):
-- The design: docs/ai-interviewer.md (sections 2.2, 2.3, 3, 7)
+- The design: docs/assessment/ai-interviewer.md (sections 2.2, 2.3, 3, 7)
 - A complete, valid reference item: questions-generator/part-c/example-item.json
 - The validator's rules: apps/api/src/api/interview/items.py (function `check`)
 

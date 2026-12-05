@@ -1,5 +1,5 @@
 /**
- * The Tracks panel on My Journey (docs/career-goals.md): the student's career goal, why each of its topics is there,
+ * The Tracks panel on My Journey (docs/roadmap/career-goals.md): the student's career goal, why each of its topics is there,
  * switching goal, and the tracks they can add on top of it, at a depth (Basics, Working, Full), with the hours
  * each adds. Every change is a preview card, the buddy's own (Decision): nothing changes until "Apply change".
  */

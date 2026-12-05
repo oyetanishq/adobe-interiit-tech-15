@@ -1,5 +1,5 @@
 /**
- * A circle's library (docs/study-circles.md, "Circle Library"): links only (Drive, GitHub, videos…), no uploads.
+ * A circle's library (docs/community/study-circles.md, "Circle Library"): links only (Drive, GitHub, videos…), no uploads.
  * Filter by kind; the person who added a link, or the owner, can remove it.
  */
 import { useCallback, useEffect, useState } from "react";

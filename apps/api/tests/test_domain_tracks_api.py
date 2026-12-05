@@ -1,4 +1,4 @@
-"""Domain tracks through the app (docs/domain-roadmaps/README.md): add and remove a track with a preview card, the
+"""Domain tracks through the app (docs/roadmap/domain-roadmaps.md): add and remove a track with a preview card, the
 refusal when a topic is still needed, resources on Today, and the reset of a student on an old goal (0030).
 Needs the throwaway database (see conftest.py); skipped without it."""
 
@@ -70,7 +70,7 @@ def test_add_backend_then_take_it_out_again(sde_student: dict[str, Any]) -> None
 
 def test_a_topic_another_one_needs_cant_be_taken_out(sde_student: dict[str, Any]) -> None:
     c = sde_student["client"]
-    # SDE's own Python topic id, saved before it merged into the shared Python basics (docs/shared-skills.md): the
+    # SDE's own Python topic id, saved before it merged into the shared Python basics (docs/roadmap/shared-skills.md): the
     # old id still works, and the shared topic can't leave while SDE topics need it
     python = "sde_programming.python_core_programming"
     r = c.post("/api/me/tracks/preview", json={"op": "remove_topic", "ref": python})

@@ -118,7 +118,7 @@ function CourseCard({ course }: { course: TermCourse }) {
 }
 
 /** The course's modules, before and after the mid-sem: the roadmap studies the term's courses side by side, each due
- * the day before its half's exams (docs/semester-and-roadmap.md) */
+ * the day before its half's exams (docs/roadmap/semester-and-roadmap.md) */
 function Study({ study }: { study: CourseStudy }) {
 	const halves = (["before", "after"] as const).filter((half) => study[half].modules > 0);
 	if (!halves.length) return null;

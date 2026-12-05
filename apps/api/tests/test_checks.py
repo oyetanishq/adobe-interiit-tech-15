@@ -1,4 +1,4 @@
-"""Checks (api/checks.py, api/routes/checks.py; docs/mastery-checks.md 2.1-2.7).
+"""Checks (api/checks.py, api/routes/checks.py; docs/assessment/mastery-checks.md 2.1-2.7).
 
 The ladder runs on the fixture bank without a database; the routes run against the throwaway database (skipped
 without one, see conftest.py)."""

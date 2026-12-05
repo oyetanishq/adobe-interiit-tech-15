@@ -1,4 +1,4 @@
-"""Study Circles (docs/study-circles.md).
+"""Study Circles (docs/community/study-circles.md).
 
 - Your circles, invitations to you, your requests to join, and Discover (open circles, best match first).
 - A circle: its members and what each can help with, the feed (messages and doubts with reply threads), the

@@ -1,5 +1,5 @@
 /**
- * Interview Studio's API (apps/api/src/api/routes/interview.py, docs/ai-interviewer.md): five kinds of mock
+ * Interview Studio's API (apps/api/src/api/routes/interview.py, docs/assessment/ai-interviewer.md): five kinds of mock
  * interview, each question marked against a guide written before any interview ran. The page never sees a guide,
  * an answer key or a follow-up before it is asked.
  */

@@ -51,7 +51,7 @@ tables:
     columns:
       ip_prefix: the first three parts of the lab's IP addresses, such as 10.52.4
       lab_name: the lab's name
-# The case room (docs/sql-game/sql-case-room.md, section 3). `after` is the chapter whose solve reveals a piece
+# The case room (docs/assessment/sql-game/sql-case-room.md, section 3). `after` is the chapter whose solve reveals a piece
 # (0 = known from the start, "v" = once the case is closed). Every fact, number and time below is planted in
 # world.py and the same in the sample and hidden worlds.
 setting: Campus

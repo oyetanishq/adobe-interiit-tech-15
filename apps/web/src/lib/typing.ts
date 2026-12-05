@@ -1,5 +1,5 @@
 /**
- * How a written answer was entered (docs/mastery-checks.md, 2.7): the share of it that was pasted in, and the
+ * How a written answer was entered (docs/assessment/mastery-checks.md, 2.7): the share of it that was pasted in, and the
  * steady typing speed. The server decides from these whether the answer counts (api/answers.py `pasted`); the
  * student is never blocked.
  */

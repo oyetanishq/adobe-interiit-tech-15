@@ -1,4 +1,4 @@
-"""Career goals with add-on tracks (docs/career-goals.md): pure engine tests on the four domains' goals.json."""
+"""Career goals with add-on tracks (docs/roadmap/career-goals.md): pure engine tests on the four domains' goals.json."""
 
 from __future__ import annotations
 
@@ -53,7 +53,7 @@ def test_a_goal_targets_take_their_importance_and_what_they_need_comes_with_them
 
 
 def test_the_example_goal_brings_topics_in_from_tracks_skills_and_single_topics_less_the_excluded() -> None:
-    """The goals.json example in docs/career-goals.md (decision 1)."""
+    """The goals.json example in docs/roadmap/career-goals.md (decision 1)."""
     d = kb().domains["aiml"]
     g = Goal(
         "example", "Data scientist", "",

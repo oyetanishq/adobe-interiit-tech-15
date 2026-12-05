@@ -484,7 +484,7 @@ def ask_clarify(db: Conn, user_id: int, session_id: int, message: str, g: intent
 
 def _current_ids(args: Any) -> Any:
     """Tool arguments with any merged topic or module id (from an older message) replaced by its current id
-    (docs/shared-skills.md). Other values are left as they are."""
+    (docs/roadmap/shared-skills.md). Other values are left as they are."""
     aliases = engine.kb().aliases
     if not aliases:
         return args

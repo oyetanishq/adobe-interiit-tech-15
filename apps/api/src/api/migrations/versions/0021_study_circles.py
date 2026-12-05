@@ -1,4 +1,4 @@
-"""Study Circles (docs/study-circles.md): small groups of 3 to 6 students who help each other
+"""Study Circles (docs/community/study-circles.md): small groups of 3 to 6 students who help each other
 
 - circles: a group's name, what it is about, its goal, its size and whether it is open (listed in Discover) or
   private (invite only). color picks the circle's accent on the page.

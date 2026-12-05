@@ -1254,7 +1254,7 @@
 .fork-map .journey-focus { position: relative; display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; background: light-dark(#eef4ff, #1c2433); font-size: 12px; }
 .fork-map .journey-focus-card { margin-top: 10px; }
 
-/* Career goal + add-ons (docs/career-goals.md) */
+/* Career goal + add-ons (docs/roadmap/career-goals.md) */
 .fork-map .journey-goal-actions { display: flex; gap: 8px; margin: 2px 0 6px; }
 .fork-map .journey-tracks-list li.is-choosing { flex-wrap: wrap; }
 .fork-map .journey-track-buttons { display: flex; flex: none; gap: 6px; }

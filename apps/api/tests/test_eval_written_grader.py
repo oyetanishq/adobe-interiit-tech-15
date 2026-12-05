@@ -1,4 +1,4 @@
-"""The marking test's counting (scripts/eval_written_grader.py; docs/mastery-checks.md 3), on replies made here from
+"""The marking test's counting (scripts/eval_written_grader.py; docs/assessment/mastery-checks.md 3), on replies made here from
 the examples' known ticks, so no model is called. Real replies are recorded with --live --record and replayed the
 same way."""
 

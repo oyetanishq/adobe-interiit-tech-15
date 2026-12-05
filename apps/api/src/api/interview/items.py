@@ -62,7 +62,7 @@ ROUNDS: dict[str, str] = {
 }
 TEMPLATE_ROUNDS = {"resume", "jd", "explain"}
 
-# The selection formats an opportunity's type maps to (docs/ai-interviewer.md, 3.4)
+# The selection formats an opportunity's type maps to (docs/assessment/ai-interviewer.md, 3.4)
 FORMATS: dict[str, str] = {
     "proposal_pitch": "Proposal pitch",
     "timed_screen": "Timed coding screen",
@@ -153,7 +153,7 @@ def _slots_in(it: dict[str, Any]) -> set[str]:
 
 
 def check(it: dict[str, Any]) -> list[str]:
-    """Why an item can't go in the seed (empty when it can). The rules of docs/ai-interviewer.md, section 7."""
+    """Why an item can't go in the seed (empty when it can). The rules of docs/assessment/ai-interviewer.md, section 7."""
     e: list[str] = []
     rnd = it.get("round")
     if rnd not in ROUNDS:

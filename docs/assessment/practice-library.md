@@ -45,7 +45,7 @@ From `data/kb/questions/*.jsonl` (5 Dec 2026):
 | Hands-on | 733 | 512 coding tasks (C++ and/or Python; 307 of them CSES problems in SDE's DSA topics), 203 notebooks, 18 SQL story chapters |
 | **All** | **4,132** | Levels: 1,146 at level 1, 1,459 at level 2, 1,527 at level 3 |
 
-By domain: AI-ML 2,790, SDE 623, CBF 312, Chemical 312, shared core topics 95 (docs/shared-skills.md).
+By domain: AI-ML 2,790, SDE 623, CBF 312, Chemical 312, shared core topics 95 (docs/roadmap/shared-skills.md).
 
 Use `level` (1–3) for the level filter. The free-text `difficulty` field is empty on 3,399 items.
 
@@ -57,7 +57,7 @@ the SQL cases have their own list (`/practice/cases`). `/practice` itself redire
 ## 2. The one rule that shapes the page: a check needs questions the student hasn't seen
 
 Only a first answer counts as evidence, and checks pick **items the student has never seen**
-(docs/mastery-checks.md §2.1, §2.3). That is why MCQs are served only inside a check today, never one by one:
+(docs/assessment/mastery-checks.md §2.1, §2.3). That is why MCQs are served only inside a check today, never one by one:
 `GET /api/me/questions/{id}` refuses an MCQ.
 
 If the library let a student open any MCQ:
@@ -135,7 +135,7 @@ student's last result, and the action from the table in section 2. 50 rows a pag
 - With My goal on and nothing in the goal: "Your goal has no questions yet. Show all topics."
 
 **SQL story chapters** open where the topic task list opens them today, `/practice/q/<id>`, whose strip links to
-the case. Once the case room (docs/sql-game/sql-case-room.md) lands, they open there.
+the case. Once the case room (docs/assessment/sql-game/sql-case-room.md) lands, they open there.
 
 ## 4. API
 
@@ -227,7 +227,7 @@ item.
 
 **Docs, when built**
 - This file: status to built, and what differs from the plan.
-- `docs/question-bank.md`: a line under "What is in it" and the new files under "Files".
+- `docs/assessment/question-bank.md`: a line under "What is in it" and the new files under "Files".
 
 ## 6. Phases
 
@@ -274,9 +274,9 @@ item.
 
 ## 8. What this does not change
 
-- Which answers count, and how checks pick their questions (`api/answers.py`, `api/checks.py`, docs/mastery-checks.md).
+- Which answers count, and how checks pick their questions (`api/answers.py`, `api/checks.py`, docs/assessment/mastery-checks.md).
 - The grader, the question pages' editors and submit flow, the SQL case list and the case room.
-- The question bank and its seed (docs/question-bank.md). The page reads what is there.
+- The question bank and its seed (docs/assessment/question-bank.md). The page reads what is there.
 
 ## 9. As built (5 Dec 2026)
 

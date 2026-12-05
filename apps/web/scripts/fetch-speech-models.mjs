@@ -1,5 +1,5 @@
-// Puts what in-browser speech needs under public/, so the app serves it itself (docs/circle-video-calls/README.md,
-// docs/ai-interviewer.md):
+// Puts what in-browser speech needs under public/, so the app serves it itself (docs/community/circle-video-calls.md,
+// docs/assessment/ai-interviewer.md):
 //   public/models/moonshine-base-ONNX/   speech to text (onnx-community/moonshine-base-ONNX on Hugging Face)
 //   public/models/silero-vad/            the speech detector (onnx-community/silero-vad)
 //   public/models/phonon-31m-en/         the interviewer's voice: text to speech (gradium/phonon-31m-en, Apache 2.0)

@@ -1,4 +1,4 @@
-"""Shared topics against the database (docs/shared-skills.md, 3.2): rows saved before a merge move to the new ids
+"""Shared topics against the database (docs/roadmap/shared-skills.md, 3.2): rows saved before a merge move to the new ids
 at startup, once per set of aliases. Skipped without TEST_DATABASE_URL (see conftest.py)."""
 
 from __future__ import annotations

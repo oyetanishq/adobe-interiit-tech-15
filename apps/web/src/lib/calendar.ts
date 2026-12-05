@@ -33,7 +33,7 @@ export interface CalendarItem {
 	notes: string;
 }
 
-/** A Study Together call of one of the student's circles (routes/calendar.py, docs/circle-video-calls) */
+/** A Study Together call of one of the student's circles (routes/calendar.py, docs/community/circle-video-calls.md) */
 export interface CircleCall {
 	id: number;
 	circle_id: number;

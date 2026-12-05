@@ -16,7 +16,7 @@ ENV VITE_API_URL=$VITE_API_URL
 COPY . .
 # In-browser speech: captions for Study Together calls and Interview Studio's answers (Moonshine, Silero VAD and the
 # ONNX runtime, ~70 MB), and the interviewer's voice (Phonon 31m and one speaker, ~65 MB), served by this
-# image so the browser never fetches them from Hugging Face or a CDN (docs/circle-video-calls/README.md). Kept if
+# image so the browser never fetches them from Hugging Face or a CDN (docs/community/circle-video-calls.md). Kept if
 # already in public/.
 RUN node scripts/fetch-speech-models.mjs
 RUN pnpm run build

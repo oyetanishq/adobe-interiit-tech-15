@@ -1,5 +1,5 @@
 /**
- * The bell, top right: what the buddy says first (docs/proactive-buddy.md). A nudge tells you something, a question
+ * The bell, top right: what the buddy says first (docs/community/proactive-buddy.md). A nudge tells you something, a question
  * has one-tap answers, and a suggestion's answer makes the same preview card the chat makes (nothing changes until
  * "Apply change"). "Reply in chat" starts a conversation that opens with the buddy's message.
  * Checks for new ones every minute while the page is visible; opening the bell marks them read.

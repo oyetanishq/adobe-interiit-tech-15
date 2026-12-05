@@ -1,4 +1,4 @@
-"""Study Together: a circle's scheduled video calls (docs/circle-video-calls/README.md).
+"""Study Together: a circle's scheduled video calls (docs/community/circle-video-calls.md).
 
 - circle_sessions: a call a member scheduled for the circle. status: scheduled, live (someone joined), ended, or
   cancelled (kept so members see it was called off). transcript_on lets the creator turn transcripts off for a call.

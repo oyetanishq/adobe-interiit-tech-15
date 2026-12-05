@@ -1,4 +1,4 @@
-"""SQL story cases (docs/sql-game/sql-story-questions.md): what a student sees of a chapter, the case board, the hints
+"""SQL story cases (docs/assessment/sql-game/sql-story-questions.md): what a student sees of a chapter, the case board, the hints
 after a wrong run, and the offline validator that every chapter must pass before it reaches the seed."""
 
 from __future__ import annotations

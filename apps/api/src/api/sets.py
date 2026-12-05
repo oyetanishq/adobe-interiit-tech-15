@@ -51,7 +51,7 @@ GOAL_BARS: dict[str, list[dict[str, Any]]] = {
         {"tasks": "dwsim", "need": 2, "label": "Two DWSIM tasks passed"},
     ],
 }
-# a domain goal (docs/domain-roadmaps) takes its domain's bars, whatever tracks it has
+# a domain goal (docs/roadmap/domain-roadmaps.md) takes its domain's bars, whatever tracks it has
 GOAL_BARS["sde"] = GOAL_BARS["sde_entry_level"]
 GOAL_BARS["chemical"] = GOAL_BARS["chemical_core_graduate_trainee"]
 DEFAULT_BARS = [{"kind": "mixed_set", "need": 2, "label": "Two timed mixed sets passed"}]

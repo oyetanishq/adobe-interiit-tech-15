@@ -1,4 +1,4 @@
-# The grader with the question seed at /questions (data/kb/questions, docs/question-bank.md). The grader makes
+# The grader with the question seed at /questions (data/kb/questions, docs/assessment/question-bank.md). The grader makes
 # no outside calls; it unpacks the seed's practicals into challenge folders at startup. Locally compose mounts the
 # seed instead. Build context: data/kb/questions.
 ARG BASE

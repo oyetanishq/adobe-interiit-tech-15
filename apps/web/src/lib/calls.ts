@@ -1,5 +1,5 @@
 /**
- * Study Together: a circle's scheduled video calls (routes/circle_calls.py, docs/circle-video-calls/README.md).
+ * Study Together: a circle's scheduled video calls (routes/circle_calls.py, docs/community/circle-video-calls.md).
  * Types, API calls, and the small time helpers the session cards and the call page share.
  */
 import { BASE_URL, request } from "@/lib/api";

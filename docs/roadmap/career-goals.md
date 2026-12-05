@@ -1,7 +1,7 @@
 # Career goals: pick a goal, add tracks as add-ons
 
-Built on 5 Dec 2026 (see "What was built" at the end). It builds on `docs/domain-roadmaps/README.md` (domains and
-tracks) and `docs/shared-skills.md` (the shared `core/` folder). The goals and tracks are drafts for review.
+Built on 5 Dec 2026 (see "What was built" at the end). It builds on `docs/roadmap/domain-roadmaps.md` (domains and
+tracks) and `docs/roadmap/shared-skills.md` (the shared `core/` folder). The goals and tracks are drafts for review.
 
 ## What we want
 
@@ -397,7 +397,7 @@ growth, Systems and OS, and Defensive security.
 | 5 | **Onboarding UI**: `domain-detail` becomes the goal picker, and `career-compare` compares two goals. Update `flow.ts` (`SCREENS`, `PERCENT`, `PHASE`, Back) and the API's `SCREENS` | A new student gets a Data scientist roadmap in under 2 min. Clicked through at 1440×900 and on mobile |
 | 6 | **My Journey + Buddy**: header with goal and "Change goal", suggested add-ons, coverage labels, the depth choice, "Go deeper", the "why" on topics. `add_track(depth)`, `list_goals`, and `list_tracks` with coverage | Adding NLP at Basics shows the right hours, previews, applies, and new islands appear. Saying "add basic NLP" in chat gives the same card |
 | 7 | **Seed students** (section above): `seed_goals.py`, new plan versions, checks | 16 students on goals, 4 on old ids. `uv run python -m api.seed --reset` loads, `verify` passes for all 20, and Home and My Journey load for each |
-| 8 | **Docs**: `docs/domain-roadmaps/README.md` (Goal variants section), `apps/api/src/api/roadmap/README.md` (the Goals row of its data table), and the how-it-works pages | Docs describe what is built |
+| 8 | **Docs**: `docs/roadmap/domain-roadmaps.md` (Goal variants section), `apps/api/src/api/roadmap/README.md` (the Goals row of its data table), and the how-it-works pages | Docs describe what is built |
 
 Order: 0 and 1 together (the report feeds the review), then 2 → 3 → 4. Then 5, 6 and 7 can run in parallel,
 and 8 comes last.

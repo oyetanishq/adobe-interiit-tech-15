@@ -1,4 +1,4 @@
-"""One clock: the app runs on the real date (docs/one-clock.md).
+"""One clock: the app runs on the real date (docs/roadmap/one-clock.md).
 
 Drops the demo clock's per-student offset. Every student's "today" is the real date from now on.
 

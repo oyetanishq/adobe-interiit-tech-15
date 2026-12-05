@@ -1,5 +1,5 @@
 /**
- * Interview Studio (docs/ai-interviewer.md): choose a kind of mock interview and start it. A resume or job
+ * Interview Studio (docs/assessment/ai-interviewer.md): choose a kind of mock interview and start it. A resume or job
  * description is read first and shown back to be checked (pages/interview-studio/session.tsx). The DSA round is
  * chosen here, topic by topic, level and time: the student's estimates play no part in it. Past interviews are
  * listed under, each with its report. Styled by styles/interview.css and the fork page look.

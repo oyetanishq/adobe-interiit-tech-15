@@ -107,7 +107,7 @@ export function preferenceOptions(kind: "learning" | "practice", domain: string)
 /** The template direction that matches one of our goals. */
 export function domainFor(goalId: string | null | undefined): string {
 	if (!goalId) return "sde";
-	// a domain goal is "<domain>:<tracks>" (docs/domain-roadmaps); the old goal ids are still understood
+	// a domain goal is "<domain>:<tracks>" (docs/roadmap/domain-roadmaps.md); the old goal ids are still understood
 	const domain = goalId.split(":")[0];
 	const byDomain: Record<string, string> = { sde: "sde", aiml: "ai", cbf: "biz", chemical: "core" };
 	if (byDomain[domain]) return byDomain[domain];

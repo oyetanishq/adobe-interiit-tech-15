@@ -1,6 +1,6 @@
 /**
- * One study circle (docs/study-circles.md): the header with its seat ring, and four tabs: Feed (messages and doubts,
- * live), Skill Exchange, Library, and Study Together (planned video calls, docs/circle-video-calls/README.md). People (members, requests, invites, block,
+ * One study circle (docs/community/study-circles.md): the header with its seat ring, and four tabs: Feed (messages and doubts,
+ * live), Skill Exchange, Library, and Study Together (planned video calls, docs/community/circle-video-calls.md). People (members, requests, invites, block,
  * report, leave) and Settings (owner) open in dialogs. The live socket's events are handed to the open tab.
  */
 import { useCallback, useEffect, useRef, useState } from "react";

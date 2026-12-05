@@ -1,4 +1,4 @@
-"""Hints on a coding problem in an interview (docs/ai-interviewer.md, "Hints").
+"""Hints on a coding problem in an interview (docs/assessment/ai-interviewer.md, "Hints").
 
 The student asks (out loud or with the button) and the model writes the hint then, from the problem, its reference
 solution, the hints already given and the student's code as it stands, so it can point at what they are doing. Code

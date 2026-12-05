@@ -68,7 +68,7 @@ def goals_catalogue() -> list[dict[str, Any]]:
                     for g in skills
                 ],
                 "first_experiment": first_experiment(v.variant_id),
-                # a domain goal (docs/domain-roadmaps): the domain, the tracks to pick from, and whether the bank
+                # a domain goal (docs/roadmap/domain-roadmaps.md): the domain, the tracks to pick from, and whether the bank
                 # has questions for a skill check (with none, onboarding skips the check)
                 **_domain_fields(v.variant_id),
                 "has_check": any(bank.topic_questions(t, "mcq") for t in needed_topics(v.variant_id)),
@@ -78,7 +78,7 @@ def goals_catalogue() -> list[dict[str, Any]]:
 
 
 def _domain_fields(variant_id: str) -> dict[str, Any]:
-    """A domain goal's card (docs/career-goals.md): its domain, whether it is a career goal or Just the basics, its
+    """A domain goal's card (docs/roadmap/career-goals.md): its domain, whether it is a career goal or Just the basics, its
     hours, and the tracks a student can add on top later (career goals: the suggested ones first)."""
     info = domain_goal.summary(variant_id)
     if info is None:

@@ -1,4 +1,4 @@
-"""Domain goals made of tracks (docs/domain-roadmaps/README.md): pure engine tests on the four generated domains."""
+"""Domain goals made of tracks (docs/roadmap/domain-roadmaps.md): pure engine tests on the four generated domains."""
 
 from __future__ import annotations
 
@@ -21,7 +21,7 @@ BACKEND = "sde:foundations+backend"
 
 def topic(domain: str, skill: str) -> str:
     """A graph skill's topic id in the engine (its area prefix is found, not spelled out). A skill merged into a
-    shared topic (docs/shared-skills.md) resolves to that topic through its alias."""
+    shared topic (docs/roadmap/shared-skills.md) resolves to that topic through its alias."""
     found = next((t for t, d in kb().topic_domain.items() if d == domain and t.endswith(f".{skill}")), None)
     if found is not None:
         return found

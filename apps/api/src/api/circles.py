@@ -1,4 +1,4 @@
-"""Study Circles (docs/study-circles.md): what a student can help with and needs help with, how Discover ranks
+"""Study Circles (docs/community/study-circles.md): what a student can help with and needs help with, how Discover ranks
 open circles, and the live events a circle's open pages receive.
 
 A skill item is a key, "topic:<topic_id>" or "course:<course_id>":
@@ -140,7 +140,7 @@ def first_name(name: str) -> str:
 
 
 def near(key: str) -> set[str]:
-    """Skill items close to this one: the topics kb.related lists for a topic key (docs/shared-skills.md).
+    """Skill items close to this one: the topics kb.related lists for a topic key (docs/roadmap/shared-skills.md).
     A course key has none."""
     kind, _, ident = key.partition(":")
     if kind != "topic":

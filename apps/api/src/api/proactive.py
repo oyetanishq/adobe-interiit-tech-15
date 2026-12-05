@@ -1,4 +1,4 @@
-"""The proactive buddy (docs/proactive-buddy.md): the buddy speaks first, through the bell.
+"""The proactive buddy (docs/community/proactive-buddy.md): the buddy speaks first, through the bell.
 
 Plain code decides *when* (the triggers below read signals the app already computes); the AI only writes *what
 to say*, from the trigger's facts and the student's memory. If the AI is off or fails, a fixed line is used.

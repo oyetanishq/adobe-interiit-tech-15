@@ -1,4 +1,4 @@
-"""Our own LiveKit server, for Study Together calls (docs/circle-video-calls/README.md).
+"""Our own LiveKit server, for Study Together calls (docs/community/circle-video-calls.md).
 
 Three small things, without the LiveKit SDK (it would add aiohttp and protobuf for three calls):
 - access tokens: a JWT signed with the API secret (HS256), which says who may join which room and what they may send;

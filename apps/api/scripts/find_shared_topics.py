@@ -1,4 +1,4 @@
-"""List topics in different domains that look like the same skill (docs/shared-skills.md, section 4).
+"""List topics in different domains that look like the same skill (docs/roadmap/shared-skills.md, section 4).
 
 Reads every domain folder in data/kb/domains (except `core`) and compares each topic with every topic of
 the *other* domains. A pair is scored on three things:

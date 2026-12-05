@@ -1,5 +1,5 @@
 /**
- * Study Circles (routes/circles.py, docs/study-circles.md): types, API calls, and the live connection that keeps an
+ * Study Circles (routes/circles.py, docs/community/study-circles.md): types, API calls, and the live connection that keeps an
  * open circle up to date. Changes are always sent with the API; the socket only brings other people's changes in.
  */
 import { useEffect, useRef, useState } from "react";
@@ -60,7 +60,7 @@ export interface CircleSummary {
 }
 
 export interface Reason {
-	/** close: a member knows a topic close to one you need (related topics, docs/shared-skills.md) */
+	/** close: a member knows a topic close to one you need (related topics, docs/roadmap/shared-skills.md) */
 	kind: "helps_you" | "you_help" | "close" | "semester";
 	text: string;
 }

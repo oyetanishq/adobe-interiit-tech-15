@@ -12,7 +12,7 @@ Every number in this section comes from running the engine on the test catalogue
 (`apps/api/tests/fixtures/old-catalogue`: the original SDE catalogue, kept for the engine tests) with the
 sample student `S001` on 4 August 2025, and `tests/test_roadmap_readme.py` checks them, so an engine change
 that moves one fails a test. The shipped seed now holds the four domains instead, with their career
-goals and tracks (`docs/career-goals.md`, `docs/domain-roadmaps/README.md`); the engine runs them the same way. `S001` (seeded in the app as `S1001`) is made up: a third-year chemical engineering student in
+goals and tracks (`docs/roadmap/career-goals.md`, `docs/roadmap/domain-roadmaps.md`); the engine runs them the same way. `S001` (seeded in the app as `S1001`) is made up: a third-year chemical engineering student in
 semester 5 who wants an entry-level software role by 31 March 2026, with 3 hours of self-study
 on a teaching day and 5 on a free day.
 
@@ -58,7 +58,7 @@ it, and an edge between topics attaches to the first module of the later topic.
 log every time. `S001` has no events yet, only grades. The B in Computer Programming makes the four
 topics that course covers provisional: a grade is a starting point, not mastery. The bank has questions on all
 four, so each is booked for a short test-out check instead of being studied again (`testing`,
-docs/semester-and-roadmap.md). (The other strong grades do the same for the chemical engineering topics their
+docs/roadmap/semester-and-roadmap.md). (The other strong grades do the same for the chemical engineering topics their
 courses cover, which this goal does not need.)
 
 ```
@@ -100,7 +100,7 @@ while it is undecided.
 2025-even  semester 6   61 credits
 ```
 
-A module a course teaches belongs to that course (`coverage.py`, docs/semester-and-roadmap.md). A course teaches
+A module a course teaches belongs to that course (`coverage.py`, docs/roadmap/semester-and-roadmap.md). A course teaches
 the modules of its topics (`course_topics.csv`) up to the level listed there, in study order, split at the
 mid-sem: the first part before it, in proportion to the teaching days before it (47% in 2025-odd), the rest after.
 Each module is due the day before its half's exams. The courses looked at are this term's and every later one;
@@ -411,7 +411,7 @@ term is the next semester. Optional fields: `honours: true` adds the honours pro
 | `focus` | a topic id, optional | Study this topic, and what it needs first, before the rest (step 5). Never cut by compress |
 | `course_halves` | `{course_id: {module_id: "before" \| "after"}}` | The student's own split of a course's modules at the mid-sem (`coverage.split`), in place of the split by teaching days: the module is due before that half's exams. Written by an accepted `move_course_module` card (`api/tools.py`) |
 | `include_semester` | bool, default `true` | `false`: no semester work at all, every minute goes to the goal. The roadmap carries `"include_semester": false` |
-| `extra_tasks` | `[{"id", "topic_id", "title", "minutes", "after_module"?}]` | Placed as goal work, never cut by compress: after `after_module` if it is in the roadmap, else after the last entry of its topic, else after the last entry of an earlier topic of the same skill, else first. Entry: `{"kind": "extra", "task_id", "topic_id", "title", "minutes"}`. The roadmap lists them in `extra_tasks` with first and last day. A `finished` event with `task_id` removes one. The planner adds its own "prove it" tasks (`prove:<topic>:<n>`, `build.prove_tasks`, docs/mastery-checks.md 9.2) and test-out checks (`testout:<topic>`, `build.testout_tasks`, marked `first`: they go at the start) to these before placing them, and `verify` adds the same ones |
+| `extra_tasks` | `[{"id", "topic_id", "title", "minutes", "after_module"?}]` | Placed as goal work, never cut by compress: after `after_module` if it is in the roadmap, else after the last entry of its topic, else after the last entry of an earlier topic of the same skill, else first. Entry: `{"kind": "extra", "task_id", "topic_id", "title", "minutes"}`. The roadmap lists them in `extra_tasks` with first and last day. A `finished` event with `task_id` removes one. The planner adds its own "prove it" tasks (`prove:<topic>:<n>`, `build.prove_tasks`, docs/assessment/mastery-checks.md 9.2) and test-out checks (`testout:<topic>`, `build.testout_tasks`, marked `first`: they go at the start) to these before placing them, and `verify` adds the same ones |
 
 Bad values raise `KBError` with code `BAD_HOURS`, `BAD_BREAK`, `BAD_TASK`, `BAD_MINUTES`, `UNKNOWN_TOPIC` or
 `UNKNOWN_MODULE`. `verify` also checks that break days are empty, no semester work is placed when courses are off,
@@ -456,7 +456,7 @@ student as fact yet. This is the shipped seed (`data/kb/`), not the test catalog
 | Data | State |
 | --- | --- |
 | Domains, skills, topics | 4 domains (aiml, cbf, chemical, sde) with 67 skills and 340 topics, generated from the skill graphs (`scripts/skill_graph_to_seed.py`) |
-| Goals | Per domain its career goals (18 in all, `goals.json`, from goals-to-modules by `scripts/goals_to_seed.py`) and "Just the basics", its always-on Foundations track; the student adds tracks on top (10 or 11 per domain), at Basics, Working or Full (`docs/career-goals.md`). Goals and tracks are drafts for review; a goal's topic takes the importance its source gave it, and an add-on is at most SHOULD |
+| Goals | Per domain its career goals (18 in all, `goals.json`, from goals-to-modules by `scripts/goals_to_seed.py`) and "Just the basics", its always-on Foundations track; the student adds tracks on top (10 or 11 per domain), at Basics, Working or Full (`docs/roadmap/career-goals.md`). Goals and tracks are drafts for review; a goal's topic takes the importance its source gave it, and an add-on is at most SHOULD |
 | Modules | 1,476, from the sources each domain's graph lists |
 | Prerequisite edges | 228 between topics, generated with the graphs, not reviewed |
 | Calendar | The 2025-26 calendars, with the institute's name and fest names removed. 2026-27 to 2028-29 are assumed: drafted from 2025-26, each later year's recess moved around Dussehra or Holi. Holidays: 2027's are the government's official list (DoPT, 16 July 2026), 2028's and early 2029's are projected from public holiday calendars, with moon-sighting dates marked tentative |

@@ -1,4 +1,4 @@
-"""Interview Studio (api/interview, docs/ai-interviewer.md): five kinds of mock interview, marked against guides
+"""Interview Studio (api/interview, docs/assessment/ai-interviewer.md): five kinds of mock interview, marked against guides
 written before any interview runs.
 
     GET    /api/me/interview                                  modes, tracks, opportunities, past interviews

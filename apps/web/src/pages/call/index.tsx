@@ -1,5 +1,5 @@
 /**
- * A Study Together call (docs/circle-video-calls/README.md), full window. Loaded only when opened (React.lazy), so
+ * A Study Together call (docs/community/circle-video-calls.md), full window. Loaded only when opened (React.lazy), so
  * the rest of the app doesn't carry LiveKit or speech to text.
  *
  * 1. Before joining: camera preview, devices, mic level, and "Transcribe my voice" (off until the person turns it on).

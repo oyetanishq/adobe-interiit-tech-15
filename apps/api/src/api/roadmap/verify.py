@@ -347,7 +347,7 @@ def _goal_date(plan: dict, info: dict, hard: date) -> date:
 
 
 def _check_courses(kb: KB, profile: dict, plan: dict, state, booked: dict, mine: dict, course_pieces: dict, first: dict, today: date) -> list[str]:
-    """The owner rule (docs/semester-and-roadmap.md): a module is studied once. A course's module is placed in the
+    """The owner rule (docs/roadmap/semester-and-roadmap.md): a module is studied once. A course's module is placed in the
     first course that teaches it, inside that course's term, by its due date (or reported short), in full; it is not
     done already and not on the goal side too. What the roadmap lists as booked, a course teaches before the goal's date."""
     problems: list[str] = []

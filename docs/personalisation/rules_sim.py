@@ -11,7 +11,7 @@ Three kinds of student answer 4-option multiple-choice questions on one topic:
   - a learner, who starts not knowing and learns with probability 0.10 after each question
 Slip and learn rates are the handoff's (F-011). The true guess rate is 0.25, whatever the rule assumes.
 
-The second part (`checks`, docs/mastery-checks.md section 7) compares today's quiz with the new check on three
+The second part (`checks`, docs/assessment/mastery-checks.md section 7) compares today's quiz with the new check on three
 made-up students (beginner, intermediate, strong) whose real skill we set: answers come from an item-response model
 with the bank's levels, so an easy question is easy to get right without the skill. It counts false mastery (marked
 mastered while the real skill is under 0.6; goal under 5%) and the items and minutes the strong student needs
@@ -240,7 +240,7 @@ def new_check(skill: float, rng: random.Random, budget: int = 10) -> tuple[int |
 
 
 def checks() -> None:
-    print("\nChecks against today's quiz (docs/mastery-checks.md, section 7)")
+    print("\nChecks against today's quiz (docs/assessment/mastery-checks.md, section 7)")
     print(f"{'student':<13} {'flow':<13} | mastered  false mastery | median items  median minutes")
     for kind, (lo, hi) in STUDENT_KINDS.items():
         for name, flow in (("today's quiz", old_quiz), ("check", new_check)):

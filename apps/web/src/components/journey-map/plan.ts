@@ -24,7 +24,7 @@ export type PlanModule = {
 	/**
 	 * A student's live roadmap also has tests on the route, and "known" modules: done, never scheduled, because
 	 * their answers already show them (Mastery), and "course" modules: a college course teaches them before the goal's
-	 * date, so they are studied there, not as goal work (docs/semester-and-roadmap.md). A semester island has
+	 * date, so they are studied there, not as goal work (docs/roadmap/semester-and-roadmap.md). A semester island has
 	 * self-study and practice stops.
 	 */
 	kind?: "module" | "test" | "study" | "practice" | "known" | "course";

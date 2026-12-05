@@ -1,4 +1,4 @@
-"""The exam pause (docs/exam-pause.md): no roadmap tasks before and during exams, a rest after, then a ramp back."""
+"""The exam pause (docs/roadmap/exam-pause.md): no roadmap tasks before and during exams, a rest after, then a ramp back."""
 
 from __future__ import annotations
 

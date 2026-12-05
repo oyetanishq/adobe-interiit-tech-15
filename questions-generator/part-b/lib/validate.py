@@ -1,4 +1,4 @@
-"""Checks a case's chapters before any task folder is written (docs/sql-game/sql-story-questions.md, 5.2).
+"""Checks a case's chapters before any task folder is written (docs/assessment/sql-game/sql-story-questions.md, 5.2).
 
 Every query runs the way the grader runs it: the CSVs are loaded with DuckDB's read_csv (so the column types
 are the ones a student gets), the same lockdown is set, cells are converted by the executor's own `cell`, and
@@ -263,7 +263,7 @@ HTML = re.compile(r"<[a-z/][^>]*>", re.IGNORECASE)
 
 
 def case_errors(meta: dict[str, Any], chapters: list[dict[str, Any]], sample: dict[str, Any]) -> list[str]:
-    """The briefing, people, board and verdict of case.yaml (docs/sql-game/sql-case-room.md, section 3). Each
+    """The briefing, people, board and verdict of case.yaml (docs/assessment/sql-game/sql-case-room.md, section 3). Each
     piece is revealed by a chapter (`after`: its number, 0 from the start, "v" once the case is closed), so every
     `after` must name a chapter, and nothing may appear before what it depends on. People in the data must be in
     the sample world under the id and name the dossier gives."""

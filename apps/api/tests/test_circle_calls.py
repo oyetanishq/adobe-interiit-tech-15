@@ -1,4 +1,4 @@
-"""Study Together calls (docs/circle-video-calls/README.md).
+"""Study Together calls (docs/community/circle-video-calls.md).
 
 The first part needs no database: LiveKit tokens and webhook signatures, the join window, the transcript, and how a
 model's summary is cleaned. The second part runs the api against the throwaway database (see conftest.py; skipped

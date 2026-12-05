@@ -1,4 +1,4 @@
-"""Interview Studio (docs/ai-interviewer.md, section 8).
+"""Interview Studio (docs/assessment/ai-interviewer.md, section 8).
 
 - interview_items: the interview seed (data/kb/questions/interview/*.jsonl), synced at startup by content hash, like questions
 - interview_sessions: one interview: its mode, the resume or JD text it read, what was read from it (checked by

@@ -53,7 +53,7 @@ class Settings(BaseSettings):
     # where api.bank reads questions: "db" (the questions table, always in the app) or "seed" (the files directly,
     # for tests and scripts that run without a database)
     questions_source: str = "db"
-    # Interview Studio's own seed (docs/ai-interviewer.md): HR, pitch, motivation, situational and format questions,
+    # Interview Studio's own seed (docs/assessment/ai-interviewer.md): HR, pitch, motivation, situational and format questions,
     # templates with slots, and the technology-name list. Kept with the question bank, in data/kb/questions/interview
     # (a folder, so the bank and the grader, which read only the top-level *.jsonl, skip it). Empty means that folder
     # under questions_dir. Synced into interview_items at startup.
@@ -77,7 +77,7 @@ class Settings(BaseSettings):
     llm_max_tokens_profile: int = 2500  # rewriting the learner profile from the notes
     llm_max_tokens_bell: int = 2000  # writing a bell notification
 
-    # Study Together video calls (api/livekit.py, docs/circle-video-calls/README.md): our own LiveKit server.
+    # Study Together video calls (api/livekit.py, docs/community/circle-video-calls.md): our own LiveKit server.
     # Empty key or secret turns calls off (sessions can still be scheduled). livekit_url is how the api reaches it
     # (rooms, from inside compose); livekit_public_url is what the browser connects to. The defaults match
     # docker-compose.yml's LiveKit, so `make dev` works as is.

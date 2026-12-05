@@ -1,4 +1,4 @@
-"""Exam pause: no roadmap tasks around exams (docs/exam-pause.md).
+"""Exam pause: no roadmap tasks around exams (docs/roadmap/exam-pause.md).
 
 One column with the student's settings; every existing student gets the defaults (on, stop 7 days before,
 rest 2 days after, ramp back over 5 days). No other rows change.

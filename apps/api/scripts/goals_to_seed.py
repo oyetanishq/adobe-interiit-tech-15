@@ -1,4 +1,4 @@
-"""Turn the skill graph's career goals into each domain's goals.json (docs/career-goals.md).
+"""Turn the skill graph's career goals into each domain's goals.json (docs/roadmap/career-goals.md).
 
 Source: adobe-final-boss/goals-to-modules/output/<domain>/goals.csv (goal_id, label, objective) and
 goal_skills.csv (goal_id, skill_id, kind, priority, source, evidence). Hand edits: scripts/domain_goals/<domain>.json

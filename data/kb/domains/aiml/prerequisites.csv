@@ -82,4 +82,4 @@ aiml_classical_ml.ml_fundamentals,aiml_responsible_ai_career.ml_interview_prep,1
 aiml_classical_ml.ml_fundamentals,aiml_responsible_ai_career.applied_practice_projects,1,low,Projects apply the ML workflow.
 aiml_python_data.pandas_data_wrangling,aiml_responsible_ai_career.applied_practice_projects,1,low,Datasets arrive as tables.
 aiml_python_data.python_programming,aiml_responsible_ai_career.open_source_contribution,1,low,Contributions to ML libraries are Python.
-core_programming.python_basics,aiml_python_data.python_programming,1,high,Python basics first: the shared base (docs/shared-skills.md).
+core_programming.python_basics,aiml_python_data.python_programming,1,high,Python basics first: the shared base (docs/roadmap/shared-skills.md).

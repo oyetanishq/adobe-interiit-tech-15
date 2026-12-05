@@ -1,5 +1,5 @@
 /**
- * Study Together (docs/circle-video-calls/README.md): the circle's planned video calls. Live and joinable ones on top,
+ * Study Together (docs/community/circle-video-calls.md): the circle's planned video calls. Live and joinable ones on top,
  * then what's coming up, then past calls with their summary. Any member plans a session; its creator or the circle's
  * owner changes or cancels it. Join turns on 10 minutes before the start. Changes arrive over the circle's live socket.
  */

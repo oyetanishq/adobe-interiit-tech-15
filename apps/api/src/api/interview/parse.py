@@ -1,4 +1,4 @@
-"""Reading a resume or a job description (docs/ai-interviewer.md, 3.1 and 3.3).
+"""Reading a resume or a job description (docs/assessment/ai-interviewer.md, 3.1 and 3.3).
 
 The model reads the text into a fixed shape, copying every value word for word. Code then keeps a value only when:
 - its quote is really in the text, after the same normalising the marker's quote rule uses (llm._norm), and

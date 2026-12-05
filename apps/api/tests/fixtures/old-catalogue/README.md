@@ -1,7 +1,7 @@
 # Test catalogue: the old goals, beside the four domains
 
 The engine tests (evidence, compress, several goals, replan, mastery) were written against the old goal catalogue
-(sde_entry_level, sde_backend, chemical_core_graduate_trainee). The app no longer ships it (docs/domain-roadmaps),
+(sde_entry_level, sde_backend, chemical_core_graduate_trainee). The app no longer ships it (docs/roadmap/domain-roadmaps.md),
 but it is still a good fixture for the engine's rules, which do not depend on the domain: its topics have modules
 at several levels, which the generated domains do not.
 

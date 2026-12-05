@@ -1,7 +1,7 @@
 # Learning Buddy: architecture diagrams
 
 Thirteen diagrams in nine sections, each with a short explanation. They are the single source for the diagrams in
-`docs/how-it-works.html`: edit them here, then run `python3 docs/build_how_it_works.py` to copy them into the page.
+`docs/architecture/how-it-works.html`: edit them here, then run `python3 docs/architecture/build_how_it_works.py` to copy them into the page.
 
 Colours used in the flows:
 

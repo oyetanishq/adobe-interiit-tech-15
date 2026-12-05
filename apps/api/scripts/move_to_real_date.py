@@ -1,4 +1,4 @@
-"""Move saved roadmaps onto the real date (docs/one-clock.md). Run once per database after the switch.
+"""Move saved roadmaps onto the real date (docs/roadmap/one-clock.md). Run once per database after the switch.
 
 Roadmaps saved while the app ran on its demo date (4 Aug 2025) start in the past, so on the real date they would
 show months of missed work. For each student whose roadmap starts before today:

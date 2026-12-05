@@ -6,7 +6,7 @@ What the student has shown comes from one model per topic (evidence.py), fed by 
 counted answer. A course grade and a pass in the skill check only make a topic provisional: the first
 module is skipped and the rest stay, so the next module's check confirms it.
 
-A passed course vouches for its topics up to a level (`grade_level`, docs/semester-and-roadmap.md 3.3 and 7): the
+A passed course vouches for its topics up to a level (`grade_level`, docs/roadmap/semester-and-roadmap.md 3.3 and 7): the
 course's own level, at most 2 for B or better and 1 for B- to D (`policy.grade_levels`). A topic the bank can check
 (`kb.checkable`) is tested out at that level: while its short check is booked (`testing`) the planner takes it as
 known, a pass (a `test_out` event) keeps it so, a fail brings its modules back. A topic the bank can't check is
@@ -233,7 +233,7 @@ def build_state(kb: KB, profile: dict, events: list[dict]) -> State:
         if this is not None:
             inferred |= {t.topic_id for t in kb.topics.values() if t.skill_id == this.skill_id and t.order < this.order and t.level <= this.level}
 
-    # A mastered topic gives a head start on the topics close to it (kb.related, docs/shared-skills.md): the same
+    # A mastered topic gives a head start on the topics close to it (kb.related, docs/roadmap/shared-skills.md): the same
     # deal as "inferred" above. The first module is skipped and the topic is provisional; the first wrong answer
     # ends it, and mastery still needs its own answers.
     mastered = {t for t, ts in st.topics.items() if ts.status == "mastered"}

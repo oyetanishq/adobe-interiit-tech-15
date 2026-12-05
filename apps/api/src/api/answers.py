@@ -10,7 +10,7 @@ touching old rows:
 - a run from the editor is never an answer, and a submission the grader could not grade is not one either.
 - a practical is the one exception to "first attempt only": there are too few tasks to always give a new one, so a
   new submission of the same task counts again when it comes a day or more after the last counted one, up to
-  PRACTICAL_COUNTED times per task (docs/mastery-checks.md, 2.1).
+  PRACTICAL_COUNTED times per task (docs/assessment/mastery-checks.md, 2.1).
 - a written answer that was mostly pasted in, or typed faster than a person types, is kept but not counted.
 - a level-3 task fully passed at its first submit, with no run from the editor before it, counts but is marked
   "unverified"; the next check on the topic asks an explain item about it first.

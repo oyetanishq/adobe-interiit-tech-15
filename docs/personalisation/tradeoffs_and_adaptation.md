@@ -5,7 +5,7 @@ This document describes how the Learning Buddy balances **learning effectiveness
 **How it was produced**
 - The adaptation scenarios were **run** against the real roadmap engine on the real seed. The engine is pure: profile + events + date in, roadmap out, no database.
 - Everything else was traced in the code.
-- The scratch scripts are in `docs/_tradeoff_scratch/` (see Appendix A). No product code, seed or configuration was changed.
+- The scratch scripts are in `docs/personalisation/tradeoff-scripts/` (see Appendix A). No product code, seed or configuration was changed.
 
 **Status tags**, one per behaviour:
 
@@ -126,7 +126,7 @@ A 4×4 matrix of the axes. Each cell names the mechanism that handles that pair.
 | `default_spread`, `min_spread` | Time | 0.30, 0.05 | policy.json | `state.py` (spread) | S | [TRACED] |
 | `one_shot_floor` | Time ↔ Effectiveness | 0.40 | policy.json | `build.py:39-46` | A | [VERIFIED] on test catalogue |
 | `must_cut`, `should_cut` | Effectiveness ↔ Time | 75, 50 | policy.json, `policy.py:51-56` | class of a module | A | [VERIFIED]; every domain-goal module is ≥75 |
-| `grade_levels` | Load ↔ Effectiveness | A*–B = 2; B-–D = 1; F = 0 | policy.json | `state.py` (`apply_grade`, `grade_level`) | A | The level a passed course vouches for, capped by the course's own level: tested out where the bank can check the topic, trusted where it can't (docs/semester-and-roadmap.md 7) |
+| `grade_levels` | Load ↔ Effectiveness | A*–B = 2; B-–D = 1; F = 0 | policy.json | `state.py` (`apply_grade`, `grade_level`) | A | The level a passed course vouches for, capped by the course's own level: tested out where the bank can check the topic, trusted where it can't (docs/roadmap/semester-and-roadmap.md 7) |
 | `strong_score`, `weak_score` | — | 0.8, 0.5 | policy.json only | nowhere | — | [CONFIG-ONLY], dead |
 | `min_part_minutes` | Time ↔ Complexity | 30 | policy.json | `build.py:455 _take`; `goals.py:111` | A | [VERIFIED] |
 | `max_extra_minutes_per_day`, `max_extra_days` | Time | 360, 365 | policy.json | `replan.py:113-139` | A | [VERIFIED] |
@@ -368,7 +368,7 @@ The system prompt adds: *"If a tool says a change is impossible, say so plainly,
 - **Run:** pure engine on the real seed, today = **2026-08-03** (week 3 of the 2026-odd term; mid-sem 2–8 Sep 2026). Persona hours, goals and horizons come from `apps/api/scripts/seed_journeys.py`.
 - **Not run:** the chat and API layers, which need Postgres, an LLM and a session. Those are traced.
 
-**Baseline with no evidence** (`docs/_tradeoff_scratch/output.txt`)
+**Baseline with no evidence** (`docs/personalisation/tradeoff-scripts/output.txt`)
 - Only 2 of 11 personas fit (S1001, S1003). The app's real personas start with skill-check evidence that removes work.
 
 ### S1: strong vs weak mid-semester quiz (S1003, topic `sorting_and_searching`): [VERIFIED]
@@ -745,7 +745,7 @@ None of these are in `policy.json`.
 | B16 | **Fixed.** The prompt's write-tool list is built from the code (`tools.WRITE_NAMES` + `lighter_day`), so it has `set_goals`, `change_several` and `lighter_day` and can't drift. `learner_state` now carries `goal_interest` (`interest.for_user`) when the student has several goals or another one leads. An impossible change "stays in the history as not possible". Test: `test_chat_and_checks.py`. |
 | B17 | `compare_goals` compares only each domain's base goal. `shares_skills_with_current` uses the other goal's skill count as the denominator. |
 | B18 | Observed capacity has no UI. Its weekly estimate includes exam-pause and break weeks and drops weeks with no tracked time, which biases it upward. |
-| B19 | `docs/restart-and-postponed.md` is not implemented; `comeback.py` is what runs. `docs/proactive-buddy.md` priority order, cap behaviour and "goal at risk" definition disagree with `proactive.py`. |
+| B19 | `docs/roadmap/restart-and-postponed.md` is not implemented; `comeback.py` is what runs. `docs/community/proactive-buddy.md` priority order, cap behaviour and "goal at risk" definition disagree with `proactive.py`. |
 | B20 | **Fixed, and wider than written.** The server runs in UTC, so not only the daily cap but the whole app's "today" (`date.today()`) turned over at 5:30 in India. `api/clock.py`: every today and now on the student's timezone when known, else `APP_TZ` (Asia/Kolkata); the cap counts the student's day (`AT TIME ZONE`); timestamps compared with `engine_now` use the same zone; a reminder for the student's own calendar item comes even in sleep hours. Tests: `test_clock.py`, `test_nudges.py`, `test_nudges_api.py`. |
 | B21 | `lighter.defer` gives the same error ("no optional work that can move") when the real cause is no room before the goal date. Home's ramp copy always says "after exams", even after a vacation. |
 | B22 | **Fixed.** The skill check's in-check estimate uses each item's own guess and slip (`guess_slip`), as mastery does. A module check counts a right answer marked "Guessing" weakly (guess at least 0.5), as mastery does. Item difficulty (Elo) learns only from first answers that count: no rapid guesses, nothing answered after its worked example. Tests: `test_chat_and_checks.py`, `test_chat_cards_db.py`. |
@@ -819,11 +819,11 @@ flowchart LR
 All read-only. Run from the repo root of this worktree. `data/` must point at the seed: `ln -s <main checkout>/data data`.
 
 ```bash
-cd docs/_tradeoff_scratch
+cd docs/personalisation/tradeoff-scripts
 SEED=<repo>/data/seed <repo>/apps/api/.venv/bin/python run_scenarios.py > output.txt     # S1–S11, baseline, metrics
 SEED=<repo>/data/seed <repo>/apps/api/.venv/bin/python run_metrics.py > output_metrics.txt
 cd ../../apps/api
-APP_TODAY=2025-08-04 <repo>/apps/api/.venv/bin/python ../../docs/_tradeoff_scratch/run_compress_fixture.py   # compress on the test catalogue
+APP_TODAY=2025-08-04 <repo>/apps/api/.venv/bin/python ../../docs/personalisation/tradeoff-scripts/run_compress_fixture.py   # compress on the test catalogue
 <repo>/apps/api/.venv/bin/python -m pytest -q        # 394 passed, 102 skipped
 ```
 
@@ -883,4 +883,4 @@ missed work after 10 days followed + 3 idle: shift offered True finish 2025-12-1
 
 **Scripts and docs**
 - `apps/api/scripts/seed_journeys.py`
-- `docs/exam-pause.md`, `docs/restart-and-postponed.md`, `docs/proactive-buddy.md`, `docs/personalisation/README.md`
+- `docs/roadmap/exam-pause.md`, `docs/roadmap/restart-and-postponed.md`, `docs/community/proactive-buddy.md`, `docs/personalisation/README.md`

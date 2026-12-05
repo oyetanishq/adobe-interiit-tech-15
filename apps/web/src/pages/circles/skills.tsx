@@ -1,5 +1,5 @@
 /**
- * Skill Exchange (docs/study-circles.md): for each member, what they can help you with and what you can help them
+ * Skill Exchange (docs/community/study-circles.md): for each member, what they can help you with and what you can help them
  * with; then your own two lists. The lists start from mastery (topics) and grades (courses); you can add or hide
  * items, and only your changes are saved.
  */

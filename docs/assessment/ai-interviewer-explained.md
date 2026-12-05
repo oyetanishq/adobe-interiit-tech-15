@@ -2,18 +2,18 @@
 
 This is a picture-first guide for an engineer new to the project. It explains how the AI interviewer gets its
 questions and how it marks an answer. The full design (modes, tables, order of work) is in
-`docs/ai-interviewer.md`; this guide follows it and adds the "why".
+`docs/assessment/ai-interviewer.md`; this guide follows it and adds the "why".
 
 **Built (5 Dec 2026).** The code is in `apps/api/src/api/interview/` (`items.py`, `parse.py`, `plan.py`, `run.py`,
 `report.py`) and `apps/web/src/pages/interview-studio/`. The differences from the plan are listed in
-`docs/ai-interviewer.md`, "As built". The three that matter for this guide:
+`docs/assessment/ai-interviewer.md`, "As built". The three that matter for this guide:
 
 - Lead-ins are written by code from the checked quotes, not by the model.
 - There is no LangGraph: a session is a plain status column in Postgres.
 - The marker was tested blind on the 101 seed items: it agreed with the authors on 95.2% of checks (target 90%),
   with a mean score error of 0.048 (target 0.1).
 
-Colours used in the diagrams, the same as in `docs/architecture-diagrams.md`:
+Colours used in the diagrams, the same as in `docs/architecture/architecture-diagrams.md`:
 
 - **White**: what the student does
 - **Blue (AI)**: the language model. It reads and writes text. It never decides anything.
@@ -328,7 +328,7 @@ still work when no model is configured.
 The **DSA round** is the one plan the student chooses outright: the topics (any number, or every topic), the level
 (easy, medium, hard, or getting harder), how many problems (1 to 3) and the minutes for each. Their mastery
 estimates play no part. Each problem is a coding task from the bank, solved in an editor inside the call and graded
-by its hidden tests; "explain your solution" follows each, out loud, if they chose it. See `docs/ai-interviewer.md`,
+by its hidden tests; "explain your solution" follows each, out loud, if they chose it. See `docs/assessment/ai-interviewer.md`,
 "The DSA round".
 
 Stuck on a problem, the student can ask for a **hint**, out loud ("I'm stuck", "can I get a hint") or with a
@@ -618,5 +618,5 @@ from `questions-generator/part-c/prompts/`, which follow `questions-generator/pa
 `append_interview.py --dry-run`. Then do the blind marking step. Don't edit `data/kb/questions/interview/*.jsonl` by
 hand: the script sets the id and the content hash.
 
-**"Where's the code?"** Not written yet. The planned files are listed at the end of `docs/ai-interviewer.md`.
+**"Where's the code?"** Not written yet. The planned files are listed at the end of `docs/assessment/ai-interviewer.md`.
 The marker it reuses is in `apps/api/src/api/llm.py` (`guided_reply`, `score_checks`, `agree`).

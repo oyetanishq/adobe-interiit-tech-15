@@ -1,9 +1,9 @@
-"""Scratch harness for docs/tradeoffs_and_adaptation.md. Read-only on the product: it imports the pure roadmap engine
+"""Scratch harness for docs/personalisation/tradeoffs_and_adaptation.md. Read-only on the product: it imports the pure roadmap engine
 and the seed files, builds profiles the way api/engine.py does (minus Postgres), and prints what the planner decides.
 
 Run from apps/api (the env vars point the engine at the real seed, not the test fixtures):
 
-    SEED=/path/to/data/seed ../../apps/api/.venv/bin/python ../../docs/_tradeoff_scratch/run_scenarios.py
+    SEED=/path/to/data/seed ../../../apps/api/.venv/bin/python ../../../docs/personalisation/tradeoff-scripts/run_scenarios.py
 """
 
 from __future__ import annotations
@@ -19,7 +19,7 @@ os.environ.setdefault("ENGINE_SEED_DIR", str(SEED / "roadmap"))
 os.environ.setdefault("CATALOGUE_DIR", str(SEED / "roadmap"))
 os.environ.setdefault("QUESTIONS_DIR", str(SEED / "questions"))
 os.environ.setdefault("QUESTIONS_SOURCE", "seed")
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "apps" / "api" / "src"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "apps" / "api" / "src"))
 
 from api import seedfiles  # noqa: E402
 from api.engine import kb as _kb  # noqa: E402

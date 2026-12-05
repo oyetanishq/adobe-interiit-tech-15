@@ -1,6 +1,6 @@
 <!-- Agent: Write opportunity format items (general-purpose). Writes out/formats.json -->
 
-Read the brief at questions-generator/part-c/BRIEF.md and follow it exactly. Read docs/ai-interviewer.md section 3.4 (in the repo): you are writing the selection-format items used by the "opportunity interview" (programmes like Google Summer of Code, hackathons, case competitions, fellowships, plant-design contests, investment challenges).
+Read the brief at questions-generator/part-c/BRIEF.md and follow it exactly. Read docs/assessment/ai-interviewer.md section 3.4 (in the repo): you are writing the selection-format items used by the "opportunity interview" (programmes like Google Summer of Code, hackathons, case competitions, fellowships, plant-design contests, investment challenges).
 
 Write 13 items with `round: "format"` and `tracks: ["any"]` to questions-generator/part-c/out/formats.json , each with `formats: [one format]`:
 - proposal_pitch (2): pitch the project you'd propose to an open-source organisation (problem, plan with milestones, why you can do it); how you'd handle a mentor rejecting your design.

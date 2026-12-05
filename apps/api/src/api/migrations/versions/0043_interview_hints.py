@@ -1,4 +1,4 @@
-"""Interview Studio: hints on a coding problem (docs/ai-interviewer.md, "Hints"). Each hint the student asked for,
+"""Interview Studio: hints on a coding problem (docs/assessment/ai-interviewer.md, "Hints"). Each hint the student asked for,
 written by the model when asked: its number, its text, and when it was given. Each costs part of the problem's score.
 
 Revision ID: 0043

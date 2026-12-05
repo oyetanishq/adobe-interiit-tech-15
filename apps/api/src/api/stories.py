@@ -1,4 +1,4 @@
-"""SQL story cases (docs/sql-game/sql-story-questions.md) and the case room (docs/sql-game/sql-case-room.md).
+"""SQL story cases (docs/assessment/sql-game/sql-story-questions.md) and the case room (docs/assessment/sql-game/sql-case-room.md).
 
 A case is a set of SQL practicals that share a `story.case_id`, told in chapters, plus written debriefs set in the
 same world. Nothing here grades: the grader compares results, as for any SQL practical. This module only:

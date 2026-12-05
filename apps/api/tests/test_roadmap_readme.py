@@ -1,5 +1,5 @@
 """The numbers api/roadmap/README.md shows, checked against the engine, so a change that moves one fails here and
-the README is updated with it (they went stale once: B3 in docs/tradeoffs_and_adaptation.md). They come from the
+the README is updated with it (they went stale once: B3 in docs/personalisation/tradeoffs_and_adaptation.md). They come from the
 test catalogue with the README's sample student S001 (S1001's grades and electives, 3 h on a teaching day and 5 on a
 free day) on 4 August 2025."""
 
