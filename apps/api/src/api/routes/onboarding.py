@@ -13,7 +13,7 @@ from api.roadmap.daycap import term_for
 from api.roadmap.enrol import enrolment
 from api.roadmap.kb import KBError
 
-from api import bank, diagnostic, domain_goal, engine
+from api import bank, diagnostic, domain_goal, engine, guidance
 from api.hours import week_problem
 from api.mastery import needed_topics
 from api.bank import public
@@ -27,7 +27,7 @@ router = APIRouter(prefix="/api/me/onboarding", tags=["onboarding"])
 
 # The onboarding screens, in order (the web app's routes). Saved so a refresh comes back to the same one.
 SCREENS = (
-    "identity", "goals", "domain-detail", "career-compare", "diagnostic-intro", "skills-setup", "check-intro",
+    "identity", "goals", "domain-detail", "career-compare", "guidance-detail", "diagnostic-intro", "skills-setup", "check-intro",
     "diagnostic", "check-done", "results", "preferences", "practice-setup", "week-setup", "plan-build",
     "first-week", "first-action",
 )
@@ -143,7 +143,7 @@ def state(user: CurrentStudent, db: Db) -> dict[str, Any]:
                 for k in (
                     "goal_variant_id", "hard_date", "mode", "include_semester", "weekday_minutes", "self_rating",
                     "overall_level", "skill_confidence", "learning_formats", "practice_types", "practice_style", "preference_notes",
-                    "exam_pause", "breaks",
+                    "exam_pause", "breaks", "guidance_goal",
                 )
             }
         ),
@@ -152,6 +152,8 @@ def state(user: CurrentStudent, db: Db) -> dict[str, Any]:
         "record": engine.to_json(profile.get("record")) if profile else None,
         "programme": engine.to_json(profile.get("profile")) if profile else None,
         "goals": goals_catalogue(),
+        # goals we guide but don't track (docs/guidance-goals/README.md): a student may pick one alone or beside a goal
+        "guidance_goals": guidance.catalogue(),
         "term": term_courses(db, uid, today),
         "date_presets": presets(today),
     }
@@ -167,6 +169,9 @@ class PreferenceNotes(BaseModel):
 
 class SettingsIn(BaseModel):
     goal_variant_id: str | None = None
+    # a guidance-only goal id ("guide:upsc_cse"); "" clears it. "" for goal_variant_id clears the tracked goal, so a
+    # student who picks only a guidance goal leaves the roadmap goal empty
+    guidance_goal: str | None = None
     include_semester: bool | None = None
     weekday_minutes: list[int] | None = Field(default=None, min_length=7, max_length=7)
     hard_date: date | None = None
@@ -198,8 +203,19 @@ def save_settings(body: SettingsIn, user: CurrentStudent, db: Db) -> dict[str, s
         fields["self_rating"] = {k: "new" if v <= 1 else "some" if v == 2 else "confident" for k, v in conf.items() if v >= 0}
     if "practice_style" in fields and (set(fields["practice_style"]) - STYLE_KEYS):
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, f"practice_style takes {', '.join(sorted(STYLE_KEYS))}")
-    if "goal_variant_id" in fields and fields["goal_variant_id"] not in kb().variants:
+    if fields.get("goal_variant_id") == "":
+        if engine.current_plan(db, uid) is not None:
+            raise HTTPException(status.HTTP_409_CONFLICT, "You have a roadmap: change its goal from the roadmap instead")
+        fields["goal_variant_id"] = None
+    elif "goal_variant_id" in fields and fields["goal_variant_id"] not in kb().variants:
+        if guidance.is_guidance(fields["goal_variant_id"]):
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "That goal is guided, not tracked: send it as guidance_goal")
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Unknown goal")
+    if "guidance_goal" in fields:
+        if fields["guidance_goal"] == "":
+            fields["guidance_goal"] = None
+        elif fields["guidance_goal"] not in kb().guidance:
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Unknown guided goal")
     if "weekday_minutes" in fields and (problem := week_problem(fields["weekday_minutes"])):
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, problem)
     if "hard_date" in fields and fields["hard_date"] <= engine.today_for(db, uid):
@@ -323,6 +339,11 @@ def diag_restart(user: CurrentStudent, db: Db) -> dict[str, Any]:
 def finish(user: CurrentStudent, db: Db) -> dict[str, Any]:
     uid = user["id"]
     s = engine.settings_row(db, uid)
+    if not s["goal_variant_id"] and s.get("guidance_goal") in kb().guidance:
+        # a guidance goal alone (docs/guidance-goals/README.md): no roadmap to build. The semester, the goal page and
+        # the buddy still work; a tracked goal can be added later through the goal step, which builds the first roadmap
+        db.execute("UPDATE users SET onboarded_at = now() WHERE id = %s AND onboarded_at IS NULL", (uid,))
+        return {"summary": None, "guidance_only": True, "guidance_goal": s["guidance_goal"]}
     if not s["goal_variant_id"] or not s["hard_date"]:
         raise HTTPException(status.HTTP_409_CONFLICT, "Choose a goal and a target date first")
     diag = diagnostic.load(db, uid)

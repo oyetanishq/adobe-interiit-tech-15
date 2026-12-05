@@ -119,6 +119,21 @@ def academic_profile(db: Conn, user_id: int) -> dict[str, Any] | None:
     }
 
 
+def term_profile(db: Conn, user_id: int) -> dict[str, Any]:
+    """The profile for what the student takes each term (enrolment, classes, minors): the engine's profile when there
+    is a goal, else the academic record with the electives picked so far. A student with only a guidance goal
+    (docs/guidance-goals/README.md) has no roadmap but still has a semester. Raises LookupError with no record."""
+    try:
+        return engine_profile(db, user_id)
+    except LookupError:
+        prof = academic_profile(db, user_id)
+        if prof is None:
+            raise
+        picks = {k: v for k, v in (settings_row(db, user_id).get("elective_choices") or {}).items() if k not in prof["electives"]}
+        prof["electives"] = {**prof["electives"], **picks}
+        return prof
+
+
 def engine_profile(db: Conn, user_id: int, overrides: dict[str, Any] | None = None) -> dict[str, Any]:
     """Academic record + the student's choices, in the engine's profile shape.
 

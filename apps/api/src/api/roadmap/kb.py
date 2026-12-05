@@ -258,6 +258,10 @@ class KB:
     resources: dict[str, list[Resource]] = field(default_factory=dict)
     topic_text: dict[str, str] = field(default_factory=dict)
     topic_domain: dict[str, str] = field(default_factory=dict)  # topic id -> the domain it came from
+    # guidance-only goals (guidance/goals.json, api/roadmap/guidance.py): goals the buddy guides but does not track.
+    # Never in `variants`. Their curated links by skill area or goal id
+    guidance: dict = field(default_factory=dict)
+    guidance_resources: dict = field(default_factory=dict)
     # shared topics (docs/roadmap/shared-skills.md): folders marked "shared" in domain.json (today only `core`). Their
     # topics belong to every domain: a domain's tracks and prerequisites may name them, and nobody picks them.
     shared_domains: frozenset[str] = frozenset()
@@ -490,6 +494,9 @@ def load_kb(seed_dir: str | Path) -> KB:
     _check_minors(kb)
     _validate(kb)
     _derive(kb)
+    from .guidance import load_guidance
+
+    kb.guidance = load_guidance(kb, seed / "guidance")
     return kb
 
 

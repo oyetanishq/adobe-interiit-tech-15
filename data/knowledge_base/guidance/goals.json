@@ -1,0 +1,222 @@
+{
+  "status": "CURATED, 2026-12-06: goals the buddy guides but does not track (docs/guidance-goals/README.md). Skill areas from the team's goal taxonomy; related courses mapped by hand from course names (assumed); milestones copied from the cited sources.",
+  "source": "UPSC programme of examinations 2027 (as on 20.05.2026); iimcat.ac.in; ets.org; startupindia.gov.in; team taxonomy",
+  "checked": "2026-12-06",
+  "goals": [
+    {
+      "id": "guide:upsc_cse",
+      "name": "UPSC Civil Services (IAS, IPS, IFS)",
+      "family": "competitive_exam",
+      "description": "The Civil Services Examination: Prelims (GS and CSAT), Mains (essay, four GS papers, an optional subject, two qualifying language papers) and the interview, prepared alongside the degree.",
+      "hours_per_week": {"low": 10, "high": 20, "note": "A team estimate for preparing alongside classes, not from an official source"},
+      "skills": [
+        {"id": "indian_history_culture", "name": "Indian history and culture", "area": "GS1"},
+        {"id": "world_history", "name": "World history", "area": "GS1"},
+        {"id": "indian_society", "name": "Indian society", "area": "GS1"},
+        {"id": "geography", "name": "Geography (India and world)", "area": "GS1"},
+        {"id": "indian_polity_constitution", "name": "Indian polity and constitution", "area": "GS2"},
+        {"id": "governance_social_justice", "name": "Governance and social justice", "area": "GS2"},
+        {"id": "international_relations", "name": "International relations", "area": "GS2"},
+        {"id": "indian_economy", "name": "Indian economy", "area": "GS3", "note": "Only money, interest rates and financial markets are tracked here, not the rest of the economy syllabus", "tracked_topics": ["cbf_corporate_finance.interest_rates_money_basics", "cbf_investments_markets.financial_markets_institutions"]},
+        {"id": "science_technology_awareness", "name": "Science and technology", "area": "GS3"},
+        {"id": "environment_ecology", "name": "Environment and ecology", "area": "GS3"},
+        {"id": "internal_security", "name": "Internal security", "area": "GS3"},
+        {"id": "disaster_management", "name": "Disaster management", "area": "GS3"},
+        {"id": "ethics_integrity", "name": "Ethics, integrity and aptitude", "area": "GS4", "note": "Only ethical frameworks are tracked here, through the business-ethics topic", "tracked_topics": ["cbf_business_ethics_esg.ethical_frameworks_decisions"]},
+        {"id": "current_affairs", "name": "Current affairs", "area": "All papers"},
+        {"id": "aptitude", "name": "CSAT: comprehension, reasoning and basic numeracy", "area": "Prelims GS Paper II (qualifying)"},
+        {"id": "essay_writing", "name": "Essay writing", "area": "Mains essay"},
+        {"id": "answer_writing", "name": "Mains answer writing", "area": "Mains"},
+        {"id": "optional_subject", "name": "Optional subject", "area": "Mains optional", "note": "Depends on the subject you choose; we show which of your electives overlap, and list no links"},
+        {"id": "qualifying_language_papers", "name": "Qualifying language papers", "area": "Mains (qualifying)", "note": "Depends on your Indian language; no links listed"},
+        {"id": "interview_communication", "name": "Interview (personality test)", "area": "Interview"}
+      ],
+      "courses": [
+        {"course_id": "CH2-HU-B", "why": "History and civilisation is GS1 ground, and history is a common optional"},
+        {"course_id": "CH2-HU-A", "why": "Development of societies overlaps Indian society (GS1)"},
+        {"course_id": "CH3-HU-A", "why": "Philosophy feeds GS4 ethics and is itself an optional subject"},
+        {"course_id": "OE-HS-201", "why": "Economics basics for the economy part of GS3"},
+        {"course_id": "CH-FX-C", "why": "Pollution and its control is part of environment (GS3)"},
+        {"course_id": "CH7-DE3-E", "why": "Air pollution control: environment (GS3)"},
+        {"course_id": "CH8-DE4-D", "why": "Solid waste management: environment and disaster management (GS3)"},
+        {"course_id": "CH7-LM", "why": "A language and management course helps essay and answer writing"}
+      ],
+      "milestones": [
+        {"id": "upsc_cse_2027_notice", "name": "CSE 2027 notification", "kind": "application", "start": "2027-01-13", "official_status": "VERIFIED", "source_id": "GUIDE-UPSC-CAL-2027", "as_of": "2026-12-06", "note": "From UPSC's programme of examinations 2027, as on 20.05.2026. The notification carries the syllabus and eligibility rules"},
+        {"id": "upsc_cse_2027_apply", "name": "CSE 2027: last date to apply", "kind": "deadline", "start": "2027-02-02", "official_status": "VERIFIED", "source_id": "GUIDE-UPSC-CAL-2027", "as_of": "2026-12-06"},
+        {"id": "upsc_cse_2027_prelims", "name": "CSE 2027 Preliminary exam", "kind": "exam", "start": "2027-05-23", "end": "2027-05-23", "official_status": "VERIFIED", "source_id": "GUIDE-UPSC-CAL-2027", "as_of": "2026-12-06", "note": "One day; Indian Forest Service prelims are held through it"},
+        {"id": "upsc_cse_2027_mains", "name": "CSE 2027 Main exam", "kind": "exam", "start": "2027-08-20", "end": "2027-08-29", "official_status": "VERIFIED", "source_id": "GUIDE-UPSC-CAL-2027", "as_of": "2026-12-06", "note": "UPSC lists 5 exam days starting 20 Aug 2027; the exact days come in the timetable, so the end date here is a safe span"},
+        {"id": "upsc_cse_2027_interview", "name": "CSE 2027 interview (personality test)", "kind": "season", "window": "Usually January to April after the Main exam", "official_status": "HEURISTIC", "source_id": "GUIDE-UPSC-CSM-2026", "as_of": "2026-12-06", "note": "Not on UPSC's calendar; taken from how past cycles ran"}
+      ],
+      "can_verify": [
+        "Your CGPA, backlogs and graduation requirements (CSE asks for a bachelor's degree)",
+        "Which humanities, open and department electives you can still take that overlap the GS papers",
+        "UPSC's 2027 dates as UPSC published them, with the date of that calendar",
+        "Your weekly hours, so preparation and coursework fit together",
+        "The few areas we do track (money and markets, ethical frameworks), through real quizzes"
+      ],
+      "cannot_verify": [
+        "Whether you are ready for Prelims or Mains: there are no UPSC questions here and UPSC preparation is not tracked",
+        "Your eligibility for the exam (age, number of attempts, category): check the CSE notification",
+        "Dates beyond UPSC's calendar of 20 May 2026: UPSC can change them, so confirm on upsc.gov.in",
+        "Which optional subject suits you: we only show which of your electives overlap",
+        "The quality of outside study material: the links are free resources, not endorsements"
+      ],
+      "outside_help": ["Your institute's career development or civil-services cell", "Seniors and classmates preparing for UPSC (a Study Circle)"],
+      "tracked_companions": []
+    },
+    {
+      "id": "guide:startup",
+      "name": "Build and launch a startup",
+      "family": "venture",
+      "description": "Find a problem worth solving, build a first version, get users and money, and run the venture: tech, business or deep-tech.",
+      "hours_per_week": {"low": 6, "high": 12, "note": "A team estimate for a venture alongside classes, not from an official source"},
+      "skills": [
+        {"id": "customer_discovery", "name": "Customer discovery", "area": "Validate"},
+        {"id": "market_analysis", "name": "Market analysis and research", "area": "Validate"},
+        {"id": "business_model_design", "name": "Business model design", "area": "Validate"},
+        {"id": "mvp_development", "name": "Building a minimum viable product", "area": "Build"},
+        {"id": "programming", "name": "Programming", "area": "Build", "tracked_topics": ["core_programming.python_basics"]},
+        {"id": "hardware_prototyping", "name": "Hardware prototyping", "area": "Build", "note": "Deep-tech ventures"},
+        {"id": "technology_commercialisation", "name": "Taking technology from lab to market", "area": "Build", "tracked_topics": ["cbf_operations_technology.technology_innovation_management"]},
+        {"id": "product_strategy", "name": "Product strategy", "area": "Grow", "tracked_topics": ["cbf_marketing.product_and_service_strategy"]},
+        {"id": "product_analytics", "name": "Product analytics", "area": "Grow", "tracked_topics": ["core_data.sql_querying", "aiml_classical_ml.ab_testing"]},
+        {"id": "go_to_market", "name": "Go-to-market strategy", "area": "Grow"},
+        {"id": "marketing", "name": "Marketing", "area": "Grow", "tracked_topics": ["cbf_marketing.pricing_strategy", "cbf_marketing.integrated_promotion"]},
+        {"id": "digital_marketing", "name": "Digital marketing", "area": "Grow", "tracked_topics": ["cbf_marketing.digital_marketing"]},
+        {"id": "sales", "name": "Sales", "area": "Grow"},
+        {"id": "negotiation", "name": "Negotiation", "area": "Grow", "tracked_topics": ["cbf_organizational_behavior.conflict_negotiation_power"]},
+        {"id": "unit_economics", "name": "Unit economics", "area": "Money", "tracked_topics": ["cbf_managerial_accounting.cost_volume_profit_analysis"]},
+        {"id": "budgeting_forecasting", "name": "Budgeting and forecasting", "area": "Money", "tracked_topics": ["cbf_managerial_accounting.operating_budgeting"]},
+        {"id": "financial_accounting", "name": "Financial accounting", "area": "Money", "tracked_topics": ["cbf_financial_accounting.accounting_role_and_financial_statements", "cbf_financial_accounting.cash_flow_statement"]},
+        {"id": "fundraising", "name": "Fundraising", "area": "Money", "tracked_topics": ["cbf_corporate_finance.cost_of_capital_and_raising_capital"]},
+        {"id": "grant_funding", "name": "Grants and research funding", "area": "Money"},
+        {"id": "pitching", "name": "Pitching", "area": "Money"},
+        {"id": "operations_management", "name": "Operations", "area": "Run", "tracked_topics": ["cbf_operations_technology.operations_management"]},
+        {"id": "team_leadership", "name": "Leading a team", "area": "Run", "tracked_topics": ["cbf_organizational_behavior.leadership", "cbf_organizational_behavior.team_management"]},
+        {"id": "project_management", "name": "Project management", "area": "Run"},
+        {"id": "startup_legal_compliance", "name": "Company registration and compliance (India)", "area": "Run"},
+        {"id": "intellectual_property_management", "name": "Intellectual property and patents", "area": "Run"}
+      ],
+      "courses": [
+        {"course_id": "OE-HS-201", "why": "Time value of money and project appraisal, for pricing and fundraising"},
+        {"course_id": "OE-CS-204", "why": "Web application development: enough to build a first version yourself"},
+        {"course_id": "OE-CS-202", "why": "Databases, for the product's data and its analytics"},
+        {"course_id": "CH7-LM", "why": "A management course in your plan of study"},
+        {"course_id": "CH8-LM", "why": "A management course in your plan of study"},
+        {"course_id": "CH7-DE3-A", "why": "Process design and scale-up, for a chemical deep-tech venture"},
+        {"course_id": "CH6-DE2-A", "why": "Safety and hazard analysis, which a chemical product must pass"},
+        {"course_id": "CH7-03", "why": "Make your UG project the prototype"}
+      ],
+      "milestones": [],
+      "can_verify": [
+        "Your CGPA and graduation requirements, so the venture doesn't cost you the degree",
+        "Which electives you can still take that support it",
+        "The business, finance and product areas we track (accounting, unit economics, marketing, operations, leadership, analytics), through real quizzes",
+        "Your weekly hours"
+      ],
+      "cannot_verify": [
+        "Whether your idea or venture will work: there is no test for that here",
+        "Areas marked 'not measured here' (customer discovery, pitching, sales, legal...): we have no questions for them",
+        "Legal, tax or funding advice: the links are general information; ask your institute's incubation cell or a professional",
+        "Details and eligibility of government startup schemes: check startupindia.gov.in"
+      ],
+      "outside_help": ["Your institute's incubation cell", "Your institute's entrepreneurship cell or club"],
+      "tracked_companions": ["cbf:@marketing_growth", "sde:@full_stack_web_developer"]
+    },
+    {
+      "id": "guide:higher_studies",
+      "name": "MS abroad or a PhD",
+      "family": "higher_studies",
+      "description": "A master's or PhD, in India or abroad: research experience, a statement of purpose, tests such as the GRE and TOEFL or IELTS, and applications.",
+      "hours_per_week": {"low": 4, "high": 10, "note": "A team estimate for research, tests and applications alongside classes, not from an official source"},
+      "skills": [
+        {"id": "research_methodology", "name": "Research methodology", "area": "Research"},
+        {"id": "research_literature_review", "name": "Reading papers and literature review", "area": "Research"},
+        {"id": "experimental_design", "name": "Experimental design", "area": "Research", "tracked_topics": ["aiml_classical_ml.ab_testing"]},
+        {"id": "data_analysis", "name": "Data analysis", "area": "Research", "tracked_topics": ["aiml_math_statistics.statistics_inference", "aiml_python_data.pandas_data_wrangling"]},
+        {"id": "numerical_methods_simulation", "name": "Numerical methods and simulation", "area": "Research", "tracked_topics": ["aiml_python_data.numpy_scientific_python"]},
+        {"id": "programming", "name": "Programming", "area": "Research", "tracked_topics": ["core_programming.python_basics"]},
+        {"id": "scientific_writing", "name": "Scientific writing", "area": "Writing"},
+        {"id": "research_proposal_writing", "name": "Research proposal writing", "area": "Writing"},
+        {"id": "statement_of_purpose_writing", "name": "Statement of purpose", "area": "Writing"},
+        {"id": "aptitude", "name": "GRE quantitative and verbal reasoning", "area": "Tests", "tracked_topics": ["aiml_math_statistics.probability_basics"]},
+        {"id": "analytical_writing", "name": "GRE analytical writing", "area": "Tests"},
+        {"id": "english_language_proficiency", "name": "English tests (TOEFL, IELTS)", "area": "Tests"},
+        {"id": "interview_communication", "name": "Interviews with faculty and committees", "area": "Applications"}
+      ],
+      "courses": [
+        {"course_id": "CH3-06", "why": "The exploratory project: a first taste of research"},
+        {"course_id": "CH6-06", "why": "A UG or stream project with a faculty member is the main research evidence an application shows"},
+        {"course_id": "CH7-03", "why": "Continue the project toward a paper or a thesis"},
+        {"course_id": "CH5-H1", "why": "An honours stream project adds research depth"},
+        {"course_id": "CH6-SU", "why": "A summer project or research internship"},
+        {"course_id": "CH8-DE5-B", "why": "Computational fluid dynamics: graduate-level methods many research groups use"},
+        {"course_id": "CH8-DE4-E", "why": "Reactor design and analysis: depth in a core research area"},
+        {"course_id": "MA-MN-301", "why": "Probability and statistics, for analysing research data (in the Data Science minor)"}
+      ],
+      "milestones": [
+        {"id": "hs_gre", "name": "Take the GRE", "kind": "season", "window": "Tests run all year; most applicants take it by September or October of the final year, before applications open", "official_status": "HEURISTIC", "source_id": "GUIDE-ETS-GRE", "as_of": "2026-12-06", "note": "The ETS page has test dates and centres; the timing is a team heuristic"},
+        {"id": "hs_toefl", "name": "Take the TOEFL or IELTS", "kind": "season", "window": "Tests run all year; take it a month or two before the first application", "official_status": "HEURISTIC", "source_id": "GUIDE-ETS-TOEFL", "as_of": "2026-12-06"},
+        {"id": "hs_apply", "name": "Fall-intake applications", "kind": "season", "window": "Most deadlines fall between December and January for the next autumn; each programme sets its own", "official_status": "HEURISTIC", "source_id": "GUIDE-TEAM-HEURISTIC", "as_of": "2026-12-06"}
+      ],
+      "can_verify": [
+        "Your CGPA and the core courses that protect it",
+        "Which project, honours and graduate-level courses you can still take",
+        "The maths, statistics and programming a research group expects, through real quizzes",
+        "Your chemical engineering core, if you keep the Chemical engineering core / GATE CH goal beside this one"
+      ],
+      "cannot_verify": [
+        "Your chances of admission: we don't know programmes' cut-offs or how they read applications",
+        "Your GRE, TOEFL or IELTS readiness: there are no test questions for them here",
+        "Particular universities' deadlines: each sets its own; the windows here are typical, not official",
+        "Whether a faculty member's research fits you or has openings"
+      ],
+      "outside_help": ["Faculty in your department whose research interests you", "Your institute's international relations or higher-studies cell"],
+      "tracked_companions": ["chemical:@chemical_engineering_core", "aiml:@research_ms"]
+    },
+    {
+      "id": "guide:mba_cat",
+      "name": "MBA through CAT",
+      "family": "competitive_exam",
+      "description": "The Common Admission Test (quantitative ability, data interpretation and logical reasoning, verbal ability), then written ability tests, group discussions and interviews at the business schools.",
+      "hours_per_week": {"low": 6, "high": 12, "note": "A team estimate for preparing alongside classes, not from an official source"},
+      "skills": [
+        {"id": "cat_quantitative_ability", "name": "Quantitative ability", "area": "CAT: QA", "tracked_topics": ["aiml_math_statistics.probability_basics"]},
+        {"id": "cat_dilr", "name": "Data interpretation and logical reasoning", "area": "CAT: DILR", "tracked_topics": ["cbf_quantitative_methods.statistics_for_finance"]},
+        {"id": "cat_varc", "name": "Verbal ability and reading comprehension", "area": "CAT: VARC"},
+        {"id": "aptitude", "name": "General aptitude practice", "area": "CAT"},
+        {"id": "business_awareness", "name": "Business awareness", "area": "After CAT", "tracked_topics": ["cbf_management_strategy.management_foundations", "cbf_investments_markets.financial_markets_institutions"]},
+        {"id": "current_affairs", "name": "Current affairs", "area": "After CAT"},
+        {"id": "written_ability_test", "name": "Written ability test", "area": "After CAT"},
+        {"id": "gd_pi", "name": "Group discussion and personal interview", "area": "After CAT"},
+        {"id": "interview_communication", "name": "Interview communication", "area": "After CAT"}
+      ],
+      "courses": [
+        {"course_id": "OE-HS-201", "why": "Economics for engineers: business awareness and a common interview subject"},
+        {"course_id": "OE-MA-201", "why": "Discrete mathematics: counting, probability and logic, all in CAT's QA and DILR"},
+        {"course_id": "CH7-LM", "why": "A language and management course helps verbal ability and interviews"},
+        {"course_id": "CH8-LM", "why": "A language and management course helps verbal ability and interviews"}
+      ],
+      "milestones": [
+        {"id": "cat_2027_register", "name": "CAT 2027 registration", "kind": "season", "window": "Usually early August to mid-September", "official_status": "ASSUMED", "source_id": "GUIDE-CAT", "as_of": "2026-12-06", "note": "CAT 2027 is not announced yet; the window is from past years. Check iimcat.ac.in"},
+        {"id": "cat_2027_exam", "name": "CAT 2027", "kind": "season", "window": "Usually the last Sunday of November", "official_status": "ASSUMED", "source_id": "GUIDE-CAT", "as_of": "2026-12-06", "note": "Not announced yet; the buddy proposes an exam pause once the date is on file"},
+        {"id": "cat_2027_interviews", "name": "Written tests and interviews at the schools", "kind": "season", "window": "Usually February to April after CAT", "official_status": "HEURISTIC", "source_id": "GUIDE-TEAM-HEURISTIC", "as_of": "2026-12-06"}
+      ],
+      "can_verify": [
+        "Your CGPA and graduation requirements (schools weigh academics too)",
+        "Which electives you can still take that help with CAT or the interviews",
+        "The probability, statistics and business areas we track, through real quizzes",
+        "Your weekly hours"
+      ],
+      "cannot_verify": [
+        "Your CAT readiness or percentile: there are no CAT questions here",
+        "How business schools shortlist (weights for CAT, academics, work experience, diversity): each sets its own",
+        "CAT 2027 dates: not announced yet; the windows are from past years",
+        "Whether to do an MBA straight after the degree or after a few years of work"
+      ],
+      "outside_help": ["Your institute's career development cell", "Seniors who went to business schools"],
+      "tracked_companions": ["cbf:@management_consulting", "cbf:@corporate_finance_analyst"]
+    }
+  ]
+}

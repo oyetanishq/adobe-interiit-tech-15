@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type ComponentType } from "react";
 import { goalOf, learnApi, type OnboardingScreen, type OnboardingState, type SettingsUpdate } from "@/lib/learn";
 import { toast } from "@/lib/toast";
-import { CareerCompare, DomainDetail, Goals, Identity } from "./direction";
+import { CareerCompare, DomainDetail, Goals, GuidanceDetail, Identity } from "./direction";
 import { PREVIOUS, SCREENS } from "./flow";
 import { FirstAction, FirstWeek, PlanBuild } from "./plan";
 import { PracticeSetup, Preferences } from "./preferences";
@@ -14,6 +14,7 @@ const SCREEN: Record<OnboardingScreen, ComponentType<ScreenProps>> = {
 	goals: Goals,
 	"domain-detail": DomainDetail,
 	"career-compare": CareerCompare,
+	"guidance-detail": GuidanceDetail,
 	"diagnostic-intro": DiagnosticIntro,
 	"skills-setup": SkillsSetup,
 	"check-intro": CheckIntro,
@@ -46,7 +47,13 @@ export default function Onboarding() {
 			.onboarding()
 			.then((s) => {
 				setState(s);
-				if (s.screen && SCREENS.includes(s.screen)) setScreen(s.screen === "plan-build" ? "first-week" : s.screen);
+				// ?screen=goals: "Add a tracked goal" from Home or the Goal page (docs/guidance-goals/README.md)
+				const asked = new URLSearchParams(window.location.search).get("screen") as OnboardingScreen | null;
+				if (asked && SCREENS.includes(asked)) {
+					setScreen(asked);
+					// read once: a reload later in the flow resumes from the saved screen, not this one
+					window.history.replaceState(window.history.state, "", window.location.pathname);
+				} else if (s.screen && SCREENS.includes(s.screen)) setScreen(s.screen === "plan-build" ? "first-week" : s.screen);
 			})
 			.catch((e: Error) => setError(e.message));
 	}, [setError]);

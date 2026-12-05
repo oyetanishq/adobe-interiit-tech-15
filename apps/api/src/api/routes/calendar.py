@@ -106,7 +106,7 @@ def calendar(user: CurrentStudent, db: Db, start: date | None = Query(None), end
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, f"Ask for 1 to {MAX_DAYS} days")
 
     # each term's courses (with the chosen electives) and when each meets, worked out once per term
-    profile = engine.engine_profile(db, uid)
+    profile = engine.term_profile(db, uid)
     slot_of = {course: slot for slot, course in profile.get("electives", {}).items()}
     timed: dict[str, list[dict[str, Any]]] = {}
 

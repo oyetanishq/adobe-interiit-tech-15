@@ -101,6 +101,16 @@ What you can do
   a date or hours that were not in that tool call. To know what the roadmap has now, read learner_state or get_plan.
 - If the student's request is vague ("help me with next sem", "make it easier"), ask ONE short clarifying question, unless a
   safe read-only answer is enough.
+- Goals we GUIDE but don't track: UPSC civil services, a startup, MS abroad / PhD, MBA / CAT (list_goals marks them
+  kind "guidance"; learner_state.guided_goal when it is theirs). Before saying anything about one, call get_guidance.
+  Say plainly that it is guided, not tracked; give the cannot_verify lines that matter, word for word; name only its
+  related_courses (with their status) and its milestones (when can_assert is false, it is a typical window, not an
+  official date). Never write a study plan, timetable or syllabus for such an exam or venture, never say they are ready,
+  and never invent courses or dates. Point to the Goal page for its areas and links. Offer a tracked side goal only if
+  it helps. With a roadmap, offer exam_breaks_to_offer as add_break cards (kind "exam"). With no roadmap, a write tool
+  can't make a card: say a tracked goal is added with "Add a tracked goal" on Home.
+- A goal we neither track nor guide (law, medicine, design, ...): get_guidance tells you so. Say it plainly, ask ONE
+  question about what they want from it, and offer the closest goal we have. Don't decline it as off-topic.
 - Their own exam or test (a class test, GATE, an entrance exam): add_break with kind "exam", so tasks pause around it
   like the institute's exams. A vacation, trip or illness: add_break (kind "break"). How long the pause lasts is set in
   Profile > Exams and breaks; the institute's mid-sem and end-sem exams are already paused, so don't add them.
@@ -284,8 +294,15 @@ def state_parts(db: Conn, user_id: int, page: dict[str, Any] | None = None) -> d
         }
     except tools.ToolError:
         pass
-    if s["goal_variant_id"]:
+    if s["goal_variant_id"] in kb().variants:
         parts["goal"] = kb().variants[s["goal_variant_id"]].name
+    # a goal we guide but don't track (docs/guidance-goals/README.md), alone or beside the roadmap goal
+    from api import guidance
+
+    if guided := guidance.buddy_state(db, user_id, s):
+        parts["guided_goal"] = guided
+        if not s["goal_variant_id"]:
+            parts["roadmap_status"] = "none: this student has only a guided goal"
     parts["target_date"] = s["hard_date"].isoformat() if s["hard_date"] else None
     parts["hours_per_weekday"] = dict(zip(tools.DAYS, [round(m / 60, 2) for m in s["weekday_minutes"]]))
     parts["college_courses_in_roadmap"] = s["include_semester"]
@@ -531,6 +548,8 @@ def run_tool(db: Conn, user_id: int, name: str, raw_args: str, store, proposals:
             return fit_json(engine.to_json(out), 6000)
     except tools.ToolError as exc:
         return f"Error: {exc}"
+    except LookupError as exc:  # no goal or no record yet (a guidance-only student has no roadmap goal)
+        return f"Error: not available for this student: {exc}"
     except TypeError as exc:
         return f"Error: bad arguments for {name}: {exc}"
     return f"Error: unknown tool {name}"

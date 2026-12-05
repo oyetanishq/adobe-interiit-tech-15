@@ -115,6 +115,14 @@ def _view(db: Db, uid: int, for_term: Term | None = None) -> dict[str, Any]:
     skills = fit.student_skills(db, uid, s["goal_variant_id"] if s["goal_variant_id"] in kb().variants else None)
     fits: dict[str, dict[str, Any]] = {}
 
+    # the student's guidance goal (docs/guidance-goals/README.md, B6): a hand-mapped "related" label, not part of the fit
+    guide = kb().guidance.get(s.get("guidance_goal") or "")
+    guide_why = {c.course_id: c.why for c in guide.courses} if guide else {}
+
+    def guidance_of(course_id: str) -> dict[str, Any] | None:
+        why = guide_why.get(course_id)
+        return {"goal": guide.name, "why": why, "mapping": "assumed"} if why and guide else None
+
     def fit_of(course_id: str) -> dict[str, Any]:
         if course_id not in fits:
             fits[course_id] = fit.course_fit(course_id, s["goal_variant_id"], skills)
@@ -162,6 +170,7 @@ def _view(db: Db, uid: int, for_term: Term | None = None) -> dict[str, Any]:
             "department": _department(cid, prog["department_name"]),
             "topics": _topics(cid, goal_skills),
             "fit": fit_of(cid),
+            "guidance": guidance_of(cid),
             "sessions": _sessions(cid, slot_id),
             "placeholder": bool(kb().course_meta.get(cid, {}).get("placeholder")),
             # what it teaches of the roadmap's modules, before and after the mid-sem, and how much is done
@@ -184,6 +193,7 @@ def _view(db: Db, uid: int, for_term: Term | None = None) -> dict[str, Any]:
             "topics": topics,
             "goal_topics": sum(t["in_goal"] for t in topics),
             "fit": fit_of(o.course_id),
+            "guidance": guidance_of(o.course_id),
             "weekly_hours": fit.weekly_hours(o.ltp),
             "taken": o.course_id in taken,
             "ruled_out": o.course_id in ruled,
@@ -264,7 +274,7 @@ def _view(db: Db, uid: int, for_term: Term | None = None) -> dict[str, Any]:
             (pathways.card(kb(), m, record, fit.programme_fit(pathways.courses_of(kb(), m)[0], s["goal_variant_id"], skills)) for m in kb().minors),
             key=lambda m: (m["fit"]["score"] is None, -(m["fit"]["score"] or 0), m["name"]),
         ),
-        "minors_window": pathways.window(kb(), engine.engine_profile(db, uid), today),
+        "minors_window": pathways.window(kb(), engine.term_profile(db, uid), today),
         "placeholder": {
             "open_electives": any(m.get("placeholder") for m in kb().course_meta.values()),
             "minors": bool(kb().minors),

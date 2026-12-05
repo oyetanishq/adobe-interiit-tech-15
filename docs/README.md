@@ -8,6 +8,7 @@ by path (for example `docs/assessment/mastery-checks.md, 2.1`), so keep a file's
 docs/
 ├── architecture/      how the whole system fits together
 ├── roadmap/           goals, domains, tracks and how the plan is scheduled
+├── guidance-goals/    goals we guide but don't track: UPSC, startup, MS / PhD, MBA
 ├── assessment/        questions, checks, practice and the AI interviewer
 ├── community/         Study Circles, video calls and the proactive buddy
 ├── personalisation/   the mastery model, trade-offs, and the strategy report
@@ -36,6 +37,12 @@ docs/
 | [exam-pause.md](roadmap/exam-pause.md) | No roadmap tasks around exams |
 | [restart-and-postponed.md](roadmap/restart-and-postponed.md) | A lighter restart after a silent week; postponed topics come back first |
 | [one-clock.md](roadmap/one-clock.md) | The app runs on the real date |
+
+## guidance-goals/
+
+| File | What it is |
+| --- | --- |
+| [README.md](guidance-goals/README.md) | **Built.** UPSC, startup, MS abroad / PhD and MBA / CAT as guidance-only goals, with what the buddy can and cannot verify |
 
 ## assessment/
 

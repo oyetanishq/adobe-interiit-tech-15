@@ -1,4 +1,5 @@
 import { useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useNavigate } from "react-router";
 import { Actions, CalmButton, CalmDialog, CalmObject, Choice, Heading, Why } from "@/components/calm";
 import { buddyPortrait, ANIMALS, COMPANIONS, faceCrop, type Animal } from "@/lib/buddy";
 import { domainFor, domains, futures, goalIcon } from "@/lib/calm-catalog";
@@ -6,7 +7,7 @@ import { sceneSrc } from "@/lib/calm";
 import { useMyBuddy } from "@/lib/use-my-buddy";
 import { KiboWordmark } from "@/components/brand";
 import { useAuthStore } from "@/store/auth";
-import { baseGoalId, goalOf, type GoalOption } from "@/lib/learn";
+import { baseGoalId, goalOf, learnApi, type GoalOption } from "@/lib/learn";
 import { Frame } from "./parts";
 import type { ScreenProps } from "./types";
 
@@ -220,8 +221,16 @@ export function Goals({ state, go, back }: ScreenProps) {
 	const saved = state.settings.goal_variant_id;
 	const savedDomain = goalOf(state.goals, saved)?.domain;
 	const cards = domainCards(state.goals);
+	const guided = state.guidance_goals ?? [];
+	const keptGuide = guided.find((g) => g.goal_id === state.settings.guidance_goal);
 	const [pick, setPick] = useState(cards.find((g) => (g.domain ?? g.variant_id) === (savedDomain ?? goalOf(state.goals, saved)?.variant_id))?.variant_id ?? "");
 	const picked = cards.find((g) => g.variant_id === pick);
+	const pickedGuide = guided.find((g) => g.goal_id === pick);
+	const next = () => {
+		// a guided goal (docs/guidance-goals/README.md) has its own screen: guide only, or a roadmap beside it
+		if (pickedGuide) return void go("guidance-detail", { guidance_goal: pickedGuide.goal_id });
+		void go("domain-detail", { goal_variant_id: picked?.domain && picked.domain === savedDomain && saved ? saved : pick });
+	};
 	return (
 		<Frame
 			screen="goals"
@@ -229,7 +238,7 @@ export function Goals({ state, go, back }: ScreenProps) {
 			actions={
 				<Actions>
 					{/* the same domain keeps the goal and the tracks already picked */}
-					<CalmButton disabled={!picked} onClick={() => void go("domain-detail", { goal_variant_id: picked?.domain && picked.domain === savedDomain && saved ? saved : pick })}>
+					<CalmButton disabled={!picked && !pickedGuide} onClick={next}>
 						Next
 					</CalmButton>
 				</Actions>
@@ -241,6 +250,90 @@ export function Goals({ state, go, back }: ScreenProps) {
 					<Choice key={g.variant_id} compact icon={goalIcon(g.variant_id)} label={g.domain_name ?? g.name} pressed={pick === g.variant_id} onClick={() => setPick(g.variant_id)} />
 				))}
 			</div>
+			{guided.length > 0 && (
+				<>
+					<h2>Something else? I can guide these, without a roadmap</h2>
+					{keptGuide && (
+						<p className="cw-intro">
+							<strong>{keptGuide.name}</strong> stays as your guided goal beside the roadmap you pick above.
+						</p>
+					)}
+					<div className="cw-toolkit cw-toolkit-two" role="group" aria-label="Guided goals">
+						{guided.map((g) => (
+							<Choice
+								key={g.goal_id}
+								compact
+								icon="signpost"
+								label={g.name}
+								description={`Guided, not tracked · ${g.tracked_areas} of ${g.areas} areas measured here`}
+								pressed={pick === g.goal_id}
+								onClick={() => setPick(g.goal_id)}
+							/>
+						))}
+					</div>
+				</>
+			)}
+		</Frame>
+	);
+}
+
+// ── guidance-detail: a goal we guide but don't track ────────────────────────
+
+/** What a guided goal is and isn't, then "Just guide me" (no roadmap). A tracked goal can be added later from Home or the Goal page. */
+export function GuidanceDetail({ state, back, setError }: ScreenProps) {
+	const navigate = useNavigate();
+	const markOnboarded = useAuthStore((s) => s.markOnboarded);
+	const [busy, setBusy] = useState(false);
+	const g = (state.guidance_goals ?? []).find((x) => x.goal_id === state.settings.guidance_goal);
+	if (!g) return null;
+	const alone = async () => {
+		setBusy(true);
+		try {
+			await learnApi.saveSettings({ guidance_goal: g.goal_id, goal_variant_id: "", screen: "guidance-detail" });
+			await learnApi.finish();
+			markOnboarded();
+			navigate("/goal", { replace: true });
+		} catch (e) {
+			setError(e instanceof Error ? e.message : "Couldn’t save that");
+			setBusy(false);
+		}
+	};
+	return (
+		<Frame
+			screen="guidance-detail"
+			back={back}
+			actions={
+				<Actions>
+					<CalmButton disabled={busy} onClick={() => void alone()}>
+						Just guide me
+					</CalmButton>
+				</Actions>
+			}
+		>
+			<Heading id={`guidance-detail:${g.goal_id}`} title={g.name} intro={`${g.description} I guide this goal, but I don’t track it: there’s no roadmap or mastery for it here.`} />
+			<div className="cw-toolkit cw-toolkit-two">
+				<section>
+					<h2>What I can check</h2>
+					<ul>
+						{g.can_verify.map((x) => (
+							<li key={x}>{x}</li>
+						))}
+					</ul>
+				</section>
+				<section>
+					<h2>What I can’t check</h2>
+					<ul>
+						{g.cannot_verify.map((x) => (
+							<li key={x}>{x}</li>
+						))}
+					</ul>
+				</section>
+			</div>
+			<p className="cw-intro">
+				{g.tracked_areas} of its {g.areas} skill areas overlap topics I do track, so those get real quizzes. About {g.hours_per_week.low}–{g.hours_per_week.high} hours a week
+				is a common load beside classes (an estimate).
+				{g.tracked_companions.length > 0 && ` A roadmap for ${g.tracked_companions.map((c) => c.name).join(" or ")} goes well beside it.`}
+			</p>
 		</Frame>
 	);
 }

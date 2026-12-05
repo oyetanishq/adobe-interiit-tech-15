@@ -71,6 +71,15 @@ export interface TermCourse {
 	placeholder: boolean;
 	/** What it teaches of the roadmap's modules before and after the mid-sem, and how much is done; null when nothing */
 	study?: CourseStudy | null;
+	/** Related to the student's guided goal (docs/guidance-goals/README.md); null when not */
+	guidance?: GuidedCourse | null;
+}
+
+/** A course matched by hand to a guided goal from its name ("assumed"): a hint, not evidence */
+export interface GuidedCourse {
+	goal: string;
+	why: string;
+	mapping: "assumed";
 }
 
 /** A course's modules for one half of the term (docs/roadmap/semester-and-roadmap.md): due the day before that half's exams */
@@ -111,6 +120,7 @@ export interface ElectiveOption {
 	stats?: OptionStats | null;
 	/** Chosen for this slot: the roadmap modules it would teach, which then come off the roadmap (slot options only) */
 	roadmap?: { modules: number; minutes: number } | null;
+	guidance?: GuidedCourse | null;
 }
 
 export interface OptionStats {

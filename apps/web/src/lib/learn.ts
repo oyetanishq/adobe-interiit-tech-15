@@ -1,6 +1,7 @@
 /** The student's learning journey: onboarding, roadmap, practice, mastery and the buddy chat. */
 import type { ResourceCard } from "@/lib/resources";
 import { ApiError, type ExamPause, request } from "@/lib/api";
+import type { GuidanceCatalogueItem } from "@/lib/guidance";
 import type { Fit } from "@/lib/tracks";
 
 const BASE_URL = import.meta.env.VITE_API_URL ?? "http://localhost:8080";
@@ -99,6 +100,7 @@ export type OnboardingScreen =
 	| "goals"
 	| "domain-detail"
 	| "career-compare"
+	| "guidance-detail"
 	| "diagnostic-intro"
 	| "skills-setup"
 	| "check-intro"
@@ -131,6 +133,8 @@ export interface OnboardingState {
 	programme: { roll_no: string; programme: { name: string }; current_semester: number; admission_year: number } | null;
 	settings: {
 		goal_variant_id: string | null;
+		/** A goal we guide but don't track ("guide:upsc_cse"), alone or beside the roadmap goal */
+		guidance_goal: string | null;
 		hard_date: string | null;
 		mode: "full" | "compress";
 		include_semester: boolean;
@@ -150,6 +154,7 @@ export interface OnboardingState {
 		breaks: { from: string; to: string; kind?: "break" | "exam"; reason?: string }[];
 	};
 	goals: GoalOption[];
+	guidance_goals: GuidanceCatalogueItem[];
 	term: { term_id: string; teaching_start: string; endsem_end: string; courses: { course_id: string; name: string; credits: number }[] } | null;
 	date_presets: { label: string; date: string }[];
 }
@@ -157,7 +162,10 @@ export interface OnboardingState {
 export type Rating = "new" | "some" | "confident";
 
 export interface SettingsUpdate {
+	/** "" clears it (only before a roadmap exists) */
 	goal_variant_id?: string;
+	/** "" clears it */
+	guidance_goal?: string;
 	include_semester?: boolean;
 	weekday_minutes?: number[];
 	hard_date?: string;
@@ -1124,7 +1132,7 @@ export const learnApi = {
 	/** The skill check as it stands; 404 when it was never started */
 	diagGet: () => request<DiagView>("/api/me/onboarding/diagnostic"),
 	diagSummary: () => request<DiagSummary>("/api/me/onboarding/diagnostic/summary"),
-	finish: () => request<{ summary: PlanSummary }>("/api/me/onboarding/finish", { method: "POST" }),
+	finish: () => request<{ summary: PlanSummary | null; guidance_only?: boolean }>("/api/me/onboarding/finish", { method: "POST" }),
 
 	planMap: () => request<unknown>("/api/me/plan/map"),
 	today: () => request<TodayView>("/api/me/today"),

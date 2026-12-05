@@ -1,6 +1,7 @@
 /**
  * Profile & settings: the template's `profile` screen (template/fork-react react/profile-view.jsx and the
  * profile tools in onboarding.js / app.js renderStudentProfile), on our data. Styled by styles/profile.css.
+ * The guided goal (UPSC, a startup, MS / PhD, MBA) shows under Direction and links to the Goal page (pages/goal).
  *
  * Changed from the template (docs/fork-redesign, Phase 2): no "Change learning goal" (preview only there),
  * no Discovery interests (no Project Studio yet), no Calm Waters settings, semester reflection, learning setup
@@ -98,6 +99,7 @@ function Body({ student, state, onSettings }: { student: StudentProfile; state: 
 	const { settings } = state;
 	const domain = domainFor(settings.goal_variant_id);
 	const goal = state.goals.find((g) => g.variant_id === settings.goal_variant_id);
+	const guided = (state.guidance_goals ?? []).find((g) => g.goal_id === settings.guidance_goal);
 	const names = (kind: "learning" | "practice", ids: string[]) => {
 		const all = preferenceOptions(kind, domain);
 		return ids.map((id) => all.find((o) => o.id === id)?.name ?? id).join(", ");
@@ -127,7 +129,17 @@ function Body({ student, state, onSettings }: { student: StudentProfile; state: 
 						<dl className="cw-profile-facts">
 							<div>
 								<dt>Direction</dt>
-								<dd>{goal?.name ?? "Not chosen yet"}</dd>
+								<dd>{goal?.name ?? (guided ? "None: guided goal only" : "Not chosen yet")}</dd>
+							</div>
+							<div>
+								<dt>Guided goal</dt>
+								<dd>
+									{guided ? guided.name : "None"}
+									{/* guided, not tracked (docs/guidance-goals/README.md): chosen, changed and removed on the Goal page */}
+									<small>
+										<Link to="/goal">{guided ? "Open the Goal page" : "See goals I guide"}</Link>
+									</small>
+								</dd>
 							</div>
 							<div>
 								<dt>Weekly capacity</dt>

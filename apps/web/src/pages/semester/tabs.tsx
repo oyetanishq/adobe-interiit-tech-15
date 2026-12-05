@@ -109,6 +109,11 @@ function CourseCard({ course }: { course: TermCourse }) {
 					<span>{course.department}</span>
 					<Times sessions={course.sessions} />
 					{course.source === "registered" && <span>Registered</span>}
+					{course.guidance && (
+						<span className="sp-goal" title={`${course.guidance.why}. Matched from the course name: check the syllabus.`}>
+							For {course.guidance.goal}
+						</span>
+					)}
 				</div>
 				{course.study && <Study study={course.study} />}
 				<Topics topics={course.topics} />

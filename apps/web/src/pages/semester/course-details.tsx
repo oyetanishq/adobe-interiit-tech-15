@@ -104,6 +104,12 @@ export default function CourseDetails({ course }: { course: ElectiveOption }) {
 							{course.fit.score !== null && ` · ${Math.round(course.fit.score * 100)}%`}
 						</dd>
 					</div>
+					{course.guidance && (
+						<div>
+							<dt>{course.guidance.goal}</dt>
+							<dd>{course.guidance.why} (matched from the course name)</dd>
+						</div>
+					)}
 					<div>
 						<dt>Prerequisites</dt>
 						<dd>{prereqMet}</dd>

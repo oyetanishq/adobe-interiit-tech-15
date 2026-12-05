@@ -81,6 +81,8 @@ def _settings_proposal(db: Any, uid: int, tool: str, overrides: dict[str, Any], 
     all the work (today stays as it is). Nothing changes until it is accepted; undo puts `before` back."""
     cur = engine.current_plan(db, uid)
     if cur is None:
+        if engine.settings_row(db, uid).get("guidance_goal"):
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "No roadmap yet: these settings pace a roadmap, and you have only a guided goal. Add a tracked goal to use them.")
         raise HTTPException(status.HTTP_404_NOT_FOUND, "No roadmap yet")
     tomorrow = engine.today_for(db, uid) + timedelta(days=1)
     shift = replan(kb(), engine.engine_profile(db, uid, overrides), engine.events(db, uid), tomorrow, cur["plan"])["shift"]

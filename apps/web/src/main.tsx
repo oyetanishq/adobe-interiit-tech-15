@@ -40,6 +40,7 @@ import Home from "@/pages/home";
 import Journey from "@/pages/journey";
 import Login from "@/pages/login";
 import Mastery from "@/pages/mastery";
+import GoalPage from "@/pages/goal";
 import Onboarding from "@/pages/onboarding";
 import QuestionPage from "@/pages/practice/question";
 import CheckPage from "@/pages/check/page";
@@ -127,6 +128,7 @@ createRoot(document.getElementById("root")!).render(
 							<Route path="/roadmap" element={<Navigate to="/journey" replace />} />
 							<Route path="/roadmap/map" element={<Navigate to="/journey" replace />} />
 							<Route path="/mastery" element={<Mastery />} />
+							<Route path="/goal" element={<GoalPage />} />
 							<Route path="/buddy" element={<MyBuddy />} />
 							{/* Practice runs from the Practice page, the dashboard, My Journey and Mastery: a topic’s check and a hands-on task */}
 							<Route path="/practice/quiz/:topicId" element={<CheckPage />} />

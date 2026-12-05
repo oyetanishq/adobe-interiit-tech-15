@@ -71,6 +71,15 @@ READ_TOOLS = [
         [],
     ),
     _fn(
+        "get_guidance",
+        "A goal we GUIDE but do not track (UPSC civil services, a startup, MS abroad / PhD, MBA / CAT): what can and cannot be "
+        "verified, the few areas with real evidence, related courses with whether the student can still take them, dated "
+        "milestones with their sources, and starting links. goal = an id from list_goals (kind 'guidance') or words from its "
+        "name; empty = the student's own guided goal. Call it before saying anything about such a goal.",
+        {"goal": {"type": "string"}},
+        [],
+    ),
+    _fn(
         "get_record",
         "The student's academic record from the institute: CGPA, SGPA and courses per semester, credits earned, backlogs. "
         "Read-only: only an admin can correct it.",
@@ -441,7 +450,41 @@ def list_goals(db: Conn, uid: int) -> list[dict[str, Any]]:
                 row["name"] = f"{d.name}: Just the basics"
             row["hours"] = round(sum(m.minutes for m in kb().modules.values() if m.topic_id in (v.only_topics or ())) / 60)
         out.append(row)
+    # goals we guide but don't track (docs/guidance-goals/README.md): no roadmap is built for them
+    for g in kb().guidance.values():
+        out.append({
+            "guidance_goal": g.goal_id, "name": g.name, "kind": "guidance",
+            "description": g.description, "note": "Guided, not tracked: no roadmap or mastery for it. Call get_guidance.",
+        })
     return out
+
+
+def get_guidance(db: Conn, uid: int, goal: str = "") -> dict[str, Any]:
+    """A guidance-only goal for the buddy (api/guidance.py): the student's own when `goal` is empty."""
+    from api import guidance
+
+    gid = None
+    if goal:
+        q = goal.strip().lower()
+        gid = q if q in kb().guidance else next(
+            (g.goal_id for g in kb().guidance.values() if q in g.name.lower() or q in g.goal_id.split(":", 1)[1].replace("_", " ")),
+            None,
+        )
+        if gid is None:
+            return {
+                "found": False,
+                "guided_goals": [{"goal": g.goal_id, "name": g.name} for g in kb().guidance.values()],
+                "instruction": "We neither track nor guide this goal. Say so plainly, ask ONE question about what they want from it, "
+                "and offer the closest tracked or guided goal if one is close. Never make up a plan for it.",
+            }
+    try:
+        return guidance.for_buddy(db, uid, gid)
+    except guidance.GuidanceError:
+        return {
+            "found": False,
+            "guided_goals": [{"goal": g.goal_id, "name": g.name} for g in kb().guidance.values()],
+            "instruction": "The student has no guided goal. If they asked about one of these, call get_guidance with its name.",
+        }
 
 
 def compare_goals(db: Conn, uid: int) -> dict[str, Any]:
@@ -466,6 +509,8 @@ def compare_goals(db: Conn, uid: int) -> dict[str, Any]:
             keep = None
     return {
         "goals": goals,
+        # guided goals have no gap to compare: they are listed so the buddy can say what they are and aren't
+        "guided_goals": [{"goal": g.goal_id, "name": g.name, "gap": None, "note": "guided, not tracked"} for g in kb().guidance.values()],
         "keep_current_goal": keep,
         "how_to_use": "Mastery is per topic, so evidence carries over to any goal. A switch is a change_goal preview the student accepts; offer it, never push it.",
     }
@@ -824,6 +869,7 @@ READERS = {
     "find_resources": find_resources,
     "list_electives": list_electives,
     "compare_goals": compare_goals,
+    "get_guidance": get_guidance,
     "get_record": get_record,
     "get_term_courses": get_term_courses,
     "get_course": get_course,
@@ -1050,6 +1096,8 @@ def _goals_overrides(s: dict[str, Any], args: dict[str, Any], today: date) -> tu
     given = args.get("goals")
     if not isinstance(given, list):
         raise ToolError("goals must be a list of {variant_id, hard_date?, share?}, best first")
+    if not s.get("hard_date") or not s.get("goal_variant_id"):
+        raise ToolError("other goals sit beside a main roadmap goal, and this student has none yet")
     primary_date = s["hard_date"] if isinstance(s["hard_date"], str) else s["hard_date"].isoformat()
     goals = []
     for rank, g in enumerate(given, 1):
@@ -1354,6 +1402,12 @@ def propose(db: Conn, uid: int, name: str, args: dict[str, Any]) -> dict[str, An
     """Build and store a proposal. Returns what the model should tell the student."""
     cur = engine.current_plan(db, uid)
     if cur is None:
+        if engine.settings_row(db, uid).get("guidance_goal"):
+            # a guidance goal alone (docs/guidance-goals/README.md): there is no roadmap a card could change
+            raise ToolError(
+                "this student has only a guided goal, so there is no roadmap to change. To add a tracked goal (a roadmap) they "
+                "use 'Add a tracked goal' on Home or the Goal page, which opens the goal setup. Say so; don't promise a card"
+            )
         raise ToolError("no roadmap yet: the student has to finish onboarding")
     overrides, label, ready = overrides_for(db, uid, name, args)
     try:

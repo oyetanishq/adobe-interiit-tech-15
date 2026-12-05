@@ -192,6 +192,11 @@ export default function RankingDialog({ slot, view, editable, onClose, onSaved }
 											<span>{course.sessions.length ? meetingTimes(course.sessions).join(" · ") : "Class times not out yet"}</span>
 											{clash.length > 0 && <span className="sp-clash">Clashes with {clash.map((c) => `${c.course_id} (${c.minutes} min a week)`).join(", ")}</span>}
 											<FitChip fit={course.fit} />
+											{course.guidance && (
+												<span className="sp-goal" title={`${course.guidance.why}. Matched from the course name: check the syllabus.`}>
+													For {course.guidance.goal}
+												</span>
+											)}
 											{slot.chosen?.course_id === id && <span>On your roadmap</span>}
 											{course.roadmap && course.roadmap.modules > 0 && (
 												<span className="sp-goal" title="Studied in the course, not twice: these come off your roadmap">

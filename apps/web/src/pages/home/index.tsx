@@ -13,7 +13,10 @@ import { learnApi, type Proposal, type UpdatePreview } from "@/lib/learn";
 import { toast } from "@/lib/toast";
 import { useAuthStore } from "@/store/auth";
 import { dashboardApi, duration, formatDate, MILESTONES, STATUSES, type Activity, type DashboardView } from "@/lib/dashboard";
+import { ApiError } from "@/lib/api";
+import { guidanceApi, type GuidanceView } from "@/lib/guidance";
 import { ComebackCard } from "./comeback";
+import GuidedHome from "./guided";
 import DashPanel, { NextButton, type Mode } from "./panels";
 import { Bar, DashButton, DashLink, Icon, Marker, Mascot, WeekDays, WeeklyTopics } from "./parts";
 
@@ -24,6 +27,8 @@ export default function Home() {
 	const [view, setView] = useState<DashboardView | null>(null);
 	const [update, setUpdate] = useState<UpdatePreview | null>(null);
 	const [error, setError] = useState<string | null>(null);
+	// no roadmap and a guided goal (docs/guidance-goals/README.md): Home shows the goal instead of today's plan
+	const [guided, setGuided] = useState<GuidanceView | null>(null);
 	const [mode, setMode] = useState<Mode | null>(null);
 	// "/?check=<module>", an older link to a module's short check: the module's check now has its own page
 	const navigate = useNavigate();
@@ -51,7 +56,15 @@ export default function Home() {
 				setView(v);
 				setUpdate(u);
 			},
-			(e) => live && setError(message(e)),
+			(e) => {
+				if (!live) return;
+				if (e instanceof ApiError && e.status === 404)
+					guidanceApi.mine().then(
+						(g) => live && setGuided(g),
+						() => live && setError(message(e)),
+					);
+				else setError(message(e));
+			},
 		);
 		const onChange = () => void reload().catch(() => undefined);
 		window.addEventListener("plan-changed", onChange);
@@ -83,6 +96,7 @@ export default function Home() {
 		}
 	};
 
+	if (!view && guided) return <GuidedHome view={guided} name={user?.name.split(" ")[0] ?? ""} />;
 	if (!view)
 		return (
 			<div id="fork-dashboard" className="dash-ui">

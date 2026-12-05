@@ -8,6 +8,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
+import { ADD_TRACKED_GOAL } from "@/lib/guidance";
 import { Decision } from "@/components/buddy/chat";
 import JourneyMap from "@/components/journey-map";
 import { parsePlan, type Plan, type PlanModule } from "@/components/journey-map/plan";
@@ -64,7 +65,25 @@ export default function Journey() {
 	if (!plan) {
 		return (
 			<div className="fork-map journey-wait flex h-full items-center justify-center p-6 font-fork">
-				{error ? <p role="alert">{error}</p> : <p>Drawing your map…</p>}
+				{error ? (
+					<div className="space-y-3 text-center">
+						<p role="alert">{error.startsWith("No roadmap yet") ? "No roadmap yet. A roadmap comes with a tracked goal." : error}</p>
+						{error.startsWith("No roadmap yet") && (
+							<p>
+								{/* a student with only a guided goal (docs/guidance-goals/README.md) has a Goal page instead */}
+								<Link to="/goal" className="underline">
+									Your Goal page
+								</Link>
+								{" · "}
+								<Link to={ADD_TRACKED_GOAL} className="underline">
+									Add a tracked goal
+								</Link>
+							</p>
+						)}
+					</div>
+				) : (
+					<p>Drawing your map…</p>
+				)}
 			</div>
 		);
 	}

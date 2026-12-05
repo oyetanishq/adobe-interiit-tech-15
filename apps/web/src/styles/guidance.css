@@ -1,0 +1,56 @@
+/* The Goal page for a guidance-only goal (pages/goal), on the shared .fork-page classes (fork-page.css). */
+
+.fork-app .fork-page.guide .guide-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.fork-app .fork-page.guide .guide-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+.fork-app .fork-page.guide .guide-h2 { font-family: var(--serif); font-size: 21px; font-weight: 540; margin: 0 0 10px; }
+.fork-app .fork-page.guide h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 8px; }
+.fork-app .fork-page.guide ul { margin: 0; padding-left: 18px; line-height: 1.7; font-size: 13px; }
+.fork-app .fork-page.guide .guide-muted { color: var(--muted); font-size: 12px; line-height: 1.6; margin: 4px 0; }
+.fork-app .fork-page.guide .guide-empty { color: var(--muted); margin: 40px 0 16px; }
+.fork-app .fork-page.guide .guide-note { font-size: 13px; line-height: 1.7; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px 16px; margin: 0 0 21px; }
+.fork-app .fork-page.guide .guide-source { margin-top: 28px; font-size: 11px; color: var(--muted); }
+.fork-app .fork-page.guide .guide-link { display: inline-block; margin-top: 12px; font-size: 12px; font-weight: 600; color: var(--ink); }
+
+.fork-app .fork-page.guide .guide-honest { display: grid; grid-template-columns: 1fr 1fr; gap: 21px; margin: 24px 0 21px; }
+.fork-app .fork-page.guide .guide-honest h2 { font-size: 15px; margin: 0 0 10px; }
+.fork-app .fork-page.guide .guide-cannot { border-color: light-dark(#ecd9b8, #4a3c22); background: light-dark(#fdf8ef, #1f1b13); }
+@media (max-width: 900px) {
+  .fork-app .fork-page.guide .guide-honest, .fork-app .fork-page.guide .split { grid-template-columns: 1fr; }
+}
+
+.fork-app .fork-page.guide .guide-area { padding: 18px 21px; }
+.fork-app .fork-page.guide .guide-skill { border-top: 1px solid var(--line); padding: 9px 0; }
+.fork-app .fork-page.guide .guide-skill:first-of-type { border-top: 0; }
+.fork-app .fork-page.guide .guide-skill summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; list-style: none; font-size: 13px; }
+.fork-app .fork-page.guide .guide-skill summary::-webkit-details-marker { display: none; }
+.fork-app .fork-page.guide .guide-skill[open] summary { margin-bottom: 6px; }
+.fork-app .fork-page.guide .guide-skill-name { font-weight: 600; }
+.fork-app .fork-page.guide .guide-topics, .fork-app .fork-page.guide .guide-links { margin: 6px 0; }
+.fork-app .fork-page.guide .guide-links a { color: var(--ink); text-decoration: underline; text-underline-offset: 2px; }
+
+.fork-app .fork-page.guide .guide-tag { display: inline-flex; border-radius: 999px; padding: 3px 9px; font-size: 10px; font-weight: 600; white-space: nowrap; border: 1px solid var(--line); }
+.fork-app .fork-page.guide .guide-tag-good { background: light-dark(#e7f4ea, #16271b); color: light-dark(#2f6b3c, #8fd19e); border-color: transparent; }
+.fork-app .fork-page.guide .guide-tag-open { background: light-dark(#e9eefb, #1b2232); color: light-dark(#34436c, #a3b6e7); border-color: transparent; }
+.fork-app .fork-page.guide .guide-tag-warn { background: light-dark(#fbf0df, #2b2112); color: light-dark(#7a5418, #e1b36b); border-color: transparent; }
+.fork-app .fork-page.guide .guide-tag-muted { background: var(--surface); color: var(--muted); }
+
+.fork-app .fork-page.guide .guide-timeline { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 12px; }
+.fork-app .fork-page.guide .guide-timeline li { display: grid; gap: 3px; font-size: 13px; border-left: 2px solid var(--line); padding-left: 12px; }
+.fork-app .fork-page.guide .guide-timeline li .guide-tag { justify-self: start; }
+.fork-app .fork-page.guide .guide-timeline li.guide-past { opacity: .55; }
+.fork-app .fork-page.guide .guide-breaks { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-top: 16px; }
+
+.fork-app .fork-page.guide .guide-courses { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.fork-app .fork-page.guide .guide-courses .row { flex-direction: column; align-items: flex-start; gap: 4px; font-size: 12px; }
+.fork-app .fork-page.guide .guide-courses p { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+
+.fork-app .fork-page.guide .guide-picker { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; }
+.fork-app .fork-page.guide .guide-picker .card { display: flex; flex-direction: column; gap: 6px; color: var(--ink); text-decoration: none; }
+
+/* Home with only a guided goal (pages/home/guided.tsx) */
+.dash-ui .dash-guided { display: grid; gap: 14px; max-width: 760px; }
+.dash-ui .dash-guided .card { border-radius: 17px; padding: 21px 23px; background: var(--section-paper, var(--surface)); }
+.dash-ui .dash-guided h1 { font-family: var(--serif); font-size: 34px; font-weight: 540; letter-spacing: -.03em; margin: 6px 0; }
+.dash-ui .dash-guided h2 { font-size: 15px; margin: 0 0 8px; }
+.dash-ui .dash-guided p { margin: 4px 0; font-size: 13px; line-height: 1.7; }
+.dash-ui .dash-guided .dash-guided-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }

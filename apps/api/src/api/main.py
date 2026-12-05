@@ -16,7 +16,7 @@ from api.bank import bank, reload as reload_bank
 from api.engine import kb
 from api import proactive, questions, seed, shared_topics
 from api.interview import items as interview_items
-from api.routes import acads, admin, auth, calendar, chat, checks, circle_calls, circles, dashboard, health, interview, learner_model, mastery, notifications, onboarding, opportunities, plan, playground, practice, profile, reviews, sessions, sets, studio, tracks
+from api.routes import acads, admin, auth, calendar, chat, checks, circle_calls, circles, dashboard, guidance, health, interview, learner_model, mastery, notifications, onboarding, opportunities, plan, playground, practice, profile, reviews, sessions, sets, studio, tracks
 
 
 @asynccontextmanager
@@ -95,6 +95,7 @@ def create_app() -> FastAPI:
     app.include_router(circle_calls.hooks)
     app.include_router(learner_model.router)
     app.include_router(tracks.router)
+    app.include_router(guidance.router)
     app.include_router(reviews.router)
 
     return app

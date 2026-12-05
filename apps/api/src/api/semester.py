@@ -42,7 +42,7 @@ def terms_now_and_next(today: date) -> list[tuple[Term, bool]]:
 
 
 def courses_in(db: Conn, uid: int, term: Term) -> tuple[int | None, list[dict[str, Any]]]:
-    prof = engine.engine_profile(db, uid)
+    prof = engine.term_profile(db, uid)
     today = engine.today_for(db, uid)
     sem = semester_by_term(kb(), prof, today).get(term.term_id)
     rows = enrolment(kb(), prof, today).get(term.term_id) or []
