@@ -203,9 +203,9 @@ export interface Pathway {
 	source: Provenance;
 	/** Goal fit of its courses taken together (api/fit.programme_fit) */
 	fit: GoalFit;
-	/** The courses the fit was worked out from: the programme's own list ("listed") or its department's courses in the
-	 * catalogue ("department"), an estimate */
-	fit_courses: { course_id: string; name: string }[];
+	/** The courses the fit was worked out from: the programme's own list ("listed", every course, `mapped` when its
+	 * syllabus is mapped to topics) or, when it lists none, its department's courses in the catalogue ("department") */
+	fit_courses: { course_id: string; name: string; credits: number | null; mapped: boolean }[];
 	fit_basis: "listed" | "department";
 }
 

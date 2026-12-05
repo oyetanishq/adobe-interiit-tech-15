@@ -170,7 +170,7 @@ A 4×4 matrix of the axes. Each cell names the mechanism that handles that pair.
 | Comeback | Time | absence ≥ 4 days; first task 3/5/10/20 min | `comeback.py:41-55` | [TRACED] |
 | Proactive limits | Time | daily cap 1/3/5; ≥ 2 h apart; sleep 23:00–07:00; dismissed family rests 3 days | `proactive.py:35-46` | [TRACED] |
 | Observed capacity | Time | EWMA α 0.5; R < 0.60 under capacity, < 0.85 at risk | `capacity.py` | [TRACED]; **no UI uses it** |
-| Minors | Load | CGPA 8.0 or higher, the only rule, for every programme (5 Dec 2026; the file's own floors, backlog limits and prerequisites are no longer read). The tab shows only between semester 4 and 5. Goal fit as a percentage, F-041 over the programme's courses | `pathways.py`; programmes from `kb/minors.json` (PLACEHOLDER) | [TRACED] |
+| Minors | Load | CGPA 8.0 or higher, the only rule, for every programme (5 Dec 2026; the file's own floors, backlog limits and prerequisites are no longer read). The tab shows only between semester 4 and 5. Goal fit as a percentage, F-041 over the programme's courses (listed per programme in minors.json, 40 or 80 credits; courses taught only for minors are defined there and kept out of the catalogue) | `pathways.py`; programmes from `kb/minors.json` (PLACEHOLDER) | [TRACED] |
 
 ---
 

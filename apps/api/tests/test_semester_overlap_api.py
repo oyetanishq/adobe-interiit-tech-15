@@ -112,7 +112,7 @@ def test_a_courses_module_on_today_is_done_like_a_module(api_client: Any) -> Non
     from api.db import connect
     from api.routes.plan import needs_check
 
-    p = plain_students()[1]
+    p = next(p for p in plain_students() if p["current_semester"] == 5)
     with connect() as db:
         uid = db.execute("SELECT id FROM users WHERE email = %s", (p["email"],)).fetchone()["id"]
         _fresh(db, uid, include_semester=True)
@@ -144,7 +144,7 @@ def chemical(api_client: Any) -> Iterator[dict[str, Any]]:
     from api import engine
     from api.db import connect
 
-    p = plain_students()[1]
+    p = next(p for p in plain_students() if p["current_semester"] == 5)
     with connect() as db:
         uid = db.execute("SELECT id FROM users WHERE email = %s", (p["email"],)).fetchone()["id"]
         assert engine.academic_profile(db, uid)["semester"] == 5

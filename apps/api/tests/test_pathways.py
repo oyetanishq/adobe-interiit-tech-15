@@ -79,17 +79,56 @@ def test_a_skill_no_course_on_file_teaches_counts_as_not_covered(monkeypatch: py
     assert fit.elective_fit(skills, {"a": 1.0}, True)["band"] == "INSUFFICIENT_DATA"
 
 
-def test_a_programmes_courses_are_its_own_list_else_its_departments() -> None:
-    cse = next(m for m in kb().minors if m["department"] == "Computer Science and Engineering")
+def test_each_programme_lists_its_courses_and_they_add_up_to_its_credits() -> None:
+    """minors.json lists each programme's courses: catalogue courses, or courses taught only for minors (its own
+    `courses`, KB.minor_courses), which stay out of the catalogue."""
+    assert kb().minor_courses and not set(kb().minor_courses) & set(kb().courses)
+    for m in kb().minors:
+        ids, basis = pathways.courses_of(kb(), m)
+        assert basis == "listed" and ids == m["courses"]
+        v = pathways.card(kb(), m, {"cgpa": 8.0}, None)
+        assert [c["course_id"] for c in v["fit_courses"]] == ids  # every course, mapped to topics or not
+        assert sum(c["credits"] for c in v["fit_courses"]) == m["credits"]
+        assert all(c["name"] != c["course_id"] for c in v["fit_courses"])
+    # a course with no topics yet is listed, and marked as not mapped
+    env = next(m for m in kb().minors if m["id"] == "minor-env")
+    assert [c["mapped"] for c in pathways.card(kb(), env, {}, None)["fit_courses"]].count(False) == 1
+
+
+def test_a_programme_that_lists_no_courses_falls_back_to_its_department() -> None:
+    cse = {k: v for k, v in next(m for m in kb().minors if m["id"] == "minor-cse").items() if k != "courses"}
     ids, basis = pathways.courses_of(kb(), cse)
     assert basis == "department" and ids and all(kb().course_meta[c]["department"] == cse["department"] for c in ids)
-    assert pathways.courses_of(kb(), {**cse, "courses": ids[:1]}) == (ids[:1], "listed")
+    assert all(c["mapped"] for c in pathways.card(kb(), cse, {}, None)["fit_courses"])
+
+
+def test_a_programmes_own_courses_count_in_its_fit(monkeypatch: pytest.MonkeyPatch) -> None:
+    goal = next(iter(kb().variants))
+    monkeypatch.setattr(fit, "_needed_by_skill", lambda _v: {"a": {"t1": 2}, "b": {"t2": 1}})
+    monkeypatch.setitem(kb().minor_courses, "MN-1", {"course_id": "MN-1", "name": "M", "credits": 9, "topics": {"t1": 2}})
+    skills = [fit.Skill("a", "A", 0.5, None, mapped=False), fit.Skill("b", "B", 0.5, None, mapped=False)]
+    out = fit.programme_fit(["MN-1"], goal, skills)
+    # a: taught by a minor's course, so on file; b: taught nowhere
+    assert out["score"] == 0.5 and out["missing_weight"] == 0.5
+
+
+def test_a_bad_course_list_stops_the_catalogue_loading() -> None:
+    from types import SimpleNamespace
+
+    from api.roadmap.kb import KBError, _check_minors
+
+    good = {"MN-1": {"topics": {next(iter(kb().topics)): 1}}}
+    _check_minors(SimpleNamespace(minor_courses=good, topics=kb().topics, minors=[{"id": "m", "courses": ["MN-1"]}], courses=kb().courses))
+    with pytest.raises(KBError, match="unknown topics"):
+        _check_minors(SimpleNamespace(minor_courses={"MN-1": {"topics": {"nope": 1}}}, topics=kb().topics, minors=[], courses=kb().courses))
+    with pytest.raises(KBError, match="aren't in the catalogue"):
+        _check_minors(SimpleNamespace(minor_courses=good, topics=kb().topics, minors=[{"id": "m", "courses": ["MN-2"]}], courses=kb().courses))
 
 
 def test_a_programme_with_no_course_in_the_catalogue_cant_be_scored() -> None:
     skills = fit.goal_skills("aiml:@data_scientist", {})
     out = fit.programme_fit([], "aiml:@data_scientist", skills)
     assert out["score"] is None and out["band"] == "INSUFFICIENT_DATA" and "can't be worked out" in out["why"]
-    m = {"id": "x", "name": "X", "department": "Nowhere"}
+    m = {"id": "x", "name": "X", "department": "Nowhere"}  # lists no courses, and its department has none
     v = pathways.card(kb(), m, {"cgpa": 8.2}, out)
     assert v["fit_courses"] == [] and v["fit_basis"] == "department" and v["eligible"] is True

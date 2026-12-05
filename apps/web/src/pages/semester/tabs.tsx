@@ -315,8 +315,8 @@ const PATHWAY = { pass: "You meet the rules", fail: "Not eligible yet", unknown:
 /** Where a programme's goal fit comes from: its own courses, or its department's courses in the catalogue */
 function fitFrom(m: Pathway): string {
 	if (!m.fit_courses.length) return "";
-	const names = m.fit_courses.map((c) => c.name).join(", ");
-	return m.fit_basis === "listed" ? `Fit from its courses: ${names}.` : `Estimated from the ${m.department} courses in the catalogue: ${names}.`;
+	if (m.fit_basis === "listed") return `Its courses: ${m.fit_courses.map((c) => (c.credits ? `${c.name} (${c.credits})` : c.name)).join(", ")}.`;
+	return `Estimated from the ${m.department} courses in the catalogue: ${m.fit_courses.map((c) => c.name).join(", ")}.`;
 }
 
 function Minors({ view }: { view: AcadsView }) {

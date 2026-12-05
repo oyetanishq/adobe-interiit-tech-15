@@ -227,8 +227,11 @@ class KB:
     course_meta: dict[str, dict] = field(default_factory=dict)
     # weekly class sessions per course or elective slot (timetable.json): [{day, start, end, kind}],
     timetable: dict[str, list[dict]] = field(default_factory=dict)
-    # minors and double majors with their rules (minors.json)
+    # minors and double majors (minors.json), each with the ids of its courses
     minors: list[dict] = field(default_factory=list)
+    # courses taught only for a minor or double major (minors.json's own `courses`): name, department, credits, ltp,
+    # description and topics. Kept out of the catalogue, so they change neither enrolment nor an elective's fit
+    minor_courses: dict[str, dict] = field(default_factory=dict)
     # each academic seed file's own `status` line (open_electives, timetable, minors), kept so the app can say where
     # a rule comes from (api/eligibility.provenance); rules.json keeps its status inside `rules`
     sources: dict[str, str] = field(default_factory=dict)
@@ -350,6 +353,8 @@ def _load_academics(kb: KB, seed: Path) -> None:
     if minors_path.exists():
         mn = json.loads(minors_path.read_text())
         kb.minors = mn.get("programmes", [])
+        for c in mn.get("courses", []):
+            kb.minor_courses[c["course_id"]] = {**c, "topics": {t: int(level) for t, level in c.get("topics", {}).items()}}
         kb.sources["minors"] = mn.get("status", "")
         kb.source_meta["minors"] = _meta(mn, "minors.json")
 
@@ -460,9 +465,23 @@ def load_kb(seed_dir: str | Path) -> KB:
         kb.source_meta["calendar"] = meta
     _load_academics(kb, seed)
     _load_domains(kb, seed / "domains")
+    _check_minors(kb)
     _validate(kb)
     _derive(kb)
     return kb
+
+
+def _check_minors(kb: KB) -> None:
+    """Every course a minor or double major lists is in the catalogue or minors.json, and every topic a course of
+    minors.json names is a topic (checked once the domains' topics are in)."""
+    for cid, c in kb.minor_courses.items():
+        unknown = sorted(t for t in c["topics"] if t not in kb.topics)
+        if unknown:
+            raise KBError("BAD_MINOR_COURSE", f"minor course {cid} names unknown topics: {', '.join(unknown)}")
+    for p in kb.minors:
+        missing = [cid for cid in p.get("courses", []) if cid not in kb.courses and cid not in kb.minor_courses]
+        if missing:
+            raise KBError("BAD_MINOR_COURSE", f"{p.get('id')} lists courses that aren't in the catalogue or minors.json: {', '.join(missing)}")
 
 
 def _load_domains(kb: KB, root: Path) -> None:

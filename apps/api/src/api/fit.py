@@ -235,8 +235,8 @@ def course_fit(course_id: str, variant_id: str | None, skills: list[Skill]) -> d
 
 
 def programme_fit(course_ids: Iterable[str], variant_id: str | None, skills: list[Skill]) -> dict[str, Any]:
-    """F-041 for a minor or double major (api/pathways.py): its courses taken together, each topic at the highest level
-    any of them teaches it. Unlike one elective it is scored over the whole goal even when the catalogue maps few of the
+    """F-041 for a minor or double major (api/pathways.py): its courses taken together (catalogue courses, or courses
+    taught only for it, KB.minor_courses), each topic at the highest level any of them teaches it. Unlike one elective it is scored over the whole goal even when the catalogue maps few of the
     goal's skills: a skill no course on file teaches counts as not covered (a lower bound), and the why says how much
     of the goal that is. Unscored only with no goal or no course with a syllabus."""
     from api.engine import kb
@@ -245,13 +245,16 @@ def programme_fit(course_ids: Iterable[str], variant_id: str | None, skills: lis
         return _result(None, "INSUFFICIENT_DATA", 1.0, [], "Set a goal on your roadmap to see how this fits it.")
     covered: dict[str, int] = {}
     for cid in course_ids:
-        for t, lvl in kb().course_topics.get(cid, {}).items():
+        for t, lvl in (kb().course_topics.get(cid) or kb().minor_courses.get(cid, {}).get("topics") or {}).items():
             covered[t] = max(covered.get(t, 0), lvl)
     if not covered:
         return _result(None, "INSUFFICIENT_DATA", 1.0, [], "None of its courses has a syllabus in the catalogue yet, so its fit to your goal can't be worked out.")
-    missing = sum(k.weight for k in skills if not k.mapped)
     needed = _needed_by_skill(variant_id) if variant_id and variant_id in kb().variants else {}
-    out = gap_weighted([Skill(k.skill_id, k.name, k.weight, k.gap) for k in skills], coverage(covered, needed))
+    cov = coverage(covered, needed)
+    # skills no course on file teaches: none in the catalogue, none taught only for a minor
+    minors_teach = coverage({t: 1 for c in kb().minor_courses.values() for t in c.get("topics", {})}, needed)
+    missing = sum(k.weight for k in skills if not k.mapped and not minors_teach.get(k.skill_id))
+    out = gap_weighted([Skill(k.skill_id, k.name, k.weight, k.gap) for k in skills], cov)
     top = out["contributions"][:2]
     if out["left"] <= 0:
         why = "You've already shown every skill of your goal."

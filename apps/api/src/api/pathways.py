@@ -11,8 +11,9 @@ apply_in_semester) are no longer read.
 
 Goal fit: F-041 (api/fit.programme_fit) over the programme's courses taken together, each goal topic at the highest
 level any of them teaches it, over the whole goal (skills no course on file teaches count as not covered). The courses
-are the programme's `courses` in minors.json when it lists them, else its department's courses in the catalogue, an
-estimate: the card says which.
+are the programme's `courses` in minors.json, from the catalogue or from the courses minors.json itself defines for
+minors (KB.minor_courses); a programme that lists none falls back to its department's courses in the catalogue, an
+estimate, and the card says which.
 """
 
 from __future__ import annotations
@@ -70,6 +71,14 @@ def courses_of(kb: KB, programme: dict[str, Any]) -> tuple[list[str], str]:
     return sorted(cid for cid, meta in kb.course_meta.items() if dept and meta.get("department") == dept), "department"
 
 
+def _course(kb: KB, course_id: str) -> dict[str, Any]:
+    own = kb.minor_courses.get(course_id)
+    if own is not None:
+        return {"course_id": course_id, "name": own["name"], "credits": own.get("credits"), "mapped": bool(own.get("topics"))}
+    c = kb.courses.get(course_id)
+    return {"course_id": course_id, "name": c.name if c else course_id, "credits": c.credits if c else None, "mapped": bool(kb.course_topics.get(course_id))}
+
+
 def rules(record: dict[str, Any]) -> list[dict[str, Any]]:
     cgpa = record.get("cgpa")
     ok = None if cgpa is None else cgpa >= CGPA_MIN
@@ -84,6 +93,7 @@ def card(kb: KB, programme: dict[str, Any], record: dict[str, Any], goal_fit: di
     source = eligibility.provenance(kb.sources.get("minors"), programme.get("source"), meta={**kb.source_meta.get("minors", {}), **programme})
     result = eligibility.gate(eligibility.all_of(r["pass"] for r in checks), source)  # a stale rule never makes you eligible
     ids, basis = courses_of(kb, programme)
+    listed = [_course(kb, c) for c in ids]
     return {
         "id": programme["id"],
         "kind": programme.get("kind", "minor"),
@@ -97,6 +107,7 @@ def card(kb: KB, programme: dict[str, Any], record: dict[str, Any], goal_fit: di
         "status": eligibility.verdict(result),
         "source": source,
         "fit": goal_fit,
-        "fit_courses": [{"course_id": c, "name": kb.courses[c].name if c in kb.courses else c} for c in ids if kb.course_topics.get(c)],
+        # its courses: all of them when the programme lists them, else the department's that have a syllabus
+        "fit_courses": listed if basis == "listed" else [c for c in listed if c["mapped"]],
         "fit_basis": basis,
     }

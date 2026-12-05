@@ -67,15 +67,19 @@ empty database (`api/seed.py`); `make seed` empties the dev database and loads t
 | Role | Email | Password |
 |---|---|---|
 | Admin | `admin@mycollege.edu` (from `.env`: `SEED_ADMIN_*`) | `admin12345` |
-| Students | the 200 in `data/seed/public/users.csv`, e.g. `nikhil.kulkarni@mycollege.edu` | `student123` (`SEED_STUDENT_PASSWORD`) |
+| Students | the 212 in `data/seed/public/users.csv`, e.g. `nikhil.kulkarni@mycollege.edu` | `student123` (`SEED_STUDENT_PASSWORD`) |
 
 Admins can also create more admins at `/register` (open to anyone for now) and add or delete students on the
 Students page (`/admin`). A student's name there opens their profile and academic record, where the admin edits
 the profile and records courses, grades, elective choices and retakes. Students log in at `/login` and see
 their own record, read-only, at `/profile`.
 
-The 200 students are B.Tech Chemical (the only programme in the catalogue so far), in the three batches with a
-finished semester behind them (semesters 3, 5 and 7, roll numbers S1001 to S1200). Each has the record of every
+The 212 students are B.Tech Chemical (the only programme in the catalogue so far). 200 are in the three batches with a
+finished semester behind them (semesters 3, 5 and 7, roll numbers S1001 to S1200). Twelve more are in semester 4
+(S1201 to S1212, e.g. `kavya.hegde@mycollege.edu`): semesters 1 to 3 graded and semester 4's flexi course
+registered, with CGPAs from 6.25 to 9.21 on both sides of the 8.0 that minors and double majors need (Kavya 8.02,
+`siddharth.rawat` 7.97), one active backlog (`ritika.saxena`) and one cleared retake (`harshvardhan.rathore`). Their
+Minors & double majors tab opens once semester 4 ends (api/pathways.py). Each has the record of every
 semester they finished (failed courses taken again the next semester) and this semester's electives, and has
 reviewed at least three courses they passed (Semester Planning's course details are worked out from these). The
 first 20 (S1001 to S1020) also have six weeks of use: a goal across the four domains, a roadmap, quizzes and
@@ -83,7 +87,7 @@ checks with their mastery, check-ins, buddy conversations and what the buddy rem
 and five Study Circles with posts, shared links, and a past video call (transcript and summary) and a coming one each.
 For example `nikhil.kulkarni@mycollege.edu` (AI-ML), `tanvi.deshpande@mycollege.edu` (placements DSA),
 `harsh.agarwal@mycollege.edu` (finance), `kavya.reddy@mycollege.edu` (chemical design). The four who joined three
-days ago (`ayesha.siddiqui`, `dev.menon`, `yash.tiwari`, `rahul.mishra`) show a newcomer; the other 180 have not
+days ago (`ayesha.siddiqui`, `dev.menon`, `yash.tiwari`, `rahul.mishra`) show a newcomer; the other 192 have not
 onboarded yet.
 
 ### The student journey
