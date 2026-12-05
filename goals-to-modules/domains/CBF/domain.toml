@@ -1,0 +1,49 @@
+name = "Consulting, Business & Finance"
+title = "CBF Skill Graph"
+
+[source.units]
+kind = "xlsx"
+path = "../../inputs/CBF_sheet.xlsx"
+sheet = "Sheet1"
+
+[source.units.columns]
+unit_id = "ID"
+resource_name = "Resource"
+section = "Specific_Section"
+resource_type = "Type"
+skill_area = "Skill area"
+minutes = "Estimated_Minutes"
+difficulty = "Difficulty"
+url = "Exact URL"
+use_in_system = "Use in system"
+licence_status = "Licence status"
+url_status = "URL Status"
+extra_urls = "Additional URLs"
+
+[source.units.group]
+unit_id_regex = '^(?P<resource>(?:BUS|FIN|CON)-\d{3})-(?P<seq>\d{2,3})$'
+
+[source.chunks]
+kind = "sqlite"
+path = "../../work/CBF/content.db"
+table = "content_chunks"
+
+[ingest]
+enabled = true
+folder = "../../inputs/CBF/content"
+
+[llm]
+provider = "prompt_pack"
+
+[order.pages]
+enabled = false
+
+[auto_edges]
+enabled = false
+min_courses = 2
+
+[mapping]
+max_auto_skills = 0
+
+[output]
+viewer_orientation = "left_to_right"

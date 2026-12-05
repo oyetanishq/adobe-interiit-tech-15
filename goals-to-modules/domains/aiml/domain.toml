@@ -1,0 +1,75 @@
+name  = "AI/ML"
+title = "AI/ML skill graph"
+judged_by = "claude (expert review) + teaching-order votes"
+[goals]
+enabled = true
+
+[source.units]                       # one row per lecture / video / chapter / page the student can take
+kind  = "xlsx"
+path  = "../../inputs/AIML_sheet_exact_urls.xlsx"
+sheet = "Sheet1"
+[source.units.columns]               # canonical name = column in your file
+unit_id = "ID"
+resource_name = "Resource"
+resource_type = "Type"
+section = "Specific_Section"
+minutes = "Estimated_Minutes"
+difficulty = "Difficulty"
+role = "Role"
+skill_area = "Skill area"
+url = "Exact URL"
+url_status = "URL Status"
+extra_urls = "Additional URLs"
+[source.units.group]                 # split unit_id into resource + order inside it (named groups: resource, seq)
+unit_id_regex = '^(?P<resource>AIML-\d{3}(?:-\d)?)-(?P<seq>\d{2})$'
+
+[source.chunks]                      # text chunks of the content, used for evidence quotes and page order
+kind  = "sqlite"
+path  = "../../work/aiml/content.db"
+table = "content_chunks"
+
+[ingest]
+enabled = true
+folder  = "../../inputs/aiml/content"
+
+[mapping]
+downgrade_section_regex = "review|guest|discussion|tutorial|quiz"   # explicit 'high' mappings on such units become 'medium'
+max_auto_skills = 3
+
+[order]
+min_units = 6                        # a resource needs this many units to vote on teaching order
+exclude_resources = ["AIML-005"]     # organised by subject, not as one course
+[order.pages]
+enabled = true
+sources = ["AIML-021"]               # or "auto" to detect sources whose page titles carry chapter numbers
+max_chapter = 21
+
+[auto_edges]
+enabled = false                      # true = also add edges proposed from teaching-order votes alone (flagged needs_review)
+min_courses = 3
+max_conflict = 0
+
+[output]
+copy_source_db = false               # true = also write a copy of the content DB with the graph tables added
+annotate_units_xlsx = false
+
+[llm]
+provider = "litellm"
+model = "groq/qwen/qwen3.8-27b"
+check_model = "openai/gpt-oss-20b"
+
+api_key_env = "GROQ_WRITER_API_KEY"
+check_api_key_env = "GROQ_CHECKER_API_KEY"
+
+temperature = 0.2
+max_tokens = 8000
+pause_seconds = 8
+
+extra_body = { reasoning_effort = "low" }
+check_extra_body = { reasoning_effort = "low", reasoning_format = "hidden" }
+
+[questions]
+min_per_skill = 5
+max_per_skill = 5
+per_prompt = 2
+types = ["mcq"]

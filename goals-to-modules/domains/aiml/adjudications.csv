@@ -1,0 +1,7 @@
+prereq_skill_id,skill_id,action,note
+gradient_descent,logistic_regression,soften,d2l and MLCC teach logistic/softmax regression before gradient descent appears as its own topic; GD is needed to fit the model but not to understand it.
+svd_matrix_decomp,recommender_systems,soften,"Neighbourhood collaborative filtering needs no SVD, latent-factor methods do; CS246 teaches CF first."
+gradient_descent,neural_network_basics,soften,"Networks can be introduced (forward pass, MLP) before optimisation; d2l and CS231n/CS229 teach it that way. GD stays a hard prerequisite of training_deep_networks."
+gradient_descent,training_deep_networks,keep,"The only disagreeing course is d2l, where minibatch SGD is used from chapter 3 but only titled in chapter 12 (after batch norm in 8.5), a title-detection artefact. Momentum and Adam are refinements of GD."
+neural_network_basics,gnn_basics,keep,The one disagreeing lecture (CS224W 6.1) is the motivating intro; lecture 6.2 is an explicit deep-learning refresher before 6.3 builds GNN layers.
+prompt_engineering,llm_application_development,keep,The one disagreeing course opens with a general LLM overview that is mapped to app development; apps are built from prompts.

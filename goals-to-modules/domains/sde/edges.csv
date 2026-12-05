@@ -1,0 +1,114 @@
+prereq_skill_id,skill_id,strength,rationale
+python_core_programming,python_builtin_data_types,hard,"Lists, strings and dicts are used through loops, functions and conditionals."
+python_builtin_data_types,python_classes_oop,hard,Classes bundle data held in built-in types with methods.
+python_core_programming,exceptions_and_files,hard,Exception handling and file I/O are written inside functions and control flow.
+python_core_programming,regular_expressions,soft,Regex is applied from code operating on strings.
+python_builtin_data_types,regular_expressions,soft,Pattern matching works on string values.
+python_builtin_data_types,python_automation,hard,"Scripts parse, filter and move data held in lists, dicts and strings."
+exceptions_and_files,python_automation,hard,Automation scripts read and write files and handle failures.
+python_builtin_data_types,scientific_python,soft,Array code builds on list and dict idioms.
+python_core_programming,recursion_and_functional_style,hard,Recursion needs functions and conditionals.
+python_core_programming,cpp_programming,soft,Basic programming ideas transfer before learning C++ syntax.
+python_core_programming,c_and_memory_basics,soft,Control flow and functions are assumed before C pointers and memory.
+c_and_memory_basics,cpp_programming,soft,C++ extends C memory and pointer concepts.
+python_core_programming,javascript_programming,soft,"Variables, functions and control flow carry over."
+python_core_programming,algorithm_efficiency,hard,Analysing running time needs the ability to read loops and functions.
+algorithm_efficiency,sorting_and_searching,hard,Sort and search algorithms are compared by running time.
+python_builtin_data_types,stacks_queues_lists,hard,Stacks and queues are implemented on lists.
+stacks_queues_lists,trees_and_traversals,hard,"Tree traversals use stacks, queues and linked nodes."
+recursion_and_functional_style,trees_and_traversals,hard,Tree traversal is naturally recursive.
+trees_and_traversals,balanced_search_trees,hard,Balanced search trees restore shape of ordinary search trees.
+trees_and_traversals,heaps_priority_queues,hard,A heap is a complete binary tree stored in an array.
+python_builtin_data_types,hashing_dictionaries,hard,Hash tables implement the dictionary type.
+trees_and_traversals,tries_and_string_search,soft,A trie is a tree keyed by characters.
+hashing_dictionaries,tries_and_string_search,soft,Tries are compared with hash tables for string keys.
+stacks_queues_lists,graph_traversal,hard,BFS uses a queue and DFS a stack.
+trees_and_traversals,graph_traversal,soft,Graph traversal generalises tree traversal.
+graph_traversal,shortest_paths_and_mst,hard,Shortest paths and spanning trees extend traversal.
+heaps_priority_queues,shortest_paths_and_mst,hard,Dijkstra and Prim use a priority queue.
+graph_traversal,union_find_and_disk_structures,soft,Union-find is used for connectivity and Kruskal.
+recursion_and_functional_style,backtracking_recursion,hard,Backtracking is recursion with undo steps.
+recursion_and_functional_style,dynamic_programming,hard,DP starts from recurrences and memoised recursion.
+algorithm_efficiency,dynamic_programming,soft,DP is motivated by cutting exponential running time.
+sorting_and_searching,algorithms_theory,soft,Sorting is the standard example for algorithm analysis.
+algorithm_efficiency,algorithms_theory,hard,Formal algorithm courses assume asymptotic analysis.
+basic_algorithms_gcd,number_theory_and_puzzles,soft,GCD is a basic number theory tool.
+number_theory_and_puzzles,competitive_programming_practice,soft,Contest problems draw on number theory.
+algorithms_theory,competitive_programming_practice,hard,Contest practice applies standard algorithms.
+dynamic_programming,competitive_programming_practice,soft,DP appears often in contests.
+shell_and_dev_tooling,version_control,soft,Git is mostly used from the command line.
+python_core_programming,debugging_and_testing,hard,Writing and testing code needs working programs.
+debugging_and_testing,specifications_and_static_checking,soft,Specs describe what tests check.
+specifications_and_static_checking,abstract_data_types_invariants,hard,ADT operations are defined by specifications.
+abstract_data_types_invariants,design_patterns_and_practices,soft,Design patterns build on abstraction and interfaces.
+python_classes_oop,design_patterns_and_practices,hard,Patterns are expressed with classes and interfaces.
+recursion_and_functional_style,parsing_and_little_languages,hard,Recursive-descent parsers and recursive data types.
+regular_expressions,parsing_and_little_languages,hard,Grammars extend regular expressions.
+python_core_programming,databases_and_sql,soft,SQL is often learned alongside a programming language.
+html_css_javascript,javascript_programming,soft,JavaScript is introduced in the context of web pages.
+javascript_programming,frontend_react_redux,hard,React is a JavaScript library.
+javascript_programming,backend_apis_nodejs,hard,Node.js backends are written in JavaScript.
+html_css_javascript,full_stack_web_development,hard,Full-stack work includes the web front end.
+databases_and_sql,full_stack_web_development,hard,Full-stack apps store data in a database.
+backend_apis_nodejs,full_stack_web_development,soft,Full-stack apps include an API layer.
+c_and_memory_basics,computer_systems_intro,soft,Systems courses use C to show memory and machine behaviour.
+computer_architecture_from_gates,computer_systems_intro,soft,Hardware basics support systems reasoning.
+computer_systems_intro,interrupts_and_system_calls,hard,System calls and interrupts cross the user/kernel boundary.
+computer_systems_intro,processes_threads_ipc,hard,Processes are the OS abstraction for running programs.
+processes_threads_ipc,cpu_scheduling,hard,The scheduler chooses among processes and threads.
+processes_threads_ipc,synchronization_primitives,hard,Locks and semaphores protect shared state between threads.
+synchronization_primitives,deadlocks,hard,Deadlocks arise from lock and resource ordering.
+computer_systems_intro,virtual_memory_and_paging,hard,Paging is the OS memory abstraction.
+c_and_memory_basics,virtual_memory_and_paging,soft,Address-space ideas build on pointers and memory.
+virtual_memory_and_paging,filesystems,soft,Page cache and mapping connect file systems to memory.
+computer_systems_intro,filesystems,hard,File systems are an OS abstraction.
+computer_systems_intro,virtualization_and_containers,hard,VMs and containers virtualise OS resources.
+processes_threads_ipc,concurrency_and_events,soft,Concurrency in programs builds on threads.
+processes_threads_ipc,parallel_architectures_and_models,soft,Parallel programming assumes threads and processes.
+computer_architecture_from_gates,cpu_pipelining_and_cache,soft,Pipelines and caches are processor design topics.
+cpu_pipelining_and_cache,parallel_architectures_and_models,hard,Parallel hardware extends single-core pipelines and caches.
+parallel_architectures_and_models,memory_consistency_models,hard,Consistency defines how shared memory behaves across cores.
+synchronization_primitives,memory_consistency_models,soft,Locks depend on the memory model.
+parallel_architectures_and_models,openmp_programming,hard,OpenMP targets shared-memory machines.
+synchronization_primitives,openmp_programming,soft,OpenMP uses locks and critical sections.
+openmp_programming,task_parallelism,hard,Tasks are an OpenMP construct.
+parallel_architectures_and_models,mpi_point_to_point,hard,MPI targets distributed-memory machines.
+mpi_point_to_point,mpi_collectives,hard,Collectives are built from sends and receives.
+interconnection_networks,mpi_collectives,soft,Collective cost depends on network topology.
+parallel_architectures_and_models,interconnection_networks,hard,Topologies connect nodes of a distributed machine.
+mpi_collectives,parallel_performance_models,soft,Cost models are applied to collective operations.
+parallel_architectures_and_models,parallel_performance_models,hard,Speedup models describe parallel machines.
+parallel_performance_models,parallel_numerical_algorithms,soft,Numerical kernels are analysed with performance models.
+openmp_programming,parallel_numerical_algorithms,soft,Kernels are implemented with OpenMP.
+mpi_collectives,parallel_numerical_algorithms,soft,Kernels are implemented with MPI.
+graph_traversal,parallel_graph_algorithms,hard,Parallel graph algorithms parallelise BFS and related methods.
+shortest_paths_and_mst,parallel_graph_algorithms,hard,Parallel MST and shortest paths start from serial algorithms.
+openmp_programming,parallel_graph_algorithms,soft,Examples use OpenMP.
+mpi_point_to_point,parallel_graph_algorithms,soft,Examples use MPI.
+computer_systems_intro,networking_fundamentals,soft,Network stacks live in the OS.
+networking_fundamentals,routing_protocols,hard,Routing runs on top of IP addressing and layering.
+networking_fundamentals,sockets_and_network_io,hard,Sockets expose TCP/IP to programs.
+networking_fundamentals,transport_layer_implementation,hard,Implementing TCP needs the protocol design.
+sockets_and_network_io,transport_layer_implementation,soft,Sockets are the interface the transport layer serves.
+networking_fundamentals,network_attacks,hard,Attacks target protocol behaviour.
+networking_fundamentals,ethical_hacking_tools,hard,Scanners and sniffers operate on network traffic.
+ethical_hacking_tools,exploitation_frameworks,hard,Exploitation follows reconnaissance.
+c_and_memory_basics,memory_safety_attacks,hard,Buffer overflows exploit C memory layout.
+virtual_memory_and_paging,memory_safety_attacks,soft,Exploits depend on stack and address-space layout.
+databases_and_sql,web_application_attacks,hard,SQL injection targets SQL queries.
+html_css_javascript,web_application_attacks,hard,XSS and upload attacks exploit web pages.
+computer_architecture_from_gates,hardware_security,soft,Side channels depend on hardware design.
+cryptography,hardware_security,soft,Hardware security covers crypto implementations.
+hashing_dictionaries,cryptography,soft,Cryptographic hashes extend the hashing idea.
+cpu_scheduling,realtime_scheduling,hard,Real-time scheduling extends general CPU scheduling.
+realtime_scheduling,realtime_resource_sharing,hard,Priority inversion arises under real-time scheduling.
+synchronization_primitives,realtime_resource_sharing,soft,Resource sharing uses locks.
+realtime_scheduling,realtime_operating_systems,soft,RTOS design implements real-time schedulers.
+computer_systems_intro,realtime_operating_systems,soft,RTOS builds on OS basics.
+computer_systems_intro,system_performance_engineering,soft,Performance work needs OS and hardware basics.
+networking_fundamentals,system_design_fundamentals,soft,Scalable designs rely on network concepts.
+databases_and_sql,system_design_fundamentals,soft,Storage choices are central to system design.
+system_design_fundamentals,system_design_case_studies,hard,Case studies apply the design building blocks.
+system_design_fundamentals,fault_tolerance_distributed_systems,soft,Replication and consistency extend design basics.
+networking_fundamentals,fault_tolerance_distributed_systems,soft,Distributed systems communicate over networks.
+processes_threads_ipc,fault_tolerance_distributed_systems,soft,Distributed systems build on processes and IPC.

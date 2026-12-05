@@ -1,0 +1,148 @@
+prereq_skill_id,skill_id,strength,rationale
+material_balances,reactive_balances_combustion,hard,A reactive balance starts from conservation of mass and adds a reaction term.
+energy_balances,nonisothermal_reactors,hard,A non-isothermal reactor temperature profile follows from the reactor energy balance.
+phase_equilibrium_vle,distillation_columns,hard,Equilibrium-stage distillation calculations require vapor-liquid equilibrium relationships.
+transport_conservation_equations,viscous_laminar_flow,hard,Laminar flow solutions in the course simplify the mass and momentum equations.
+transport_conservation_equations,potential_flow_vorticity,hard,The course derives potential-flow equations from conservation laws under inviscid and irrotational assumptions.
+transport_conservation_equations,boundary_layers,hard,Boundary-layer equations are derived by scaling and simplifying the mass and momentum equations.
+rate_laws,reaction_mechanisms,hard,Experimental rate laws constrain which reaction mechanisms are consistent with the data.
+ideal_reactor_design,catalysis_deactivation,soft,Basic reactor design helps when applying catalyst deactivation models to reactor calculations.
+chemical_equilibrium,catalysis_deactivation,soft,Equilibrium helps explain why catalysts change reaction rates while leaving the equilibrium constant unchanged.
+atomic_structure_periodic_trends,lewis_structures_vsepr,soft,Valence electron counts from atomic structure help when drawing Lewis structures. (CHE-005)
+atomic_structure_periodic_trends,molecular_orbital_crystal_field,hard,Atomic orbitals and electron configurations are inputs to molecular orbital diagrams and crystal field electron assignments. (CHE-005)
+lewis_structures_vsepr,organic_chemistry_synthesis,soft,Lewis structures and formal charge help track bond changes and intermediates in organic reaction mechanisms.
+reaction_enthalpy_gibbs,chemical_equilibrium,soft,Gibbs energy provides a way to relate the equilibrium constant to the thermodynamic driving force. (CHE-005)
+chemical_equilibrium,acid_base_titration,hard,Acid dissociation and buffer equilibria determine pH and the shape of titration curves. (CHE-005)
+reaction_enthalpy_gibbs,redox_electrochemistry,soft,Gibbs energy relates cell potential to the driving force of a redox reaction. (CHE-005)
+organic_chemistry_synthesis,polymer_science,soft,Functional groups and reaction mechanisms help distinguish polymerisation routes.
+rate_laws,polymer_science,soft,Rate expressions help analyse initiation and propagation in chain polymerisation.
+redox_electrochemistry,corrosion_materials_selection,soft,Oxidation and reduction half-reactions help explain which electrochemical reactions drive corrosion.
+first_second_law,energy_balances,hard,Process energy balances apply the first law to open and closed systems. (CHE-013 and CHE-018)
+material_balances,energy_balances,soft,Calculated stream flow rates and compositions provide inputs to flow enthalpy terms. (CHE-013)
+thermo_properties,energy_balances,soft,Using enthalpy tables and correlations helps quantify the energy carried by process streams. (CHE-018)
+thermo_properties,phase_diagrams,soft,Linking properties such as pressure and enthalpy to phase regions helps when reading state charts. (CHE-018)
+thermo_properties,phase_equilibrium_vle,soft,Pure-component and mixture property models supply inputs to fugacity-based equilibrium calculations. (CHE-018)
+first_second_law,phase_equilibrium_vle,soft,Thermodynamic equilibrium criteria explain how the conditions for phase coexistence arise. (CHE-018)
+phase_diagrams,refrigeration_cycles,soft,Pressure-enthalpy charts help locate the states in a vapour-compression cycle. (CHE-018)
+energy_balances,refrigeration_cycles,hard,The refrigeration duty and compressor work are calculated from component energy balances. (CHE-018)
+phase_equilibrium_vle,refrigeration_cycles,soft,Mixture equilibrium helps determine working-fluid compositions in the absorption cycle. (CHE-018)
+vector_tensor_calculus,transport_conservation_equations,hard,Gradients and divergences describe transport fluxes and local conservation in different coordinates. (CHE-023 and CHE-048)
+fluid_kinematics_statics_cv,transport_conservation_equations,hard,Velocity fields and control volumes are needed to formulate convective fluxes and momentum balances. (CHE-023 and CHE-048)
+fluid_kinematics_statics_cv,bernoulli_mechanical_energy,hard,The flow description and control-volume continuity relate velocities and flow rates across the system. (CHE-023)
+bernoulli_mechanical_energy,pipe_flow_pressure_drop,hard,Pipe head losses enter the mechanical energy equation used to relate pressures and flow rates.
+dimensional_analysis,pipe_flow_pressure_drop,soft,Dimensionless groups help interpret friction correlations based on Reynolds number and relative roughness.
+transport_conservation_equations,turbulent_flow,hard,Turbulence models used for flow prediction are based on averaged momentum and continuity equations. (CHE-048)
+viscous_laminar_flow,turbulent_flow,soft,Laminar solutions provide a baseline for understanding when turbulent stress terms become important. (CHE-048)
+dimensional_analysis,turbulent_flow,soft,Dimensionless groups help interpret friction correlations and scale turbulent velocity profiles. (CHE-048)
+dimensional_analysis,boundary_layers,soft,Scaling helps identify which terms dominate and how boundary-layer thickness changes. (CHE-048)
+potential_flow_vorticity,boundary_layers,soft,An outer inviscid solution can supply the edge velocity used by a boundary-layer model. (CHE-048)
+turbulent_flow,sediment_transport,soft,Wall shear and turbulent suspension help explain entrainment and transport of sediment.
+particle_characterisation,sediment_transport,soft,Grain size and shape affect settling and thresholds for motion.
+cfd_setup_openfoam,cfd_flow_cases,hard,An OpenFOAM solver case needs a mesh and compatible boundary conditions before it can run. (CHE-065)
+transport_conservation_equations,cfd_flow_cases,hard,Analysing CFD fields requires understanding the conservation equations being discretised. (CHE-048 and CHE-065)
+turbulent_flow,cfd_flow_cases,soft,Understanding turbulence helps select and assess a model for turbulent CFD cases. (CHE-065)
+surface_tension,cfd_flow_cases,soft,Surface tension helps interpret the interfacial force parameter in free-surface and other multiphase cases. (CHE-065)
+energy_balances,heat_conduction,hard,Solving temperature distributions requires a local thermal energy balance with the conductive flux. (CHE-048)
+heat_conduction,heat_transfer_rates,hard,Fourier's law and conduction resistance are used to calculate the conductive contribution to heat transfer.
+boundary_layers,heat_transfer_rates,soft,Thermal boundary layers explain how convection coefficients vary with flow and position.
+heat_transfer_rates,heat_exchanger_design,hard,Exchanger area and duty calculations require the heat-transfer coefficient and the temperature driving force.
+diffusion_ficks_law,mass_transfer_coefficients,hard,Diffusive flux through the film is related to the concentration driving force in the film model. (CHE-032)
+dimensional_analysis,mass_transfer_coefficients,soft,Dimensionless groups help select and apply convective mass-transfer correlations. (CHE-032)
+mass_transfer_coefficients,gas_liquid_mass_transfer,hard,Gas absorption rates depend on transfer coefficients and the interfacial concentration driving force. (CHE-032 and CHE-045)
+mass_transfer_coefficients,external_mass_transfer_catalyst,hard,External catalyst resistance is modelled with a coefficient for transport from the bulk fluid to the pellet surface. (CHE-045)
+boundary_layers,convective_transport_high_peclet,hard,The high-Peclet treatment uses a thin near-surface layer to simplify the transport balance. (CHE-048)
+diffusion_ficks_law,convective_transport_high_peclet,soft,Fick's law supplies the transverse diffusive flux for the mass-transfer version of the analysis. (CHE-048)
+heat_conduction,convective_transport_high_peclet,soft,Fourier's law supplies the transverse thermal flux for the heat-transfer version of the analysis. (CHE-048)
+heat_conduction,pde_separation_of_variables,soft,Conduction problems provide physical boundary and initial conditions for the heat equation examples. (CHE-048)
+diffusion_ficks_law,pde_separation_of_variables,soft,Molecular diffusion gives the physical flux and boundary conditions for separation-of-variables examples. (CHE-048)
+material_balances,distillation_columns,hard,Stage material balances establish the operating lines and relate flows to compositions. (CHE-032)
+phase_equilibrium_vle,batch_distillation_azeotropes,hard,Vapour-liquid composition relations determine the batch trajectory and the azeotropic limit. (CHE-032)
+material_balances,batch_distillation_azeotropes,hard,The batch still calculation follows a differential material balance as the charge composition changes. (CHE-032)
+phase_diagrams,batch_distillation_azeotropes,soft,Reading composition diagrams helps locate azeotropes and feasible operating regions. (CHE-032)
+mass_transfer_coefficients,absorption_columns,hard,Rate-based tower sizing needs a transfer coefficient to turn a driving force into an absorption rate. (CHE-032)
+material_balances,absorption_columns,hard,Gas and liquid component balances establish the tower operating line and solvent-rate requirement. (CHE-032)
+diffusion_ficks_law,membrane_separation,soft,Diffusive flux models help explain transport through membranes that use a concentration driving force. (MIT 10.32)
+material_balances,separation_process_selection,soft,Component balances quantify recovery and purity when equipment options are compared. (MIT 10.32)
+absorption_columns,separation_process_selection,soft,Knowing the applicability and sizing limits of absorption helps select a method for gas mixtures. (MIT 10.32)
+membrane_separation,separation_process_selection,soft,Membrane flux and selectivity help evaluate membrane equipment against other separation options. (MIT 10.32)
+chemical_equilibrium,adsorption_isotherms,soft,Equilibrium reasoning helps interpret the relationship between fluid concentration and adsorbed loading. (CHE-045)
+particle_characterisation,comminution,hard,Comminution calculations use measured or specified feed and product particle sizes. (CHE-040)
+particle_characterisation,screening_classification,hard,Size distributions and particle properties are inputs to screen and classifier performance calculations. (CHE-040)
+material_balances,yield_selectivity,hard,Component balances relate conversion and amounts of each product to yield and selectivity. (CHE-045)
+material_balances,ideal_reactor_design,hard,Batch and continuous reactor sizing starts with a mole balance for the reactor model. (CHE-045 and MIT 10.37)
+rate_laws,ideal_reactor_design,hard,Reactor mole balances use a rate law to relate conversion to reactor volume or batch time. (CHE-045 and MIT 10.37)
+yield_selectivity,ideal_reactor_design,soft,Yield and selectivity help compare ideal reactors when multiple products are possible. (MIT 10.37)
+rate_laws,catalysis_deactivation,hard,Quantifying catalytic activity or its decline requires a rate expression with a kinetic or activity term. (CHE-045)
+rate_laws,reaction_regimes,hard,Reaction regime criteria compare the intrinsic kinetic rate with a transport or residence timescale. (CHE-045)
+mass_transfer_coefficients,reaction_regimes,hard,Gas-liquid reaction regime calculations compare kinetics with the rate of transfer through the liquid film. (CHE-045)
+diffusion_ficks_law,internal_diffusion_effectiveness,hard,Pellet concentration profiles come from a diffusion-reaction balance with a diffusive flux law. (CHE-045 and MIT 10.37)
+rate_laws,internal_diffusion_effectiveness,hard,The Thiele modulus and effectiveness factor depend on the reaction kinetics inside the pellet. (CHE-045)
+ideal_reactor_design,catalytic_reactor_design,hard,Packed-bed design adapts the plug-flow mole balance to catalyst mass and heterogeneous rates. (CHE-045)
+catalysis_deactivation,catalytic_reactor_design,soft,Catalyst activity and ageing help when estimating performance over the operating life of a bed. (CHE-045)
+internal_diffusion_effectiveness,catalytic_reactor_design,soft,An effectiveness factor improves rate estimates when catalyst pellets have internal concentration gradients. (CHE-045)
+external_mass_transfer_catalyst,catalytic_reactor_design,soft,External-film resistance helps determine when the surface concentration differs from the bulk concentration. (CHE-045)
+ideal_reactor_design,nonisothermal_reactors,hard,Non-isothermal design couples the reactor mole balance and rate expression to an energy balance. (CHE-045 and MIT 10.37)
+ode_solving,nonisothermal_reactors,soft,ODE solvers help calculate coupled conversion and temperature profiles through a reactor. (MIT 10.37)
+nonisothermal_reactors,reactor_stability,hard,An exothermic CSTR's temperature balance explains the multiplicity examined in the stability lessons. (CHE-045 and MIT 10.37)
+dynamic_process_modeling,reactor_stability,hard,Local stability asks how perturbations evolve under the time-dependent model near each steady state. (CHE-045)
+nonlinear_equation_solving,reactor_stability,soft,Root-finding helps locate multiple steady states before the dynamic stability of each is checked. (CHE-045)
+ideal_reactor_design,rtd_nonideal_reactors,hard,The tanks-in-series model uses ideal stirred tanks to represent a non-ideal residence-time distribution. (CHE-045 and MIT 10.37)
+numerical_integration,rtd_nonideal_reactors,soft,Quadrature helps normalise tracer measurements and calculate residence-time moments from sampled data.
+ideal_reactor_design,reactor_diagnosis_sensitivity,hard,Sensitivity calculations need a baseline reactor model whose parameters can be varied. (CHE-045)
+reaction_mechanisms,reactor_diagnosis_sensitivity,soft,Understanding reaction networks helps when diagnosis uses lumped kinetics. (CHE-045)
+rate_laws,noncatalytic_fluid_solid_reactions,hard,The shrinking-core model includes a rate expression for reaction at the solid interface. (CHE-045)
+diffusion_ficks_law,noncatalytic_fluid_solid_reactions,hard,Diffusion laws link a reactant flux to concentration gradients across a film or product layer. (CHE-045)
+ideal_reactor_design,biochemical_reactors,hard,Bioreactor sizing applies reactor material balances with growth or enzymatic kinetics. (MIT 10.37)
+bioprocess_engineering,biochemical_reactors,soft,Fermentation and culture concepts give context for choosing the model and operating mode. (MIT 10.37)
+yield_selectivity,biochemical_reactors,soft,Yield concepts help relate substrate consumption to biomass and product formation. (MIT 10.37)
+material_balances,dynamic_process_modeling,hard,Dynamic models of process inventories add accumulation to component balances. (CHE-053 and MIT 10.450)
+energy_balances,dynamic_process_modeling,soft,Thermal process models use an energy accumulation term and input and output energy flows. (MIT 10.450)
+ode_solving,dynamic_process_modeling,soft,Numerical ODE methods help evaluate transient responses when no closed form is convenient. (MIT 10.450)
+dynamic_process_modeling,feedback_control,hard,Analysing and tuning feedback requires a model of how the process responds to inputs and disturbances. (CHE-053 and MIT 10.450)
+instrumentation_measurement,feedback_control,soft,Sensor and transmitter response helps explain what the real controller sees and how it behaves. (CHE-053)
+feedback_control,advanced_control,hard,Cascade and multivariable control extend feedback concepts such as loop response and stability. (CHE-053 and MIT 10.450)
+linear_algebra_numerical,advanced_control,soft,Matrix and eigenvalue methods help analyse state-space and multivariable control models.
+dynamic_process_modeling,matlab_simulink,soft,A process model specifies the state equations and responses to implement in MATLAB or Simulink.
+process_flow_diagrams,steady_state_flowsheet_simulation,soft,Reading process diagrams helps translate equipment and stream connectivity into a simulator flowsheet. (CHE-060)
+material_balances,steady_state_flowsheet_simulation,hard,Interpreting a converged flowsheet includes checking whether material streams satisfy the model balances. (CHE-060)
+phase_equilibrium_vle,steady_state_flowsheet_simulation,soft,Phase equilibrium helps choose and check a thermodynamic package for flash and separation blocks. (CHE-060)
+energy_balances,steady_state_flowsheet_simulation,soft,Energy balances help check duties and enthalpy changes calculated by flowsheet equipment. (CHE-060)
+nonlinear_equation_solving,steady_state_flowsheet_simulation,soft,Root-finding concepts help diagnose convergence of specifications and recycle streams.
+steady_state_flowsheet_simulation,dynamic_process_simulation,hard,The DWSIM dynamic workflow starts by configuring a solved steady-state flowsheet. (CHE-060)
+dynamic_process_modeling,dynamic_process_simulation,hard,Setting and interpreting a transient simulation requires understanding the dynamic states and accumulation terms. (CHE-060)
+feedback_control,dynamic_process_simulation,soft,Feedback knowledge helps configure and assess controller responses in simulated loops. (CHE-060)
+steady_state_flowsheet_simulation,simulator_api_automation,hard,To automate a flowsheet one must understand the objects and streams being configured and solved. (CHE-060)
+python_programming,simulator_api_automation,soft,Python is one route to scripting the automation interface and processing its results. (CHE-060)
+transport_conservation_equations,comsol_multiphysics,soft,Knowing which conservation laws apply helps define the physics and coupling in heat and flow models.
+linear_algebra_numerical,fea_stress_analysis,soft,Discretised structural equilibrium is solved as a system of equations for nodal displacements.
+python_programming,numpy_arrays,hard,The NumPy exercises use Python indexing syntax and function calls. (CHE-063)
+python_programming,data_visualisation,soft,Python helps reproduce the plotting workflow used in the available engineering examples. (CHE-063)
+python_programming,parallel_computing,soft,The available parallel exercises distribute or schedule work from Python code. (CHE-063)
+python_programming,reinforcement_learning,soft,The available example implements the agent interaction and updates in Python. (CHE-063)
+numpy_arrays,linear_algebra_numerical,soft,Array shapes and matrix operations aid numerical implementation of linear systems in Python. (CHE-063)
+linear_algebra_numerical,ode_solving,soft,Linear systems and eigenvalues help with implicit methods and understanding stiffness. (CHE-063)
+numerical_integration,ode_solving,soft,Quadrature ideas help explain how time-stepping methods accumulate changes from a derivative. (CHE-063)
+nonlinear_equation_solving,ode_solving,soft,Implicit stepping methods can require a nonlinear solve at each step. (CHE-063)
+linear_algebra_numerical,nonlinear_equation_solving,soft,Newton methods for systems use linear solves involving a Jacobian. (CHE-063)
+linear_algebra_numerical,linear_programming,soft,Vector and matrix notation helps express constraints and the objective. (CHE-063)
+linear_programming,nonlinear_process_optimization,soft,Linear programming gives practice defining objectives and feasible regions before adding nonlinear relationships. (CHE-063)
+nonlinear_equation_solving,nonlinear_process_optimization,soft,Root-finding concepts help interpret stationary point conditions in nonlinear optimisation. (CHE-063)
+statistics_regression,machine_learning_applications,soft,Regression and residual analysis help fit and evaluate engineering surrogate models. (CHE-063)
+numpy_arrays,machine_learning_applications,soft,Array manipulation helps construct and transform feature matrices for engineering models. (CHE-063)
+process_flow_diagrams,chemical_process_design,hard,An integrated process design is expressed as a flowsheet of units and streams. (MIT 10.490)
+material_balances,chemical_process_design,hard,A coherent design basis needs consistent stream flow rates and compositions across the units. (MIT 10.490)
+ideal_reactor_design,chemical_process_design,soft,Reactor models help integrate and size reaction steps in processes that include chemical or biological conversion. (MIT 10.490)
+separation_process_selection,chemical_process_design,soft,Knowledge of separation options helps assemble a flowsheet that meets purity and recovery requirements. (MIT 10.490)
+chemical_process_design,process_economics,soft,An equipment list and capacity assumptions support preliminary capital and operating cost estimates.
+process_flow_diagrams,process_safety,hard,A plant HAZOP uses piping and instrumentation diagrams to identify the nodes and deviations being reviewed.
+chemical_process_industries,petroleum_refining,soft,Knowledge of processing units and feedstocks gives context for how refinery products are made.
+distillation_columns,petroleum_refining,soft,Fractionation fundamentals help explain crude separation and downstream column operations.
+material_balances,lca_sustainability,soft,Quantified process flows help construct the life-cycle inventory. (CHE-060)
+process_economics,lca_sustainability,soft,Cost estimates support the economic dimension of the sustainability comparisons in this skill.
+particle_characterisation,air_pollution_control,soft,Particle size distributions help estimate removal efficiency for particulate control equipment.
+absorption_columns,air_pollution_control,soft,Gas absorption design helps select and assess scrubbers for soluble gaseous pollutants.
+adsorption_isotherms,air_pollution_control,soft,Adsorption capacity helps assess activated-carbon capture of organic vapours.
+material_balances,wastewater_treatment,hard,Sizing treatment systems requires relating influent load to effluent and removed material.
+biochemical_reactors,wastewater_treatment,soft,Bioreactor models help analyse the biological stage of wastewater treatment.
+bioprocess_engineering,renewable_energy_processes,soft,Fermentation principles apply to process routes that use biological conversion to make fuels.
+redox_electrochemistry,renewable_energy_processes,soft,Electrochemistry helps explain the oxidation and reduction steps used in fuel cells.

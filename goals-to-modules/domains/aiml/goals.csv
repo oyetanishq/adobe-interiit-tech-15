@@ -1,0 +1,6 @@
+goal_id,label,objective
+data_scientist,Data Scientist,"Prepare data, analyze experiments, build predictive models and communicate the results."
+ml_engineer,Applied ML Engineer,"Build, evaluate, deploy and monitor a maintainable machine learning system."
+llm_engineer,GenAI and LLM Application Engineer,Build retrieval-augmented LLM applications with evaluation and deployment practices.
+computer_vision_engineer,Computer Vision Engineer,"Train and evaluate image recognition, object detection and segmentation models."
+research_ms,AI/ML Research Preparation,"Develop experimental research skills with options in probabilistic modeling, reinforcement learning and modern language-model training."

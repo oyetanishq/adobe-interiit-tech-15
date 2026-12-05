@@ -1,0 +1,84 @@
+skill_id,label,domain,level,description,patterns,title_patterns,generic
+linear_algebra_core,"Linear algebra: vectors, matrices, subspaces",Math & statistics,1,"Vectors, matrix operations, linear systems, span, rank, null space.",linear algebra|matrix multiplication|vector space|linear system|null space|\brank\b,,0
+orthogonality_projections,Orthogonality and projections,Math & statistics,2,"Orthogonal vectors, projections, least squares, Gram-Schmidt.",orthogonal|projection|least squares|gram-schmidt,,0
+eigen_decomposition,Determinants and eigenvalues,Math & statistics,2,"Determinants, eigenvalues, eigenvectors, diagonalization.",eigenvalue|eigenvector|eigendecomposition|determinant|diagonaliz,,0
+svd_matrix_decomp,SVD and matrix decompositions,Math & statistics,3,"SVD, positive definite matrices, pseudoinverse, factorizations.",singular value|\bsvd\b|positive definite|pseudoinverse|matrix decomposition,,0
+calculus_single,Single-variable calculus,Math & statistics,1,"Derivatives, chain rule, integrals, Taylor series.",derivative|integral|chain rule|taylor series,calculus,0
+multivariable_calculus,Multivariable calculus and gradients,Math & statistics,2,"Partial derivatives, gradients, Jacobians, Lagrange multipliers (vector-calculus theorems are optional).",partial derivative|jacobian|hessian|lagrange|multivariable,,0
+probability_basics,Probability basics,Math & statistics,1,"Counting, axioms, conditional probability, Bayes' rule, independence.","conditional probability|bayes.{0,3}(rule|theorem)|independent events|statistical independence|sample space|axioms of probability",probability,0
+probability_distributions,Random variables and distributions,Math & statistics,2,"Random variables, expectation, standard and joint distributions, LLN and CLT.",random variable|expectation|variance|gaussian|normal distribution|binomial|poisson|central limit|law of large numbers,,0
+markov_chains,Markov chains,Math & statistics,3,"Markov chains, transition matrices, stationary distributions.",markov chain|stationary distribution|transition (matrix|probabilit),,0
+statistics_inference,Statistical inference,Math & statistics,2,"Estimation, confidence intervals, hypothesis tests, regression inference.",hypothesis test|confidence interval|p-value|maximum likelihood|sampling distribution|point estimat,statistics,0
+convex_optimization,Convex optimization,Math & statistics,3,"Convex sets and functions, duality, constrained optimization.",convex|lagrange dual|duality|\bkkt\b|constrained optimi,,0
+python_programming,Python programming,Python & data,1,"Python language, data structures, files, functions, debugging.",python,,1
+numpy_scientific_python,NumPy and scientific Python,Python & data,1,"NumPy arrays, broadcasting, SciPy.",numpy|ndarray|scipy|broadcasting,,0
+pandas_data_wrangling,Pandas and data wrangling,Python & data,1,"DataFrames, selection, cleaning, groupby.",pandas|dataframe|missing (data|values)|groupby,,1
+data_visualization,Data visualization,Python & data,1,Plotting with Matplotlib and pandas.,matplotlib|plotting|seaborn|visuali[sz]ation,,1
+sql_databases,SQL and databases,Python & data,1,"Relational queries, joins, databases from Python.",\bsql\b|relational database,,0
+feature_engineering,Feature engineering,Python & data,2,"Encoding, scaling, feature crosses, pipelines for tabular data.",feature engineering|one-hot|categorical feature|normali[sz]ation|feature scaling|feature cross,,0
+ml_fundamentals,ML fundamentals,Classical ML,1,"Supervised vs unsupervised, training/test data, generalization.",supervised learning|unsupervised learning|training set|machine learning|generalization,,1
+gradient_descent,Gradient descent,Classical ML,2,"Gradient descent, learning rate, stochastic and minibatch variants.",gradient descent|learning rate|stochastic gradient|minibatch,,0
+linear_regression,Linear regression,Classical ML,1,"Least squares, normal equations, fitting lines and planes.",linear regression|least squares|normal equation,,0
+logistic_regression,Logistic regression,Classical ML,2,"Sigmoid/softmax classifiers, log loss, decision thresholds.",logistic regression|sigmoid|log.?loss|cross.?entropy|softmax regression,,0
+regularization,Regularization,Classical ML,2,"L1/L2, weight decay, dropout, overfitting control.",regulari[sz]ation|weight decay|\bl1\b|\bl2\b|ridge|lasso|dropout|overfit,,0
+model_evaluation_selection,Model evaluation and selection,Classical ML,2,"Metrics, cross-validation, bias-variance, error analysis.",cross.?validation|confusion matrix|precision and recall|precision-recall|validation set|test set|\broc\b|\bauc\b,,0
+glm_generative_classifiers,GLMs and generative classifiers,Classical ML,2,"Generalized linear models, Naive Bayes, Gaussian discriminant analysis.",naive bayes|generalized linear|gaussian discriminant|generative classifier,,0
+svm_kernels,SVMs and kernels,Classical ML,3,Max-margin classifiers and the kernel trick.,support vector|kernel trick|\bsvm\b|\bsvc\b,,0
+decision_trees_ensembles,Decision trees and ensembles,Classical ML,2,"Trees, random forests, bagging, boosting.",decision tree|random forest|gradient boost|bagging|boosting|xgboost,,0
+unsupervised_clustering,Clustering,Classical ML,2,"k-means, hierarchical and density clustering.",k-?means|clustering|dbscan,,0
+dimensionality_reduction_pca,PCA and dimensionality reduction,Classical ML,2,"PCA, ICA, factor analysis, t-SNE.",\bpca\b|principal component|dimensionality reduction|t-?sne,,0
+time_series_forecasting,Time series forecasting,Classical ML,3,"Trend, seasonality, ARIMA and ML forecasting.",time series|forecast|arima|seasonal,,0
+ab_testing,A/B testing and experiments,Classical ML,2,"Controlled experiments, power, metrics, pitfalls.",a/b test|controlled experiment|experimentation,,0
+bayesian_inference,Bayesian inference,Probabilistic ML,3,"Priors, posteriors, conjugacy, Bayesian updating.",bayesian|posterior|prior distribution|conjugate,,0
+latent_variable_em,Latent variables and EM,Probabilistic ML,3,"Mixture models, EM, factor analysis.",expectation.?maximi[sz]ation|\bem algorithm|gaussian mixture|latent variable|mixture model,,0
+approximate_inference,MCMC and variational inference,Probabilistic ML,4,MCMC sampling and variational methods.,mcmc|markov chain monte carlo|variational|metropolis|gibbs,,0
+neural_network_basics,Neural network basics,Deep learning,2,"Perceptrons, MLPs, activations, forward pass.",neural network|multilayer perceptron|\bmlp\b|activation function|perceptron,,0
+backpropagation_autodiff,Backpropagation and autodiff,Deep learning,2,"Backprop, computational graphs, automatic differentiation.",backpropagation|back-propagation|automatic differentiation|autograd|computational graph,,0
+training_deep_networks,Training deep networks,Deep learning,3,"Initialization, normalization, optimizers, tuning.",batch normali[sz]ation|weight initiali[sz]ation|\badam\b|momentum|vanishing gradient|learning rate schedul,,0
+pytorch_framework,PyTorch and DL frameworks,Deep learning,2,"Tensors, modules, training loops in PyTorch.",pytorch|torch\.|tensorflow|\bjax\b,,0
+cnn,Convolutional networks,Deep learning,3,"Convolutions, pooling, classic CNN architectures.",convolution|\bcnn\b|pooling|resnet|\blenet\b,,0
+rnn_sequence_models,Recurrent and sequence models,Deep learning,3,"RNNs, LSTM/GRU, seq2seq.",\brnn\b|recurrent|\blstm\b|\bgru\b|sequence model,,0
+attention_transformers,Attention and transformers,Deep learning,3,"Attention, self-attention, transformer architecture.",attention|transformer,,0
+generative_models_deep,Deep generative models,Deep learning,4,"GANs, VAEs, diffusion models.",\bgan\b|generative adversarial|autoencoder|diffusion|\bvae\b,,0
+practical_deep_learning,Applied deep learning and fine-tuning,Deep learning,2,"Using pretrained models, transfer learning, shipping a model.",transfer learning|fine-?tun|pretrained,,0
+dl_framework_internals,DL framework internals,Deep learning,4,"How autodiff, tensors and compilers are implemented.",deep learning framework|operator fusion|computational graph|tensor library,,0
+classical_computer_vision,Classical computer vision,Computer vision,2,"Image processing, filtering, features, geometry.",image processing|edge detection|\bsift\b|optical flow|image filter,,0
+object_detection_segmentation,Detection and segmentation,Computer vision,4,"Object detection, segmentation, visualizing CNNs.",object detection|segmentation|bounding box|\byolo\b|r-cnn|anchor box,,0
+vision_advanced_topics,"Self-supervised, video and 3D vision",Computer vision,4,"Self-supervised learning, video, 3D vision.",self-supervised|contrastive|video|3d vision|point cloud,,0
+multimodal_vision_language,Vision-language models,Computer vision,4,Multimodal and vision-language models.,multimodal|vision-language|\bclip\b|image captioning,,0
+word_embeddings_lm,"Tokens, embeddings and language models",NLP & LLMs,2,"Tokenization, word vectors, language modelling.",word embedding|word2vec|glove|tokeni[sz]|language model|byte pair|\bbpe\b|embedding,,0
+classical_nlp,Classical NLP,NLP & LLMs,2,"Parsing, tagging, n-grams, linguistics.",parsing|part-of-speech|named entity|n-gram|linguistic|sentiment,,0
+llm_pretraining_scaling,LLM pretraining and scaling,NLP & LLMs,4,"Pretraining, data, scaling laws, GPT/BERT-style models.",pretrain|scaling law|\bgpt\b|\bbert\b|large language model,,0
+llm_post_training_alignment,Post-training and alignment,NLP & LLMs,4,"Instruction tuning, RLHF/DPO/RLVR, alignment.",rlhf|alignment|instruction tuning|\bdpo\b|post-training|reward model,,0
+llm_inference_efficiency,Inference efficiency and compression,NLP & LLMs,4,"Decoding, KV cache, quantization, sparsity, speculative decoding.",llm inference|inference (efficiency|latency|speed)|kv cache|speculative decoding|quanti[sz]ation|pruning|distillation,,0
+llm_evaluation_monitoring,LLM evaluation and monitoring,NLP & LLMs,3,"Benchmarks, app evaluation, monitoring.",benchmark|llm evaluation|hallucination|monitoring|observability,,0
+fine_tuning_llms,Fine-tuning LLMs,NLP & LLMs,3,Full and parameter-efficient fine-tuning.,fine-?tun|\blora\b|\bpeft\b|instruction tuning,,0
+prompt_engineering,Prompt engineering,LLM apps & agents,1,"Prompt design, few-shot, chain-of-thought.",prompt|few-shot|chain.of.thought|in-context,,0
+rag_vector_search,RAG and vector search,LLM apps & agents,3,"Retrieval-augmented generation, vector databases.",retrieval.augmented|\brag\b|vector (search|database|store),,0
+llm_agents_tool_use,LLM agents and tool use,LLM apps & agents,3,"Agents, function calling, workflows.",\bagents?\b|tool use|function calling|\bmcp\b,,0
+llm_application_development,LLM application development,LLM apps & agents,2,"Building chat, generation and search apps on LLM APIs.",chatbot|llm app|openai api|langchain|text generation,,0
+rl_foundations_mdp,RL foundations and MDPs,Reinforcement learning,3,"MDPs, Bellman equations, dynamic programming.",markov decision|\bmdp\b|bellman|dynamic programming|reinforcement learning,,0
+value_based_rl,Value-based RL,Reinforcement learning,3,"Monte Carlo, TD, Q-learning, value approximation.",q-learning|temporal.difference|\bsarsa\b|value function|monte carlo,,0
+policy_gradient_rl,Policy gradient RL,Reinforcement learning,4,"Policy gradients, actor-critic, PPO.",policy gradient|actor.critic|\bppo\b|reinforce,,0
+rl_advanced,Advanced RL,Reinforcement learning,4,"Planning, exploration, model-based RL, games.",exploration|bandit|model-based|planning|alphago,,0
+graph_fundamentals_features,Graph fundamentals and features,Graph ML,2,Graph representations and hand-crafted features.,graph representation|adjacency|node degree|clustering coefficient|graph feature,,0
+node_embeddings_pagerank,Node embeddings and PageRank,Graph ML,3,"Random walks, PageRank, node embeddings.",pagerank|node embedding|random walk|node2vec|deepwalk,,0
+gnn_basics,Graph neural networks,Graph ML,3,"Message passing, GCN/GraphSAGE/GAT layers.",graph neural|message passing|\bgcn\b|graphsage|\bgnn\b,,0
+gnn_advanced,Advanced GNNs,Graph ML,4,"Expressiveness, limits, scaling, pretraining.",expressive|weisfeiler|over-?smoothing|graph transformer,,0
+knowledge_graphs,Knowledge graphs,Graph ML,4,"KG embeddings, completion, reasoning.",knowledge graph|\btranse\b|link prediction,,0
+graph_mining_community,Community detection and graph mining,Graph ML,3,"Communities, subgraphs, graph generative models.",community detection|louvain|modularity|subgraph|graph generat,,0
+recommender_systems,Recommender systems,Recommenders & data mining,3,"Collaborative filtering, latent factors, ranking.",recommend|collaborative filtering|matrix factori[sz]ation|latent factor|user.item,,0
+data_mining_massive_data,Mining massive data,Recommenders & data mining,3,"MapReduce, LSH, frequent itemsets, streams.",mapreduce|minhash|locality.sensitive|\blsh\b|frequent itemset|data stream,,0
+mlops_experiment_pipelines,Experiment tracking and pipelines,MLOps & ML systems,3,"MLflow, orchestration, reproducible pipelines.",mlflow|experiment tracking|orchestrat|reproducib,,0
+model_deployment_monitoring,Deployment and monitoring,MLOps & ML systems,3,"Serving, containers, serverless, drift monitoring.",deploy|serving|docker|kubernetes|\bdrift\b|model monitoring,,0
+ml_engineering_practices,ML engineering practices,MLOps & ML systems,3,"Testing, code quality, CI/CD, infrastructure as code.",unit test|ci/cd|code quality|terraform|pre-commit,,0
+ml_system_design,ML system design,MLOps & ML systems,4,Designing production ML systems and their trade-offs.,production ml|system design|training.serving skew|feature store,,0
+gpu_cuda_fundamentals,GPU and CUDA fundamentals,GPU & systems,3,"GPU architecture, CUDA programming model, memory.",cuda|\bgpu\b|thread block|\bwarp\b|shared memory,,0
+gpu_kernel_optimization,Kernel optimization and Triton,GPU & systems,4,"Profiling, Triton, fused kernels, scans, tensor cores.",triton|\bkernel\b|flash attention|profil|tensor core|coalesc,,0
+distributed_training_parallelism,Distributed training,GPU & systems,4,"Data/model/pipeline parallelism, NCCL.",data parallel|model parallel|pipeline parallel|\bnccl\b|distributed training|sharding,,0
+responsible_ai_fairness,Responsible AI and fairness,Responsible AI & career,2,"Fairness, bias, privacy, safety, incidents.",fairness|\bbias\b|responsible ai|privacy,,1
+model_interpretability,Interpretability,Responsible AI & career,3,Explaining model predictions.,interpretab|explainab|\bshap\b|\blime\b|saliency,,0
+research_skills,Reading and doing research,Responsible AI & career,2,"Reading papers, tracking the literature.",arxiv|research paper,,1
+ml_interview_prep,ML interview prep,Responsible AI & career,3,Interview-style ML questions and design.,interview,,0
+applied_practice_projects,Projects and datasets,Responsible AI & career,2,"Datasets, competitions, hackathons, projects.",kaggle|competition|hackathon,,1
+open_source_contribution,Open-source contribution,Responsible AI & career,3,"GSoC, good-first-issues, contributing to ML libraries.",open.source|pull request|good first issue,,1

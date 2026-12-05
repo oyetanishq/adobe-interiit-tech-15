@@ -1,0 +1,95 @@
+prereq_skill_id,skill_id,strength,rationale
+management_foundations,motivation_theories,soft,"Basic managerial roles help frame why motivating employees matters, but motivation theories can be applied without the history."
+management_foundations,leadership,soft,"Understanding management functions makes leadership styles easier to place, though leadership can be learned directly."
+forwards_and_futures,options_pricing_theory,soft,"Linear forward payoffs are a useful contrast to the kinked option payoff, but option payoffs can be learned independently."
+time_value_of_money,options_pricing_theory,hard,Put-call parity discounts the strike and binomial valuation discounts the expected payoff. (FIN-004-42)
+time_value_of_money,forwards_and_futures,hard,Cost-of-carry pricing compounds the spot value forward at the financing rate before applying carrying costs and benefits. (FIN-004-13)
+time_value_of_money,equity_valuation,hard,Dividend discount models calculate the present value of expected future dividends. (FIN-003-11)
+time_value_of_money,capital_budgeting_npv_irr,hard,NPV discounts project cash flows and IRR is the rate that makes their net present value zero. (FIN-003-16)
+time_value_of_money,bond_valuation_fixed_income,hard,Bond pricing discounts the coupon stream and principal payment to present value. (FIN-003-10)
+risk_return_capm,capital_budgeting_npv_irr,soft,Project beta can inform the discount rate for a capital budgeting decision. (FIN-004-23)
+product_and_service_strategy,distribution_retailing,soft,Product and service requirements inform the choice of sales channel and intermediaries. (BUS-001-12)
+organizational_environment_culture,organizational_structure_change,soft,Diagnosing environment and culture informs which structure fits and how to lead change.
+motivation_theories,team_management,soft,"Motivation concepts help explain team member behavior, but team stages and dysfunction can be learned directly."
+management_foundations,organizational_environment_culture,soft,Management basics help in understanding internal and external environments.
+management_foundations,managerial_decision_making,soft,"Decision-making is one of the managerial functions, so foundations ease it."
+management_foundations,managerial_communication,soft,Managerial roles frame why and how managers communicate.
+interest_rates_money_basics,cost_of_capital_and_raising_capital,soft,"Interest rates and inflation underlie debt and equity costs, easing cost-of-capital estimation."
+financial_markets_institutions,forwards_and_futures,soft,Knowing how exchanges and intermediaries work helps understand futures trading.
+financial_markets_institutions,bond_valuation_fixed_income,soft,Understanding bond markets and issuers gives context for pricing bonds.
+diversity_in_organizations,team_management,soft,Understanding team diversity helps a manager draw on different perspectives in team decision-making. (BUS-003-10)
+bond_valuation_fixed_income,financial_risk_management,soft,"Interest-rate risk on bonds motivates hedging, though hedging tools are a separate skill."
+bond_valuation_fixed_income,cost_of_capital_and_raising_capital,soft,The yield on an issuer’s traded bonds can help estimate its current cost of debt. (FIN-003-17)
+accounting_role_and_financial_statements,accounting_cycle_journal_entries,soft,Reading the statements gives context for how journal entries and adjusting entries flow into reporting. (FIN-001-03 and FIN-001-05)
+accounting_cycle_journal_entries,internal_controls_and_cash,soft,Knowing how cash transactions are posted helps locate and correct differences during bank reconciliation. (FIN-001-08)
+accounting_cycle_journal_entries,receivables_bad_debt,hard,The allowance method applies journal entries to estimate bad debts and record write-offs. (FIN-001-09)
+accounting_cycle_journal_entries,inventory_costing_methods,soft,The merchandising entries help explain how the costing method changes inventory and cost of goods sold balances. (FIN-001-10)
+accounting_cycle_journal_entries,long_term_assets_depreciation,hard,"Acquisition, depreciation and disposal require posting asset and expense entries. (FIN-001-11)"
+accounting_cycle_journal_entries,liabilities_accounting,hard,"Recording current and long-term liabilities requires posting liability, interest and payment entries. (FIN-001-12 and FIN-001-13)"
+accounting_cycle_journal_entries,equity_corporations_partnerships,hard,"Stock issuance, dividends and partnership allocations are recorded with journal entries. (FIN-001-14 and FIN-001-15)"
+accounting_role_and_financial_statements,cash_flow_statement,hard,The indirect method starts with net income and uses changes in balance sheet accounts to reconcile operating cash flows. (FIN-001-16)
+accounting_role_and_financial_statements,financial_ratio_analysis,hard,"Liquidity, leverage and profitability ratios use line items read from the financial statements. (FIN-003-06)"
+accounting_role_and_financial_statements,financial_forecasting,hard,Pro forma statements forecast the income statement and balance sheet accounts using historical statements and assumptions. (FIN-003-18)
+cash_flow_statement,financial_modeling_cfi,hard,Linking three statements requires classifying cash flows and carrying their effect into the cash balance. (FIN-003-18)
+financial_forecasting,financial_modeling_cfi,hard,The spreadsheet model links forecast sales and costs to the projected statements and tests scenarios. (FIN-003-18)
+financial_ratio_analysis,working_capital_management,soft,Liquidity and turnover ratios help diagnose cash tied up in receivables and inventory. (FIN-003-19)
+financial_ratio_analysis,equity_valuation,soft,Ratios help interpret company fundamentals when comparing valuation multiples. (FIN-008-03)
+time_value_of_money,dcf_valuation_damodaran,hard,DCF values future free cash flows by discounting them to the valuation date. (FIN-005-01)
+financial_forecasting,dcf_valuation_damodaran,soft,Forecasting growth and operating margins helps estimate the future cash flows used by the valuation model. (FIN-005-01)
+cost_of_capital_and_raising_capital,dcf_valuation_damodaran,hard,Company valuation by free cash flow to the firm uses the appropriate cost of capital as its discount rate. (FIN-005-01)
+managerial_cost_concepts,cost_volume_profit_analysis,hard,Break-even and target-profit calculations use fixed costs and variable costs to compute the contribution margin. (FIN-002-03)
+managerial_cost_concepts,product_costing_job_process,hard,"Calculating job and process costs requires distinguishing direct materials, labour and manufacturing overhead. (FIN-002-04 and FIN-002-05)"
+managerial_cost_concepts,abc_and_absorption_costing,hard,Activity-based and absorption costing depend on classifying costs and allocating overhead. (FIN-002-06)
+product_costing_job_process,abc_and_absorption_costing,soft,Traditional overhead allocation gives a baseline for comparing an activity-based allocation. (FIN-002-06)
+managerial_cost_concepts,short_term_decision_making,hard,Make-or-buy and special-order analysis depends on identifying which costs change with the decision. (FIN-002-10)
+managerial_cost_concepts,operating_budgeting,hard,"Production and cash budgets use separate forecasts of direct, variable and fixed costs. (FIN-002-07)"
+managerial_cost_concepts,standard_cost_variances,hard,"Material, labour and overhead variances require identifying the rates and quantities for each cost category. (FIN-002-08)"
+operating_budgeting,standard_cost_variances,soft,Flexible budgets help compare expected costs at the actual output level against actual results. (FIN-002-08)
+standard_cost_variances,responsibility_accounting_scorecard,soft,Identifying a controllable variance helps evaluate the performance of the responsible unit. (FIN-002-09)
+cost_volume_profit_analysis,pricing_strategy,soft,Break-even analysis helps test whether a candidate price covers fixed and variable costs at the expected volume. (BUS-005-15)
+managerial_cost_concepts,saas_unit_economics,soft,Separating acquisition costs and delivery costs helps interpret CAC and gross-margin-adjusted customer lifetime value. (FIN-015-01)
+interest_rates_money_basics,time_value_of_money,soft,Understanding interest rates helps interpret the rates and periods used in compounding and discounting. (FIN-003-07)
+statistics_for_finance,regression_analysis_finance,hard,Interpreting a return regression uses variation and correlation and statistical inference for the fitted relationship. (FIN-003-14)
+statistics_for_finance,portfolio_theory_diversification,hard,Portfolio variance depends on the variances and covariances of asset returns. (FIN-004-33)
+portfolio_theory_diversification,risk_return_capm,soft,Portfolio risk and diversification explain why CAPM prices systematic market exposure. (FIN-004-34)
+regression_analysis_finance,risk_return_capm,soft,An asset-return regression on market returns can estimate beta from the slope. (FIN-004-05 and FIN-007-02)
+risk_return_capm,cost_of_capital_and_raising_capital,soft,CAPM provides one way to estimate the equity component of a firm's cost of capital. (FIN-003-17)
+risk_return_capm,efficient_markets,soft,A risk-adjusted benchmark helps assess whether returns are abnormal in tests of market efficiency. (FIN-004-35)
+efficient_markets,behavioral_finance,soft,The efficient-markets hypothesis gives a benchmark against which to interpret effects such as predictable return patterns. (FIN-004-03)
+forwards_and_futures,financial_risk_management,soft,Knowing how forward and futures positions pay off helps select a hedge for a currency or commodity exposure. (FIN-003-20 and FIN-004-17)
+options_pricing_theory,option_trading_strategies,soft,Single-option payoffs and premiums help construct and interpret spreads and straddles. (FIN-008-06)
+forwards_and_futures,currency_commodity_markets,soft,Contract and settlement mechanics help explain currency futures and commodity futures markets. (FIN-008-08)
+technical_analysis,trading_systems_risk_psychology,soft,Price and indicator signals are possible inputs when specifying testable entry and exit rules. (FIN-008-02 and FIN-008-10)
+statistics_for_finance,trading_systems_risk_psychology,soft,Correlation and dispersion help evaluate pairing assumptions and risk in rules-based systems. (FIN-008-10)
+behavioral_finance,trading_systems_risk_psychology,soft,Recognizing biases such as loss aversion helps design rules to handle emotional decisions. (FIN-008-09)
+portfolio_theory_diversification,personal_investing_planning,soft,The relationship between diversification and risk helps compare portfolios for different goals and time horizons. (FIN-003-15)
+market_taxation,personal_investing_planning,soft,Understanding tax categories helps compare the after-tax outcomes of investment choices. (FIN-008-07 and FIN-008-11)
+corporate_structure_governance,cost_of_capital_and_raising_capital,soft,Knowing ownership claims and equity financing helps compare issuing equity with borrowing. (FIN-007-09 and FIN-003-17)
+individual_differences_perception,managerial_decision_making,soft,Understanding perception helps identify cognitive bias and improve the framing of a managerial decision. (BUS-003-06)
+individual_differences_perception,motivation_theories,soft,Differences in perception and learned behaviour help explain why employees respond differently to incentives. (BUS-003-04 and BUS-003-07)
+motivation_theories,hr_management_appraisal,soft,Goal-setting and expectancy concepts inform the design of performance feedback and rewards. (BUS-003-08)
+managerial_communication,team_management,soft,Clear messages and feedback help a team coordinate tasks and address misunderstandings. (BUS-003-10 and BUS-003-11)
+managerial_communication,conflict_negotiation_power,soft,Clear framing and communication help surface interests during a negotiation. (BUS-003-14)
+organizational_environment_culture,strategic_analysis_competitive_advantage,soft,An assessment of external conditions and internal capabilities supplies inputs to a strategic analysis. (BUS-002-08)
+managerial_decision_making,strategic_analysis_competitive_advantage,soft,A structured decision process helps turn a list of strategic alternatives into a recommendation. (BUS-002-09)
+strategic_analysis_competitive_advantage,planning_and_controlling,soft,Strategic priorities help determine which operational objectives and performance measures to set. (BUS-002-17)
+planning_and_controlling,operations_management,soft,Planning capacity and setting quality controls apply general planning and measurement concepts to production. (BUS-001-10)
+strategic_analysis_competitive_advantage,technology_innovation_management,soft,A clear view of the firm's strategy helps judge whether a technology investment supports its goals. (BUS-002-18)
+organizational_structure_change,stress_well_being,soft,Understanding how roles and responsibilities are assigned helps diagnose ambiguity and overload as stressors. (BUS-003-16 and BUS-003-18)
+organizational_environment_culture,international_business,soft,Comparing organizational environments and cultures helps anticipate challenges in an international market. (BUS-002-06)
+ethical_frameworks_decisions,stakeholder_analysis,soft,Ethical frameworks help explain how competing stakeholder claims are weighed. (BUS-004-03)
+stakeholder_analysis,esg_sustainability,soft,Identifying affected groups helps decide which environmental and social impacts an organization should track. (BUS-004-04 and FIN-002-13)
+ethical_frameworks_decisions,employment_ethics_rights,soft,Rights and fairness frameworks help analyse duties owed in the employment relationship. (BUS-004-06 and BUS-004-07)
+stakeholder_analysis,corporate_structure_governance,soft,Identifying which parties have claims and decision power helps analyse how governance addresses conflicting interests. (FIN-003-02)
+diversity_in_organizations,employment_ethics_rights,soft,Recognizing discrimination and barriers to inclusion helps analyse workplace rights scenarios. (BUS-004-08)
+marketing_fundamentals,market_research_environment,soft,A defined marketing objective helps identify what information a research study should collect. (BUS-005-08)
+market_research_environment,segmentation_targeting_positioning,soft,Research data help identify meaningful customer segments and evaluate their attractiveness. (BUS-005-07 and BUS-005-08)
+buyer_behavior,segmentation_targeting_positioning,soft,Differences in purchase motivations and buying behaviour help define useful segments. (BUS-005-05 and BUS-005-07)
+segmentation_targeting_positioning,product_and_service_strategy,soft,Knowing the chosen segment and its needs helps design a product or service that delivers the intended value. (BUS-005-07 and BUS-005-13)
+segmentation_targeting_positioning,integrated_promotion,soft,Targeting and positioning guide which audience the promotional message should reach and what it should communicate. (BUS-005-16)
+product_and_service_strategy,pricing_strategy,soft,"Product features, customer value and the stage of the product life cycle inform which pricing approach fits. (BUS-005-15)"
+integrated_promotion,digital_marketing,soft,A promotion objective and audience help select digital channels and define campaign measures. (BUS-005-19)
+segmentation_targeting_positioning,marketing_diverse_global,soft,Identifying segment needs helps adapt positioning and the marketing mix across diverse audiences. (BUS-005-10)
+international_business,marketing_diverse_global,soft,Knowledge of cultural and market differences helps decide what to adapt for a global audience. (BUS-005-09)
+managerial_decision_making,case_interview_structuring,soft,Framing a decision and evaluating alternatives helps organize a case into testable hypotheses and evidence. (CON-008-01)
+managerial_communication,case_interview_structuring,soft,"A structured explanation helps an interviewer follow the issue tree, the analysis and the recommendation. (CON-008-01 and CON-009-01)"

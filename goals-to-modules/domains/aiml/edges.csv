@@ -1,0 +1,152 @@
+prereq_skill_id,skill_id,strength,rationale
+calculus_single,multivariable_calculus,hard,Partial derivatives and gradients extend single-variable derivatives and the chain rule.
+linear_algebra_core,orthogonality_projections,hard,Projections and least squares are built on subspaces and matrix products.
+linear_algebra_core,eigen_decomposition,hard,Eigenvalues are defined through matrices acting on vectors; determinants need matrix algebra.
+eigen_decomposition,svd_matrix_decomp,hard,SVD is derived from the eigen-decomposition of A^T A.
+orthogonality_projections,svd_matrix_decomp,hard,SVD factors use orthogonal matrices and orthonormal bases.
+probability_basics,probability_distributions,hard,"Random variables are defined on top of events, conditioning and independence."
+calculus_single,probability_distributions,soft,Continuous distributions use integrals for probabilities and expectations.
+probability_distributions,markov_chains,hard,Markov chains are sequences of random variables with transition distributions.
+probability_distributions,statistics_inference,hard,Estimators and tests are built on sampling distributions and the CLT.
+multivariable_calculus,convex_optimization,hard,Convexity conditions and Lagrangians use gradients and Hessians.
+linear_algebra_core,convex_optimization,soft,Convex programs are usually written in matrix form.
+python_programming,numpy_scientific_python,hard,NumPy is used from Python code.
+numpy_scientific_python,pandas_data_wrangling,hard,pandas is built on NumPy arrays and uses the same indexing ideas.
+pandas_data_wrangling,data_visualization,soft,Plots are typically drawn from DataFrames.
+pandas_data_wrangling,feature_engineering,hard,Feature work is done by transforming DataFrame columns.
+ml_fundamentals,feature_engineering,hard,You need the train/test and generalization framing to judge a feature.
+numpy_scientific_python,ml_fundamentals,soft,Hands-on ML courses assume array programming.
+ml_fundamentals,linear_regression,hard,Linear regression is the first supervised model after the problem set-up.
+linear_algebra_core,linear_regression,soft,The normal equations are matrix algebra.
+multivariable_calculus,gradient_descent,hard,Gradient descent follows the gradient of a multivariable loss.
+ml_fundamentals,gradient_descent,soft,The loss being minimised comes from the learning set-up.
+linear_regression,logistic_regression,hard,Logistic regression changes the output and loss of a linear model.
+gradient_descent,logistic_regression,hard,Logistic regression has no closed form and is fitted iteratively.
+logistic_regression,glm_generative_classifiers,hard,GLMs generalise logistic regression; generative classifiers are contrasted with it.
+probability_distributions,glm_generative_classifiers,hard,Naive Bayes and GDA model class-conditional distributions.
+ml_fundamentals,model_evaluation_selection,hard,"Evaluation is defined relative to training, validation and test data."
+logistic_regression,model_evaluation_selection,soft,"Classification metrics (confusion matrix, thresholds) are taught right after the classifier."
+statistics_inference,model_evaluation_selection,soft,Confidence in a metric comes from sampling variability.
+linear_regression,regularization,hard,Ridge/lasso are introduced as penalties on linear regression.
+model_evaluation_selection,regularization,soft,Overfitting is diagnosed with validation curves first.
+logistic_regression,svm_kernels,hard,SVMs are the next linear classifier after logistic regression.
+convex_optimization,svm_kernels,soft,The SVM dual and kernel trick use constrained optimisation.
+ml_fundamentals,decision_trees_ensembles,hard,Trees are a supervised model family; needs the train/test framing.
+model_evaluation_selection,decision_trees_ensembles,soft,Pruning and ensembling are motivated by overfitting.
+ml_fundamentals,unsupervised_clustering,hard,Clustering is the unsupervised counterpart to the supervised set-up.
+eigen_decomposition,dimensionality_reduction_pca,hard,PCA is the eigen-decomposition of the covariance matrix.
+svd_matrix_decomp,dimensionality_reduction_pca,soft,PCA is usually computed with the SVD.
+ml_fundamentals,dimensionality_reduction_pca,hard,PCA is introduced as an unsupervised learning method.
+unsupervised_clustering,latent_variable_em,hard,Gaussian mixtures are soft clustering fitted by EM.
+probability_distributions,latent_variable_em,hard,EM maximises likelihoods of mixtures of distributions.
+statistics_inference,time_series_forecasting,hard,Forecast intervals and stationarity tests are inference.
+linear_regression,time_series_forecasting,soft,Trend/seasonal models are regressions on time.
+statistics_inference,ab_testing,hard,A/B tests are hypothesis tests on a metric.
+probability_basics,bayesian_inference,hard,Bayes' rule is the core update.
+probability_distributions,bayesian_inference,hard,Priors and posteriors are distributions over parameters.
+bayesian_inference,approximate_inference,hard,MCMC/VI approximate posteriors that are intractable.
+markov_chains,approximate_inference,hard,MCMC constructs a Markov chain whose stationary distribution is the posterior.
+latent_variable_em,approximate_inference,soft,Variational inference generalises EM.
+logistic_regression,neural_network_basics,hard,A neuron is logistic regression; networks stack them.
+gradient_descent,neural_network_basics,hard,Networks are trained by gradient descent.
+numpy_scientific_python,neural_network_basics,soft,From-scratch courses implement networks in NumPy.
+neural_network_basics,backpropagation_autodiff,hard,Backprop is defined on a layered network.
+multivariable_calculus,backpropagation_autodiff,hard,Backprop is the multivariable chain rule.
+backpropagation_autodiff,training_deep_networks,hard,"Initialisation, normalisation and optimisers act on the backprop signal."
+gradient_descent,training_deep_networks,hard,Momentum and Adam are refinements of gradient descent.
+training_deep_networks,rnn_sequence_models,soft,"RNN training leans on initialisation, normalisation and gradient clipping from the general training toolbox (4 courses teach it in this order)."
+regularization,training_deep_networks,hard,Dropout and weight decay are part of standard training recipes.
+python_programming,pytorch_framework,hard,PyTorch is a Python library.
+numpy_scientific_python,pytorch_framework,hard,Tensors mirror NumPy arrays.
+neural_network_basics,pytorch_framework,soft,Frameworks are used to build networks.
+neural_network_basics,cnn,hard,CNNs are networks with convolutional layers.
+training_deep_networks,cnn,soft,Deep CNNs need normalisation and good optimisers.
+neural_network_basics,rnn_sequence_models,hard,RNNs are networks with recurrent connections.
+backpropagation_autodiff,rnn_sequence_models,hard,Training uses backprop through time.
+backpropagation_autodiff,attention_transformers,hard,Transformers are trained end-to-end by backprop.
+word_embeddings_lm,attention_transformers,hard,Transformers operate on token embeddings and model language.
+training_deep_networks,attention_transformers,soft,"Residuals, normalisation and optimiser tuning appear in every transformer recipe."
+rnn_sequence_models,attention_transformers,soft,Attention is introduced to fix the seq2seq bottleneck.
+training_deep_networks,generative_models_deep,hard,GAN/VAE/diffusion training relies on deep-net training skills.
+latent_variable_em,generative_models_deep,soft,VAEs build on latent-variable models.
+cnn,generative_models_deep,soft,Image generators use convolutional backbones.
+python_programming,practical_deep_learning,hard,Top-down DL courses are coded in Python notebooks.
+ml_fundamentals,practical_deep_learning,soft,Fine-tuning assumes train/validation splits.
+backpropagation_autodiff,dl_framework_internals,hard,Autodiff is the heart of a framework.
+pytorch_framework,dl_framework_internals,soft,Easier to follow internals after using a framework.
+numpy_scientific_python,classical_computer_vision,soft,Image processing is array manipulation.
+linear_algebra_core,classical_computer_vision,soft,Geometry and filtering use linear algebra.
+cnn,object_detection_segmentation,hard,Detectors and segmenters use CNN backbones.
+cnn,vision_advanced_topics,hard,Self-supervised/video/3D methods build on CNN encoders.
+attention_transformers,vision_advanced_topics,soft,Recent methods use vision transformers.
+attention_transformers,multimodal_vision_language,hard,Vision-language models use transformer encoders.
+cnn,multimodal_vision_language,soft,Image encoders are CNN/ViT.
+neural_network_basics,word_embeddings_lm,soft,Neural language models and word2vec are trained networks.
+probability_basics,word_embeddings_lm,soft,Language modelling is probability over sequences.
+word_embeddings_lm,classical_nlp,soft,Parsing lectures follow word vectors in standard NLP courses.
+attention_transformers,llm_pretraining_scaling,hard,LLMs are transformers.
+training_deep_networks,llm_pretraining_scaling,hard,Pretraining is large-scale deep-net training.
+word_embeddings_lm,llm_pretraining_scaling,hard,Tokenization and next-token prediction are the training set-up.
+llm_pretraining_scaling,llm_post_training_alignment,hard,Post-training starts from a pretrained model.
+policy_gradient_rl,llm_post_training_alignment,soft,RLHF/RLVR use policy-gradient methods.
+attention_transformers,llm_inference_efficiency,hard,KV caching and decoding are transformer-specific.
+gpu_cuda_fundamentals,llm_inference_efficiency,soft,Kernel-level inference optimisation needs GPU basics.
+rag_vector_search,llm_evaluation_monitoring,soft,App-level evaluation typically starts with RAG pipelines.
+model_evaluation_selection,llm_evaluation_monitoring,soft,Metric thinking carries over to LLM evals.
+attention_transformers,fine_tuning_llms,hard,You adapt a pretrained transformer.
+training_deep_networks,fine_tuning_llms,hard,Fine-tuning is training with the usual optimisation recipe.
+llm_pretraining_scaling,fine_tuning_llms,soft,Know what the base model was trained on.
+python_programming,prompt_engineering,soft,Prompting is practised through code or notebooks.
+python_programming,llm_application_development,hard,LLM apps are built with Python SDKs.
+prompt_engineering,llm_application_development,hard,Apps are built from prompts.
+llm_application_development,rag_vector_search,hard,RAG is an application pattern built on an LLM app.
+word_embeddings_lm,rag_vector_search,soft,Vector search relies on embeddings.
+llm_application_development,llm_agents_tool_use,hard,Agents are LLM apps with tools and loops.
+prompt_engineering,llm_agents_tool_use,hard,Tool descriptions and reasoning prompts are prompt design.
+rag_vector_search,llm_agents_tool_use,soft,Retrieval is the most common agent tool.
+probability_distributions,rl_foundations_mdp,hard,MDP transitions and returns are probabilistic.
+markov_chains,rl_foundations_mdp,hard,An MDP is a Markov chain with actions and rewards.
+rl_foundations_mdp,value_based_rl,hard,TD and Q-learning solve MDPs.
+value_based_rl,policy_gradient_rl,hard,Policy methods are motivated against value methods; actor-critic uses value functions.
+neural_network_basics,policy_gradient_rl,hard,Policies are neural networks.
+policy_gradient_rl,rl_advanced,hard,Advanced RL topics assume the main algorithm families.
+python_programming,graph_fundamentals_features,soft,Graph features are computed with libraries.
+linear_algebra_core,graph_fundamentals_features,soft,Adjacency matrices.
+graph_fundamentals_features,node_embeddings_pagerank,hard,Embeddings build on graph structure and features.
+eigen_decomposition,node_embeddings_pagerank,hard,PageRank is a principal eigenvector.
+markov_chains,node_embeddings_pagerank,soft,Random walks are Markov chains.
+node_embeddings_pagerank,gnn_basics,hard,GNNs generalise shallow node embeddings.
+neural_network_basics,gnn_basics,hard,GNN layers are neural layers with neighbourhood aggregation.
+gnn_basics,gnn_advanced,hard,Advanced GNN topics assume the basic layers.
+node_embeddings_pagerank,knowledge_graphs,hard,KG embeddings extend node/edge embeddings.
+gnn_basics,knowledge_graphs,soft,Relational GNNs are used for KGs.
+graph_fundamentals_features,graph_mining_community,hard,Community and subgraph methods use graph structure.
+unsupervised_clustering,graph_mining_community,soft,Spectral clustering is graph clustering.
+probability_basics,data_mining_massive_data,soft,Hashing and sampling arguments are probabilistic.
+svd_matrix_decomp,recommender_systems,hard,Latent-factor models are low-rank factorisations.
+data_mining_massive_data,recommender_systems,soft,Similarity search is used for neighbourhood methods.
+ml_fundamentals,mlops_experiment_pipelines,hard,Tracking experiments presupposes models and metrics.
+python_programming,mlops_experiment_pipelines,hard,Pipelines are Python code.
+model_evaluation_selection,mlops_experiment_pipelines,soft,Tracked metrics are evaluation metrics.
+mlops_experiment_pipelines,model_deployment_monitoring,hard,"Models are deployed from tracked, reproducible pipelines."
+python_programming,ml_engineering_practices,hard,Testing and packaging apply to Python code.
+model_deployment_monitoring,ml_engineering_practices,soft,CI/CD and IaC are applied to deployments.
+model_deployment_monitoring,ml_system_design,hard,System design reasons about serving and monitoring trade-offs.
+mlops_experiment_pipelines,ml_system_design,soft,Pipelines are a component of system design.
+model_evaluation_selection,ml_system_design,soft,Design choices are driven by metrics.
+pytorch_framework,gpu_cuda_fundamentals,soft,GPU courses start from PyTorch workloads.
+numpy_scientific_python,gpu_cuda_fundamentals,soft,Array programming maps onto GPU parallelism.
+gpu_cuda_fundamentals,gpu_kernel_optimization,hard,Optimisation requires the CUDA execution and memory model.
+attention_transformers,gpu_kernel_optimization,soft,FlashAttention is a flagship kernel.
+training_deep_networks,distributed_training_parallelism,hard,Parallelism strategies shard a training run.
+gpu_cuda_fundamentals,distributed_training_parallelism,soft,Communication and memory limits are hardware facts.
+pytorch_framework,distributed_training_parallelism,soft,Parallelism APIs are in the framework.
+ml_fundamentals,responsible_ai_fairness,soft,Fairness is evaluated on model outputs.
+ml_fundamentals,model_interpretability,hard,Interpretation presupposes trained models.
+ml_fundamentals,research_skills,soft,Papers assume ML vocabulary.
+ml_fundamentals,ml_interview_prep,hard,Interviews test the fundamentals.
+ml_system_design,ml_interview_prep,soft,System-design rounds.
+ml_fundamentals,applied_practice_projects,hard,Projects apply the ML workflow.
+pandas_data_wrangling,applied_practice_projects,hard,Datasets arrive as tables.
+python_programming,open_source_contribution,hard,Contributions to ML libraries are Python.
+ml_engineering_practices,open_source_contribution,soft,PRs require tests and CI.

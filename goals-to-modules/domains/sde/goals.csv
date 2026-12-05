@@ -1,0 +1,6 @@
+goal_id,label,objective
+backend_developer,Backend Developer,Build a tested database-backed service and reason about deployment and reliability.
+full_stack_web_developer,Full-Stack Web Developer,"Build, test and deploy a browser interface backed by an API and persistent storage."
+dsa_interview_prep,DSA and Coding Interview Prep,"Practice designing, analyzing and implementing solutions to data structures and algorithms problems."
+systems_os_engineer,Systems and OS Engineer,"Understand and debug operating-system mechanisms, resource isolation and networked programs."
+defensive_security_foundations,Defensive Security Foundations,Build the systems knowledge to evaluate security controls for networked applications.

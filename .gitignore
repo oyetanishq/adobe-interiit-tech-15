@@ -8,4 +8,8 @@ __pycache__/
 .ruff_cache/
 
 template
-template
+
+# goals-to-modules: generated or downloaded, rebuilt by pipeline/run.py
+goals-to-modules/work/
+goals-to-modules/output/
+goals-to-modules/inputs/*/content/

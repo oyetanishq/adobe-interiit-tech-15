@@ -1,0 +1,80 @@
+name  = "Chemical Engineering"                 # e.g. "SDE", "Product management"
+title = "Chemical Engineering"
+judged_by = "curated edge list + teaching-order votes"
+# [goals]
+# enabled = false                     # one graph for the whole subject, no goal profiles and no goal dropdown (default: true)
+# core_goals = ["goal_id_1"]          # goals whose closures form the "core" tier (default: all goals)
+
+# ---- 1. units: one row per lecture / video / chapter / page the student can take ------------------------------
+# Run `python pipeline/run.py inspect <your file>` to see the real column names, then fill the right-hand side.
+[source.units]
+kind  = "xlsx"
+path  = "../../inputs/cheSheet.xlsx"
+sheet = "CHE"
+
+[source.units.columns]
+unit_id = "ID"
+resource_name = "Resource"
+section = "Specific_Section"
+resource_type = "Type"
+minutes = "Estimated_Minutes"
+difficulty = "Difficulty"
+url = "Exact URL"
+use_in_system = "Use in system"
+licence_status = "Licence status"
+url_status = "URL Status"
+extra_urls = "Additional URLs"
+
+[source.units.group]
+unit_id_regex = '^(?P<resource>CHE-\d{3})-(?P<seq>\d{2,3})$'
+
+# ---- 2. content text (optional but strongly recommended): used for evidence quotes ------------------------------
+[source.chunks]
+kind  = "sqlite"
+path  = "../../work/chemical/content.db"  # ingest creates this
+table = "content_chunks"
+
+[source.chunks.columns]
+chunk_id = "chunk_id"
+source_id = "source_id"
+page_url = "page_url"
+page_title = "page_title"
+heading = "heading"
+text = "text"
+
+# ---- 2b. INGEST (optional): fetch the URLs of the sheet into work/<name>/content.db instead of using an existing DB ----
+# Then point [source.chunks] at ../../work/<name>/content.db.   Run: python pipeline/run.py ingest domains/<name>
+[ingest]
+enabled = true
+folder = "../../inputs/chemical/content"      # adjust to where your folder really is
+# use_col = "use_in_system"
+# use_values = ["Ingest candidate"]
+
+# ---- 2c. LLM (optional). Without litellm/API key the proposal stages write prompts you can paste into any chat model ----
+[llm]
+provider = "prompt_pack"
+model = "groq/openai/gpt-oss-120b"
+extra_body = { reasoning_effort = "low" }
+max_tokens = 8000
+pause_seconds = 8
+
+[mapping]
+max_auto_skills = 3                   # units without an entry in unit_skill.csv are matched on skill patterns, marked low confidence
+# downgrade_section_regex = "review|guest|quiz"
+
+[order]
+min_units = 6                         # a resource needs at least this many ordered units to vote on teaching order
+# exclude_resources = []              # resources organised by subject rather than as one course
+[order.pages]
+enabled = true
+sources = "auto"                      # detects text sources whose page titles carry chapter numbers
+# max_chapter = 20
+
+[auto_edges]
+enabled = false                        # new domain with no curated edges yet: propose edges from teaching order, flagged needs_review
+min_courses = 2
+max_conflict = 0
+
+[output]
+copy_source_db = false
+annotate_units_xlsx = false

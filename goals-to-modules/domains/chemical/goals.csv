@@ -1,0 +1,4 @@
+goal_id,label,objective
+chemical_engineering_core,Chemical Engineering Core / GATE CH,Study core chemical engineering calculations and selected technical topics from the official GATE 2027 CH syllabus.
+process_design_engineer,Process Design Engineer,"Lay out a chemical process, select units and compare designs on performance, economics and safety."
+reaction_engineer,Reaction Engineer,"Use kinetics, transport and energy balances to select and evaluate reactor designs."
