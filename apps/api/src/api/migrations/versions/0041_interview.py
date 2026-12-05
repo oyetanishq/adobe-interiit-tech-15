@@ -1,6 +1,6 @@
 """Interview Studio (docs/assessment/ai-interviewer.md, section 8).
 
-- interview_items: the interview seed (data/kb/questions/interview/*.jsonl), synced at startup by content hash, like questions
+- interview_items: the interview seed (data/knowledge_base/questions/interview/*.jsonl), synced at startup by content hash, like questions
 - interview_sessions: one interview: its mode, the resume or JD text it read, what was read from it (checked by
   code), the plan (every turn, decided by code before the first question), and the result once finished
 - interview_turns: one question and its answer: what was shown, the answer, the marking, a follow-up, timings, and

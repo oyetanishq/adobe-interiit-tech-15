@@ -28,8 +28,8 @@ os.environ.setdefault("ENGINE_SEED_DIR", str(FIXTURE_CATALOGUE))
 # The app runs on the real date; the tests pin one inside the test calendar (fixtures/old-catalogue/calendar.json)
 os.environ.setdefault("APP_TODAY", "2025-08-04")
 os.environ.setdefault("QUESTIONS_DIR", str(API / "tests" / "fixtures" / "old-questions"))
-# Interview Studio's seed is the real one (data/kb/questions/interview): it has no older copy to pin
-os.environ.setdefault("INTERVIEW_DIR", str(API.parents[1] / "data" / "kb" / "questions" / "interview"))
+# Interview Studio's seed is the real one (data/knowledge_base/questions/interview): it has no older copy to pin
+os.environ.setdefault("INTERVIEW_DIR", str(API.parents[1] / "data" / "knowledge_base" / "questions" / "interview"))
 TEST_DB = os.environ.get("TEST_DATABASE_URL")
 if not TEST_DB:  # no database: the bank reads the seed files directly
     os.environ.setdefault("QUESTIONS_SOURCE", "seed")

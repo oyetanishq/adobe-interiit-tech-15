@@ -14,11 +14,11 @@ Each shared topic in the decisions file has:
 
 What the script writes:
 
-1. data/kb/domains/core/: domain.json (`"shared": true`), skills, topics, modules, resources (with a
+1. data/knowledge_base/domains/core/: domain.json (`"shared": true`), skills, topics, modules, resources (with a
    `from_domain` column), prerequisites, aliases.csv and related.csv.
 2. The domain folders, without the merged topics and moved modules; every prerequisite, order link, track
    target and `also_topics` pointing at the current ids (self-links dropped, duplicates merged).
-3. The question seed: moved questions go to data/kb/questions/core.jsonl with a new hash and version (the
+3. The question seed: moved questions go to data/knowledge_base/questions/core.jsonl with a new hash and version (the
    grader refuses an old version: restart it with `make grader`).
 
 It is idempotent: on an applied seed it changes nothing. scripts/skill_graph_to_seed.py and
@@ -41,8 +41,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from questions_to_seed import content_hash  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[3]
-DOMAINS = ROOT / "data" / "kb" / "domains"
-QUESTIONS = ROOT / "data" / "kb" / "questions"
+DOMAINS = ROOT / "data" / "knowledge_base" / "domains"
+QUESTIONS = ROOT / "data" / "knowledge_base" / "questions"
 DECISIONS = Path(__file__).resolve().parent / "shared_topics" / "shared_topics.json"
 CORE = DOMAINS / "core"
 

@@ -2,11 +2,11 @@
 
 ## In short
 
-Questions live in **`data/kb/questions/<domain>.jsonl`**, one complete question per line. That file is the only
+Questions live in **`data/knowledge_base/questions/<domain>.jsonl`**, one complete question per line. That file is the only
 source. Two things are made from it:
 
 ```
-question generator out/  ──(scripts/questions_to_seed.py)──▶  data/kb/questions/*.jsonl
+question generator out/  ──(scripts/questions_to_seed.py)──▶  data/knowledge_base/questions/*.jsonl
                                                                    │
                           ┌────────────────────────────────────────┴──────────────────────────┐
               API startup: api.questions.sync                          grader startup: grader_core.seed
@@ -27,7 +27,7 @@ question generator out/  ──(scripts/questions_to_seed.py)──▶  data/kb/
    changes nothing. `api.bank` reads the table, so every feature (quizzes, module checks, the skill check, timed
    sets, mastery) uses it unchanged.
 3. **The grader reads the same seed files.** It runs locked down and makes no outside calls, so it gets no
-   database access. It is given the seed folder (compose mounts `data/kb/questions` at `/questions`; on Cloud Run
+   database access. It is given the seed folder (compose mounts `data/knowledge_base/questions` at `/questions`; on Cloud Run
    `deploy/cloudrun/Dockerfile.bank` copies it into the image) and, at startup, unpacks each practical's rules and
    files into the challenge folders it grades from, in a private temporary folder (`grader_core/seed.py`).
 4. **Versions keep the two in step.** Each record has a content hash; the converter gives a changed question
@@ -54,7 +54,7 @@ dropped. The seed now holds 3,516 items, 2,720 of them MCQs.
 **Added 3 Dec 2026:** 485 AI-ML written items (`scripts/append_written.py`), written from topic names, descriptions and module titles. Each topic gets one per module, at the top of that module's level band, plus three level-3 re-checks; 205 carry a `module_id` (the rest are re-checks, or modules whose title names no concept). Every item has 2–4 criteria with 2 checks each and three example answers (strong, middle, weak) with the checks each earns. A separate agent marked the examples blind, without labels or found lists; 39 items where it disagreed were reworded and marked blind again until they agreed. AI-ML now has 589 written items, at least 3 at level 3 in every topic. The seed now holds 4,121 items.
 
 **Changed 4 Dec 2026 (docs/roadmap/shared-skills.md):** 84 questions moved to two shared topics in a new file,
-`data/kb/questions/core.jsonl`: `core_programming.python_basics` and `core_data.sql_querying` (50 MCQs, 24
+`data/knowledge_base/questions/core.jsonl`: `core_programming.python_basics` and `core_data.sql_querying` (50 MCQs, 24
 written, 10 practicals). They come from AI-ML's SQL topic, SDE's two beginner Python topics, the basics part of
 AI-ML's P4E topic, and SDE's query-writing SQL items. Each moved record has a new hash and version, so restart the
 grader. `scripts/apply_shared_topics.py` does the move and is idempotent; `questions_to_seed.py` runs it after a
@@ -83,7 +83,7 @@ checks cover the start of every roadmap.
 
 | Task | Command |
 |---|---|
-| New or changed questions from the generator | `cd apps/api && uv run python scripts/questions_to_seed.py` (writes `data/kb/questions/` and `report.md`) |
+| New or changed questions from the generator | `cd apps/api && uv run python scripts/questions_to_seed.py` (writes `data/knowledge_base/questions/` and `report.md`) |
 | Load them into the database | restart the api (it syncs at startup) |
 | Give the local grader the new questions | `make grader` (restarts it; it reads the seed at startup) |
 | Deploy | Commit and push `data/`, then the deploy workflow (the grader image gets its folders at build) |
@@ -92,7 +92,7 @@ Edit the seed through the converter, not by hand: each record's hash and version
 
 **Questions written outside the generator.** `apps/api/scripts/append_questions.py --topic <topic_id> FILE.json`
 appends MCQs written from a topic's name, description and module titles (no lesson content) straight to
-`data/kb/questions/<domain>.jsonl`. It checks each one (4 distinct options, one answer, level 1–3, a
+`data/knowledge_base/questions/<domain>.jsonl`. It checks each one (4 distinct options, one answer, level 1–3, a
 `module_id` of that topic, no repeated title), spreads the answers over A–D, gives the next free id and writes
 the hash. These records carry `module_id` (or null) and `sources: ["written …"]`. **Caution:** running
 `questions_to_seed.py` rebuilds `<domain>.jsonl` from the generator's bank, so it drops them; re-append after it.

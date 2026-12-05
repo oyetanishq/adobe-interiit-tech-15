@@ -63,7 +63,7 @@ flowchart LR
   end
   PG[("Postgres<br/>facts · plans · proposals<br/>questions · buddy memory")]
   RD[("Redis<br/>sessions · quizzes")]
-  KB[["data/kb<br/>domains · catalogue · calendar<br/>question bank"]]
+  KB[["data/knowledge_base<br/>domains · catalogue · calendar<br/>question bank"]]
   LLM(["LLM via LiteLLM<br/>words only"])
   LK["LiveKit<br/>Study Together calls"]
 
@@ -96,10 +96,10 @@ flowchart LR
     QC["questions-generator/part-c<br/>Interview Studio items"]
   end
   G2M -- "skills · prerequisites · resource map" --> QA
-  G2M -- "skill_graph_to_seed.py<br/>goals_to_seed.py" --> DOM["data/kb/domains/#lt;domain#gt;/<br/>skills · topics · modules<br/>prerequisites · tracks · goals"]
-  QA -- "questions_to_seed.py" --> Q["data/kb/questions/#lt;domain#gt;.jsonl"]
+  G2M -- "skill_graph_to_seed.py<br/>goals_to_seed.py" --> DOM["data/knowledge_base/domains/#lt;domain#gt;/<br/>skills · topics · modules<br/>prerequisites · tracks · goals"]
+  QA -- "questions_to_seed.py" --> Q["data/knowledge_base/questions/#lt;domain#gt;.jsonl"]
   QB -- "append_practicals.py<br/>append_written.py" --> Q
-  QC -- "append_interview.py" --> QI["data/kb/questions/interview/"]
+  QC -- "append_interview.py" --> QI["data/knowledge_base/questions/interview/"]
   DOM --> APP["api: roadmap engine"]
   Q --> DB[("Postgres questions")]
   QI --> DB
@@ -346,7 +346,7 @@ item has its marking guide written before any interview runs, so the report is c
 
 **Question bank.** 4,132 items across the domains: 2,720 multiple-choice questions, 679 written items and 733
 hands-on tasks, each with a verified solution, plus two SQL detective cases told over nine chapters. One JSON line
-per question in `data/kb/questions/` is the only source; the api loads it into Postgres and the grader unpacks its
+per question in `data/knowledge_base/questions/` is the only source; the api loads it into Postgres and the grader unpacks its
 practicals from the same files.
 
 **Study Circles.** Open circles appear in Discover, ranked by how close their goal is to yours and whether their
@@ -467,7 +467,7 @@ onboarding.
   student's back. An edit on the admin page builds a new roadmap and puts it in the student's bell as a preview.
   After an edit made straight in the database, Home offers *Update my roadmap*, with the same preview, on the
   student's next visit.
-- **Course data:** the catalogue, academic rules and calendar are files in `data/kb/`, read when the api starts.
+- **Course data:** the catalogue, academic rules and calendar are files in `data/knowledge_base/`, read when the api starts.
   Edit them and run `docker compose restart api`; for a changed question bank, restart `grader-api` and
   `grader-coordinator` too.
 
@@ -495,11 +495,11 @@ a rejected recommendation, a goal change, impossible requests) are in
 | Data | Where |
 | --- | --- |
 | Accounts, student profiles, course records | Postgres (`users`, `students`, `student_courses`), seeded from `data/seed/public/`. CGPA, credits and backlogs are worked out on every read, never stored. |
-| Seed data | Plain CSV, JSON and JSONL under `data/`, loaded at startup: students and their records in `data/seed/public/`, the buddy's memory in `data/seed/memory/`, the knowledge base in `data/kb/` |
-| Course catalogue and academic rules | `data/kb/`: `courses.csv`, `course_topics.csv`, `course_links.json` (prerequisites), `rules.json` (grades, programme rules), `minors.json`, `open_electives.json`, `calendar.json`, `timetable.json`, `policy.json`; read by the api at startup |
-| Skill graph, goals and learning resources | `data/kb/domains/<domain>/`: skills, topics, modules, prerequisites, tracks, goals and `resources.csv`. Precomputed by `goals-to-modules/` (`skill_graph_to_seed.py`, `goals_to_seed.py`) |
+| Seed data | Plain CSV, JSON and JSONL under `data/`, loaded at startup: students and their records in `data/seed/public/`, the buddy's memory in `data/seed/memory/`, the knowledge base in `data/knowledge_base/` |
+| Course catalogue and academic rules | `data/knowledge_base/`: `courses.csv`, `course_topics.csv`, `course_links.json` (prerequisites), `rules.json` (grades, programme rules), `minors.json`, `open_electives.json`, `calendar.json`, `timetable.json`, `policy.json`; read by the api at startup |
+| Skill graph, goals and learning resources | `data/knowledge_base/domains/<domain>/`: skills, topics, modules, prerequisites, tracks, goals and `resources.csv`. Precomputed by `goals-to-modules/` (`skill_graph_to_seed.py`, `goals_to_seed.py`) |
 | Sources of collected data | `data/sources.csv`: every source with its URL, licence and the date it is accurate as of (`record_as_of`) |
-| Question bank | `data/kb/questions/*.jsonl`, loaded into the `questions` table and unpacked by the grader |
+| Question bank | `data/knowledge_base/questions/*.jsonl`, loaded into the `questions` table and unpacked by the grader |
 | Settings | Postgres `learner_settings`: goal, tracks, target date, weekday minutes, breaks, tests, courses, electives |
 | Evidence | Postgres `attempts` (every answer and submission) and `learner_events` (append-only), recomputed into mastery on every read |
 | Roadmaps | Postgres `plans`: every accepted version with its reason and change list |

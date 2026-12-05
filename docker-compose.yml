@@ -27,7 +27,7 @@ x-executor: &executor
 x-grader-env: &grader-env
   APP_ENV: production
   REDIS_URL: redis://grader-redis:6379/0
-  CHALLENGES_DIR: /questions # the question bank (data/kb/questions): every practical is a grader challenge
+  CHALLENGES_DIR: /questions # the question bank (data/knowledge_base/questions): every practical is a grader challenge
   RATELIMIT_ENABLED: "false" # only our api calls it, from inside the compose network
   RETENTION_HOURS: "24"
   JOB_TIMEOUT_S: "180"
@@ -70,7 +70,7 @@ services:
       context: ./apps/api
       additional_contexts:
         seed: ./data/seed # what goes into the database: one CSV per table
-        kb: ./data/kb # the knowledge base, the course catalogue and the question bank
+        knowledge_base: ./data/knowledge_base # the knowledge base, the course catalogue and the question bank
     environment:
       DATABASE_URL: postgresql://buddy:buddy@db:5432/buddy
       REDIS_URL: redis://redis:6379/0
@@ -96,7 +96,7 @@ services:
       LIVEKIT_PUBLIC_URL: ${LIVEKIT_PUBLIC_URL:-ws://localhost:7880}
       LIVEKIT_API_KEY: ${LIVEKIT_API_KEY:-kibo-dev}
       LIVEKIT_API_SECRET: ${LIVEKIT_API_SECRET:-kibo-dev-secret-change-me-0123456789abcdef}
-    # the question bank comes from data/kb/questions (built into the image) into the questions table
+    # the question bank comes from data/knowledge_base/questions (built into the image) into the questions table
     ports:
       - "127.0.0.1:8080:8080"
     depends_on:
@@ -188,7 +188,7 @@ services:
     volumes:
       - grader-jobs:/jobs
       - grader-data:/data
-      - ./data/kb/questions:/questions:ro # the question bank; the grader unpacks its practicals at startup
+      - ./data/knowledge_base/questions:/questions:ro # the question bank; the grader unpacks its practicals at startup
     ports:
       - "127.0.0.1:8090:8080" # only for `make dev`, where the api runs on the host
     depends_on:
@@ -205,7 +205,7 @@ services:
     volumes:
       - grader-jobs:/jobs
       - grader-data:/data
-      - ./data/kb/questions:/questions:ro # the question bank; the grader unpacks its practicals at startup
+      - ./data/knowledge_base/questions:/questions:ro # the question bank; the grader unpacks its practicals at startup
     depends_on:
       grader-redis:
         condition: service_healthy

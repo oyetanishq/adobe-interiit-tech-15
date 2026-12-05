@@ -15,7 +15,7 @@ from api.engine import kb
 from api.roadmap.kb import KBError, _holidays, load_kb
 from api.routes import calendar
 
-SHIPPED = Path(os.environ["SEED_DIR"]).parent / "kb"
+SHIPPED = Path(os.environ["SEED_DIR"]).parent / "knowledge_base"
 
 
 def test_a_holiday_is_a_bare_date_or_a_date_with_a_name() -> None:

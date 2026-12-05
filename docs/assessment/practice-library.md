@@ -36,7 +36,7 @@ rules (`api/answers.py`).
 
 ## 1. What there is to list
 
-From `data/kb/questions/*.jsonl` (5 Dec 2026):
+From `data/knowledge_base/questions/*.jsonl` (5 Dec 2026):
 
 | | Items | Notes |
 |---|---|---|

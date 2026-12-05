@@ -1,7 +1,7 @@
 """Which course teaches each module: the owner rule (docs/roadmap/semester-and-roadmap.md).
 
 A module a course teaches belongs to that course. A course teaches the modules of its topics
-(data/kb/course_topics.csv) up to the level it lists, in study order, and splits them at the mid-sem:
+(data/knowledge_base/course_topics.csv) up to the level it lists, in study order, and splits them at the mid-sem:
 the first share before it, the rest after, where the share is the fraction of the term's teaching days
 that come before the mid-sem. Each module is due the day before its half's exams.
 

@@ -1,5 +1,5 @@
 {
-  "_doc": "Approved shared topics (docs/roadmap/shared-skills.md). apply_shared_topics.py turns this into data/kb/domains/core/ and re-tags the question seed. Pairs came from find_shared_topics.py and were reviewed by reading each topic's modules, minutes and resources (4 Dec 2026).",
+  "_doc": "Approved shared topics (docs/roadmap/shared-skills.md). apply_shared_topics.py turns this into data/knowledge_base/domains/core/ and re-tags the question seed. Pairs came from find_shared_topics.py and were reviewed by reading each topic's modules, minutes and resources (4 Dec 2026).",
   "core": {
     "domain": "core",
     "name": "Shared foundations",

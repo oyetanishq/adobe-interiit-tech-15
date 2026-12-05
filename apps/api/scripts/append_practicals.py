@@ -1,4 +1,4 @@
-"""Append hands-on tasks (code, notebook, sql) to the question seed (data/kb/questions/<domain>.jsonl).
+"""Append hands-on tasks (code, notebook, sql) to the question seed (data/knowledge_base/questions/<domain>.jsonl).
 
 Each argument is a task folder in the question generator's bank layout (question.yaml, challenge.yaml,
 statement.md, editorial.md and the grader's files: cases/, data/, starter/, expected/, reference/), as
@@ -30,7 +30,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from questions_to_seed import content_hash, record  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[3]
-KB = ROOT / "data" / "kb"
+KB = ROOT / "data" / "knowledge_base"
 SOFTWARE = {"code", "notebook", "sql"}
 DIFFICULTY = {"beginner", "beginner-intermediate", "intermediate"}
 ACTIONS = {"remember", "understand", "apply", "analyze", "evaluate", "create"}

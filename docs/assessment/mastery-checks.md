@@ -16,7 +16,7 @@ research is assumed.
 |---|---|
 | **Topic** | One small thing to learn, such as "binary search" or "rep invariants". 150 of them have questions. |
 | **Mastery** | Our belief that the student really knows a topic. When a topic is *mastered*, the roadmap stops planning study for it. |
-| **Item** | One question or task from the question bank (`data/kb/questions`). |
+| **Item** | One question or task from the question bank (`data/knowledge_base/questions`). |
 | **MCQ** | A multiple-choice question: pick one of four options. |
 | **Written item** | The student writes 150–300 words. It comes with a **marking guide**: a list of *checks*, each worth one point ("names both design options", "links the choice to the 15 m height limit"). |
 | **Practical** (hands-on task) | The student writes code, a SQL query, a notebook or an engineering model. Our **grader** service runs it in a sandbox against hidden tests and returns a percentage. |

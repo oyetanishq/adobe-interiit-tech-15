@@ -1,4 +1,4 @@
-"""The shipped seed's course -> topic map (data/kb/course_topics.csv), loaded on its own: the other engine
+"""The shipped seed's course -> topic map (data/knowledge_base/course_topics.csv), loaded on its own: the other engine
 tests run on the old fixture catalogue. Skipped when the seed folder is not there (data/ is not in git)."""
 
 from __future__ import annotations
@@ -14,7 +14,7 @@ from api.roadmap.state import build_state
 from api.roadmap.verify import verify
 from tests.test_evidence import profile
 
-ROADMAP = Path(os.environ["SEED_DIR"]).parent / "kb"
+ROADMAP = Path(os.environ["SEED_DIR"]).parent / "knowledge_base"
 pytestmark = pytest.mark.skipif(not (ROADMAP / "course_topics.csv").exists(), reason="no shipped seed (data/ is not in git)")
 GOAL = "chemical:foundations"
 

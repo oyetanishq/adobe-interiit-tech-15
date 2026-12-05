@@ -9,7 +9,7 @@ below that the section says how many there are. Comments are shown without names
 Grades: unlike the rest of the planner (api/fit.py), this view shows a course's grade distribution, at the product
 owner's request (2026-12-04).
 
-Pathways: the prerequisites are seed data (data/kb/course_links.json, assumed from the course names), checked
+Pathways: the prerequisites are seed data (data/knowledge_base/course_links.json, assumed from the course names), checked
 against the student's record; "unlocks" is the same list read the other way; "similar" is the courses on offer that
 teach the most topics in common (course_topics.csv).
 """

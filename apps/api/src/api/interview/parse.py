@@ -2,7 +2,7 @@
 
 The model reads the text into a fixed shape, copying every value word for word. Code then keeps a value only when:
 - its quote is really in the text, after the same normalising the marker's quote rule uses (llm._norm), and
-- its skill id exists in the knowledge base. Technology names are mapped by our own list (data/kb/questions/interview/tech_aliases.json)
+- its skill id exists in the knowledge base. Technology names are mapped by our own list (data/knowledge_base/questions/interview/tech_aliases.json)
   first; the model's mapping is used only for a name the list doesn't have.
 
 Everything dropped is listed with why, and the student sees what was read and may remove items before the interview

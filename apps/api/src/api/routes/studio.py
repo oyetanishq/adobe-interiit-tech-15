@@ -1,7 +1,7 @@
 """Project Studio (docs/fork-redesign, Phase 6): projects professors offer, funded institutional projects, the
 professors themselves, and internship and research openings elsewhere.
 
-Everything comes from `data/kb/studio.json` (placeholder data for now: made-up people with example.edu
+Everything comes from `data/knowledge_base/studio.json` (placeholder data for now: made-up people with example.edu
 addresses). Applying is an email the student sends themselves, so nothing is stored: this route only lists the
 catalogue, each item with the student's goal skills it uses and whether its prerequisite courses are passed, and
 the details the page puts into the email draft.

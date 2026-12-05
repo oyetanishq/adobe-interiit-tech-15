@@ -30,7 +30,7 @@ def test_dates_inside_json_move_as_values_and_keys_and_nothing_else_does() -> No
 def test_every_file_is_a_table_and_users_carry_no_password() -> None:
     found = seed.files()
     assert {"public.users", "public.students", "public.student_courses", "public.course_reviews", "memory.notes"} <= set(found)
-    assert not {"public.courses", "public.grade_scale", "public.questions"} & set(found)  # from data/kb, one copy
+    assert not {"public.courses", "public.grade_scale", "public.questions"} & set(found)  # from data/knowledge_base, one copy
     header = found["public.users"].read_text(encoding="utf-8").split("\n", 1)[0].split(",")
     assert "password_hash" not in header
 

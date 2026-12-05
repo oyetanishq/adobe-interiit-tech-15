@@ -1,7 +1,7 @@
 """Opportunities catalogue (docs/fork-redesign): programmes, competitions, projects and virtual labs a student
 can do beyond their courses.
 
-The list comes from `data/kb/opportunities.json`. The only thing stored per student is which items they saved:
+The list comes from `data/knowledge_base/opportunities.json`. The only thing stored per student is which items they saved:
 bookmarks live in saved_opportunities (migration 0025). Each item gets its domain's display name and its saved flag.
 
 For the Window timeline the response also carries the student's goal domain (matched from their roadmap goal, e.g.

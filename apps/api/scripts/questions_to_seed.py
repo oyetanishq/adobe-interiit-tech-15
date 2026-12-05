@@ -13,7 +13,7 @@ record per question to <out>/<domain>.jsonl. A record carries everything:
 Each record has a content hash. Run again and a question whose content changed gets version + 1 (the grader
 reports the version, so the API can tell when the two are out of step); an unchanged one keeps its version.
 
-    uv run python scripts/questions_to_seed.py                       # the generator's out/ → data/kb/questions
+    uv run python scripts/questions_to_seed.py                       # the generator's out/ → data/knowledge_base/questions
     uv run python scripts/questions_to_seed.py --bank DIR --out DIR  # any bank in this layout
 """
 
@@ -194,10 +194,10 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--bank", type=Path, default=GENERATOR / "bank", help="a bank folder with index.json")
     ap.add_argument("--meta", type=Path, default=GENERATOR / "json" / "all.jsonl", help="the generator's JSON (objective, sources)")
-    ap.add_argument("--out", type=Path, default=ROOT / "data" / "kb" / "questions")
+    ap.add_argument("--out", type=Path, default=ROOT / "data" / "knowledge_base" / "questions")
     args = ap.parse_args()
     print(convert(args.bank, args.out, args.meta))
-    if args.out == ROOT / "data" / "kb" / "questions":
+    if args.out == ROOT / "data" / "knowledge_base" / "questions":
         # the generator tags questions with each domain's own copy of a shared skill: move them back to the
         # shared topic (docs/roadmap/shared-skills.md)
         from apply_shared_topics import apply

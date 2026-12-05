@@ -81,7 +81,7 @@ The `goal_skills.csv` columns:
 | `source` | URL | the job posting, syllabus or course page the target comes from |
 | `evidence` | sentence | why the goal needs it, in plain words |
 
-**What we checked against our KB** (`data/kb/domains`, loaded with `load_kb`):
+**What we checked against our KB** (`data/knowledge_base/domains`, loaded with `load_kb`):
 
 - **Every skill id maps to a topic.** It is `<domain>_<area>.<skill>` in our ids, or a `core/` topic through
   `core/aliases.csv` (1 in AI-ML and 6 in SDE: the Python basics). No skill is left unmapped.
@@ -105,7 +105,7 @@ A goal is compiled into the same `Variant` a track id becomes today. Everything 
 
 ## Decisions (recommended)
 
-### 1. `data/kb/domains/<domain>/goals.json`: one file per domain, next to `tracks.json`
+### 1. `data/knowledge_base/domains/<domain>/goals.json`: one file per domain, next to `tracks.json`
 
 It is **generated** from the source by a script (phase 1), then edited by hand where needed, as `tracks.json` was.
 
@@ -437,7 +437,7 @@ and 8 comes last.
 
 | Part | Where |
 |---|---|
-| Import from goals-to-modules, with a report per domain | `apps/api/scripts/goals_to_seed.py` → `data/kb/domains/<d>/goals.json`, `goals_report.md` |
+| Import from goals-to-modules, with a report per domain | `apps/api/scripts/goals_to_seed.py` → `data/knowledge_base/domains/<d>/goals.json`, `goals_report.md` |
 | Hand edits on top of the source (names, two suggestion lists) | `apps/api/scripts/domain_goals/<d>.json` |
 | Loading and checking goals.json (`BAD_GOALS`) | `apps/api/src/api/roadmap/kb.py` (`Goal`, `GoalTopic`, `_check_goals`) |
 | Goal ids with `@goal` and `track@depth`, depths, the goal compiled into one variant | `apps/api/src/api/roadmap/tracks.py` (`spec`, `make_id`, `goal_targets`, `build_variant`) |

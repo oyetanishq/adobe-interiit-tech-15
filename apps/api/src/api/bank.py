@@ -1,4 +1,4 @@
-"""The question bank, read from the `questions` table (filled from data/kb/questions by api.questions.sync)
+"""The question bank, read from the `questions` table (filled from data/knowledge_base/questions by api.questions.sync)
 and held in memory.
 
 MCQ answers stay on the server: `public_*` functions never include them.

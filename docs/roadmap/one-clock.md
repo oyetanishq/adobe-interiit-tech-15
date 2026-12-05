@@ -12,7 +12,7 @@ today is the real date.
    reason: the tests pin a date inside their own test calendar (`apps/api/tests/conftest.py`).
 2. **No Demo clock.** The Dashboard box, `POST /me/clock` and `/me/clock/reset` are removed, and migration 0034 drops
    `learner_settings.clock_offset_days`. Tests that need days to pass move the app's date in the test itself.
-3. **A drafted 2026-27 calendar.** `data/kb/calendar.json` now also has:
+3. **A drafted 2026-27 calendar.** `data/knowledge_base/calendar.json` now also has:
    - `2026-odd`: the 2025 odd term moved 52 weeks (teaching 17 Jul – 5 Nov 2026, end-sems 9 – 24 Nov 2026);
    - `2026-even`: registration 25 Nov 2026 – 7 Jan 2027 (so Semester Planning is open during the break), teaching
      8 Jan – 10 May 2027, mid-sems 1 – 5 Mar, recess 22 – 26 Mar, end-sems 12 – 28 May 2027.

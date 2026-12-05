@@ -22,12 +22,12 @@ part-c/
 ```
 
 The agents also read `docs/assessment/ai-interviewer.md` (sections 2, 3 and 7) and the item rules in
-`apps/api/src/api/interview/items.py`. The batches end up in the seed, `data/kb/questions/interview/` (`hr.jsonl`,
+`apps/api/src/api/interview/items.py`. The batches end up in the seed, `data/knowledge_base/questions/interview/` (`hr.jsonl`,
 `templates.jsonl`, `formats.jsonl`).
 
 ## How the seed was built
 
-The current seed (`data/kb/questions/interview/`, 101 items) came from the seven prompts in `prompts/`, run as
+The current seed (`data/knowledge_base/questions/interview/`, 101 items) came from the seven prompts in `prompts/`, run as
 seven parallel general-purpose agents:
 
 | Prompt | Items | Goes to |

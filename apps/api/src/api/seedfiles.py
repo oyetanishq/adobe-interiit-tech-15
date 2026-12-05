@@ -1,5 +1,5 @@
 """Read the knowledge base files that also fill database tables (api.seed): the course catalogue and the grade scale
-are the roadmap engine's files in CATALOGUE_DIR (data/kb), so there is one copy of each. Every reader returns rows
+are the roadmap engine's files in CATALOGUE_DIR (data/knowledge_base), so there is one copy of each. Every reader returns rows
 shaped like the table they go into. Everything else in the database seed is one CSV per table in data/seed.
 """
 

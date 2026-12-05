@@ -1,4 +1,4 @@
-"""The interview seed (data/kb/questions/interview/*.jsonl): every HR, pitch, motivation, situational and format question, and
+"""The interview seed (data/knowledge_base/questions/interview/*.jsonl): every HR, pitch, motivation, situational and format question, and
 every template with slots, each with its marking guide written before any interview runs.
 
 The marking guide has the question bank's written-item format (criteria with exactly two checks, each with `earns`

@@ -7,9 +7,9 @@ On startup the API runs `alembic upgrade head` (`src/api/migrate.py`), which cre
 seed into a database with no accounts yet (`src/api/seed.py`). Migrations are hand-written raw SQL in
 `src/api/migrations/versions/` (there are no ORM models, so no autogenerate). `data/` at the repo root has two
 folders: `data/seed/<schema>/<table>.csv`, one CSV per table of what the database starts with (`public` and the
-buddy's `memory`), and `data/kb/`, what the app reads as files and never stores (the domains, the course catalogue,
+buddy's `memory`), and `data/knowledge_base/`, what the app reads as files and never stores (the domains, the course catalogue,
 calendar, timetable and rules, the question bank, opportunities). The courses and grade scale tables are filled from
-`data/kb` (`src/api/seedfiles.py`), so there is one copy. `uv run python -m api.seed --reset` (`make seed`) empties
+`data/knowledge_base` (`src/api/seedfiles.py`), so there is one copy. `uv run python -m api.seed --reset` (`make seed`) empties
 every seeded table and loads the seed again. The CLI
 uses `alembic.ini`, e.g. `uv run alembic history`.
 
@@ -40,11 +40,11 @@ Read from the environment, then the repo-root `.env` (see the root `.env.example
 | `SEED_ADMIN_NAME` / `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` | `Admin` / `admin@mycollege.edu` / `admin12345` | The admin the seed creates (`api/seed.py`) |
 | `SEED_STUDENT_PASSWORD` | `student123` | Password of every seeded student (`data/seed/public/users.csv`) |
 | `SEED_DIR` | `data/seed` | What the database starts with, one CSV per table (defaults are resolved from the repo root, so any working directory works) |
-| `KB_DIR` | `data/kb` | The knowledge base and other files the app reads and never stores (opportunities, studio) |
-| `QUESTIONS_DIR` | `data/kb/questions` | The question bank (docs/assessment/question-bank.md) |
+| `KB_DIR` | `data/knowledge_base` | The knowledge base and other files the app reads and never stores (opportunities, studio) |
+| `QUESTIONS_DIR` | `data/knowledge_base/questions` | The question bank (docs/assessment/question-bank.md) |
 | `INTERVIEW_DIR` | `<QUESTIONS_DIR>/interview` | Interview Studio's seed: HR, format and template items, and the technology names (docs/assessment/ai-interviewer.md) |
-| `CATALOGUE_DIR` | `data/kb` | Folder with `courses.csv` and `rules.json` (the grade scale): the roadmap engine's knowledge base, one copy |
-| `ENGINE_SEED_DIR` | `data/kb` | The roadmap engine's knowledge base (skills, topics, modules, goals, calendar, policy) |
+| `CATALOGUE_DIR` | `data/knowledge_base` | Folder with `courses.csv` and `rules.json` (the grade scale): the roadmap engine's knowledge base, one copy |
+| `ENGINE_SEED_DIR` | `data/knowledge_base` | The roadmap engine's knowledge base (skills, topics, modules, goals, calendar, policy) |
 
 ## Endpoints
 

@@ -16,7 +16,7 @@ from api import bank, grader, questions
 from api.engine import kb
 from tests.conftest import API
 
-REAL_SEED = API.parents[1] / "data" / "kb" / "questions"
+REAL_SEED = API.parents[1] / "data" / "knowledge_base" / "questions"
 sys.path.insert(0, str(API.parent / "grader" / "core" / "src"))  # the grader's own reader (it has no test suite)
 from grader_core import challenges as grader_challenges
 from grader_core import seed as grader_seed
@@ -26,7 +26,7 @@ conv = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(conv)
 
 
-@pytest.mark.skipif(not REAL_SEED.is_dir(), reason="no question seed in data/kb/questions")
+@pytest.mark.skipif(not REAL_SEED.is_dir(), reason="no question seed in data/knowledge_base/questions")
 def test_every_seeded_question_is_complete_and_on_a_roadmap_topic() -> None:
     rows = questions.records(REAL_SEED)
     assert rows
@@ -47,7 +47,7 @@ def test_every_seeded_question_is_complete_and_on_a_roadmap_topic() -> None:
     assert "answer" not in bank.public(q) and "correct_option_id" not in json.dumps(bank.public(q))
 
 
-@pytest.mark.skipif(not REAL_SEED.is_dir(), reason="no question seed in data/kb/questions")
+@pytest.mark.skipif(not REAL_SEED.is_dir(), reason="no question seed in data/knowledge_base/questions")
 def test_the_grader_loads_every_practical_from_the_seed(tmp_path: Path) -> None:
     loaded = grader_challenges.load_challenges(REAL_SEED)  # validated the way the grader starts
     practicals = [r for r in questions.records(REAL_SEED) if r["kind"] == "practical"]

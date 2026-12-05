@@ -116,7 +116,7 @@ fails, and **trap queries**, which prove that each chapter really tests its conc
                                      ├─ the query uses the target concept (parsed, not guessed)
                                      └─ writes expected/*.csv + the task folders
                                                    │
-                         append_practicals.py ─────┴──▶ data/kb/questions/<domain>.jsonl
+                         append_practicals.py ─────┴──▶ data/knowledge_base/questions/<domain>.jsonl
                                                    │
                          grader grades every reference = 100;  a blind agent solves each chapter = 100
 ```

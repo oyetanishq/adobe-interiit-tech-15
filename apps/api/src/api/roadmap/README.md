@@ -444,14 +444,14 @@ and every unfinished extra task is placed in full.
 | `compress.py` | Exact choice of what to shorten or drop (OR-Tools CP-SAT, one worker) |
 | `replan.py` | Missed work, the shift and compress choices, the change list, "what would make it fit" |
 | `verify.py` | Independent rule check of any roadmap |
-| `data/kb/` | The knowledge base (also the course catalogue), and the only copy of it. Edit the files here |
+| `data/knowledge_base/` | The knowledge base (also the course catalogue), and the only copy of it. Edit the files here |
 | `kb/policy.json` | The engine's own tunable numbers |
 | `kb/rules.json` | Institute rules: the grade scale and the credit limit per semester |
 
 ## What is draft in the seed
 
 The engine is tested; the data it runs on is not reviewed. Nothing here should be shown to a
-student as fact yet. This is the shipped seed (`data/kb/`), not the test catalogue above.
+student as fact yet. This is the shipped seed (`data/knowledge_base/`), not the test catalogue above.
 
 | Data | State |
 | --- | --- |
@@ -470,6 +470,6 @@ student as fact yet. This is the shipped seed (`data/kb/`), not the test catalog
 
 ## Not built
 
-- Editing the knowledge base from the app. The seed is edited as files in `data/kb/` and committed
+- Editing the knowledge base from the app. The seed is edited as files in `data/knowledge_base/` and committed
   with the code. An admin edit to a student's record does exist (`routes/admin.py`): it proposes a
   rebuild for the student to accept rather than replacing their roadmap.

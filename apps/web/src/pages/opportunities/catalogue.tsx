@@ -1,5 +1,5 @@
 /**
- * The Catalogue tab: the whole curated list from data/kb/opportunities.json, as the template's cards (art by
+ * The Catalogue tab: the whole curated list from data/knowledge_base/opportunities.json, as the template's cards (art by
  * type, domain line, window, source, bookmark), with search and a goal filter. A title opens the shared drawer
  * (shared.tsx) over the tab, so there is no individual page or route for an item.
  */

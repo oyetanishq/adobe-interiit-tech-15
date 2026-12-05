@@ -28,7 +28,7 @@ roadmap's goal side neither schedules it before the course nor brings it back af
 
 ### How it works
 
-- **Courses and topics.** `data/kb/course_topics.csv` links 53 of the 101 B.Tech Chemical courses to roadmap topics,
+- **Courses and topics.** `data/knowledge_base/course_topics.csv` links 53 of the 101 B.Tech Chemical courses to roadmap topics,
   each at a level (for example, Heat Transfer Operations → `chemical_heat.heat_exchanger_design`, level 3). Of its
   106 rows, 95 were made from collected syllabi and 11 from course names. All are still marked `assumed`: none has
   been checked.
@@ -233,7 +233,7 @@ finished modules stay finished.
   with a module is marked done like a goal module
 - `apps/web/src/pages/home/` (Today's entries), `pages/journey/` (the islands), `pages/semester/` (the elective
   overlap)
-- `data/kb/course_topics.csv` stays the source of which course teaches what. Its rows are `assumed` until someone
+- `data/knowledge_base/course_topics.csv` stays the source of which course teaches what. Its rows are `assumed` until someone
   checks them against the syllabus, and a wrong row books the wrong module. The fix for that is the data: correct
   the row and mark it checked.
 
@@ -298,5 +298,5 @@ are added for a topic, it moves from trusted to tested out by itself (`kb.checka
 
 ### Still to do
 
-- `data/kb/syllabus.csv` is still empty; with it, a course's units would replace the split by teaching days.
-- `data/kb/course_topics.csv` rows are still `assumed`. A wrong row books the wrong module to a course.
+- `data/knowledge_base/syllabus.csv` is still empty; with it, a course's units would replace the split by teaching days.
+- `data/knowledge_base/course_topics.csv` rows are still `assumed`. A wrong row books the wrong module to a course.

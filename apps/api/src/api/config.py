@@ -30,7 +30,7 @@ class Settings(BaseSettings):
     seed_dir: str = str(DATA / "seed")
     # What the app reads as files and never stores: the knowledge base (domains, the course catalogue, rules,
     # calendar, timetable), the question bank, opportunities and the studio
-    kb_dir: str = str(DATA / "kb")
+    kb_dir: str = str(DATA / "knowledge_base")
     seed_admin_name: str = "Admin"
     seed_admin_email: str = "admin@mycollege.edu"
     seed_admin_password: str = "admin12345"
@@ -38,23 +38,23 @@ class Settings(BaseSettings):
 
     # The course catalogue (courses.csv) and institute rules (rules.json), loaded into courses and grade_scale by
     # api.seed. They are the roadmap engine's own knowledge base files, so there is one copy of each.
-    catalogue_dir: str = str(DATA / "kb")
+    catalogue_dir: str = str(DATA / "knowledge_base")
 
     # The roadmap engine reads its whole seed folder (skills, topics, modules, goals, calendar, policy).
-    engine_seed_dir: str = str(DATA / "kb")
+    engine_seed_dir: str = str(DATA / "knowledge_base")
     # The engine's "today": empty means the real date. The seed calendar runs from July 2025 to May 2029.
     app_today: str = ""  # empty: the real date. The tests pin it (tests/conftest.py); nothing else sets it
     # The timezone "today" and "now" are read on (api/clock.py) when the student's own is unknown. The server runs in
     # UTC; the students are in India.
     app_tz: str = "Asia/Kolkata"
 
-    # The question bank (data/kb/questions/*.jsonl): synced into the questions table at startup (api.questions)
-    questions_dir: str = str(DATA / "kb" / "questions")
+    # The question bank (data/knowledge_base/questions/*.jsonl): synced into the questions table at startup (api.questions)
+    questions_dir: str = str(DATA / "knowledge_base" / "questions")
     # where api.bank reads questions: "db" (the questions table, always in the app) or "seed" (the files directly,
     # for tests and scripts that run without a database)
     questions_source: str = "db"
     # Interview Studio's own seed (docs/assessment/ai-interviewer.md): HR, pitch, motivation, situational and format questions,
-    # templates with slots, and the technology-name list. Kept with the question bank, in data/kb/questions/interview
+    # templates with slots, and the technology-name list. Kept with the question bank, in data/knowledge_base/questions/interview
     # (a folder, so the bank and the grader, which read only the top-level *.jsonl, skip it). Empty means that folder
     # under questions_dir. Synced into interview_items at startup.
     interview_dir: str = ""

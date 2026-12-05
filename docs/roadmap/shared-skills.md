@@ -40,7 +40,7 @@ Stat 110). They became **10 related pairs** instead (`core/related.csv`), which 
 | Finding candidates (TF-IDF on names, descriptions, module titles; shared resource URLs and course names) | `apps/api/scripts/find_shared_topics.py` |
 | The approved decisions, with a "why" for each (in git) | `apps/api/scripts/shared_topics/shared_topics.json` |
 | Applying them to the seed: core folder, aliases, moved modules and resources, links, tracks, questions. Idempotent; the two converters run it after they rebuild | `apps/api/scripts/apply_shared_topics.py` (hooked into `skill_graph_to_seed.py` and `questions_to_seed.py`) |
-| The shared folder (data, in `data/` like the rest of the seed) | `data/kb/domains/core/`: `domain.json` with `"shared": true`, skills, topics, modules, resources (with `from_domain`), `aliases.csv` (3 topics, 15 modules), `related.csv` |
+| The shared folder (data, in `data/` like the rest of the seed) | `data/knowledge_base/domains/core/`: `domain.json` with `"shared": true`, skills, topics, modules, resources (with `from_domain`), `aliases.csv` (3 topics, 15 modules), `related.csv` |
 | Loading: shared folder first, no tracks, not pickable; `kb.aliases`, `kb.resolve()`, `kb.related`, `kb.in_domain()`, `kb.shared_domains` | `apps/api/src/api/roadmap/kb.py` |
 | Goal ids may add or drop shared topics; `tracks.upgrade()` rewrites an old goal id to its canonical new one | `roadmap/tracks.py`, `domain_goal.py` |
 | Head start on related topics | `roadmap/state.py`, `roadmap/evidence.py` (basis `related`) |
@@ -71,7 +71,7 @@ Stat 110). They became **10 related pairs** instead (`core/related.csv`), which 
 
 ### Still to do
 
-- **Upload the new seed and restart the grader.** 84 questions moved to `data/kb/questions/core.jsonl` with
+- **Upload the new seed and restart the grader.** 84 questions moved to `data/knowledge_base/questions/core.jsonl` with
   new versions: run `make grader` locally and commit `data/` before the next deploy.
 - **Question gaps the split showed:** SDE's "Database systems and internals" keeps only 3 items (all level 3);
   AI-ML's "Python for the web and data projects" has none at level 1; Python basics has no level-3 practical.
@@ -87,7 +87,7 @@ Stat 110). They became **10 related pairs** instead (`core/related.csv`), which 
 
 | Word | What it means here |
 |---|---|
-| **Domain** | One of the four big areas a student can pick: SDE, AI-ML, CBF (business & finance), Chemical. Each lives in `data/kb/domains/<domain>/`. |
+| **Domain** | One of the four big areas a student can pick: SDE, AI-ML, CBF (business & finance), Chemical. Each lives in `data/knowledge_base/domains/<domain>/`. |
 | **Skill** | A group of topics inside a domain, such as "Python & data" (`aiml_python_data`). |
 | **Topic** | One thing a student learns and is tested on, such as "SQL and databases" (`aiml_python_data.sql_databases`). **Mastery, questions and peer matching are all keyed by topic id.** |
 | **Module** | One study step inside a topic, usually a lecture or course section. A roadmap is a list of modules spread over days. |
@@ -218,7 +218,7 @@ shared.
 ### 3.1 The `core` folder
 
 ```
-data/kb/domains/core/
+data/knowledge_base/domains/core/
   domain.json          {"domain": "core", "name": "Shared foundations", "shared": true}
   skills.csv           core_programming, core_data, core_math, core_tools
   topics.csv           core_data.sql_querying, core_programming.python_basics, core_math.probability, ...
@@ -268,7 +268,7 @@ flowchart TD
   A["aliases.csv (approved)"] --> B["migration 00xx_shared_topics"]
   B --> C["attempts / weekly_checks / circle_skill_overrides rewritten"]
   B --> D["learner_settings goal ids rewritten"]
-  A --> E["retag_questions.py rewrites data/kb/questions/*.jsonl"]
+  A --> E["retag_questions.py rewrites data/knowledge_base/questions/*.jsonl"]
   E --> F["api restart: questions.sync updates the questions table"]
   C --> G["replan every student once"]
   D --> G
@@ -332,7 +332,7 @@ topics the student mastered are skipped, and history is kept, because answers ar
 ### 3.5 One question set (problem 3)
 
 1. **Re-tag** with a new script, `apps/api/scripts/retag_questions.py`. It rewrites `topic_id` and `module_id`
-   in `data/kb/questions/*.jsonl` using `aliases.csv`, and gives each changed record a new hash and
+   in `data/knowledge_base/questions/*.jsonl` using `aliases.csv`, and gives each changed record a new hash and
    version, the same way `append_*.py` does. The grader refuses a version mismatch, so restart the grader
    afterwards (`make grader`).
 2. **Remove near-duplicates.** Both copies of a skill have questions like "purpose of a primary key". The

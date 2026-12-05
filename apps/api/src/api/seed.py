@@ -6,14 +6,14 @@ Each file has the table's own columns as its header and one line per row, as Pos
 cell is NULL, "" is an empty string, arrays are {a,b} and JSON is JSON. In a text cell a line break is written \n
 (a carriage return \r, a backslash \\), so no row runs over several lines; the loader turns them back. Ids are in
 the files, so rows point at each other the way they do in the database. Two tables come from the knowledge base
-instead (data/kb, one copy): courses, from courses.csv and open_electives.json, and grade_scale, from rules.json.
-Questions are synced from data/kb/questions at startup (api.questions), not seeded here.
+instead (data/knowledge_base, one copy): courses, from courses.csv and open_electives.json, and grade_scale, from rules.json.
+Questions are synced from data/knowledge_base/questions at startup (api.questions), not seeded here.
 
 - users.csv has no password_hash: every seeded account gets SEED_STUDENT_PASSWORD. The admin comes from the
   SEED_ADMIN_* settings.
 - The files were written on SEED_AS_OF. Every date and time in them (columns, and ISO dates inside JSON, as values or
   keys) moves forward by the whole weeks since then (to the real date), so the sample history always ends in the
-  last week and weekdays stay weekdays (a Monday is still a Monday). The academic calendar (data/kb) doesn't move, so
+  last week and weekdays stay weekdays (a Monday is still a Monday). The academic calendar (data/knowledge_base) doesn't move, so
   after a few weeks the history no longer lines up with the exams it paused for.
 - Tables load in foreign-key order. Rows that are already there (same key) are left as they are.
 

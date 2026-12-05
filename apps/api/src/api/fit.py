@@ -17,7 +17,7 @@ Goal fit (F-041, weighted by the remaining gap)
     uses that case (item_fit). Bands: HIGH >= 0.75, MEDIUM 0.45-0.75, LOW < 0.45.
 
     INSUFFICIENT_DATA (F-041): when the course has no syllabus mapping at all, or more than 20% of the goal's weight
-    is in skills no course in the catalogue maps (data/kb/course_topics.csv). Otherwise the skills the
+    is in skills no course in the catalogue maps (data/knowledge_base/course_topics.csv). Otherwise the skills the
     catalogue never maps are left out of both sums and reported as `missing_weight`.
 
     A minor or double major (programme_fit) takes its courses together, each topic at its highest level, and is

@@ -116,7 +116,7 @@ class GoalTopic:
 
 @dataclass(frozen=True)
 class Goal:
-    """A career goal of a domain (data/kb/domains/<id>/goals.json, docs/roadmap/career-goals.md): what a student picks in
+    """A career goal of a domain (data/knowledge_base/domains/<id>/goals.json, docs/roadmap/career-goals.md): what a student picks in
     onboarding. Its topics come from whole tracks, from skills up to a level, and from single topics, less the
     excluded ones; tracks stay available as add-ons on top of it."""
 
@@ -132,7 +132,7 @@ class Goal:
 
 @dataclass(frozen=True)
 class Domain:
-    """A big area a student picks (data/kb/domains/<id>/): its tracks, in the file's order, and its career goals."""
+    """A big area a student picks (data/knowledge_base/domains/<id>/): its tracks, in the file's order, and its career goals."""
 
     domain_id: str
     name: str

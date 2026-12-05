@@ -1,7 +1,7 @@
 """Saved opportunities (docs/fork-redesign): the catalogue's bookmark button.
 
 - saved_opportunities: one row per student and catalogue item. The catalogue itself is the seed file
-  `data/kb/opportunities.json`, so the id is text, not a foreign key.
+  `data/knowledge_base/opportunities.json`, so the id is text, not a foreign key.
 
 Only a new table; no existing row changes.
 

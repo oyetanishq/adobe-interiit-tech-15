@@ -43,7 +43,7 @@ class FakeDb:
 
 def test_seed_items_keep_only_the_catalogue_fields():
     items = opportunities._seed_items()
-    assert items, "data/kb/opportunities.json has no items"
+    assert items, "data/knowledge_base/opportunities.json has no items"
     ids = [item["id"] for item in items]
     assert len(ids) == len(set(ids))
     for item in items:

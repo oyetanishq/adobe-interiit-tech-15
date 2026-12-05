@@ -1,4 +1,4 @@
-"""Append written-answer items to the question seed (data/kb/questions/<domain>.jsonl).
+"""Append written-answer items to the question seed (data/knowledge_base/questions/<domain>.jsonl).
 
 The input is a JSON list of items:
 
@@ -34,7 +34,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from questions_to_seed import content_hash  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[3]
-KB = ROOT / "data" / "kb"
+KB = ROOT / "data" / "knowledge_base"
 ACTIONS = {"remember", "understand", "apply", "analyze", "evaluate", "create"}
 SNAKE = re.compile(r"^[a-z0-9_]+$")
 NOTE = "Written from the topic name, description and module title. A second agent marked the examples blind."

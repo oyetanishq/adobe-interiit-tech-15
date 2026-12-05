@@ -615,7 +615,7 @@ the plan above differ, this section is right.
 
 | Plan | As built | Why |
 |---|---|---|
-| Seed in `data/seed/interview/` | `data/kb/questions/interview/` (`hr.jsonl`, `templates.jsonl`, `formats.jsonl`, `tech_aliases.json`), read through `settings.interview_dir` (empty means `<questions_dir>/interview`) | It sits with the question bank and ships in the image with `data/kb`. It is a folder, so the bank and the grader, which read only the top-level `*.jsonl`, skip it |
+| Seed in `data/seed/interview/` | `data/knowledge_base/questions/interview/` (`hr.jsonl`, `templates.jsonl`, `formats.jsonl`, `tech_aliases.json`), read through `settings.interview_dir` (empty means `<questions_dir>/interview`) | It sits with the question bank and ships in the image with `data/knowledge_base`. It is a folder, so the bank and the grader, which read only the top-level `*.jsonl`, skip it |
 | The model writes each lead-in | Code writes lead-ins from fixed sentences and the checked quotes ("Your resume says: “…”. Let’s check the skill behind it.") | Nothing the model writes is shown as a question |
 | LangGraph, maybe | A plain state machine in Postgres (`interview_sessions.status`, `interview_turns.status`) | Four states, no branching worth a library |
 | `turns.py` | `run.py` (sessions, turns, marking, follow-ups) | — |
@@ -879,7 +879,7 @@ The model writes it; code decides whether one may be given, and what it costs.
 
 - `apps/api/src/api/interview/`: `items.py` (the seed, its rules, the sync), `parse.py` (PDF to text; reading a
   resume or JD; quote checks), `plan.py`, `run.py`, `report.py`, `hints.py` (writing a hint and checking it)
-- `data/kb/questions/interview/`: the seed; `questions-generator/part-c/`: the brief and agent prompts that wrote it
+- `data/knowledge_base/questions/interview/`: the seed; `questions-generator/part-c/`: the brief and agent prompts that wrote it
 - `apps/api/src/api/routes/interview.py`, registered in `main.py`, which also syncs the seed at startup
 - `apps/api/src/api/migrations/versions/0041_interview.py`: `interview_items`, `interview_sessions`,
   `interview_turns`, `interview_claims`. `0042_interview_dsa.py`: the `dsa` mode. `0043_interview_hints.py`:

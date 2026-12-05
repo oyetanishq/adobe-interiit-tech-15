@@ -87,7 +87,7 @@ flowchart TB
 
   subgraph BUILD["BUILD TIME: offline, once, reviewed by people"]
     direction LR
-    b1["Claude drafts items<br/>question + rubric + 3 examples"]:::ai --> b2["append_interview.py<br/>checks the shape"]:::ru --> b3["A second agent marks the<br/>examples without labels"]:::ai --> b4[("Seed files<br/>data/kb/questions/interview/*.jsonl")]:::db
+    b1["Claude drafts items<br/>question + rubric + 3 examples"]:::ai --> b2["append_interview.py<br/>checks the shape"]:::ru --> b3["A second agent marks the<br/>examples without labels"]:::ai --> b4[("Seed files<br/>data/knowledge_base/questions/interview/*.jsonl")]:::db
   end
 
   subgraph RUN["INTERVIEW TIME: live, for each student"]
@@ -182,7 +182,7 @@ flowchart TB
   D1 -- yes --> BL["A second agent marks the 3 examples<br/>WITHOUT seeing their labels"]:::ai
   BL --> D2{"Does it find the same checks<br/>the author said each example earns?"}:::dec
   D2 -- "no: a check is ambiguous" --> RW["Reword the check or the example"]:::st --> BL
-  D2 -- yes --> W["Append to data/kb/questions/interview/hr.jsonl<br/>with id + content hash"]:::ru
+  D2 -- yes --> W["Append to data/knowledge_base/questions/interview/hr.jsonl<br/>with id + content hash"]:::ru
   W --> E["eval_written_grader.py<br/>target: 90% agreement on checks,<br/>average score error 0.1 or less"]:::ru
   E --> DB[("Synced into Postgres<br/>at API startup")]:::db
 ```
@@ -615,7 +615,7 @@ point.
 **"Where do I start if I'm adding questions?"**
 Pick a cell in the competency × track grid, draft the item in the format of §2 (or give an agent a prompt
 from `questions-generator/part-c/prompts/`, which follow `questions-generator/part-c/BRIEF.md`), and run
-`append_interview.py --dry-run`. Then do the blind marking step. Don't edit `data/kb/questions/interview/*.jsonl` by
+`append_interview.py --dry-run`. Then do the blind marking step. Don't edit `data/knowledge_base/questions/interview/*.jsonl` by
 hand: the script sets the id and the content hash.
 
 **"Where's the code?"** Not written yet. The planned files are listed at the end of `docs/assessment/ai-interviewer.md`.

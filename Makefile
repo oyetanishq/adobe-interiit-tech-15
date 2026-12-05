@@ -36,7 +36,7 @@ seed: up
 	cd apps/api && uv run python -m api.seed --reset
 
 # The grader in Docker for `make dev` (api on 127.0.0.1:8090). GRADER_URL defaults to http://127.0.0.1:8090
-# It reads the question bank (data/kb/questions) at startup, so it is restarted to pick up a changed seed.
+# It reads the question bank (data/knowledge_base/questions) at startup, so it is restarted to pick up a changed seed.
 grader:
 	docker compose up -d --build --wait grader-api grader-coordinator executor-cpp executor-python executor-dwsim executor-freecad executor-openfoam
 	docker compose restart grader-api grader-coordinator

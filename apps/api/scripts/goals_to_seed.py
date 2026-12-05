@@ -3,7 +3,7 @@
 Source: adobe-final-boss/goals-to-modules/output/<domain>/goals.csv (goal_id, label, objective) and
 goal_skills.csv (goal_id, skill_id, kind, priority, source, evidence). Hand edits: scripts/domain_goals/<domain>.json
 (in git, so they can be reviewed): a name per goal, and optionally suggested_tracks, tracks, skills, topics and
-exclude. Output: data/kb/domains/<domain>/goals.json and goals_report.md.
+exclude. Output: data/knowledge_base/domains/<domain>/goals.json and goals_report.md.
 
 - A `target` row becomes one of the goal's topics: priority must / should / nice -> MUST / SHOULD / COULD, with the
   evidence as `why` and the URL as `source`. `prerequisite` rows are not copied: the engine pulls in what targets
@@ -26,7 +26,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 SRC = ROOT.parent / "adobe-final-boss" / "goals-to-modules" / "output"
-OUT = ROOT / "data" / "kb" / "domains"
+OUT = ROOT / "data" / "knowledge_base" / "domains"
 EDITS = Path(__file__).resolve().parent / "domain_goals"
 DOMAINS = ("aiml", "sde", "cbf", "chemical")
 PRIORITY = {"must": "MUST", "should": "SHOULD", "nice": "COULD"}

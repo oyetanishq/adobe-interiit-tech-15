@@ -1,4 +1,4 @@
-"""Append interview items to Interview Studio's seed (data/kb/questions/interview/*.jsonl, docs/assessment/ai-interviewer.md, section 7).
+"""Append interview items to Interview Studio's seed (data/knowledge_base/questions/interview/*.jsonl, docs/assessment/ai-interviewer.md, section 7).
 
 The input is a JSON list of items:
 
