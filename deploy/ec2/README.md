@@ -5,9 +5,9 @@ The whole stack, the same `docker-compose.yml` as local plus `compose.prod.yml`,
 - Caddy for https
 - the app (web, api, Postgres, Redis)
 - the grader and its five executors
-- LiveKit, so Study Together calls work (Cloud Run can't take their UDP)
+- LiveKit, so Study Together calls work
 
-Unlike Cloud Run, the data persists, and the bill is a flat hourly rate for the VM: about ₹5,200/month for
+The data persists across deploys and reboots, and the bill is a flat hourly rate for the VM: about ₹5,200/month for
 r6a.large in Mumbai, running all the time.
 
 | File | What it is |

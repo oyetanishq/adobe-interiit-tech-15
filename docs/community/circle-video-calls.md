@@ -52,7 +52,7 @@ and `LIVEKIT_PUBLIC_URL=ws://<LAN IP>:7880` for the api.
 | Speech to text: worker, utterance cutting, text cleanup | `apps/web/src/pages/call/speech.worker.ts`, `segmenter.ts`, `caption-text.ts` |
 | Microphone capture (16 kHz) and the React hook | `apps/web/public/audio/pcm-capture.js`, `apps/web/src/pages/call/transcriber.ts` |
 | Model and runtime download | `apps/web/scripts/fetch-speech-models.mjs` |
-| Cross-origin isolation of the call page | `apps/web/vite.config.ts`, `apps/web/nginx.conf`, `deploy/cloudrun/nginx.conf` |
+| Cross-origin isolation of the call page | `apps/web/vite.config.ts`, `apps/web/nginx.conf` |
 | Tests for cutting and cleanup | `apps/web/tests/segmenter.test.ts` |
 
 ## Architecture
@@ -66,7 +66,7 @@ flowchart LR
         W -- "live caption, finished line" --> UI
     end
 
-    subgraph Stack["docker compose, or Cloud Run + a LiveKit VM"]
+    subgraph Stack["docker compose, locally or on the EC2 VM"]
         NG["nginx (web)<br/>app, /models, /ort<br/>CSP, COOP/COEP on the call page"]
         API["api (FastAPI)"]
         LK["livekit<br/>media server"]
@@ -389,9 +389,9 @@ See the [pipeline diagram](#speech-to-text-inside-the-browser). The pieces:
 
 ### Phase 6: Deploying, testing
 
-**Hosted.** Cloud Run takes no UDP, so LiveKit runs on a small VM behind TLS at `wss://lk.<domain>`. The deploy
-passes `LIVEKIT_URL`, `LIVEKIT_PUBLIC_URL`, `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET` (`deploy/cloudrun/`, the
-GitHub workflow); the web container's CSP gets the LiveKit address from `CSP_CONNECT_SRC`.
+**Hosted.** The whole stack, LiveKit included, runs on one VM (`deploy/ec2/`). Caddy serves LiveKit's signalling
+at `wss://lk.<domain>`, and media comes straight in on 7881/tcp and 7882/udp. The deploy sets `LIVEKIT_PUBLIC_URL`,
+the page's CSP (`CSP_CONNECT_SRC`) and `node_ip` (the VM's Elastic IP) from `APP_DOMAIN` and `LIVEKIT_DOMAIN`.
 
 **Tests:**
 
@@ -513,7 +513,7 @@ during nonstop speech, and the call test passed with a correct transcript and su
 |---|---|---|
 | `livekit-api` Python package | Tokens, webhook check and two room calls written by hand in `livekit.py` with `httpx` | ~150 lines instead of a dependency that pulls in protobuf and aiohttp |
 | `deploy/livekit/livekit.yaml` | The `LIVEKIT_CONFIG` env var in `docker-compose.yml` | One file fewer; compose fills in the node IP and webhook URL |
-| nginx passes `/rtc` to LiveKit | The browser connects straight to `LIVEKIT_PUBLIC_URL`, named in the CSP | LiveKit's media ports are separate anyway, and Cloud Run can't reach a VM's private port |
+| nginx passes `/rtc` to LiveKit | The browser connects straight to `LIVEKIT_PUBLIC_URL`, named in the CSP | LiveKit's media ports are separate anyway, so it has its own name (Caddy serves it) |
 | `room_finished` ends the session | Only after the planned end; before that it's a break | Everyone dropping off for a minute shouldn't end the call |
 | Summary posted to the circle feed | Shown on the session only | A feed post with no author shows as "Former member" |
 | "Add to my calendar?" through propose → decide | A button on the to-do, for the person named | Nothing is written without that click, which is what propose → decide was for |

@@ -18,7 +18,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 
-if [ -f .env ]; then eval "$(python3 deploy/cloudrun/read_env.py .env)"; fi
+if [ -f .env ]; then eval "$(python3 deploy/ec2/read_env.py .env)"; fi
 HOST="${EC2_HOST:?Set EC2_HOST to the Elastic IP of the VM, or a name that resolves to it}"
 SSH_USER="${EC2_USER:-ubuntu}"
 APP_DOMAIN="${APP_DOMAIN:?Set APP_DOMAIN, e.g. app.example.com, pointed at the VM}"

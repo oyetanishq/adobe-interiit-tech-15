@@ -1,8 +1,0 @@
-# The frontend image (built with VITE_API_URL="" so it calls /api on its own address) with the Cloud Run nginx
-# config, which also passes /api/ to the api container. Build context: deploy/cloudrun.
-ARG BASE
-FROM ${BASE}
-# As a template, replacing the base image's: nginx fills in CSP_CONNECT_SRC at start-up (service.yaml sets it to the
-# LiveKit address; the api is on this page's own address, so 'self' covers it)
-COPY nginx.conf /etc/nginx/templates/default.conf.template
-ENV CSP_CONNECT_SRC=""

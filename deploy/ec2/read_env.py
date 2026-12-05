@@ -1,4 +1,4 @@
-"""Print a .env file as shell `export` lines, for deploy.sh to eval.
+"""Print a .env file as shell `export` lines, for deploy.sh and setup-github.sh to eval.
 
 Reads it the way compose and the api do (quotes kept literal, inline ` # comments` dropped) instead of running it as
 shell code. Keys already set in the environment are skipped, so values given on the command line win.

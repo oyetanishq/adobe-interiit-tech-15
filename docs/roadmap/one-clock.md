@@ -29,8 +29,8 @@ today is the real date.
    and where the calendars disagree. The Calendar shows each by name.
 4. **Old roadmaps rebuilt.** Roadmaps saved on the demo date started in Aug 2025. `scripts/move_to_real_date.py`
    rebuilds each from today and moves a target date already in the past forward by the same gap. Answers, mastery and
-   settings stay. Done on the dev database (2 Dec 2026). The deployed app needs nothing: its database lives inside the
-   Cloud Run service and starts fresh at every deploy, so every roadmap there is built from today.
+   settings stay. Done on the dev database (2 Dec 2026). The deployed app needs nothing: its database was created fresh, after
+   this change, so every roadmap there was built from today.
 
 ## For the deployed app
 

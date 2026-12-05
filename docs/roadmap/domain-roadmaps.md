@@ -173,8 +173,8 @@ when asked for it. Foundations always comes first, then the tracks in the order 
 | Journey: Tracks panel and resources on each stop | `apps/web/src/pages/journey/` |
 
 **To rerun the converter** after editing a track list or the graph:
-`cd apps/api && uv run python scripts/skill_graph_to_seed.py`. Then rebuild the API image, and before a Cloud Run
-deploy commit and push `data/`.
+`cd apps/api && uv run python scripts/skill_graph_to_seed.py`. Then rebuild the API image, and before a deploy
+commit and push `data/`.
 
 **Tests** keep using the old catalogue through `apps/api/tests/fixtures/old-catalogue/`, plus the new domains.
 

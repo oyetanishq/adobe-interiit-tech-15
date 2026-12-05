@@ -365,8 +365,8 @@ afterwards.
 **Runs on its own.** `docker compose up` starts everything locally: web, api, Postgres, Redis, Adminer, LiveKit,
 the grader and its five executors. Nothing calls out of the stack except model calls, through LiteLLM, to the
 configured provider: the executors have no network at all, LiteLLM's price map is read from the package, and video
-calls go through the LiveKit server in the stack. (`deploy/ec2/` hosts the same stack on one VM, video calls included, and
-`deploy/cloudrun/` on Cloud Run; `docker compose up` uses neither.)
+calls go through the LiveKit server in the stack. (`deploy/ec2/` hosts the same stack on one VM, video calls
+included; `docker compose up` doesn't use it.)
 
 ## Repository structure
 
@@ -384,7 +384,6 @@ adobe-interiit-tech-15/
 ├── questions-generator/           # Offline: part-a question bank, part-b SQL story cases, part-c interview items,
 │                                  #   part-d DWSIM/FreeCAD/OpenFOAM practicals
 ├── deploy/ec2/                    # Our own hosting on one VM: Caddy + docker-compose.yml (deploy/ec2/README.md)
-├── deploy/cloudrun/               # Our own hosting on Cloud Run (not used by docker compose)
 ├── docker-compose.yml             # The whole app
 └── Makefile                       # dev, reset, seed, grader, migrations
 ```

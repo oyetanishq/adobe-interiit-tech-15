@@ -5,7 +5,7 @@
 #   - Caddy is the only way in: 80/443 (https for the page, /api and LiveKit's signalling) and LiveKit's media ports
 #     7881/tcp and 7882/udp. Every other port is unpublished, so Postgres, Redis and the grader are reachable only
 #     inside the compose network.
-#   - The page calls /api on its own address (built with an empty VITE_API_URL), as on Cloud Run.
+#   - The page calls /api on its own address (built with an empty VITE_API_URL).
 #   - Data persists: Postgres keeps its pgdata volume across deploys and reboots (no reset to the seed).
 #   - Everything restarts on its own after a crash or a reboot; Adminer doesn't start (profile "tools").
 # APP_DOMAIN, LIVEKIT_DOMAIN and LIVEKIT_NODE_IP come from the server's .env, which deploy.sh writes.

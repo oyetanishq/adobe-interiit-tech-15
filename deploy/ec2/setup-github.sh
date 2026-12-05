@@ -11,7 +11,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 
-if [ -f .env ]; then eval "$(python3 deploy/cloudrun/read_env.py .env)"; fi
+if [ -f .env ]; then eval "$(python3 deploy/ec2/read_env.py .env)"; fi
 HOST="${EC2_HOST:?Set EC2_HOST in .env}"
 SSH_USER="${EC2_USER:-ubuntu}"
 APP_DOMAIN="${APP_DOMAIN:?Set APP_DOMAIN in .env}"

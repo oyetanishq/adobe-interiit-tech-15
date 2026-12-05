@@ -27,9 +27,9 @@ question generator out/  ──(scripts/questions_to_seed.py)──▶  data/kno
    changes nothing. `api.bank` reads the table, so every feature (quizzes, module checks, the skill check, timed
    sets, mastery) uses it unchanged.
 3. **The grader reads the same seed files.** It runs locked down and makes no outside calls, so it gets no
-   database access. It is given the seed folder (compose mounts `data/knowledge_base/questions` at `/questions`; on Cloud Run
-   `deploy/cloudrun/Dockerfile.bank` copies it into the image) and, at startup, unpacks each practical's rules and
-   files into the challenge folders it grades from, in a private temporary folder (`grader_core/seed.py`).
+   database access. It is given the seed folder (compose mounts `data/knowledge_base/questions` at `/questions`) and,
+   at startup, unpacks each practical's rules and files into the challenge folders it grades from, in a private
+   temporary folder (`grader_core/seed.py`).
 4. **Versions keep the two in step.** Each record has a content hash; the converter gives a changed question
    version + 1 and keeps the version of an unchanged one. The grader reports the version of its copy, and the API
    refuses to grade against a different one ("This task was updated…") instead of grading the wrong task.
