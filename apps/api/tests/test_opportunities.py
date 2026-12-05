@@ -112,7 +112,7 @@ def test_goal_domain_comes_from_the_goal_id(goal, domain):
 
 def test_exams_come_from_the_academic_calendar():
     exams = opportunities.catalogue(USER, FakeDb())["exams"]
-    assert exams, "kb/calendar.json has no terms"
+    assert exams, "knowledge_base/calendar.json has no terms"
     assert [e["start"] for e in exams] == sorted(e["start"] for e in exams)
     assert all(e["start"] <= e["end"] for e in exams)
     assert {e["name"] for e in exams} == {"Mid-semester exams", "End-semester exams"}

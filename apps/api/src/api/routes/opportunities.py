@@ -5,7 +5,7 @@ The list comes from `data/knowledge_base/opportunities.json`. The only thing sto
 bookmarks live in saved_opportunities (migration 0025). Each item gets its domain's display name and its saved flag.
 
 For the Window timeline the response also carries the student's goal domain (matched from their roadmap goal, e.g.
-sde_backend is "sde") and the exam periods from the academic calendar (kb/calendar.json).
+sde_backend is "sde") and the exam periods from the academic calendar (knowledge_base/calendar.json).
 
 Each item also carries `match`: how well it fits this student (api/opportunity_fit.py), or null when the student has
 no goal or academic record yet. The seed's `required`, `exercises` and `effort` feed it.

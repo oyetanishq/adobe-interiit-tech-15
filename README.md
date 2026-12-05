@@ -21,7 +21,7 @@ as a preview that the student accepts or rejects.
 | **Dashboard** | Today's work, missed-work replans (shift or compress), and previews when recent results change the roadmap. |
 | **My Journey** | The roadmap week by week, the tracks added on top of the goal (at Basics, Working or Full depth), what was trimmed, and every plan version with the reason it changed. |
 | **Mastery** | Three levels: each topic's state and estimate, each skill's four rules, and the goal's readiness list with its timed sets. "Completed" (modules done) is kept apart from "demonstrated" (what the answers support). |
-| **Practice** | Every question in the bank, with search and filters: quizzes, written answers, hands-on tasks (code, SQL, notebooks, process simulation, CAD, CFD) and SQL detective cases. |
+| **Practice** | Every question in the bank, with search and filters: quizzes, written answers, hands-on tasks (code, SQL, notebooks) and SQL detective cases. |
 | **My Buddy** | A chat that answers from the roadmap, mastery and long-term memory, and can change the goal, date, hours, breaks, tests, courses and electives. It also speaks first, through the bell. |
 | **Calendar, Semester Planning** | College courses, exams and electives, sharing time with the roadmap. Around exams the roadmap pauses. |
 | **Interview Studio** | Mock interviews: resume grill, HR round, job-description interview, opportunity interview and DSA round, with graded technical rounds. |
@@ -345,7 +345,9 @@ code checks the quotes and chooses the questions. Questions come from the questi
 item has its marking guide written before any interview runs, so the report is counted by code.
 
 **Question bank.** 4,132 items across the domains: 2,720 multiple-choice questions, 679 written items and 733
-hands-on tasks, each with a verified solution, plus two SQL detective cases told over nine chapters. One JSON line
+hands-on tasks (512 code, 203 notebooks, 18 SQL). The hands-on tasks include two SQL detective cases told over nine
+chapters and 307 problems from the CSES Problem Set. Generated items pass code checks, independent solves and an
+automatic review before they ship; items added by agents pass format checks and blind-marked examples. One JSON line
 per question in `data/knowledge_base/questions/` is the only source; the api loads it into Postgres and the grader unpacks its
 practicals from the same files.
 
@@ -371,7 +373,7 @@ adobe-interiit-tech-15/
 │   └── executor/                  # Sandboxed C++/Python (+ SQL, notebooks)/DWSIM/FreeCAD/OpenFOAM runners
 ├── data/
 │   ├── seed/                      # What goes into the database: accounts, student records (public/, memory/)
-│   └── kb/                        # Knowledge base (domains, course catalogue, calendar) and the question bank
+│   └── knowledge_base/            # Knowledge base (domains, course catalogue, calendar) and the question bank
 ├── goals-to-modules/              # Offline: each domain's skill-prerequisite graph and career goals
 ├── questions-generator/           # Offline: part-a question bank, part-b SQL story cases, part-c interview items
 ├── deploy/cloudrun/               # Our own hosting on Cloud Run (not used by docker compose)
@@ -497,7 +499,7 @@ a rejected recommendation, a goal change, impossible requests) are in
 | Accounts, student profiles, course records | Postgres (`users`, `students`, `student_courses`), seeded from `data/seed/public/`. CGPA, credits and backlogs are worked out on every read, never stored. |
 | Seed data | Plain CSV, JSON and JSONL under `data/`, loaded at startup: students and their records in `data/seed/public/`, the buddy's memory in `data/seed/memory/`, the knowledge base in `data/knowledge_base/` |
 | Course catalogue and academic rules | `data/knowledge_base/`: `courses.csv`, `course_topics.csv`, `course_links.json` (prerequisites), `rules.json` (grades, programme rules), `minors.json`, `open_electives.json`, `calendar.json`, `timetable.json`, `policy.json`; read by the api at startup |
-| Skill graph, goals and learning resources | `data/knowledge_base/domains/<domain>/`: skills, topics, modules, prerequisites, tracks, goals and `resources.csv`. Precomputed by `goals-to-modules/` (`skill_graph_to_seed.py`, `goals_to_seed.py`) |
+| Skill graph, goals and learning resources | `data/knowledge_base/domains/<domain>/`: skills, topics, modules, prerequisites, tracks, goals and `resources.csv`. Built offline by `goals-to-modules/` and converted by `apps/api/scripts/skill_graph_to_seed.py` and `goals_to_seed.py` |
 | Sources of collected data | `data/sources.csv`: every source with its URL, licence and the publisher's page that states the licence |
 | Question bank | `data/knowledge_base/questions/*.jsonl`, loaded into the `questions` table and unpacked by the grader |
 | Settings | Postgres `learner_settings`: goal, tracks, target date, weekday minutes, breaks, tests, courses, electives |

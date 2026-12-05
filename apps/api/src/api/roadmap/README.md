@@ -396,7 +396,7 @@ up, such as a grade for a course the student never took or one course filling tw
 
 `interests` and `preferences` are carried for the app. The roadmap engine does not read them yet.
 
-The profile does not list courses. Each term's courses are derived from `kb/courses.csv`:
+The profile does not list courses. Each term's courses are derived from `knowledge_base/courses.csv`:
 the core courses of that semester, plus for each elective slot the course chosen in
 `electives` (`{"CH5-DE1": "CH5-DE1-C"}`), or the slot itself while it is undecided. The next
 term is the next semester. Optional fields: `honours: true` adds the honours projects, and
@@ -445,8 +445,8 @@ and every unfinished extra task is placed in full.
 | `replan.py` | Missed work, the shift and compress choices, the change list, "what would make it fit" |
 | `verify.py` | Independent rule check of any roadmap |
 | `data/knowledge_base/` | The knowledge base (also the course catalogue), and the only copy of it. Edit the files here |
-| `kb/policy.json` | The engine's own tunable numbers |
-| `kb/rules.json` | Institute rules: the grade scale and the credit limit per semester |
+| `knowledge_base/policy.json` | The engine's own tunable numbers |
+| `knowledge_base/rules.json` | Institute rules: the grade scale and the credit limit per semester |
 
 ## What is draft in the seed
 

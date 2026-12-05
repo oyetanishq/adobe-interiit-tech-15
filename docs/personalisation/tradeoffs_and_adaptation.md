@@ -20,7 +20,7 @@ This document describes how the Learning Buddy balances **learning effectiveness
 **Path conventions**
 - `api/…` means `apps/api/src/api/…`.
 - `web/…` means `apps/web/src/…`.
-- `seed/…` means `data/seed/…` and `kb/…` means `data/knowledge_base/…` (the knowledge base moved there after this was written). Both folders are gitignored; they ship with the submission.
+- `seed/…` means `data/seed/…` and `knowledge_base/…` means `data/knowledge_base/…` (the knowledge base moved there after this was written). Both folders are gitignored; they ship with the submission.
 
 ---
 
@@ -113,7 +113,7 @@ A 4×4 matrix of the axes. Each cell names the mechanism that handles that pair.
 **Who can change it:** S = system, St = student, A = admin.
 - "Admin" means editing seed files. The admin panel edits catalogue data and courses; the policy numbers are seed files.
 
-### 3.1 Roadmap engine (`kb/policy.json`, defaults in `api/roadmap/policy.py:8-37`)
+### 3.1 Roadmap engine (`knowledge_base/policy.json`, defaults in `api/roadmap/policy.py:8-37`)
 
 | Lever | Axes | Value | Defined | Used | Who | Status |
 |---|---|---|---|---|---|---|
@@ -136,7 +136,7 @@ A 4×4 matrix of the axes. Each cell names the mechanism that handles that pair.
 | Weekday minutes | Time | DB default 180×5 + 300×2 (25 h/week); onboarding presets 5/7/10 h | migration 0007:32; `web/pages/onboarding/week.tsx:7-8` | `daycap.py:103-108` | St | [VERIFIED] |
 | `MAX_OTHER_GOALS`, `MAX_OTHER_SHARE`, `MIN_SHARE`, `DEFAULT_SHARES`, `BLOCK_MINUTES` | Time (multi-goal) | 3, 0.8, 0.05, (0.3, 0.2, 0.1), 60 | `goals.py:20-24` | `goals.py:45-120` | St (shares) | [VERIFIED] |
 | Disruption horizon and bands | Time ↔ stability | 14 days; minor ≤ 2, moderate ≤ 5 | `replan.py:84-110` | replan cards | — | [VERIFIED] |
-| Credit limit | Load | max 75, no min (`btech_chemical`) | `kb/rules.json` | `enrol.py:79-104`, `verify.py:228-233` | A | [VERIFIED]; value marked "clause not recorded yet" |
+| Credit limit | Load | max 75, no min (`btech_chemical`) | `knowledge_base/rules.json` | `enrol.py:79-104`, `verify.py:228-233` | A | [VERIFIED]; value marked "clause not recorded yet" |
 
 ### 3.2 Evidence model (`api/roadmap/evidence.py`)
 
@@ -170,7 +170,7 @@ A 4×4 matrix of the axes. Each cell names the mechanism that handles that pair.
 | Comeback | Time | absence ≥ 4 days; first task 3/5/10/20 min | `comeback.py:41-55` | [TRACED] |
 | Proactive limits | Time | daily cap 1/3/5; ≥ 2 h apart; sleep 23:00–07:00; dismissed family rests 3 days | `proactive.py:35-46` | [TRACED] |
 | Observed capacity | Time | EWMA α 0.5; R < 0.60 under capacity, < 0.85 at risk | `capacity.py` | [TRACED]; **no UI uses it** |
-| Minors | Load | CGPA 8.0 or higher, the only rule, for every programme (5 Dec 2026; the file's own floors, backlog limits and prerequisites are no longer read). The tab shows only between semester 4 and 5. Goal fit as a percentage, F-041 over the programme's courses (listed per programme in minors.json, 40 or 80 credits; courses taught only for minors are defined there and kept out of the catalogue) | `pathways.py`; programmes from `kb/minors.json` (PLACEHOLDER) | [TRACED] |
+| Minors | Load | CGPA 8.0 or higher, the only rule, for every programme (5 Dec 2026; the file's own floors, backlog limits and prerequisites are no longer read). The tab shows only between semester 4 and 5. Goal fit as a percentage, F-041 over the programme's courses (listed per programme in minors.json, 40 or 80 credits; courses taught only for minors are defined there and kept out of the catalogue) | `pathways.py`; programmes from `knowledge_base/minors.json` (PLACEHOLDER) | [TRACED] |
 
 ---
 
@@ -273,7 +273,7 @@ A 4×4 matrix of the axes. Each cell names the mechanism that handles that pair.
 ### 4.4 Time ↔ Academic load
 
 1. **Tension.** Career-prep hours against coursework, especially around exams. *Survey link:* 42.5% name insufficient time alongside academics as a roadblock.
-2. **Signals.** The institute calendar (`kb/calendar.json`: teaching, mid-sem, end-sem, recess, holidays); the student's own exam breaks; enrolled courses (derived from programme, semester and electives).
+2. **Signals.** The institute calendar (`knowledge_base/calendar.json`: teaching, mid-sem, end-sem, recess, holidays); the student's own exam breaks; enrolled courses (derived from programme, semester and electives).
 3. **Decision logic (deterministic, `daycap.py:97-141`).**
 
    | Day kind | Semester share |
