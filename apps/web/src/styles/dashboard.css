@@ -72,7 +72,8 @@
 .dash-button.dash-secondary { border-color: var(--line); background: var(--paper); padding-inline: 12px; }
 .dash-button.dash-secondary:hover:not(:disabled), .dash-button.dash-text:hover, .dash-button.dash-quiet:hover { background: var(--dash-tint); }
 .dash-button.dash-quiet { min-height: 30px; padding: 4px 7px; font-size: 11.34px; }
-.dash-button.dash-icon-button { flex-shrink: 0; width: 38px; height: 38px; padding: 0; border-color: var(--dash-line); border-radius: 50%; background: var(--dash-paper); }
+/* round: no min-height from .dash-button, so a smaller size (the streak popover's 30px) stays a circle */
+.dash-button.dash-icon-button { flex-shrink: 0; width: 38px; height: 38px; min-height: 0; padding: 0; border-color: var(--dash-line); border-radius: 50%; background: var(--dash-paper); }
 .dash-button.dash-icon-button:hover { background: var(--hover); }
 .dash-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: stretch; gap: 16px; }
 .dash-card { min-width: 0; padding: clamp(17px,2vw,24px); background: var(--dash-paper); border: 1px solid var(--dash-line); border-radius: 17px; display: flex; flex-direction: column; }
