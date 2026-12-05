@@ -506,7 +506,8 @@ earned 3 of 4 checks on cache invalidation."
 The process copies `append_written.py` (docs/question-bank.md):
 
 1. **Draft offline.** Claude writes the items from the competency and track tables above, three examples per
-   item: strong, middle and weak.
+   item: strong, middle and weak. The brief and the per-batch agent prompts that wrote the seed are in
+   `questions-generator/part-c/` (its README covers adding a batch).
 2. **Check with a script:** `apps/api/scripts/append_interview.py FILE.json… [--dry-run]`. It checks that:
    - each item has 2 to 4 criteria, with exactly 2 checks each;
    - each check has `earns` and `not_enough`;
@@ -878,7 +879,7 @@ The model writes it; code decides whether one may be given, and what it costs.
 
 - `apps/api/src/api/interview/`: `items.py` (the seed, its rules, the sync), `parse.py` (PDF to text; reading a
   resume or JD; quote checks), `plan.py`, `run.py`, `report.py`, `hints.py` (writing a hint and checking it)
-- `data/kb/questions/interview/`: the seed
+- `data/kb/questions/interview/`: the seed; `questions-generator/part-c/`: the brief and agent prompts that wrote it
 - `apps/api/src/api/routes/interview.py`, registered in `main.py`, which also syncs the seed at startup
 - `apps/api/src/api/migrations/versions/0041_interview.py`: `interview_items`, `interview_sessions`,
   `interview_turns`, `interview_claims`. `0042_interview_dsa.py`: the `dsa` mode. `0043_interview_hints.py`:

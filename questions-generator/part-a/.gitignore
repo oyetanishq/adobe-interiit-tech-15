@@ -1,0 +1,37 @@
+# Folder layout: README.md, "Inputs and outputs"
+
+# Inputs, about 160 MB, stored outside git like /data: the skill graphs (built by goals-to-modules) and the lesson
+# text with its source sheets. Each folder keeps its README, so qgen finds it in a fresh clone.
+# templates/ is an input too, but small and written by hand, so it stays in git.
+skills-requirement/*
+!skills-requirement/README.md
+skills-content/*
+!skills-content/README.txt
+
+# Build state: model-call cache, plans and slots, the passage index
+.qgen/
+
+# Outputs: the exported bank, rewritten by every build and by `qgen export`
+out/
+
+# Package builds (hatchling)
+/dist/
+/build/
+*.egg-info/
+
+# Local secrets: the Bedrock key for `make aws` (copy .env.example to .env), Groq keys
+.env
+.env.*
+!.env.example
+/.groq-keys.txt
+
+# Python
+.venv/
+__pycache__/
+*.py[oc]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# OS
+.DS_Store

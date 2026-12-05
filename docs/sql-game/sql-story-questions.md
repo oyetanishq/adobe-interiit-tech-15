@@ -26,7 +26,7 @@ Removed: `code-aiml-sql-databases-l1-01`, `-l2-01`, `-l3-01`, `notebook-aiml-sql
 `sql-sde-databases-and-sql-l1-01`, `-l2-01` (the INSERT that couldn't pass), `-l2-02`, and the 8 `manual-*`
 items listed in 3.3.
 
-**Layout** (`apps/api/scripts/sql_stories/`):
+**Layout** (`questions-generator/part-b/`):
 
 ```
 stories.py                  check | build | show CASE N | sql CASE VARIANT "SELECT…" | dump | grade DIR | e2e
@@ -82,13 +82,14 @@ links to the cases.
 **Rebuild and re-append** (after `questions_to_seed.py`, as for every append):
 
 ```
-cd apps/api
-uv run python scripts/sql_stories/stories.py check            # validator, both cases
-uv run python scripts/sql_stories/stories.py build            # writes out/
-uv run python scripts/sql_stories/stories.py e2e              # grader code path
-uv run python scripts/append_practicals.py scripts/sql_stories/out/sql-core-*
-uv run python scripts/append_written.py scripts/sql_stories/cases/leaderboard_leak/written.json
-uv run python scripts/append_written.py scripts/sql_stories/cases/placement_leak/written.json
+cd questions-generator/part-b
+uv run --project ../../apps/api python stories.py check      # validator, both cases
+uv run --project ../../apps/api python stories.py build      # writes out/
+uv run --project ../../apps/api python stories.py e2e        # grader code path
+cd ../../apps/api
+uv run python scripts/append_practicals.py ../../questions-generator/part-b/out/sql-core-*
+uv run python scripts/append_written.py ../../questions-generator/part-b/cases/leaderboard_leak/written.json
+uv run python scripts/append_written.py ../../questions-generator/part-b/cases/placement_leak/written.json
 ```
 
 ## In short
@@ -200,7 +201,7 @@ So the work is mostly **content and a thin story layer**, not new grading.
    dataset**, and preferably on the sample too, so the student can see the difference while practising. If a
    trap passes, the chapter doesn't test its concept, and the validator rejects it.
 6. **Generation is offline and committed.** Story sources live in git under
-   `apps/api/scripts/sql_stories/`, because `/data` is gitignored and the seed is built from these files.
+   `questions-generator/part-b/`, because `/data` is gitignored and the seed is built from these files.
    The model drafts chapter text and queries, code validates them, and a person reviews before anything is
    appended. No model call happens at runtime for any of this.
 7. **The SQL dialect is DuckDB**, because that's what the runner uses. Chapters stay inside standard SQL that
@@ -304,7 +305,7 @@ Each is written in `append_written.py`'s format: 2–4 criteria with 2 checks ea
 ## 4. Files and layout
 
 ```
-apps/api/scripts/sql_stories/
+questions-generator/part-b/
   README.md                       how to add a case
   lib/
     world.py                      seeded generators: people, timestamps, IPs, noise; plant() and decoy() helpers
@@ -448,7 +449,7 @@ The bank and mastery need nothing new. The story view needs:
 
 | Phase | Work | Done when |
 |---|---|---|
-| **0. Tooling** | `sql_stories/lib` (`world.py` helpers, `validate.py`, `build.py`) and one throwaway 2-chapter case | validator rejects a planted bad chapter (trap passes, wrong concept, DuckDB-only syntax) |
+| **0. Tooling** | `part-b/lib` (`world.py` helpers, `validate.py`, `build.py`) and one throwaway 2-chapter case | validator rejects a planted bad chapter (trap passes, wrong concept, DuckDB-only syntax) |
 | **1. Remove** | `append_practicals.py --remove` the 4 AI-ML code/notebook SQL items and the 3 CS50 `sql` items (including the INSERT one that can't pass) | grader restarts clean; topic still has MCQs and written items, so no empty rung errors |
 | **2. AI-ML case** | world + 9 chapters + 7 rewritten written items; checks 5.2–5.4 | references 100, traps < 100, blind solve 100, written examples agree |
 | **3. SDE case** | same for "The Placement Leak" + 1 written item | same |
@@ -467,8 +468,8 @@ the broken INSERT item can land on its own straight away.
 | A statement is ambiguous, so correct queries fail | Output columns named exactly; blind-solve check; ties broken explicitly in the task ("ties: lower team_id first") wherever `ordered_rows` |
 | Float noise in averages | `abs_tol: 0.01` and "round to 2 decimals" in the task |
 | A trap only fails on hidden data, so the student can't see why | Validator requires at least half the traps to fail on the sample too |
-| Re-running `questions_to_seed.py` drops appended items | Already true for all appends (`question-bank.md`); re-append from `sql_stories/out/` with one command |
-| `/data` isn't in git | Sources live in `apps/api/scripts/sql_stories/`; the seed is rebuilt from them, and deploys use `upload-data.sh` as now |
+| Re-running `questions_to_seed.py` drops appended items | Already true for all appends (`question-bank.md`); re-append from `questions-generator/part-b/out/` with one command |
+| `/data` isn't in git | Sources live in `questions-generator/part-b/`; the seed is rebuilt from them, and deploys use `upload-data.sh` as now |
 | Story names look like real people | Generated names from a fixed fictional list; no real institute, company or person names |
 
 ## 9. Later (not in this plan)

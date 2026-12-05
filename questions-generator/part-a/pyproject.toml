@@ -1,0 +1,30 @@
+[project]
+name = "question-generation"
+version = "0.2.0"
+description = "Build the AI/ML and SDE question bank from the skill graph, lesson content and templates."
+requires-python = ">=3.12,<3.14"
+dependencies = [
+    "pydantic>=2.10,<3",
+    "PyYAML>=6.0,<7",
+    "modal>=1.1,<2",
+    # Used by the local sandbox and to check exported tables.
+    "numpy>=2.0,<3",
+    "pandas>=2.2,<3",
+    "duckdb>=1.1,<2",
+]
+
+[project.scripts]
+qgen = "qgen.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["qgen"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

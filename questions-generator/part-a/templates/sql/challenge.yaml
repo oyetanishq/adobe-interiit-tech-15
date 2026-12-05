@@ -1,0 +1,40 @@
+id: sql-databases-sql-sql-queries-01
+version: 1
+title: Revenue by City
+discipline: computational
+software: sql
+difficulty: beginner-intermediate
+summary: 'SQL queries joins and aggregates: revenue per city from delivered orders.'
+submission:
+  formats:
+  - .sql
+  max_size_mb: 1
+facts: sql.result
+engine:
+  time_limit_s: 5
+  memory_mb: 1024
+  max_rows: 1000
+grading:
+  abs_tol: 0.01
+  rel_tol: 0.0
+  ordered_rows: true
+rubric:
+- id: runs
+  label: Query runs
+  marks: 10
+  check: is_true
+  fact: sql.runs
+- id: columns
+  label: Right columns
+  marks: 20
+  check: is_true
+  fact: sql.columns
+  depends_on:
+  - runs
+- id: rows
+  label: Right rows (sample and hidden data)
+  marks: 70
+  check: fraction
+  fact: sql.rows
+  depends_on:
+  - runs

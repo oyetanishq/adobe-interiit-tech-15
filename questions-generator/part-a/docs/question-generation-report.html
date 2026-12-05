@@ -1,0 +1,241 @@
+<title>How Questions Are Generated</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a technical write-up for the team
+   IDEA an engineering datasheet for one skill's question set
+   PICTURE the 16-slot blueprint of a skill (3 level rows, cells coloured by format) with the pipeline route under it
+   COLOUR white ground, cobalt #1240e0 title strip, black ink, pale #eef2ff zones; night #0a0d18
+   TYPE Space Grotesk 600 + Inter
+   LAYOUT title strip, then blueprint full width with key figures to its right; bands below, text beside its graphic */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b0d12,#e9ecf5);--mute:light-dark(#4a5163,#9aa3ba);--line:light-dark(#d9deea,#262c40);--zone:light-dark(#eef2ff,#121833);--cob:light-dark(#1240e0,#5b7dff);--mcq:light-dark(#1240e0,#5b7dff);--code:light-dark(#0f8a5f,#35c48e);--nb:light-dark(#c2410c,#f08a4b);--sql:light-dark(#7c3aed,#a78bfa);--man:light-dark(#334155,#94a3b8)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.in{max-width:1240px;margin:0 auto}
+.strip{background:var(--cob);color:#fff;padding-block:28px 24px}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;letter-spacing:-.02em;line-height:1.08;margin:0}
+h1{font-size:clamp(32px,4.4vw,48px);font-weight:700;max-width:22ch}
+.strip p{margin:12px 0 0;max-width:68ch;font-size:17px;opacity:.92}
+h2{font-size:clamp(24px,2.6vw,30px);font-weight:600;margin-bottom:14px;max-width:30ch}
+h3{font-size:18px;font-weight:600;margin-bottom:6px}
+p{margin:0 0 12px;max-width:70ch}
+.mute{color:var(--mute)}
+.small{font-size:14px}
+code,.mono{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:13.5px}
+.zone{background:var(--zone)}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,260px);gap:32px;align-items:start}
+.figs{display:grid;gap:18px}
+.fig1 b{display:block;font:600 clamp(30px,3.4vw,40px)/1 "Space Grotesk",sans-serif;letter-spacing:-.02em}
+.fig1 span{font-size:14px;color:var(--mute)}
+.bp{display:grid;gap:10px}
+.lvl{display:grid;grid-template-columns:92px minmax(0,1fr);gap:12px;align-items:stretch}
+.lvl .tag{border-left:3px solid var(--cob);padding-left:10px}
+.lvl .tag b{font:600 22px "Space Grotesk",sans-serif;display:block}
+.lvl .tag span{font-size:13px;color:var(--mute)}
+.cells{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.cell{border-radius:4px;padding:8px 9px;color:#fff;min-height:64px;display:flex;flex-direction:column;justify-content:space-between;font-size:13px;line-height:1.25}
+.cell b{font-weight:600;font-size:13px}
+.cell.mcq{background:var(--mcq)}.cell.task{background:repeating-linear-gradient(135deg,var(--code) 0 10px,var(--nb) 10px 20px,var(--man) 20px 30px)}
+.cell.gap{background:none;border:1px dashed var(--line)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;margin-top:14px;color:var(--mute)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.route{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:0;margin-top:28px;position:relative}
+.st{position:relative;padding:14px 10px 0 0;border-top:3px solid var(--cob)}
+.st::before{content:"";position:absolute;top:-8px;left:0;width:13px;height:13px;border-radius:50%;background:var(--bg);border:3px solid var(--cob)}
+.st b{display:block;font:600 15px "Space Grotesk",sans-serif}
+.st span{font-size:13px;color:var(--mute);display:block;line-height:1.35}
+.st.loop{border-top-style:dashed}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;font-size:14px;color:var(--mute)}
+.rows{display:grid;gap:7px}
+.row{display:grid;grid-template-columns:110px minmax(0,1fr) 52px;gap:10px;align-items:center;font-size:14px}
+.bar{height:14px;background:var(--zone);border-radius:2px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--cob)}
+.row .v{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.card{border:1px solid var(--line);border-radius:6px;padding:18px;background:var(--bg)}
+.kv{display:grid;grid-template-columns:150px minmax(0,1fr);gap:6px 14px;font-size:15px}
+.kv dt{color:var(--mute);font-size:14px}.kv dd{margin:0}
+.opt{display:grid;grid-template-columns:28px minmax(0,1fr);gap:8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
+.opt .l{font:600 15px "Space Grotesk",sans-serif}
+.opt.ok .l{color:var(--code)}
+.opt em{display:block;font-style:normal;font-size:13.5px;color:var(--mute)}
+.pill{display:inline-block;font-size:13px;padding:1px 8px;border-radius:99px;background:var(--zone);margin-right:4px}
+ul{margin:0 0 12px;padding-left:20px;max-width:70ch}li{margin-bottom:4px}
+@media(max-width:860px){.hero,.two{grid-template-columns:minmax(0,1fr)}.figs{grid-template-columns:repeat(auto-fit,minmax(9em,1fr))}.three{grid-template-columns:minmax(0,1fr)}.route{grid-template-columns:repeat(4,minmax(0,1fr));row-gap:22px}}
+@media(max-width:600px){.cells{grid-template-columns:repeat(3,minmax(0,1fr))}.lvl{grid-template-columns:minmax(0,1fr)}.route{grid-template-columns:repeat(2,minmax(0,1fr))}.kv{grid-template-columns:minmax(0,1fr)}.kv dt{margin-top:6px}table{font-size:13px}th,td{padding:6px 4px}.row{grid-template-columns:90px minmax(0,1fr) 44px}}
+</style>
+
+<header class="band strip"><div class="in">
+<h1>How the question bank is generated</h1>
+<p>Each skill in the graph gets 16 items: a fixed blueprint of levels and formats, written by gpt-oss from the lesson text. An item ships only after its code runs, independent solvers agree with its key, and an automatic reviewer passes it.</p>
+</div></header>
+
+<section class="band"><div class="in hero">
+<div>
+<h2>One skill, 16 slots</h2>
+<div class="bp" id="bp"></div>
+<div class="legend"><span><i style="background:var(--mcq)"></i>MCQ</span><span><i style="background:var(--code)"></i>Code</span><span><i style="background:var(--nb)"></i>Notebook</span><span><i style="background:var(--sql)"></i>SQL</span><span><i style="background:var(--man)"></i>Written (manual)</span><span>Striped = task, format picked per skill</span></div>
+<div class="route" id="route"></div>
+</div>
+<div class="figs">
+<div class="fig1"><b>16</b><span>items per skill: 12 MCQs, 4 tasks</span></div>
+<div class="fig1"><b>341</b><span>skills in four tracks; 5,456 items at full coverage</span></div>
+<div class="fig1"><b>1,212</b><span>items approved in the last export, from 78 skills</span></div>
+<div class="fig1"><b>59%</b><span>passed on the first draft; 14% needed a redesign</span></div>
+</div>
+</div></section>
+
+<section class="band zone"><div class="in two">
+<div>
+<h2>Inputs come from three folders only</h2>
+<p>Nothing is taken from the seeded app data. Each skill is built from:</p>
+<ul>
+<li><b>skills-requirement/&lt;track&gt;/graph.db</b>: the skill's name, domain, description, prerequisites, and which lesson units and pages teach it.</li>
+<li><b>skills-content/&lt;track&gt;/content/</b>: the lesson Markdown, split into passages and indexed with SQLite full-text search.</li>
+<li><b>templates/</b>: the folder layout each format is exported in (mcq, code, notebook, sql, manual).</li>
+</ul>
+<p>For each skill, the files of the units that own it come first, then linked pages scoring 3 or more. The best 12 passages, at most 3 per file, form the <b>skill pack</b>. The model sees only this pack, the skill description and its prerequisites.</p>
+<p class="mute small">When a skill has no usable passages, the item is written from the description and standard curriculum knowledge, and is flagged <code>description_only</code>. That applies to 234 of the 1,212 exported items.</p>
+</div>
+<div>
+<h3>Where exported items got their grounding</h3>
+<div class="rows" id="ground"></div>
+<h3 style="margin-top:26px">Items per track in the last export</h3>
+<div class="rows" id="tracks"></div>
+</div>
+</div></section>
+
+<section class="band"><div class="in">
+<h2>Difficulty is set by the level, not by the model's taste</h2>
+<p>Every slot belongs to a level. The level's meaning goes into the planning prompt, the drafting prompt and the reviewer's checklist, so all three judge against the same definition.</p>
+<div class="scroll"><table>
+<thead><tr><th>Level</th><th>Label</th><th>Meaning given to the model</th><th>Slots</th></tr></thead>
+<tbody>
+<tr><td><b>L1</b></td><td>Foundation · beginner</td><td>Recall a definition, trace a small example, interpret a result, or perform one guided step.</td><td>4 MCQ + 1 task</td></tr>
+<tr><td><b>L2</b></td><td>Application · beginner-intermediate</td><td>Apply a method to new inputs, implement it, or diagnose a common error.</td><td>4 MCQ + 2 tasks</td></tr>
+<tr><td><b>L3</b></td><td>Transfer · intermediate</td><td>Choose or justify an approach when several constraints matter. May combine the skill with its prerequisites.</td><td>4 MCQ + 1 task</td></tr>
+</tbody></table></div>
+<p style="margin-top:16px">The planner also tags each slot with a Bloom-style <b>cognitive action</b> (remember, understand, apply, analyze, evaluate, create). The exported items show the levels pulling the actions apart as intended:</p>
+<div class="three" id="bloom"></div>
+<p class="mute small" style="margin-top:14px">The reviewer checks <i>level_appropriate</i> on the thinking required, not the format: a 10–30 line program that applies one well-defined step is fine at L1, and a written task can be L1 if it asks for a direct explanation.</p>
+</div></section>
+
+<section class="band zone"><div class="in two">
+<div>
+<h2>The format is chosen from a whitelist per subject area</h2>
+<p>MCQs are fixed at 4 per level. For the 4 task slots, the planner may only use the formats allowed for the skill's domain (<code>FORMATS_BY_DOMAIN</code> in <code>qgen/config.py</code>). Inside that list it picks the format that best produces evidence for the objective. It is told to prefer checkable formats (code, notebook, SQL) at L1 and L2, and written answers for judgement and justification.</p>
+<div class="scroll"><table>
+<thead><tr><th>Format</th><th>What the learner does</th></tr></thead>
+<tbody>
+<tr><td><span class="pill" style="color:var(--code)">code</span></td><td>Python program reading stdin, writing stdout</td></tr>
+<tr><td><span class="pill" style="color:var(--nb)">notebook</span></td><td>pandas/NumPy cells over small CSV files</td></tr>
+<tr><td><span class="pill" style="color:var(--sql)">sql</span></td><td>One DuckDB query (databases skill only)</td></tr>
+<tr><td><span class="pill" style="color:var(--man)">manual</span></td><td>150–300 word answer graded with a rubric</td></tr>
+</tbody></table></div>
+<p class="mute small" style="margin-top:10px">Examples: SDE web development is written-only, because a stdin Python program can't assess React or Node. CBF ethics and strategy are written-only. Chemical CFD and simulation get notebooks and written tasks; DWSIM, OpenFOAM and FreeCAD templates are not used.</p>
+</div>
+<div>
+<h3>Task formats chosen, by level (last export)</h3>
+<div class="scroll"><table id="fmt"></table></div>
+<p class="small mute" style="margin-top:10px">The pattern follows the prompt: checkable code and notebooks dominate L1 and L2, and L3 is almost all written justification.</p>
+</div>
+</div></section>
+
+<section class="band"><div class="in">
+<h2>"Why this question": every item carries its design</h2>
+<p>Before any question is written, one planning call per skill returns the whole blueprint. Each level gets 2–4 measurable objectives starting with a verb, and each slot gets:</p>
+<div class="three">
+<div><h3>Objective</h3><p class="small">One of its level's objectives. The 4 MCQs of a level must cover at least two objectives.</p></div>
+<div><h3>Cognitive action and scenario</h3><p class="small">What thinking is asked for, and a concrete situation. Sibling MCQs must use clearly different scenarios.</p></div>
+<div><h3>Misconceptions or evidence</h3><p class="small">MCQs list 3 learner mistakes, one per wrong option. Tasks state what a correct submission demonstrates. Cited passage IDs tie the slot to the lesson.</p></div>
+</div>
+<p>The drafter then writes the item from that slot, the skill brief, the cited passages and the list of sibling slots it must differ from. It is told to invent fresh names, numbers and data rather than copy an exercise from the lesson. All of this is kept in the JSON export, so any item can be traced back to why it exists.</p>
+<h3 style="margin-top:22px">A real item: aiml · model evaluation and selection · L1 MCQ 01</h3>
+<div class="two" style="margin-top:10px">
+<div class="card">
+<dl class="kv">
+<dt>Objective</dt><dd>Recall the purpose of the scoring parameter in scikit-learn model selection tools.</dd>
+<dt>Cognitive action</dt><dd>remember</dd>
+<dt>Scenario</dt><dd>A student reads the GridSearchCV documentation and sees the <code>scoring</code> argument.</dd>
+<dt>Source</dt><dd>AIML-016, scikit-learn <code>model_evaluation.rst</code>, lines 170–202 (BSD-3-Clause)</dd>
+<dt>Checks passed</dt><dd>2 blind solves both chose C; reviewer passed all 5 criteria</dd>
+<dt>Attempts</dt><dd>1 draft, 0 redesigns</dd>
+</dl>
+</div>
+<div class="card">
+<p style="font-weight:500">When using GridSearchCV (or similar tools) in scikit-learn, what is the main role of the <code>scoring</code> parameter?</p>
+<div class="opt"><span class="l">A</span><span>It requires the metric name to be given without the <code>neg_</code> prefix for loss functions.<em>Misconception: thinking the neg_ prefix is invalid or must be omitted.</em></span></div>
+<div class="opt"><span class="l">B</span><span>It determines which hyper-parameters will be varied during the search.<em>Misconception: confusing scoring with the parameter grid.</em></span></div>
+<div class="opt ok"><span class="l">C ✓</span><span>It tells the tool which performance metric to compute and use for comparing candidate models.</span></div>
+<div class="opt" style="border:0"><span class="l">D</span><span>It restricts the tool to work only with classification estimators.<em>Misconception: believing scoring is exclusive to classification.</em></span></div>
+</div>
+</div>
+<p class="small mute" style="margin-top:14px">The same skill's 16 slots also include an L1 code task (mean and sample standard deviation of cross-validation scores), an L2 notebook (K-fold MAE by hand), an L2 code task (cross_val_score versus cross_val_predict) and an L3 written task (justify a Pipeline with 5-fold CV for credit risk).</p>
+</div></section>
+
+<section class="band zone"><div class="in">
+<h2>Each format has its own proof of correctness</h2>
+<div class="scroll"><table>
+<thead><tr><th>Format</th><th>Automatic checks before review</th></tr></thead>
+<tbody>
+<tr><td><b>MCQ</b></td><td>If the answer is computed, <code>check_code</code> runs and must print the correct option exactly. Two blind solves must pick the key. If they don't, an option-by-option audit decides; if it finds the key wrong or another option defensible, the item is redrafted.</td></tr>
+<tr><td><b>Code</b></td><td>The reference runs on 1–3 sample and 6–12 hidden inputs within 1 s each, producing the expected outputs. A planted wrong solution must fail at least one hidden case. Independent solvers must reproduce the outputs (2 of 3 settles a disagreement).</td></tr>
+<tr><td><b>Notebook</b></td><td>Reference cells run on the visible CSVs and on hidden CSVs with different values. Every graded variable must exist, and an independent solution must match it.</td></tr>
+<tr><td><b>SQL</b></td><td>The query runs in DuckDB on sample and hidden tables, returns rows on both, and an independent query must return the same table.</td></tr>
+<tr><td><b>Written</b></td><td>The rubric grades its own strong, middle and weak example answers. The strong one must earn the most checks and the weak one the fewest, so the rubric demonstrably separates quality.</td></tr>
+<tr><td><b>All</b></td><td>No more than 60% overlap with lesson text (5-word shingles), no near-duplicate of an accepted sibling, then the reviewer: aligned, level-appropriate, unambiguous, answer correct, learner-ready.</td></tr>
+</tbody></table></div>
+<p class="small mute" style="margin-top:12px">A solver that returns nothing usable is retried at lower reasoning and never counts against the item. Items settled by a tiebreak or audit keep the flag (<code>adjudicated</code>: 4, <code>audited</code>: 12, <code>unconfirmed</code>: 4) so they can be checked later.</p>
+</div></section>
+
+<section class="band"><div class="in two">
+<div>
+<h2>Failures are repaired, then redesigned, then reported</h2>
+<p>Every defect is written as an instruction to the author and sent back with the previous draft. A slot gets 3 drafts per design. After that, a redesign call writes a new objective and scenario at the same level and format, avoiding what failed and keeping the item ID. A slot gets at most 2 redesigns; if it still fails it is listed in <code>out/reports/gaps.csv</code>.</p>
+<p>That is why 21 of the 78 exported skills hold 13–15 items instead of 16.</p>
+<p class="mute small">Every model reply is cached in <code>.qgen/build.sqlite3</code>, keyed by the exact request, so a rerun never pays twice for the same call and approved items are never regenerated.</p>
+</div>
+<div>
+<h3>Drafts needed per approved item</h3>
+<div class="rows" id="att"></div>
+<h3 style="margin-top:26px">Redesigns per approved item</h3>
+<div class="rows" id="red"></div>
+</div>
+</div></section>
+
+<section class="band zone"><div class="in">
+<h2>Known limits</h2>
+<ul>
+<li>L3 tasks are nearly all written answers, so L3 practical skill is tested mainly through MCQs and justification.</li>
+<li>A task's plan can drift during drafting. In the example skill, an L1 slot planned as "fit LogisticRegression and call cross_val_score" became a stdin program that summarises given scores, because code tasks must use the standard library only. The reviewer passed it as aligned with the objective, but the scenario text no longer matches the statement.</li>
+<li>No simulation formats: chemical skills do not use DWSIM, OpenFOAM or FreeCAD tasks.</li>
+<li>Items written without passages (<code>description_only</code>) rely on the model's general knowledge; they are the first ones worth spot-checking.</li>
+</ul>
+<p class="small mute">Sources: <code>qgen/config.py</code>, <code>qgen/prompts.py</code> (prompt version v3), <code>qgen/verify.py</code>, and <code>out/json/</code> from the export of 2 December 2026. Model: gpt-oss-120b on Bedrock for the exported items.</p>
+</div></section>
+
+<script>
+{
+const C={mcq:'mcq',code:'code',notebook:'nb',sql:'sql',manual:'man'};
+const L=[['L1','Foundation',['MCQ','MCQ','MCQ','MCQ','Task']],['L2','Application',['MCQ','MCQ','MCQ','MCQ','Task','Task']],['L3','Transfer',['MCQ','MCQ','MCQ','MCQ','Task']]];
+document.getElementById('bp').innerHTML=L.map(([l,m,s])=>`<div class="lvl"><div class="tag"><b>${l}</b><span>${m}</span></div><div class="cells">${s.map((k,i)=>`<div class="cell ${k==='MCQ'?'mcq':'task'}"><b>${k} ${String(k==='MCQ'?i+1:i-3).padStart(2,'0')}</b><span>${k==='MCQ'?'objective · scenario · 3 misconceptions':'objective · format · evidence'}</span></div>`).join('')}${s.length<6?'<div class="cell gap"></div>':''}</div></div>`).join('');
+const R=[['Skill pack','12 lesson passages per skill'],['Plan','1 call: 16 slots with objectives'],['Draft','1 call per slot'],['Static checks','schema, lengths, no leaked answer'],['Run and solve','sandbox runs, blind solvers'],['Review','5-point automatic reviewer'],['Export','template folders + JSON']];
+document.getElementById('route').innerHTML=R.map(([a,b])=>`<div class="st"><b>${a}</b><span>${b}</span></div>`).join('');
+const rows=(id,d,tot)=>{const max=Math.max(...d.map(x=>x[1]));document.getElementById(id).innerHTML=d.map(([k,v])=>`<div class="row"><span>${k}</span><div class="bar"><i style="width:${v/max*100}%"></i></div><span class="v">${tot?Math.round(v/tot*100)+'%':v}</span></div>`).join('')};
+rows('ground',[['From passages',978],['Description only',234]],1212);
+rows('tracks',[['sde',329],['cbf',312],['chemical',312],['aiml',259]]);
+rows('att',[['1 draft',713],['2 drafts',325],['3 drafts',174]],1212);
+rows('red',[['None',1048],['1',134],['2',30]],1212);
+const B={L1:{remember:152,understand:134,apply:88,analyze:4,create:1},L2:{apply:289,analyze:109,evaluate:28,create:17,understand:11,remember:1},L3:{evaluate:299,create:61,analyze:16,understand:2}};
+document.getElementById('bloom').innerHTML=Object.entries(B).map(([l,o])=>{const t=Object.values(o).reduce((a,b)=>a+b,0),m=Math.max(...Object.values(o));return `<div><h3>${l}</h3><div class="rows">${Object.entries(o).slice(0,4).map(([k,v])=>`<div class="row"><span>${k}</span><div class="bar"><i style="width:${v/m*100}%"></i></div><span class="v">${Math.round(v/t*100)}%</span></div>`).join('')}</div></div>`}).join('');
+const F={L1:{code:26,notebook:32,sql:1,manual:8},L2:{code:62,notebook:45,sql:2,manual:34},L3:{code:0,notebook:1,sql:0,manual:69}};
+document.getElementById('fmt').innerHTML='<thead><tr><th>Level</th><th>Code</th><th>Notebook</th><th>SQL</th><th>Written</th></tr></thead><tbody>'+Object.entries(F).map(([l,f])=>`<tr><td><b>${l}</b></td>${['code','notebook','sql','manual'].map(k=>`<td>${f[k]}</td>`).join('')}</tr>`).join('')+'</tbody>';
+}
+</script>

@@ -1,0 +1,18 @@
+id: cpp-dsa-arrays-linked-lists-01
+type: coding
+version: 1
+title: Maximum Subarray Sum
+skill: dsa
+topic: arrays_linked_lists
+software: code
+references:
+- name: CSES Problem Set
+  url: https://cses.fi/problemset/
+- name: Competitive Programmer's Handbook (Antti Laaksonen)
+  url: https://cses.fi/book/book.pdf
+files:
+  statement: statement.md
+  editorial: editorial.md
+  challenge: challenge.yaml
+  solution: reference/solution.cpp
+  solution_python: reference/solution.py

@@ -1,0 +1,23 @@
+# Folder layout: README.md, "Inputs and outputs"
+
+# Inputs: BRIEF.md, example-item.json and prompts/ are small and written by hand, so they stay in git.
+
+# Outputs: the agents' batches (out/<batch>.json) and marker recordings (out/eval/). Appended batches live on in the
+# seed, data/kb/questions/interview/, stored outside git with the rest of /data.
+out/
+
+# Local secrets
+.env
+.env.*
+!.env.example
+
+# Python
+.venv/
+__pycache__/
+*.py[oc]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# OS
+.DS_Store

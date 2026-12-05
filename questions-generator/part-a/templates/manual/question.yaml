@@ -1,0 +1,10 @@
+id: manual-template  # the folder name, which is also the id in index.json
+type: written_response
+version: 1
+title: Interview practice 01  # shown as the task's title
+skill: interview_communication
+topic: behavioural_structure
+software: manual
+references: []
+files:
+  statement: statement.md

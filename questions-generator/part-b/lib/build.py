@@ -7,7 +7,7 @@ A case folder holds:
     chapters/NN.yaml   one SQL practical each (docs/sql-game/sql-story-questions.md, section 4)
     written.json       rung-2 written items for append_written.py (optional)
 
-Task folders go to sql_stories/out/<id>/ in the question generator's bank layout.
+Task folders go to questions-generator/part-b/out/<id>/ in the question generator's bank layout.
 """
 
 from __future__ import annotations

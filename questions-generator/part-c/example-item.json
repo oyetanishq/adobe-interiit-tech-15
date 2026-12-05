@@ -1,0 +1,33 @@
+[
+  {
+    "round": "behavioural",
+    "competency": "ownership",
+    "tracks": ["chemical"],
+    "level": 2,
+    "time_s": 180,
+    "title": "A step skipped in the lab",
+    "statement_md": "Tell me about a time something went wrong in a lab, a plant visit or a project because a step was skipped or a reading was ignored. What did you do?",
+    "marking": {
+      "criteria": [
+        {"id": "context", "rubric": "Sets the scene briefly and specifically", "checks": [
+          {"id": "context.specific", "earns": "Names where it was (which lab, unit or project) and what was at stake (equipment, a sample, a deadline, people's safety).", "not_enough": "'Once in a lab, something went wrong', with no setting or stakes."},
+          {"id": "context.role", "earns": "Says what they personally were responsible for at the time.", "not_enough": "Describes only what 'the team' or 'we' were doing."}]},
+        {"id": "action", "rubric": "Acts in a sensible order and explains why", "checks": [
+          {"id": "action.first", "earns": "Says the first thing they did after noticing: stopped, made it safe, isolated it, or told a supervisor.", "not_enough": "Jumps straight to fixing the result or finishing the run."},
+          {"id": "action.reason", "earns": "Explains why that step came first, e.g. safety and reporting before the schedule.", "not_enough": "Lists the steps with no reason for their order."}]},
+        {"id": "result", "rubric": "Closes the loop", "checks": [
+          {"id": "result.outcome", "earns": "Says how it ended, concretely: the run was repeated, the sample was saved, the procedure was changed.", "not_enough": "'It worked out in the end.'"},
+          {"id": "result.change", "earns": "Names one specific practice they now follow because of it: a checklist, a double-check, a permit step, or a log entry.", "not_enough": "'I learned to be more careful.'"}]}
+      ],
+      "examples": [
+        {"label": "strong", "answer": "In my third-year mass transfer lab we were running the packed absorption column, and I was responsible for logging the inlet gas flow every five minutes. Halfway through I noticed the pressure drop climbing fast because nobody had checked the liquid flow valve after the previous group, and the column was starting to flood. The first thing I did was cut the gas feed and tell the lab instructor, before trying to save our readings, because a flooding column can push liquid into the gas line and that is a safety problem before it is a data problem. We drained it, the instructor reset the valve, and we repeated the run the next day with clean data. Since then I always do a two-minute line walk of every valve against the start-up sheet before I open any feed, and I sign the sheet.", "found": ["context.specific", "context.role", "action.first", "action.reason", "result.outcome", "result.change"]},
+        {"label": "middle", "answer": "During a unit operations lab the distillation column started behaving strangely because someone had not checked the reflux valve. I stopped the heating and called the TA. We repeated the experiment later and got good results. I learned to be more careful with checks.", "found": ["context.specific", "action.first", "result.outcome"]},
+        {"label": "weak", "answer": "Once in a lab something went wrong because a step was missed. We fixed it and finished the experiment. Overall it was a good learning experience and taught me teamwork.", "found": []}
+      ]
+    },
+    "follow_ups": {
+      "action.reason": "Why that step first, rather than finishing the run?",
+      "result.change": "What do you do differently now? Name one concrete thing."
+    }
+  }
+]

@@ -67,7 +67,7 @@ didn't run SQL or couldn't pass (3 Python programs, 1 notebook, CS50's 3 `favori
 the SELECT-only runner always refused). The 8 written SQL items (7 core, 1 SDE `databases_and_sql`) were rewritten
 as debriefs set in the same cases, same concepts and levels. Chapter records carry a `story` object (case,
 chapter, clue, hints) that the case board and hints use; students never receive the clue or hints before
-solving. Sources are in `apps/api/scripts/sql_stories/` (in git); rebuild and re-append with the commands in
+solving. Sources are in `questions-generator/part-b/` (in git); rebuild and re-append with the commands in
 that doc's section 0. Every reference gets full marks through the grader's own loader, runner and facts, every
 trap query loses the rows marks, a blind agent solved all 18 from the statements alone, and a blind marker
 agreed with the written items' example marks. The seed now holds 4,132 items, 733 of them practicals.

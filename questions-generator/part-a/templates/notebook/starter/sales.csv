@@ -1,0 +1,61 @@
+sale_id,date,region,product,amount
+1,2026-06-26,west,pens,3152.22
+2,2026-04-21,north,notebooks,4217.71
+3,2026-08-28, North,lamps,654.71
+4,2026-04-01,west,notebooks,2764.43
+5,2026-03-28,West ,lamps,2099.94
+6,2026-02-05,East,lamps,882.06
+7,2026-01-28,north,notebooks,720.83
+8,2026-03-28, North,bags,3890.61
+9,2026-04-18,west,notebooks,1636.89
+10,2026-04-13,SOUTH,pens,990.18
+11,2026-06-14, North,notebooks,
+12,2026-06-10,West ,pens,1392.68
+13,2026-06-03,SOUTH,bags,3020.30
+14,2026-08-23,SOUTH,notebooks,4110.74
+15,2026-03-02,SOUTH,pens,2457.97
+16,2026-06-28,south ,pens,4751.18
+17,2026-07-12,south ,pens,2790.42
+18,2026-03-20, North,pens,2318.83
+19,2026-08-12,East,bags,3803.11
+20,2026-05-25,south ,pens,4474.28
+21,2026-06-28,SOUTH,pens,2989.84
+22,2026-07-03, North,bags,
+23,2026-06-05,SOUTH,bags,2613.11
+24,2026-09-03,SOUTH,bags,4628.57
+25,2026-02-21, North,bags,1600.24
+26,2026-03-24,north,pens,4983.96
+27,2026-09-13,north,notebooks,4934.83
+28,2026-06-27,SOUTH,lamps,3728.74
+29,2026-03-02,west,pens,3289.74
+30,2026-06-27, North,notebooks,4028.16
+31,2026-03-21,West ,lamps,4908.37
+32,2026-07-12, North,pens,622.49
+33,2026-07-10, North,lamps,
+34,2026-03-17,south ,lamps,4617.82
+35,2026-06-16,SOUTH,bags,3475.31
+36,2026-03-04,south ,notebooks,2403.40
+37,2026-08-28,SOUTH,notebooks,3172.13
+38,2026-05-17,West ,bags,536.77
+39,2026-06-23,East,pens,409.23
+40,2026-06-18,west,bags,3822.23
+41,2026-05-25,west,bags,4192.64
+42,2026-06-21, North,pens,4788.74
+43,2026-05-11,west,bags,2424.09
+44,2026-08-10,West ,bags,
+45,2026-06-24,West ,lamps,1804.63
+46,2026-03-28,West ,lamps,1815.22
+47,2026-06-17, North,notebooks,4883.00
+48,2026-06-28,south ,bags,1073.40
+49,2026-07-06,East,lamps,3487.99
+50,2026-09-25,West ,bags,1583.06
+51,2026-01-07, North,lamps,3630.03
+52,2026-03-08,West ,notebooks,3157.95
+53,2026-01-16, North,notebooks,3191.24
+54,2026-03-04,SOUTH,notebooks,365.30
+55,2026-08-07,East,pens,
+56,2026-06-13,west,pens,2135.90
+57,2026-04-23,SOUTH,pens,2991.81
+58,2026-05-28,south ,pens,1817.55
+59,2026-09-12,north,bags,3475.39
+60,2026-09-17,SOUTH,bags,564.63

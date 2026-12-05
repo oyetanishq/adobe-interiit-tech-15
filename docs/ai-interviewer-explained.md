@@ -613,7 +613,8 @@ answers (`scripts/eval_written_grader.py`, target 90%). We can say exactly how r
 point.
 
 **"Where do I start if I'm adding questions?"**
-Pick a cell in the competency × track grid, draft the item in the format of §2, and run
+Pick a cell in the competency × track grid, draft the item in the format of §2 (or give an agent a prompt
+from `questions-generator/part-c/prompts/`, which follow `questions-generator/part-c/BRIEF.md`), and run
 `append_interview.py --dry-run`. Then do the blind marking step. Don't edit `data/kb/questions/interview/*.jsonl` by
 hand: the script sets the id and the content hash.
 

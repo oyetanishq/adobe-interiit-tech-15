@@ -1,0 +1,22 @@
+# Folder layout: README.md, "Inputs and outputs"
+
+# Inputs: cases/ is small and written by hand, so it stays in git.
+
+# Outputs: the task folders `stories.py build` writes from cases/
+out/
+
+# Local secrets
+.env
+.env.*
+!.env.example
+
+# Python
+.venv/
+__pycache__/
+*.py[oc]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# OS
+.DS_Store

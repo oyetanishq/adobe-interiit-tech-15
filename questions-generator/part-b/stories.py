@@ -1,13 +1,17 @@
 """SQL story cases (docs/sql-game/sql-story-questions.md): check them, build their task folders, try a query.
 
-    uv run python scripts/sql_stories/stories.py check [CASE ...] [--chapter N ...]
-    uv run python scripts/sql_stories/stories.py build [CASE ...]      # validate, then write sql_stories/out/<id>/
-    uv run python scripts/sql_stories/stories.py sql CASE VARIANT "SELECT ..."   # run a query on a case's data
-    uv run python scripts/sql_stories/stories.py dump CASE VARIANT DIR             # write a variant's CSVs
-    uv run python scripts/sql_stories/stories.py grade DIR     # grade DIR/<question id>.sql on both variants
+Run from this folder with the API's environment (the build imports `api.stories`; the checks use apps/grader
+and apps/executor):
 
-Then append the folders: `uv run python scripts/append_practicals.py scripts/sql_stories/out/sql-core-*`, and the
-written items: `uv run python scripts/append_written.py scripts/sql_stories/cases/*/written.json`.
+    uv run --project ../../apps/api python stories.py check [CASE ...] [--chapter N ...]
+    uv run --project ../../apps/api python stories.py build [CASE ...]      # validate, then write out/<id>/
+    uv run --project ../../apps/api python stories.py sql CASE VARIANT "SELECT ..."   # run a query on a case's data
+    uv run --project ../../apps/api python stories.py dump CASE VARIANT DIR             # write a variant's CSVs
+    uv run --project ../../apps/api python stories.py grade DIR     # grade DIR/<question id>.sql on both variants
+
+Then, from apps/api, append the folders: `uv run python scripts/append_practicals.py
+../../questions-generator/part-b/out/sql-core-*`, and the written items: `uv run python scripts/append_written.py
+../../questions-generator/part-b/cases/*/written.json`.
 """
 
 from __future__ import annotations

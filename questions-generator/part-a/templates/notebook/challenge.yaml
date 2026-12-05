@@ -1,0 +1,46 @@
+id: notebook-programming-io-files-errors-01
+version: 1
+title: Clean a Sales File
+discipline: computational
+software: notebook
+difficulty: beginner-intermediate
+summary: 'Input output files and error handling: load a messy CSV with pandas, clean it and summarise it.'
+submission:
+  formats:
+  - .ipynb
+  max_size_mb: 2
+facts: notebook.values
+engine:
+  time_limit_s: 60
+  memory_mb: 1536
+  extract:
+  - clean
+  - total_revenue
+  - top_region
+grading:
+  abs_tol: 0.01
+  rel_tol: 0.0
+rubric:
+- id: runs
+  label: Notebook runs top to bottom
+  marks: 10
+  check: is_true
+  fact: nb.completed
+- id: clean
+  label: clean is the cleaned table
+  marks: 40
+  check: is_true
+  fact: nb.clean.matches
+- id: total
+  label: total_revenue
+  marks: 25
+  check: tolerance
+  fact: nb.total_revenue
+  expected: 154276.6
+  tolerance: 0.01
+- id: top
+  label: top_region
+  marks: 25
+  check: exact
+  fact: nb.top_region
+  expected: South

@@ -1,0 +1,63 @@
+id: cfd-02
+version: 1
+title: Lid-Driven Cavity (Re = 100)
+discipline: mechanical
+software: openfoam
+difficulty: intermediate
+featured: true
+summary: Simulate the classic lid-driven cavity with icoFoam and validate the centreline velocities against the Ghia et al. (1982) benchmark.
+submission: { formats: [.zip], max_size_mb: 20 }
+facts: openfoam.cavity
+engine: { solvers: [icoFoam, pimpleFoam], max_cells: 50000, fields: [U, p] }
+grading:
+  steady: false
+  size: 0.1
+  lid_speed: 1.0
+  min_cells_per_side: 40
+  patches:
+    movingWall: { U: { types: [fixedValue], value: [1, 0, 0] }, p: { types: [zeroGradient] } }
+    fixedWalls: { U: { types: [noSlip, fixedValue], value: [0, 0, 0], value_for: [fixedValue] }, p: { types: [zeroGradient] } }
+    frontAndBack: { U: { types: [empty] }, p: { types: [empty] } }
+
+given:
+  columns: [Parameter, Value]
+  rows:
+    - [Cavity size L, 0.1 m × 0.1 m (2-D)]
+    - [Lid velocity, "1 m/s in +x, top wall"]
+    - [Kinematic viscosity ν, 1×10⁻³ m²/s]
+    - [Reynolds number, "Re = U·L/ν = 100"]
+    - [Mesh, "at least 40 × 40 cells, one cell in z"]
+    - [Patch names, "movingWall (top), fixedWalls (other three), frontAndBack (empty)"]
+
+expected_outputs:
+  columns: [Quantity, Expected]
+  rows:
+    - [u on the vertical centreline, Ghia et al. (1982) Table I (Re = 100)]
+    - [v on the horizontal centreline, Ghia et al. (1982) Table II (Re = 100)]
+
+constraints:
+  - "Solver: icoFoam (or pimpleFoam, laminar). Keep the maximum Courant number ≤ 1."
+  - "Run long enough to reach a steady state (t = 1 s is plenty) and write the final time."
+  - "Use exactly the patch names above. At most 50 000 cells."
+  - "Upload a .zip of the case folder (0/, constant/, system/). No function objects, coded or #codeStream entries, or libs."
+
+rubric:
+  - { id: solver, label: Solver, marks: 10, check: one_of, fact: case.solver, expected: [icoFoam, pimpleFoam], params: { display: [icoFoam, pimpleFoam] } }
+  - id: mesh
+    label: Mesh quality and resolution
+    marks: 10
+    check: all
+    items:
+      - { id: ok, label: checkMesh, check: is_true, fact: mesh.ok }
+      - { id: res, label: Resolution, check: is_true, fact: mesh.resolution_ok }
+  - { id: bcs, label: Boundary conditions, marks: 20, check: is_true, fact: bcs.ok, description: "Moving lid, no-slip walls, empty front/back." }
+  - { id: nu, label: Kinematic viscosity (Re = 100), marks: 10, check: tolerance, fact: props.nu, expected: 1.0e-3, unit: m²/s, tolerance_pct: 0.1 }
+  - id: stability
+    label: Run completed and stable
+    marks: 10
+    check: all
+    items:
+      - { id: done, label: Completed, check: is_true, fact: run.completed }
+      - { id: co, label: Courant number ≤ 1, check: is_true, fact: run.courant_ok }
+  - { id: u_ghia, label: u centreline vs benchmark, marks: 20, check: tolerance, fact: ghia.u_rms, expected: 0, tolerance: 0.02, depends_on: [stability], description: "RMS difference ≤ 0.02 U_lid at the 17 Ghia points." }
+  - { id: v_ghia, label: v centreline vs benchmark, marks: 20, check: tolerance, fact: ghia.v_rms, expected: 0, tolerance: 0.02, depends_on: [stability], description: "RMS difference ≤ 0.02 U_lid at the 17 Ghia points." }

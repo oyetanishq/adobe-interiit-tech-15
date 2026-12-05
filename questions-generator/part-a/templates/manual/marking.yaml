@@ -1,0 +1,79 @@
+# The marking guide of a written task. The AI grades with it; it never goes to the browser.
+#
+# How grading works (apps/api/src/api/llm.py): for every check below, the AI says "found" or "not found" and
+# copies the sentence of the student's answer that proves it. The code then counts the points. A check whose
+# sentence is not really in the answer earns nothing.
+#
+# Rules for writing one:
+# - criteria: one per line of the "Reviewer rubric" in statement.md, with that line as `rubric`.
+# - checks: two per criterion, one point each. An id is "<criterion id>.<name>" and must be unique in the file.
+#     earns:      what the student has to write to get the point. Be concrete.
+#     not_enough: the common answer that looks close but must NOT get the point.
+# - examples: three answers to THIS task, labelled strong, middle and weak, each with the ids of the checks it
+#     earns in `found`. They show the AI how strict to be, and scripts/measure_written.py measures the grader
+#     against them. Add `from_task: <task id>` only when the answer was written for another task.
+# - status: "draft" until a person has checked the checks and the example scores; then "reviewed".
+version: 1
+status: draft
+note: Draft written by the assistant on 2026-11-29. The example scores are not yet reviewed by a person.
+criteria:
+- id: situation
+  rubric: Establish the situation and responsibility in two or three sentences.
+  checks:
+  - id: situation.context
+    earns: 'Says what the problem was and why it was urgent: the recurring test failure and the one day left.'
+    not_enough: Only says there was a disagreement or a bug, with no detail of the failure or the deadline.
+  - id: situation.role
+    earns: Says what the student personally was responsible for.
+    not_enough: Speaks only as 'we' or 'the team', so the student's own responsibility is not clear.
+- id: actions
+  rubric: Describe specific actions and the reasoning behind them.
+  checks:
+  - id: actions.action
+    earns: Describes at least one concrete step the student took, and says what they could decide themselves and
+      what they escalated.
+    not_enough: General words such as 'we discussed it' or 'I communicated well' with no concrete step.
+  - id: actions.reason
+    earns: 'Gives the reason for at least one action: why that step, or why that fix was chosen.'
+    not_enough: Lists steps without saying why any of them was taken.
+- id: outcome
+  rubric: Report the outcome and one learning point without inventing evidence.
+  checks:
+  - id: outcome.result
+    earns: Says what happened in the end, in terms that could be checked (the test stopped failing, the fix shipped
+      or was postponed).
+    not_enough: Ends with 'it went well' or gives no ending. A number that the story gives no basis for also does
+      not count.
+  - id: outcome.learning
+    earns: Names one specific thing the student would do differently or keep doing.
+    not_enough: A general lesson such as 'communication is important'.
+examples:
+- label: strong
+  answer: Our integration test for the payment retry kept failing about once in five runs, and we had one day left
+    in the sprint. I owned the retry module, so the fix was mine to decide; whether to delay the release was the
+    team lead's call. My peer wanted to raise the timeout. I thought the cause was a shared test fixture, so I ran
+    the test fifty times with the fixture isolated, because a timeout change would hide the problem if I was right.
+    It passed all fifty runs. I showed both of us the runs and we kept my fix. I escalated only the question of
+    the release date, and the lead kept it. The test has not failed in the two weeks since. Next time I would collect
+    that evidence before arguing, not after.
+  found:
+  - situation.context
+  - situation.role
+  - actions.action
+  - actions.reason
+  - outcome.result
+  - outcome.learning
+- label: middle
+  answer: There was a test that kept failing and we had one day left in the sprint. My teammate and I had different
+    fixes. I was responsible for that part of the code. I ran the test many times with my change and it passed,
+    so we used my fix and told the lead. It went fine after that. I learned that communication is important in a
+    team.
+  found:
+  - situation.context
+  - situation.role
+  - outcome.result
+- label: weak
+  answer: We had a disagreement in the team about how to fix something. We discussed it together and finally agreed
+    on a solution. Everything went well and the project was successful. I am a good team player and I always listen
+    to others.
+  found: []

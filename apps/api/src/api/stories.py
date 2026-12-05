@@ -277,7 +277,7 @@ def diagnose(visual: dict[str, Any] | None) -> str | None:
 
 def fingerprint(columns: list[Any], rows: list[list[Any]]) -> dict[str, Any]:
     """A result's identity, order ignored, so a student's sample result can be matched to a trap's without
-    storing the trap's rows. Computed offline from the executor's own cells (scripts/sql_stories/lib/build.py)
+    storing the trap's rows. Computed offline from the executor's own cells (questions-generator/part-b/lib/build.py)
     and here from the grader's visual, which carries the same cells."""
     body = sorted(json.dumps([None if v is None else str(v) for v in r]) for r in rows)
     digest = hashlib.sha256(json.dumps([[str(c).lower() for c in columns], body]).encode()).hexdigest()[:24]

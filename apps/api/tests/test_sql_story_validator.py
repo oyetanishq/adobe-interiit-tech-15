@@ -13,7 +13,7 @@ from tests.conftest import API
 
 pytest.importorskip("duckdb")  # dev dependency: the validator runs offline, not in the api image
 pytest.importorskip("sqlglot")
-sys.path.insert(0, str(API / "scripts" / "sql_stories"))
+sys.path.insert(0, str(API.parents[1] / "questions-generator" / "part-b"))
 from lib import validate  # noqa: E402
 from lib.world import Table  # noqa: E402
 

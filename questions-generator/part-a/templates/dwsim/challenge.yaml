@@ -1,0 +1,132 @@
+id: dwsim-03
+version: 1
+title: Flash Separation of Ethanol–Water
+discipline: chemical
+software: dwsim
+difficulty: beginner-intermediate
+featured: true
+summary: Split an ethanol–water feed into vapour and liquid products in an isothermal flash drum with a suitable activity-coefficient model.
+submission:
+  formats: [.dwxmz, .dwxml]
+  max_size_mb: 20
+facts: dwsim.flash
+
+given:
+  columns: [Parameter, Value]
+  rows:
+    - [Ethanol composition, 40 mol%]
+    - [Water composition, 60 mol%]
+    - [Total molar flow, 100 kmol/h]
+    - [Feed temperature, 84 °C]
+    - [Feed pressure, 1 atm]
+    - [Separator, "Isothermal flash at the feed conditions (84 °C, 1 atm)"]
+
+expected_outputs:
+  columns: [Quantity, Expected]
+  rows:
+    - [Vapour fraction, From your thermodynamic model]
+    - [Vapour and liquid compositions, From your thermodynamic model]
+
+constraints:
+  - Use Ethanol and Water as the only compounds.
+  - Ethanol–water is strongly non-ideal; choose an activity-coefficient property package (NRTL or UNIQUAC).
+  - Use one gas–liquid separator (flash drum) with the vapour and liquid outlets connected; no other unit operations.
+  - Do not add a pressure drop; if you override the separator conditions, use 84 °C and 1 atm.
+  - Submit the flowsheet saved from DWSIM (.dwxmz or .dwxml).
+
+rubric:
+  - id: compounds
+    label: Correct compound selection
+    marks: 10
+    check: set_equals
+    fact: compounds
+    expected: [Ethanol, Water]
+
+  - id: property_package
+    label: Property package selection
+    marks: 15
+    description: An activity-coefficient model suited to ethanol–water (NRTL or UNIQUAC).
+    check: one_of
+    fact: property_package
+    expected: [nrtl, uniquac]
+    params:
+      display: [NRTL, UNIQUAC]
+
+  - id: feed
+    label: Correct feed configuration
+    marks: 15
+    description: 100 kmol/h, 40/60 mol% ethanol/water, 84 °C, 1 atm.
+    check: match_streams
+    fact: feeds
+    expected:
+      - { molar_flow_kmol_h: [100, 0.1], temperature_c: [84, 0.2], pressure_kpa: [101.325, 0.5], x_ethanol: [0.4, 0.001], x_water: [0.6, 0.001] }
+
+  - id: separator
+    label: Correct separator configuration
+    marks: 15
+    description: One gas–liquid separator at the feed conditions.
+    check: is_true
+    fact: separator.configured
+
+  - id: connectivity
+    label: Correct connectivity
+    marks: 15
+    description: The feed enters the separator; vapour and liquid outlets lead to product streams.
+    check: is_true
+    fact: separator.connected
+
+  - id: converged
+    label: Simulation convergence
+    marks: 10
+    check: is_true
+    fact: converged
+
+  - id: equilibrium
+    label: Phase equilibrium validation
+    marks: 10
+    description: Vapour fraction and phase compositions agree with an independent flash of your feed using your own property package.
+    check: all
+    depends_on: [converged]
+    items:
+      - id: vapor_fraction
+        label: Vapour fraction
+        check: tolerance
+        fact: flash.vapor_fraction
+        expected_fact: flash.ref.vapor_fraction
+        tolerance: 0.005
+      - id: vapor_x
+        label: Ethanol mole fraction in vapour
+        check: tolerance
+        fact: flash.vapor.x_ethanol
+        expected_fact: flash.ref.vapor.x_ethanol
+        tolerance: 0.002
+        params: { allow_absent: true }
+      - id: liquid_x
+        label: Ethanol mole fraction in liquid
+        check: tolerance
+        fact: flash.liquid.x_ethanol
+        expected_fact: flash.ref.liquid.x_ethanol
+        tolerance: 0.002
+        params: { allow_absent: true }
+
+  - id: material_balance
+    label: Material balance
+    marks: 10
+    description: Overall mass and ethanol balances close within 0.1 %.
+    check: all
+    depends_on: [converged]
+    items:
+      - id: mass
+        label: Overall mass balance
+        check: tolerance
+        fact: mass_balance.error_pct
+        expected: 0
+        unit: "%"
+        tolerance: 0.1
+      - id: ethanol
+        label: Ethanol balance
+        check: tolerance
+        fact: component_balance.ethanol_error_pct
+        expected: 0
+        unit: "%"
+        tolerance: 0.1

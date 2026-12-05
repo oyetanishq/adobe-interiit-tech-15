@@ -30,7 +30,7 @@ import duckdb
 import sqlglot
 from sqlglot import exp
 
-REPO = Path(__file__).resolve().parents[5]
+REPO = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO / "apps" / "grader" / "core" / "src"))
 from grader_core.facts.tables import Comparison, compare  # noqa: E402
 from grader_core.facts.tables import Table as GTable
