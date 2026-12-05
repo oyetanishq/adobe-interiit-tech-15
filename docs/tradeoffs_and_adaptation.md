@@ -170,7 +170,7 @@ A 4×4 matrix of the axes. Each cell names the mechanism that handles that pair.
 | Comeback | Time | absence ≥ 4 days; first task 3/5/10/20 min | `comeback.py:41-55` | [TRACED] |
 | Proactive limits | Time | daily cap 1/3/5; ≥ 2 h apart; sleep 23:00–07:00; dismissed family rests 3 days | `proactive.py:35-46` | [TRACED] |
 | Observed capacity | Time | EWMA α 0.5; R < 0.60 under capacity, < 0.85 at risk | `capacity.py` | [TRACED]; **no UI uses it** |
-| Minors | Load | CGPA floors 7.0 / 6.5 / 6.0 / 8.5; backlog limits | `kb/minors.json` (PLACEHOLDER) | [TRACED] |
+| Minors | Load | CGPA 8.0 or higher, the only rule, for every programme (5 Dec 2026; the file's own floors, backlog limits and prerequisites are no longer read). The tab shows only between semester 4 and 5. Goal fit as a percentage, F-041 over the programme's courses | `pathways.py`; programmes from `kb/minors.json` (PLACEHOLDER) | [TRACED] |
 
 ---
 
@@ -494,7 +494,7 @@ Each skip says: *"Passed the skill check (3 of 3). The next module's check confi
 | Second goal at share 0.9 | `BAD_SHARE`: "the other goals' shares add up to 0.9; at most 0.8, so the primary goal keeps 20%" | shares ≤ 0.8 |
 | Four other goals | `BAD_GOALS`: "at most 3 other goals besides the primary one" | — |
 | Credits over the limit (S4) | verifier rejects → impossible card | none academic (only time options) |
-| Minor without eligibility | Minors tab: "Not eligible yet", each failing rule ("CGPA 7.0 or higher — yours is 6.81") | **no alternative minor suggested**; the buddy can't see minors `[TRACED]` |
+| Minor without eligibility | Minors tab (between semester 4 and 5 only): "Not eligible yet", "CGPA 8.0 or higher — yours is 7.81". The programmes are ordered by goal fit, so the next best is beside it | the buddy can't see minors `[TRACED]` |
 | Hours 0 / date in the past via chat | `ToolError`: "hours must be between 0 and 16", "the date must be after today" | — |
 
 **Multi-goal that is valid** (S1005, SDE primary at 0.7 + AI-ML at 0.3):
@@ -625,7 +625,7 @@ flowchart TD
 | Exam pause | `web/pages/home/index.tsx:517-519` | "Exam time. Roadmap tasks are paused…" |
 | Elective fit | `fit.py:110` | "Covers {p}% of what's left for your goal, mostly through …" |
 | Credits | `verify.py:231`, `mastery.py:315-319` | "2026-odd: 67 credits registered, over the limit of 60" |
-| Overload precheck / minors | `eligibility.py:213-223`, `tabs.tsx` | "Precheck passed. This is not an approval…"; "CGPA 7.0 or higher — yours is 6.81" |
+| Overload precheck / minors | `eligibility.py:213-223`, `tabs.tsx` | "Precheck passed. This is not an approval…"; "CGPA 8.0 or higher — yours is 7.81" |
 | Opportunity fit | `opportunity_fit.py` | "Your readiness is 58%. Act now needs 70%. DSA is at 17% of level 2." |
 | Lighter day | `lighter.py:159` | "A lighter day: "…" and N more move to {date} or later, {freed} min freed today" |
 | Bell messages | `proactive.py` (code picks the trigger; LLM writes ≤ 200 chars; fixed fallback) | "You're {h} h behind and your goal date is at risk. Want me to rework the plan?" |

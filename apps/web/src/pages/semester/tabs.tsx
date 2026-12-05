@@ -9,7 +9,9 @@
  *   planning is open, when it runs this term, and when it keeps the semester within the institute's credit limit.
  *   Each shows the API's precheck (api/eligibility.py): met, not met or unknown per rule. With no overload rule on
  *   file the CGPA and term rules stay unknown, so the precheck never passes; permission is a separate step.
- * - Minors & double majors: each one's rules checked against the record, unknown where the record can't say yet.
+ * - Minors & double majors: shown only between semester 4 and 5, when they are applied for (api/pathways.py). Each
+ *   one's rule, CGPA 8.0 or higher, checked against the record (unknown where it can't say yet), and its goal fit as
+ *   a percentage, from the courses it was worked out from.
  *
  * Every rule and limit carries where it comes from (verified, assumed, placeholder), from the seed files' own notes.
  * No search or filters. While planning is closed everything is read-only.
@@ -18,6 +20,7 @@ import { Check, Plus } from "lucide-react";
 import { formatDate } from "@/lib/dashboard";
 import {
 	clashText,
+	fitPercent,
 	hoursLabel,
 	meetingTimes,
 	provenanceLabel,
@@ -28,12 +31,13 @@ import {
 	type CourseStudy,
 	type CourseTopic,
 	type ElectiveSlot,
+	type Pathway,
 	type PlanCheck,
 	type Provenance,
 	type RuleCheck,
 	type TermCourse,
 } from "@/lib/acads";
-import { TABS, slotLabel, tabContent, tabCount, type Tab } from "@/lib/semester/sections";
+import { slotLabel, tabContent, tabCount, visibleTabs, type Tab } from "@/lib/semester/sections";
 
 function Times({ sessions }: { sessions: ClassSession[] }) {
 	return <span>{sessions.length ? meetingTimes(sessions).join(" · ") : "Class times not out yet"}</span>;
@@ -308,26 +312,41 @@ function Overloads({
 
 const PATHWAY = { pass: "You meet the rules", fail: "Not eligible yet", unknown: "Unknown: verify with the office" } as const;
 
+/** Where a programme's goal fit comes from: its own courses, or its department's courses in the catalogue */
+function fitFrom(m: Pathway): string {
+	if (!m.fit_courses.length) return "";
+	const names = m.fit_courses.map((c) => c.name).join(", ");
+	return m.fit_basis === "listed" ? `Fit from its courses: ${names}.` : `Estimated from the ${m.department} courses in the catalogue: ${names}.`;
+}
+
 function Minors({ view }: { view: AcadsView }) {
 	if (!view.minors.length) return <p className="sp-empty-note">No minors or double majors are on file yet.</p>;
+	const closes = view.minors_window.closes;
 	return (
 		<>
-			<p className="sp-note">Each one’s rules, checked against your record today. Unknown means your record can’t say yet: check it with the academic office.</p>
+			<p className="sp-note">
+				Applications are open{closes ? ` until ${formatDate(closes, { day: "numeric", month: "short", year: "numeric" })}` : ""}, before Semester 5 starts. Each needs a CGPA of 8.0 or
+				higher, checked against your record today; unknown means your record can’t say yet, so check it with the academic office. Best goal fit first.
+			</p>
 			{view.minors.map((m) => (
 				<article key={m.id} className="sp-card">
 					<div className="sp-card-main">
 						<small>
 							<b>{m.kind === "minor" ? "Minor" : "Double major"}</b> · {m.department}
 							{m.credits ? ` · ${m.credits} credits` : ""}
-							{m.apply_in_semester ? ` · apply in Semester ${m.apply_in_semester}` : ""}
 						</small>
 						<h3>{m.name}</h3>
 						<div className="sp-tags">
 							<span className={m.status === "pass" ? "sp-chosen" : m.status === "fail" ? "sp-clash" : "sp-unknown"}>{PATHWAY[m.status]}</span>
-							{m.window && <span>Applications {m.window}</span>}
+							<span className={m.fit.band === "HIGH" || m.fit.band === "MEDIUM" ? "sp-goal" : m.fit.band === "INSUFFICIENT_DATA" ? "sp-unknown" : undefined} title={m.fit.why}>
+								{fitPercent(m.fit)}
+							</span>
 							<Source source={m.source} />
 						</div>
 						{m.description && <p className="sp-note">{m.description}</p>}
+						<p className="sp-note">
+							{m.fit.why} {fitFrom(m)}
+						</p>
 						<Rules rules={m.rules} />
 					</div>
 				</article>
@@ -362,7 +381,7 @@ export default function SemesterTabs({
 	return (
 		<section className="sp-semester" aria-label="This semester">
 			<div className="sp-tabs" role="tablist" aria-label="Semester sections">
-				{TABS.map(([key, label]) => (
+				{visibleTabs(view).map(([key, label]) => (
 					<button key={key} type="button" role="tab" id={`sp-tab-${key}`} aria-selected={tab === key} aria-pressed={tab === key} aria-controls="sp-tab-panel" onClick={() => changeTab(key)}>
 						{label}
 						<span className="sp-tab-count">{tabCount(view, key)}</span>

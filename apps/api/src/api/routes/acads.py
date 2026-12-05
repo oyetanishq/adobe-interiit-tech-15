@@ -1,5 +1,6 @@
 """Acads (docs/fork-redesign, Phase 5): this term's courses, its elective slots and every elective, and the
-minors and double majors with whether the student meets their rules today.
+minors and double majors with whether the student meets their rule today, their goal fit, and when they are applied
+for (api/pathways.py: between semester 4 and 5, CGPA 8.0 or higher).
 
 Courses come from the catalogue and the student's record, with the electives the student picked for their
 roadmap (learner_settings.elective_choices). A slot the record already fills is "registered" and fixed: only an
@@ -21,7 +22,7 @@ from typing import Any
 from fastapi import APIRouter, HTTPException, status
 from pydantic import BaseModel
 
-from api import course_insights, eligibility, engine, fit, planning_window, semester, tools
+from api import course_insights, eligibility, engine, fit, pathways, planning_window, semester, tools
 from api.db import Db
 from api.engine import kb
 from api.profiles import load_profile
@@ -258,7 +259,12 @@ def _view(db: Db, uid: int, for_term: Term | None = None) -> dict[str, Any]:
             "this_term": this_term,
             "all": [option_row(o) for o in sorted(options, key=lambda o: (min(kb().courses[x].semester for x in o.slots if x in kb().courses), o.course_id))],
         },
-        "minors": [_minor(m, record, profile) for m in kb().minors],
+        # minors and double majors: applied for between semester 4 and 5 only (api/pathways.py), best goal fit first
+        "minors": sorted(
+            (pathways.card(kb(), m, record, fit.programme_fit(pathways.courses_of(kb(), m)[0], s["goal_variant_id"], skills)) for m in kb().minors),
+            key=lambda m: (m["fit"]["score"] is None, -(m["fit"]["score"] or 0), m["name"]),
+        ),
+        "minors_window": pathways.window(kb(), engine.engine_profile(db, uid), today),
         "placeholder": {
             "open_electives": any(m.get("placeholder") for m in kb().course_meta.values()),
             "minors": bool(kb().minors),
@@ -360,63 +366,6 @@ def course_semesters(course_id: str) -> list[int] | None:
     if c.kind == "option":
         return sorted({kb().courses[x].semester for x in c.slots if x in kb().courses}) or None
     return [c.semester]
-
-
-def _minor(m: dict[str, Any], record: dict[str, Any], profile: dict[str, Any]) -> dict[str, Any]:
-    """A minor or double major with each of its rules checked against the record today: met (True), not met (False)
-    or unknown (None, when the record can't say yet). Eligible only when every rule is met (api/eligibility.py)."""
-    cgpa = record.get("cgpa")
-    active = len(record.get("active_backlogs") or [])
-    ungraded = record.get("ungraded") or 0  # past courses with no grade: one of them could still be a fail
-    missing = f"{ungraded} past course{'s' if ungraded != 1 else ''} with no grade yet"
-    sem = profile["current_semester"]
-    rules: list[dict[str, Any]] = []
-    if m.get("cgpa_min") is not None:
-        floor = m["cgpa_min"]
-        rules.append({
-            "label": f"CGPA {floor:.1f} or higher",
-            "pass": None if cgpa is None else cgpa >= floor,
-            "detail": f"yours is {cgpa:.2f}" if cgpa is not None else f"no CGPA yet: {eligibility.OFFICE}",
-        })
-    if m.get("max_active_backlogs") is not None:
-        n = m["max_active_backlogs"]
-        ok = False if active > n else True if not ungraded else None
-        rules.append({
-            "label": "No active backlogs" if n == 0 else f"At most {n} active backlog{'s' if n > 1 else ''}",
-            "pass": ok,
-            "detail": f"you have {active}" + (f"; {missing}" if ok is None else ""),
-        })
-    if m.get("no_backlogs_ever"):
-        total = len(record.get("total_backlogs") or [])
-        ok = False if total else True if not ungraded else None
-        rules.append({"label": "Never failed a course", "pass": ok, "detail": f"{total} so far" if total else "none so far" + (f"; {missing}" if ok is None else "")})
-    for cid in m.get("prerequisites", []):
-        c = kb().courses.get(cid)
-        ok, detail = eligibility.course_passed(record, cid, course_semesters(cid), sem)
-        rules.append({"label": f"Passed {c.name if c else cid} ({cid})", "pass": ok, "detail": detail})
-    for r in rules:
-        r["met"] = r["pass"] is True  # older readers: met only when verified
-    window = m.get("apply_in_semester")
-    when = None
-    if window:
-        when = "open now" if sem == window else "passed" if sem > window else f"in semester {window}"
-    source = eligibility.provenance(kb().sources.get("minors"), m.get("source"), meta={**kb().source_meta.get("minors", {}), **m})
-    result = eligibility.gate(eligibility.all_of(r["pass"] for r in rules), source)  # a stale rule never makes you eligible
-    return {
-        "id": m["id"],
-        "kind": m.get("kind", "minor"),
-        "name": m["name"],
-        "department": m.get("department", ""),
-        "description": m.get("description", ""),
-        "credits": m.get("credits"),
-        "apply_in_semester": window,
-        "window": when,
-        "rules": rules,
-        # True only when every rule is met; None when any is unknown and none fails
-        "eligible": result,
-        "status": eligibility.verdict(result),
-        "source": source,
-    }
 
 
 class SectionIn(BaseModel):

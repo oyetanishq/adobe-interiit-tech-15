@@ -20,6 +20,11 @@ Goal fit (F-041, weighted by the remaining gap)
     is in skills no course in the catalogue maps (data/kb/course_topics.csv). Otherwise the skills the
     catalogue never maps are left out of both sums and reported as `missing_weight`.
 
+    A minor or double major (programme_fit) takes its courses together, each topic at its highest level, and is
+    scored over the whole goal: the skills the catalogue never maps stay in the sums with s_ek = 0, so the score is a
+    lower bound, and the why gives their share. Otherwise most goals (36-75% of an SDE goal's weight is unmapped)
+    would leave every programme unscored.
+
 Workload (F-042)
     h_j  weekly independent hours of course j, an estimate from its L-T-P: 2 per lecture hour and 1 per tutorial
          hour (labs are done in class). It is the catalogue's own credit rule, credits = 3L + 2T + P, less the
@@ -227,6 +232,36 @@ def course_fit(course_id: str, variant_id: str | None, skills: list[Skill]) -> d
     covered = kb().course_topics.get(course_id, {})
     needed = _needed_by_skill(variant_id) if variant_id and variant_id in kb().variants else {}
     return elective_fit(skills, coverage(covered, needed), bool(covered))
+
+
+def programme_fit(course_ids: Iterable[str], variant_id: str | None, skills: list[Skill]) -> dict[str, Any]:
+    """F-041 for a minor or double major (api/pathways.py): its courses taken together, each topic at the highest level
+    any of them teaches it. Unlike one elective it is scored over the whole goal even when the catalogue maps few of the
+    goal's skills: a skill no course on file teaches counts as not covered (a lower bound), and the why says how much
+    of the goal that is. Unscored only with no goal or no course with a syllabus."""
+    from api.engine import kb
+
+    if not skills:
+        return _result(None, "INSUFFICIENT_DATA", 1.0, [], "Set a goal on your roadmap to see how this fits it.")
+    covered: dict[str, int] = {}
+    for cid in course_ids:
+        for t, lvl in kb().course_topics.get(cid, {}).items():
+            covered[t] = max(covered.get(t, 0), lvl)
+    if not covered:
+        return _result(None, "INSUFFICIENT_DATA", 1.0, [], "None of its courses has a syllabus in the catalogue yet, so its fit to your goal can't be worked out.")
+    missing = sum(k.weight for k in skills if not k.mapped)
+    needed = _needed_by_skill(variant_id) if variant_id and variant_id in kb().variants else {}
+    out = gap_weighted([Skill(k.skill_id, k.name, k.weight, k.gap) for k in skills], coverage(covered, needed))
+    top = out["contributions"][:2]
+    if out["left"] <= 0:
+        why = "You've already shown every skill of your goal."
+    elif not top:
+        why = "Its courses don't teach the skills your goal still needs."
+    else:
+        why = f"Covers {round(100 * out['score'])}% of what's left for your goal, mostly through {_join([c['name'] for c in top])}."
+    if missing > 0 and out["left"] > 0:
+        why += f" {round(100 * missing)}% of your goal is in skills no course on file teaches, counted as not covered."
+    return _result(out["score"], band(out["score"]), missing, out["contributions"], why)
 
 
 def student_skills(db: Any, user_id: int, variant_id: str | None) -> list[Skill]:

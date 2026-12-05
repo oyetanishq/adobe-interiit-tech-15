@@ -1,5 +1,5 @@
 """Three-valued eligibility (api/eligibility.py, routes/acads.py): met, not met or unknown, and unknown is never
-approval. Minors and double majors from the seed (placeholder rules), overloads, and timetable clashes."""
+approval. Minors and double majors (one rule, CGPA 8.0 or higher: api/pathways.py), overloads, and timetable clashes."""
 
 from itertools import product
 
@@ -7,6 +7,7 @@ import pytest
 
 from api import eligibility as el
 from api.engine import kb
+from api import pathways
 from api.routes import acads
 
 T, F, U = True, False, None
@@ -99,46 +100,39 @@ def sem2(grade="A"):
 SEM3 = [line("CH3-01", "A", "passed")]
 
 
+def card(m, rec):
+    return pathways.card(kb(), m, rec, None)
+
+
 @pytest.mark.parametrize("minor", sorted(MINORS))
 def test_each_minor_true_false_unknown(minor):
     m = MINORS[minor]
-    profile = {"current_semester": 5}
-    good = acads._minor(m, record([], sem2(), SEM3, cgpa=9.0), profile)
+    good = card(m, record([], sem2(), SEM3, cgpa=9.0))
     assert good["eligible"] is True and good["status"] == "pass"
     assert good["source"]["label"] == "placeholder"
 
-    bad = acads._minor(m, record([], sem2(), SEM3, cgpa=m["cgpa_min"] - 1, active=m["max_active_backlogs"] + 1), profile)
+    bad = card(m, record([], sem2(), SEM3, cgpa=7.9))
     assert bad["eligible"] is False and bad["status"] == "fail"
 
-    unknown = acads._minor(m, record([], sem2(), SEM3, cgpa=None), profile)
+    unknown = card(m, record([], sem2(), SEM3, cgpa=None))
     assert unknown["eligible"] is None and unknown["status"] == "unknown"
     cgpa = rule(unknown, "CGPA")
     assert cgpa["pass"] is None and cgpa["met"] is False and "academic office" in cgpa["detail"]
 
 
-def test_missing_cgpa_is_unknown_but_a_failing_rule_still_fails():
-    m = MINORS["minor-cse"]
-    v = acads._minor(m, record([], sem2("F"), cgpa=None), {"current_semester": 5})
-    assert rule(v, "CGPA")["pass"] is None
-    assert rule(v, "Passed")["pass"] is False
-    assert v["eligible"] is False
+@pytest.mark.parametrize(("cgpa", "want"), [(7.99, False), (8.0, True), (8.01, True)])
+def test_cgpa_just_under_at_and_above_eight(cgpa, want):
+    for m in MINORS.values():
+        v = card(m, record([], sem2(), cgpa=cgpa))
+        assert [r["label"] for r in v["rules"]] == ["CGPA 8.0 or higher"]
+        assert rule(v, "CGPA")["pass"] is want and v["eligible"] is want
 
 
-@pytest.mark.parametrize(("cgpa", "want"), [(6.99, False), (7.0, True), (7.01, True)])
-def test_cgpa_just_under_at_and_above_the_floor(cgpa, want):
-    v = acads._minor(MINORS["minor-cse"], record([], sem2(), cgpa=cgpa), {"current_semester": 5})
-    assert rule(v, "CGPA")["pass"] is want
-    assert v["eligible"] is want
-
-
-def test_missing_grades_leave_backlog_rules_unknown():
-    m = MINORS["dm-mnc"]
-    v = acads._minor(m, record([], sem2(), SEM3, cgpa=9.0, ungraded=1), {"current_semester": 3})
-    assert rule(v, "No active backlogs")["pass"] is None
-    assert rule(v, "Never failed")["pass"] is None
-    assert v["eligible"] is None
-    failed_once = acads._minor(m, record([], sem2(), SEM3, cgpa=9.0, total=1, ungraded=1), {"current_semester": 3})
-    assert rule(failed_once, "Never failed")["pass"] is False and failed_once["eligible"] is False
+def test_the_cgpa_is_the_only_rule():
+    """Backlogs, a failed course and missing grades no longer matter: a CGPA of 8.0 or higher is enough (api/pathways.py)."""
+    for m in MINORS.values():
+        v = card(m, record([], sem2("F"), cgpa=8.5, active=2, total=3, ungraded=1))
+        assert v["eligible"] is True and len(v["rules"]) == 1
 
 
 # ---------------------------------------------------------------- overloads

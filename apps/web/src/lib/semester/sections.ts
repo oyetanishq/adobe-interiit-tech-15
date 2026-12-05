@@ -1,7 +1,7 @@
 /**
  * What each of Semester Planning's tabs holds (pages/semester/tabs.tsx): the compulsory courses, the open and the
  * departmental elective slots (Flexi core counts as departmental), the overloads (active backlogs), and the minors
- * and double majors.
+ * and double majors (shown only between semester 4 and 5).
  */
 import type { AcadsView, ClassSession, ElectiveSlot } from "@/lib/acads";
 
@@ -13,6 +13,12 @@ export const TABS = [
 	["minors", "Minors & double majors"],
 ] as const;
 export type Tab = (typeof TABS)[number][0];
+
+/** The tabs this view shows: minors and double majors only while they are applied for, between semester 4 and 5
+ * (api/pathways.py) */
+export function visibleTabs(view: AcadsView) {
+	return TABS.filter(([key]) => key !== "minors" || view.minors_window?.open);
+}
 
 const isOpen = (type: string) => /open/i.test(type);
 

@@ -195,13 +195,29 @@ export interface Pathway {
 	department: string;
 	description: string;
 	credits: number | null;
-	apply_in_semester: number | null;
-	window: string | null; // "open now", "passed", "in semester 4"
+	/** One rule for every programme: CGPA 8.0 or higher (api/pathways.py) */
 	rules: RuleCheck[];
-	/** true only when every rule is met; null when one is unknown and none fails */
+	/** true only when the rule is met; null when the record can't say */
 	eligible: boolean | null;
 	status: "pass" | "fail" | "unknown";
 	source: Provenance;
+	/** Goal fit of its courses taken together (api/fit.programme_fit) */
+	fit: GoalFit;
+	/** The courses the fit was worked out from: the programme's own list ("listed") or its department's courses in the
+	 * catalogue ("department"), an estimate */
+	fit_courses: { course_id: string; name: string }[];
+	fit_basis: "listed" | "department";
+}
+
+/** When minors and double majors are applied for: from the day after semester 4's end-sem exams to the day before
+ * semester 5's teaching starts, both days included (api/pathways.py). The tab shows only while it is open. */
+export interface MinorsWindow {
+	open: boolean;
+	state: "open" | "not yet" | "passed" | "unknown";
+	opens: string | null;
+	closes: string | null;
+	days_left?: number;
+	days_until?: number;
 }
 
 /** May a backlog be taken again as an overload: a precheck, never approval. UNKNOWN while a rule is missing */
@@ -263,6 +279,7 @@ export interface AcadsView {
 	courses: TermCourse[];
 	electives: { this_term: ElectiveSlot[]; all: ElectiveOption[] };
 	minors: Pathway[];
+	minors_window: MinorsWindow;
 	placeholder: { open_electives: boolean; minors: boolean; timetable: boolean };
 	provenance: Record<"credit_limit" | "minors" | "timetable" | "open_electives" | "grades" | "overload", Provenance>;
 }
@@ -302,6 +319,11 @@ export const acadsApi = {
 /** "High fit", "Not enough course data", … for a fit band */
 export function fitLabel(fit: GoalFit): string {
 	return { HIGH: "High fit", MEDIUM: "Medium fit", LOW: "Low fit", INSUFFICIENT_DATA: "Fit unknown" }[fit.band];
+}
+
+/** "62% goal fit", or "Fit unknown" when it can't be scored */
+export function fitPercent(fit: GoalFit): string {
+	return fit.score === null ? "Fit unknown" : `${Math.round(100 * fit.score)}% goal fit`;
 }
 
 /** "Placeholder data", "Assumed rule", … for the tag beside a rule or limit */

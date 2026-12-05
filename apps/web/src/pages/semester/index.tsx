@@ -18,7 +18,7 @@ import { learnApi } from "@/lib/learn";
 import { dateLabel } from "@/lib/opportunity-view";
 import { academicTerms } from "@/lib/semester/academic";
 import { firstChoice, makeDraft, timetableCourses, toggleCourse, toggleOverload, type Course, type Draft, type Term } from "@/lib/semester/model";
-import { TABS, type Tab } from "@/lib/semester/sections";
+import { visibleTabs, type Tab } from "@/lib/semester/sections";
 import { draftId, useSemesterStore } from "@/lib/semester/storage";
 import { toast } from "@/lib/toast";
 import { useAuthStore } from "@/store/auth";
@@ -147,7 +147,7 @@ function Planner({ userId, name, account, planning, retry }: { userId: number; n
 	const fallback = makeDraft(term);
 	const draft = store.stored.drafts[id] ?? fallback;
 
-	const tab: Tab = TABS.find(([key]) => key === params.get("tab"))?.[0] ?? "courses";
+	const tab: Tab = visibleTabs(view).find(([key]) => key === params.get("tab"))?.[0] ?? "courses";
 	const changeTab = (next: Tab) => {
 		const query = new URLSearchParams(params);
 		if (next === "courses") query.delete("tab");
