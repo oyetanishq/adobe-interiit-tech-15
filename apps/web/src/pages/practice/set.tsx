@@ -8,6 +8,7 @@ import { OptionText } from "@/components/option-text";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router";
 import { Breadcrumb } from "@/components/breadcrumb";
+import { PRACTICE } from "@/lib/crumbs";
 import { Markdown } from "@/components/markdown";
 import { learnApi, passMark, type Question, type SetView } from "@/lib/learn";
 
@@ -73,11 +74,12 @@ export default function SetPage() {
 			<div className="fork-page practice-page">
 				<div className="view-header">
 					<div>
-						<Breadcrumb items={view ? [{ label: view.ref_name, to: "/mastery" }, { label: "Timed sets", to: "/mastery" }, { label: `${view.title}, ${view.minutes} minutes` }] : [{ label: "Timed set" }]} />
+						{/* timed sets start from Mastery's overview */}
+						<Breadcrumb items={[PRACTICE, { label: "Timed sets", to: "/mastery" }, ...(view ? [{ label: view.ref_name }] : [])]} />
 						<h1 className="h1">{view ? view.title : "Loading…"}</h1>
 						{view && (
 							<p className="sub" style={{ margin: "4px 0 8px" }}>
-								{view.finished ? "This set is closed. Its result counts as evidence for your goal." : `A pass is ${view.bar}. Only questions you have never met are in it.`}
+								{view.finished ? "This set is closed. Its result counts as evidence for your goal." : `${view.minutes} minutes. A pass is ${view.bar}. Only questions you have never met are in it.`}
 							</p>
 						)}
 					</div>

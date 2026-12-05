@@ -7,16 +7,16 @@ from __future__ import annotations
 
 import json
 import secrets
-from typing import Any
+from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, HTTPException, Response, UploadFile, status
+from fastapi import APIRouter, HTTPException, Query, Response, UploadFile, status
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel, Field
 
-from api import answers, bank, engine, grader, llm, question_levels, stories
+from api import answers, bank, engine, grader, library, llm, question_levels, stories
 from api.db import Db, redis_client
 from api.engine import kb
-from api.mastery import required_levels, student_state
+from api.mastery import STATE_LABEL, required_levels, student_state
 from api.roadmap.state import clamp_minutes
 from api.security import CurrentStudent
 
@@ -24,10 +24,10 @@ router = APIRouter(prefix="/api/me", tags=["practice"])
 
 
 def names(topic_id: str, skill_id: str | None = None) -> dict[str, str]:
-    """The topic's and its skill's names, for the breadcrumb at the top of the practice pages."""
+    """The topic's and its skill's names, and the skill's id, for the trail at the top of the practice pages."""
     t = kb().topics.get(topic_id)
     skill = t.skill_id if t else (skill_id or "")
-    return {"topic_name": t.name if t else topic_id, "skill_name": kb().skills.get(skill, skill)}
+    return {"topic_name": t.name if t else topic_id, "skill_id": skill, "skill_name": kb().skills.get(skill, skill)}
 
 QUIZ_TTL = 24 * 3600
 # "Session length" from onboarding's practice settings sets how many questions a quiz asks
@@ -80,9 +80,101 @@ def topic(topic_id: str, user: CurrentStudent, db: Db) -> dict[str, Any]:
     return {
         "topic_id": topic_id,
         "name": t.name,
+        "skill_id": t.skill_id,
         "skill": kb().skills.get(t.skill_id),
         "mcq_count": len(bank.topic_questions(topic_id, "mcq")),
         "items": items,
+    }
+
+
+# ---------------------------------------------------------------- the Practice page: every question
+
+
+Many = Annotated[list[str], Query()]
+
+
+@router.get("/practice/library")
+def practice_library(
+    user: CurrentStudent,
+    db: Db,
+    q: Annotated[str, Query(max_length=200)] = "",
+    scope: Literal["goal", "all"] = "goal",
+    kind: Many = [],  # noqa: B006 - FastAPI copies a list default per request
+    software: Many = [],  # noqa: B006
+    language: Many = [],  # noqa: B006
+    level: Annotated[list[int], Query()] = [],  # noqa: B006
+    mine: Many = [],  # noqa: B006
+    skill: Many = [],  # noqa: B006
+    topic: Many = [],  # noqa: B006
+    sort: Literal["course", "recent"] = "course",
+    offset: Annotated[int, Query(ge=0)] = 0,
+    limit: Annotated[int, Query(ge=1, le=library.MAX_LIMIT)] = library.LIMIT,
+) -> dict[str, Any]:
+    """Every question in the bank, searched and filtered (docs/practice-library.md, section 4.1). "My goal" keeps the
+    goal's topics; a student with no goal yet sees all. Each facet's counts apply every filter but its own."""
+    uid = user["id"]
+    variant = engine.settings_row(db, uid)["goal_variant_id"]
+    goal = frozenset(required_levels(variant)) if variant else None
+    applied = scope if goal is not None else "all"
+    filters = library.Filters(
+        q=q,
+        goal=goal if applied == "goal" else None,
+        kind=frozenset(kind),
+        software=frozenset(software),
+        language=frozenset(language),
+        level=frozenset(level),
+        mine=frozenset(mine),
+        skill=frozenset(skill),
+        topic=frozenset(topic),
+    )
+    done = library.mine(db, uid)
+    rows = library.index()
+    hits, counts = library.search(rows, filters, done)
+    # the same counts over every topic, before scope, search and filters: the most each choice can ever show, so the
+    # page gives each count a slot that wide and no filter button moves while the counts change
+    _, most = library.search(rows, library.Filters(), done)
+    if sort == "recent":
+        hits = library.recent(hits, done)
+    page = hits[offset : offset + limit]
+    sealed = library.sealed(db, uid) if any(r.kind == "mcq" and r.id in done for r in page) else set()
+
+    def action(r: library.Row) -> str:
+        """What the row's button does: open the item, review a met MCQ, wait for a check to end, or nothing yet."""
+        if r.kind != "mcq":
+            return "open"
+        if r.id not in done:
+            return "check"
+        return "sealed" if r.id in sealed else "review"
+
+    # each topic on the page: where it stands and how many of its quiz questions are new (its header)
+    state = student_state(db, uid) if page else None
+    today = engine.today_for(db, uid)
+    topics: dict[str, dict[str, Any]] = {}
+    for tid in dict.fromkeys(r.topic_id for r in page):
+        ts = state.topics.get(tid) if state else None
+        now = "refresh" if ts is not None and ts.needs_refresh(today) else state.status(tid) if state else "unknown"
+        mcqs = bank.topic_questions(tid, "mcq")
+        topics[tid] = {"state": now, "state_label": STATE_LABEL[now], "mcq": len(mcqs), "mcq_new": sum(1 for x in mcqs if x.id not in done)}
+
+    names = {r.skill_id: r.skill_name for r in rows} | {r.topic_id: r.topic_name for r in rows}
+    menu = lambda facet: sorted(  # noqa: E731
+        ({"id": k, "name": names.get(k, k), "count": n} for k, n in counts[facet].items() if n or k in getattr(filters, facet)),
+        key=lambda x: x["name"].lower(),
+    )
+    return {
+        "total": len(hits),
+        "offset": offset,
+        "limit": limit,
+        "scope": applied,
+        "has_goal": goal is not None,
+        "items": [{**r.public(), "in_goal": goal is not None and r.topic_id in goal, "mine": (done.get(r.id) or library.Mine()).public(), "action": action(r)} for r in page],
+        "topics": topics,
+        "facets": {
+            **{facet: {str(k): n for k, n in counts[facet].items()} for facet in ("kind", "software", "language", "level", "mine")},
+            "skill": menu("skill"),
+            "topic": menu("topic"),
+        },
+        "most": {facet: {str(k): n for k, n in most[facet].items()} for facet in ("kind", "software", "language", "level", "mine")},
     }
 
 
@@ -179,8 +271,42 @@ def _question(qid: str) -> bank.Question:
     return q
 
 
+MCQ_UNMET = "This question comes up in a check first, so your first answer can count"
+MCQ_SEALED = "This question is part of a check or timed set you haven't finished: its answer shows when that ends"
+
+
+def _met_mcq(db: Db, uid: int, qid: str) -> bank.Question:
+    """A multiple-choice question the student may review or answer again: one they have met (answered, or seen as a
+    worked example), outside a check or timed set still running. Any other MCQ is asked only in a check, where a first
+    answer counts (docs/practice-library.md, section 2)."""
+    q = bank.get(qid)
+    if q is None or q.kind != "mcq":
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Unknown question")
+    if qid not in answers.met(db, uid):
+        raise HTTPException(status.HTTP_409_CONFLICT, MCQ_UNMET)
+    if qid in library.sealed(db, uid):
+        raise HTTPException(status.HTTP_409_CONFLICT, MCQ_SEALED)
+    return q
+
+
+def _mcq_review(db: Db, uid: int, q: bank.Question) -> dict[str, Any]:
+    """The student's answers to an MCQ they have met, the right option and the explanation."""
+    rows = db.execute("SELECT id, answer, correct, at FROM attempts WHERE user_id = %s AND question_id = %s AND kind = 'mcq' ORDER BY id", (uid, q.id)).fetchall()
+    counted = {a["id"]: a["counted"] for a in answers.all_answers(db, uid) if a["question_id"] == q.id}
+    return {
+        "answers": [{"option_id": r["answer"], "correct": bool(r["correct"]), "counted": counted.get(r["id"], False), "at": r["at"]} for r in rows],
+        "correct_option_id": q.answer,
+        "explanation": q.explanation,
+        "example": q.id in answers.examples(db, uid),
+    }
+
+
 @router.get("/questions/{qid}")
 def question(qid: str, user: CurrentStudent, db: Db) -> dict[str, Any]:
+    found = bank.get(qid)
+    if found is not None and found.kind == "mcq":  # only one the student has met, to review it
+        q = _met_mcq(db, user["id"], qid)
+        return engine.to_json({**bank.public(q), **names(q.topic_id, q.skill_id), "grader": None, "attempts": [], "review": _mcq_review(db, user["id"], q)})
     q = _question(qid)
     out = {**bank.public(q), **names(q.topic_id, q.skill_id)}
     out["grader"] = None
@@ -208,6 +334,23 @@ def question(qid: str, user: CurrentStudent, db: Db) -> dict[str, Any]:
     if q.story and q.kind == "practical":  # a SQL story chapter: its hints revealed so far (more on request)
         out["story_hints"] = stories.hint_state(q, len(_hint_times(db, user["id"], [qid]).get(qid, [])))
     return out
+
+
+class McqAgain(BaseModel):
+    option_id: str
+    response_ms: int | None = Field(default=None, ge=0)
+
+
+@router.post("/questions/{qid}/mcq")
+def answer_mcq_again(qid: str, body: McqAgain, user: CurrentStudent, db: Db) -> dict[str, Any]:
+    """Answer a met MCQ again from the Practice page. It is a repeat (or a worked example), so it is saved as
+    practice and never counts; the answer and explanation come back at once."""
+    uid = user["id"]
+    q = _met_mcq(db, uid, qid)
+    if body.option_id not in {o["id"] for o in q.options}:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Not an option of this question")
+    graded = answers.save_mcq(db, uid, q, body.option_id, "practice", engine.engine_now(db, uid), body.response_ms)
+    return {**graded, "review": engine.to_json(_mcq_review(db, uid, q))}
 
 
 @router.post("/questions/{qid}/hint")

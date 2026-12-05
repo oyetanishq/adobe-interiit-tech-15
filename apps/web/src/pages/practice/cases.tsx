@@ -6,6 +6,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { Breadcrumb } from "@/components/breadcrumb";
+import { PRACTICE } from "@/lib/crumbs";
 import { Note } from "@/components/work-ui";
 import { learnApi, type StoryCase } from "@/lib/learn";
 
@@ -25,7 +26,7 @@ export default function CasesPage() {
 			<div className="fork-page practice-page">
 				<div className="view-header">
 					<div>
-						<Breadcrumb items={[{ label: "Practice", to: "/mastery" }, { label: "SQL cases" }]} />
+						<Breadcrumb items={[PRACTICE, { label: "SQL cases" }]} />
 						<h1 className="h1">SQL cases</h1>
 						<p className="sub" style={{ margin: "4px 0 8px" }}>
 							Each case is an investigation told in nine case files, played in its own case room. Every file is one SQL query on the case's records; solve it and it pins the next clue

@@ -3,14 +3,15 @@
  * code, SQL or a notebook in the editor; other practicals by upload (graded in the grader); or a written answer.
  */
 import { createContext, lazy, Suspense, useCallback, useContext, useEffect, useRef, useState } from "react";
-import { Link, useParams, useSearchParams } from "react-router";
+import { Link, useLocation, useParams, useSearchParams } from "react-router";
 import { Breadcrumb } from "@/components/breadcrumb";
-import { topicCrumbs } from "@/lib/crumbs";
+import { ITEM_LABEL, PRACTICE, topicCrumbs, type Crumb } from "@/lib/crumbs";
 import { Download, FolderOpen, Play, RotateCcw, Send, Upload } from "lucide-react";
 import { Markdown } from "@/components/markdown";
+import { OptionText } from "@/components/option-text";
 import { NotebookCells } from "@/components/notebook-cells";
 import { Box, Note, Tag, type Tone } from "@/components/work-ui";
-import { learnApi, passMark, type AttemptView, type Language, type QuestionDetail, type SqlDataset, type SqlTable, type StoryCase, type StoryHelp, type StoryHints, type WrittenGrade } from "@/lib/learn";
+import { learnApi, passMark, type AttemptView, type Graded, type Language, type McqReview, type QuestionDetail, type SqlDataset, type SqlTable, type StoryCase, type StoryHelp, type StoryHints, type WrittenGrade } from "@/lib/learn";
 import { useGraderAttempt } from "@/lib/attempt";
 import { fromIpynb, toIpynb } from "@/lib/notebook";
 import { useTypingSignals } from "@/lib/typing";
@@ -26,7 +27,6 @@ const EDITOR_TASKS = new Set(["code", "sql", "notebook"]);
 
 
 
-const EYEBROW: Record<string, string> = { code: "Coding", sql: "SQL", notebook: "Notebook" };
 
 /** A hands-on task: code, SQL or a notebook in the editor; other practicals by upload (graded in the grader); or a written answer. */
 export default function QuestionPage() {
@@ -35,6 +35,9 @@ export default function QuestionPage() {
 	const set = params.get("set"); // opened from a timed set: the way back leads there
 	const interview = params.get("interview"); // opened from a mock interview's hands-on question: back to it
 	const check = params.get("check") ? Number(params.get("check")) : null; // opened from a check (its "do" rung)
+	// opened from the Practice page: the way back keeps its filters
+	const from = (useLocation().state as { from?: string } | null)?.from;
+	const fromPractice = from?.startsWith("/practice") && !from.startsWith("/practice/") ? from : null;
 	const [q, setQ] = useState<QuestionDetail | null>(null);
 	const [error, setError] = useState<string | null>(null);
 	const [loadedCase, setLoadedCase] = useState<StoryCase | null>(null);
@@ -59,43 +62,46 @@ export default function QuestionPage() {
 	const storyCase = loadedCase && loadedCase.case_id === caseId ? loadedCase : null;
 
 	const editorTask = q ? EDITOR_TASKS.has(q.software) : false;
-	const eyebrow = q ? (EYEBROW[q.software] ?? q.software.toUpperCase()) : "Hands-on task";
+	const item: Crumb = { label: q ? (ITEM_LABEL[q.software] ?? q.software) : "" };
+	// Practice / skill / topic / the item, or the set, interview, check or SQL case it was opened from (lib/crumbs.ts)
+	const trail: Crumb[] = !q
+		? [PRACTICE]
+		: interview
+			? [{ label: "Interview Studio", to: "/interview-studio" }, { label: "Interview", to: `/interview-studio/${encodeURIComponent(interview)}` }, ...topicCrumbs(q).slice(1), item]
+			: set
+				? [PRACTICE, { label: "Timed set", to: `/practice/set/${encodeURIComponent(set)}` }, ...topicCrumbs(q).slice(1), item]
+				: check
+					? [...topicCrumbs(q), { label: "Check", to: `/check/${check}` }, item]
+					: q.story
+						? [PRACTICE, { label: "SQL cases", to: "/practice/cases" }, { label: q.story.case_title, to: `/practice/cases/${encodeURIComponent(q.story.case_id)}` }, item]
+						: [...topicCrumbs(q), item];
+	const sub = q ? [q.title.split(" · ").slice(1).join(" · "), q.difficulty ? `Difficulty: ${q.difficulty}` : ""].filter(Boolean).join(". ") : "";
 	return (
 		<div className="fork-container">
 			<div className="fork-page practice-page">
 				<div className="view-header">
 					<div>
-						<Breadcrumb
-							items={
-								q
-									? [
-											...(set ? [{ label: "Timed set", to: `/practice/set/${encodeURIComponent(set)}` }] : []),
-											...(interview ? [{ label: "Interview", to: `/interview-studio/${encodeURIComponent(interview)}` }] : []),
-											...topicCrumbs(q.skill_name, q.topic_name, q.topic_id),
-											{ label: `${eyebrow}${q.difficulty ? ` · ${q.difficulty}` : ""}` },
-										]
-									: [{ label: "Hands-on task" }]
-							}
-						/>
+						<Breadcrumb items={trail} />
 						<h1 className="h1 work-title">{q ? q.title.split(" · ")[0] : "Loading…"}</h1>
-						{q && q.title.includes(" · ") && (
+						{sub && (
 							<p className="sub" style={{ margin: "4px 0 8px" }}>
-								{q.title.split(" · ").slice(1).join(" · ")}
+								{sub}
 							</p>
 						)}
 					</div>
 					<Link
-						to={check ? `/check/${check}` : set ? `/practice/set/${encodeURIComponent(set)}` : interview ? `/interview-studio/${encodeURIComponent(interview)}` : caseId ? `/practice/cases/${encodeURIComponent(caseId)}` : "/journey"}
+						to={check ? `/check/${check}` : set ? `/practice/set/${encodeURIComponent(set)}` : interview ? `/interview-studio/${encodeURIComponent(interview)}` : fromPractice ? fromPractice : caseId ? `/practice/cases/${encodeURIComponent(caseId)}` : q?.kind === "mcq" ? "/practice" : "/journey"}
 						className="btn ghost sm"
 					>
-						{check ? "Back to the check" : set ? "Back to the timed set" : interview ? "Back to the interview" : caseId ? "Back to the case room" : "Back to My Journey"} <span className="arrow">↗</span>
+						{check ? "Back to the check" : set ? "Back to the timed set" : interview ? "Back to the interview" : fromPractice || q?.kind === "mcq" ? "Back to Practice" : caseId ? "Back to the case room" : "Back to My Journey"} <span className="arrow">↗</span>
 					</Link>
 				</div>
 				{error && <Note alert>{error}</Note>}
 				{check && <Note>Part of a check: your next full submit is its answer. Run it in the editor as often as you like first.</Note>}
 				{interview && <Note>Part of a mock interview: submit it here, then go back to the interview’s tab and press “I’ve submitted it”. The best submission stands.</Note>}
 				{q?.story && <StoryStrip q={q} storyCase={storyCase} hints={hints?.id === q.id ? hints.hints : null} onHints={(h) => setHints({ id: q.id, hints: h })} />}
-				{q && (
+				{q?.kind === "mcq" && q.review && <McqReviewCard q={q} review={q.review} />}
+				{q && q.kind !== "mcq" && (
 					<StoryContext.Provider value={loadCase}>
 					<CheckContext.Provider value={check}>
 					<div className={`work-grid ${editorTask ? "is-editor" : ""}`}>
@@ -785,5 +791,125 @@ function WrittenBox({ q }: { q: QuestionDetail }) {
 				</Box>
 			)}
 		</>
+	);
+}
+
+/**
+ * A quiz question the student has met, opened from the Practice page: their answers, the right one and why. They can
+ * answer it again; that is practice and never counts (it is a repeat), so the checks lose nothing.
+ */
+function McqReviewCard({ q, review: first }: { q: QuestionDetail; review: McqReview }) {
+	const [review, setReview] = useState(first);
+	const [again, setAgain] = useState(false);
+	const [picked, setPicked] = useState<string | null>(null);
+	const [result, setResult] = useState<Graded | null>(null);
+	const [busy, setBusy] = useState(false);
+	const [error, setError] = useState<string | null>(null);
+	const shown = useRef(0); // when "Answer again" showed the options, so a rushed pick is marked as one
+
+	const start = () => {
+		setAgain(true);
+		setPicked(null);
+		setResult(null);
+		setError(null);
+		shown.current = performance.now();
+	};
+	const send = async () => {
+		if (!picked) return;
+		setBusy(true);
+		try {
+			const r = await learnApi.answerMcq(q.id, picked, Math.round(performance.now() - shown.current));
+			setResult(r);
+			setReview(r.review);
+			setAgain(false);
+		} catch (e) {
+			setError(e instanceof Error ? e.message : "Couldn’t save the answer");
+		} finally {
+			setBusy(false);
+		}
+	};
+
+	const last = review.answers[review.answers.length - 1];
+	const chosen = result ? picked : (last?.option_id ?? null);
+	const right = chosen === review.correct_option_id;
+	const answered = review.answers.length;
+	return (
+		<div className="work-grid">
+			<Box title="Question" className="work-task">
+				<div className="practice-question work-statement">
+					<Markdown>{q.statement_md}</Markdown>
+				</div>
+				<div role={again ? "radiogroup" : undefined} aria-label={again ? "Answers" : undefined} style={{ marginTop: 14 }}>
+					{q.options.map((o) =>
+						again ? (
+							<button key={o.id} type="button" role="radio" aria-checked={picked === o.id} disabled={busy} className={`question-option ${picked === o.id ? "selected" : ""}`} onClick={() => setPicked(o.id)}>
+								<span className="option-letter">{o.id}</span>
+								<OptionText text={o.text} />
+							</button>
+						) : (
+							<div key={o.id} className={`question-option ${o.id === review.correct_option_id ? "is-right" : o.id === chosen ? "is-wrong" : "is-faded"}`}>
+								<span className="option-letter">{o.id}</span>
+								<OptionText text={o.text} />
+								{o.id === review.correct_option_id ? <small className="practice-review-tag">Right answer</small> : o.id === chosen ? <small className="practice-review-tag">{result ? "Your answer now" : "Your last answer"}</small> : null}
+							</div>
+						),
+					)}
+				</div>
+			</Box>
+			<div className="work-side">
+				<Box title={again ? "Answer again" : result ? (result.correct ? "Right this time" : "Not quite") : "Your answers"}>
+					{again ? (
+						<>
+							<p className="practice-note" style={{ marginTop: 0 }}>
+								Pick an answer. This is practice: you’ve met this question before, so it doesn’t change your mastery.
+							</p>
+							<div className="row" style={{ marginTop: 12 }}>
+								<button type="button" className="btn sm" disabled={!picked || busy} onClick={() => void send()}>
+									{busy ? "Checking…" : "Check"} <span className="arrow">↗</span>
+								</button>
+								<button type="button" className="link" disabled={busy} onClick={() => setAgain(false)}>
+									Cancel
+								</button>
+							</div>
+						</>
+					) : (
+						<>
+							{answered ? (
+								<ul className="lib-answers">
+									{review.answers.map((a, i) => (
+										<li key={i}>
+											<span className={`check ${a.correct ? "is-right" : "is-wrong"}`} aria-hidden>
+												{a.correct ? "✓" : "✗"}
+											</span>
+											{a.option_id}, {a.correct ? "right" : "wrong"}
+											<span className="muted"> · {a.counted ? "counted" : "practice"} · {new Date(a.at).toLocaleDateString(undefined, { day: "numeric", month: "short" })}</span>
+										</li>
+									))}
+								</ul>
+							) : (
+								<p className="practice-note" style={{ marginTop: 0 }}>
+									You saw this question as a worked example, so an answer to it is practice.
+								</p>
+							)}
+							{(review.explanation || result) && (
+								<div className={`practice-feedback ${right ? "is-right" : "is-wrong"}`}>
+									<strong>{right ? "Why it’s right" : `The answer is ${review.correct_option_id}`}</strong>
+									{review.explanation && <Markdown>{review.explanation}</Markdown>}
+								</div>
+							)}
+							<div className="row" style={{ marginTop: 14 }}>
+								<button type="button" className="btn ghost sm" onClick={start}>
+									Answer again <span className="arrow">↗</span>
+								</button>
+								<Link to={`/practice/quiz/${encodeURIComponent(q.topic_id)}`} className="link">
+									Take a check on this topic
+								</Link>
+							</div>
+						</>
+					)}
+					{error && <Note alert>{error}</Note>}
+				</Box>
+			</div>
+		</div>
 	);
 }

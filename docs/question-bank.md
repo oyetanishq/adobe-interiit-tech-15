@@ -72,6 +72,9 @@ that doc's section 0. Every reference gets full marks through the grader's own l
 trap query loses the rows marks, a blind agent solved all 18 from the statements alone, and a blind marker
 agreed with the written items' example marks. The seed now holds 4,132 items, 733 of them practicals.
 
+**Added 5 Dec 2026 (docs/practice-library.md):** the Practice page lists every item, with search and filters. MCQs
+the student hasn't met are listed but asked only in a check; met ones can be reviewed and answered again as practice.
+
 **Gap:** AI-ML is nearly complete (Foundations 9 of 12 topics). The other domains' Foundations tracks are thin:
 SDE 3 of 14, CBF 2 of 9, Chemical 2 of 15. Generating for those next would make the skill check and the module
 checks cover the start of every roadmap.
@@ -112,6 +115,7 @@ own level, which is the topic's depth in the domain.
 - `apps/api/src/api/questions.py`: `records`, `sync` (seed → table)
 - `apps/grader/core/src/grader_core/seed.py`: the grader's reader (seed → its challenge folders)
 - `apps/api/src/api/bank.py`: the bank the API uses, read from the table
+- `apps/api/src/api/library.py`: the Practice page's list of every question, its search and filters (docs/practice-library.md)
 - `apps/api/src/api/grader.py`: `check_version` before every graded submission
 - `apps/api/src/api/migrations/versions/0032_questions.py`: the table
 - `apps/api/tests/test_question_seed.py`: the seed is complete, the grader loads it, versions, sync, version check

@@ -701,15 +701,73 @@ export interface SetList {
 export interface TopicPractice {
 	topic_id: string;
 	name: string;
+	skill_id: string;
 	skill: string;
 	mcq_count: number;
 	items: { id: string; kind: string; software: string; languages?: string[]; title: string; difficulty: string | null; last: { score: number | null; status: string } | null; story?: StoryPlace | null }[];
+}
+
+// ── The Practice page: every question, searched and filtered (docs/practice-library.md) ─────
+
+export type LibraryKind = "mcq" | "written" | "practical";
+export type LibraryMineState = "new" | "tried" | "passed";
+/** What a row's button does: open the item; review an MCQ met before; wait for the check holding it to end; or
+ * nothing yet, since an MCQ the student hasn't met comes up only in a check */
+export type LibraryAction = "open" | "review" | "sealed" | "check";
+
+export interface LibraryItem {
+	id: string;
+	kind: LibraryKind;
+	software: string;
+	languages: string[];
+	level: number | null;
+	title: string;
+	topic_id: string;
+	topic_name: string;
+	skill_id: string;
+	skill_name: string;
+	story: { case_id: string; case_title: string; chapter?: number | null } | null;
+	in_goal: boolean;
+	mine: { state: LibraryMineState; score: number | null; at: string | null; grading: boolean; example: boolean };
+	action: LibraryAction;
+}
+
+export interface LibraryOption {
+	id: string;
+	name: string;
+	count: number;
+}
+
+export interface Library {
+	total: number;
+	offset: number;
+	limit: number;
+	/** The scope applied: a student with no goal yet always gets "all" */
+	scope: "goal" | "all";
+	has_goal: boolean;
+	items: LibraryItem[];
+	/** Each topic on this page, for its header */
+	topics: Record<string, { state: TopicState; state_label: string; mcq: number; mcq_new: number }>;
+	/** For each filter, how many questions each choice would give with every other filter applied */
+	facets: { kind: Record<string, number>; software: Record<string, number>; language: Record<string, number>; level: Record<string, number>; mine: Record<string, number>; skill: LibraryOption[]; topic: LibraryOption[] };
+	/** The same counts over every topic, before scope, search and filters: the most each choice can ever show (its count's slot) */
+	most: { kind: Record<string, number>; software: Record<string, number>; language: Record<string, number>; level: Record<string, number>; mine: Record<string, number> };
+}
+
+/** An MCQ the student has met: their answers, the right one and why */
+export interface McqReview {
+	answers: { option_id: string; correct: boolean; counted: boolean; at: string }[];
+	correct_option_id: string;
+	explanation: string | null;
+	/** shown to them as a worked example */
+	example: boolean;
 }
 
 export interface Quiz {
 	quiz_id: string;
 	topic_id: string;
 	topic_name: string;
+	skill_id: string;
 	skill_name: string;
 	questions: Question[];
 	/** How many of the questions the student has never met: only those can count as evidence */
@@ -732,6 +790,8 @@ export interface QuestionDetail extends Question {
 	attempts: { id: number; status: string; score: number | null; created_at: string }[];
 	/** A SQL story chapter: its hints revealed so far */
 	story_hints?: StoryHints | null;
+	/** An MCQ, opened to review it: only one the student has met */
+	review?: McqReview | null;
 }
 
 export interface AttemptView {
@@ -880,6 +940,7 @@ export interface Check {
 	check_id: number;
 	topic_id: string;
 	topic_name: string;
+	skill_id: string;
 	skill_name: string;
 	purpose: CheckPurpose;
 	task_id: string | null;
@@ -1096,6 +1157,11 @@ export const learnApi = {
 	finishSet: (id: number) => request<SetView>(`/api/me/sets/${id}/finish`, { method: "POST" }),
 
 	practiceTopic: (id: string) => request<TopicPractice>(`/api/me/practice/topics/${encodeURIComponent(id)}`),
+	/** Every question, searched and filtered: the Practice page's query string, passed on as it is */
+	library: (query: URLSearchParams) => request<Library>(`/api/me/practice/library?${query}`),
+	/** Answer a met MCQ again: saved as practice, never counted; the answer comes back at once */
+	answerMcq: (id: string, option_id: string, response_ms: number) =>
+		request<Graded & { review: McqReview }>(`/api/me/questions/${encodeURIComponent(id)}/mcq`, { method: "POST", body: { option_id, response_ms } }),
 	/** The SQL story cases, each chapter with this student's state and the clues of solved ones */
 	cases: () => request<StoryCase[]>("/api/me/practice/cases"),
 	/** One case's room: chapters, tables, and what solving them has revealed */

@@ -67,6 +67,8 @@ class Question:
 class Bank:
     questions: dict[str, Question]
     by_topic: dict[str, list[str]]
+    # the Practice page's list of every question (api/library.py), built on first use and dropped with the bank
+    library: list[Any] | None = None
 
 
 def from_record(r: dict[str, Any]) -> Question:

@@ -6,10 +6,10 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 import { Breadcrumb } from "@/components/breadcrumb";
+import { ITEM_LABEL, PRACTICE, topicCrumbs } from "@/lib/crumbs";
 import { learnApi, passMark, type TopicPractice } from "@/lib/learn";
 
 const two = (n: number) => String(n).padStart(2, "0");
-const KIND: Record<string, string> = { code: "Coding task", sql: "SQL task", notebook: "Notebook task", dwsim: "DWSIM task", freecad: "FreeCAD task", openfoam: "OpenFOAM task", manual: "Written answer" };
 
 export default function TopicTasks() {
 	const { topicId = "" } = useParams();
@@ -25,7 +25,7 @@ export default function TopicTasks() {
 			<div className="fork-page practice-page">
 				<div className="view-header">
 					<div>
-						<Breadcrumb items={topic ? [{ label: topic.skill, to: "/mastery" }, { label: topic.name, to: topic.mcq_count ? `/practice/quiz/${encodeURIComponent(topicId)}` : undefined }, { label: "Hands-on tasks" }] : [{ label: "Hands-on tasks" }]} />
+						<Breadcrumb items={[...(topic ? topicCrumbs({ skill_id: topic.skill_id, skill_name: topic.skill, topic_id: topic.topic_id, topic_name: topic.name }) : [PRACTICE]), { label: "Hands-on tasks" }]} />
 						<h1 className="h1">{topic ? topic.name : "Loading…"}</h1>
 						<p className="sub" style={{ margin: "4px 0 8px" }}>
 							Pick any task. A “Run” is practice; the first full submit of a task is the one that counts as evidence.
@@ -63,7 +63,7 @@ export default function TopicTasks() {
 									<b>{item.title}</b>
 									<div className="tiny muted">
 										{item.story ? `${item.story.case_title}${item.story.chapter ? `, case file ${item.story.chapter}` : " · debrief"} · ` : ""}
-										{KIND[item.software] ?? item.software}
+										{ITEM_LABEL[item.software] ?? item.software}
 										{item.difficulty ? ` · ${item.difficulty}` : ""}
 										{item.languages?.length ? ` · ${item.languages.join(", ")}` : ""}
 										{item.last ? ` · last try: ${item.last.status === "graded" ? `${Math.round((item.last.score ?? 0) * 100)}%` : item.last.status}` : " · not tried yet"}

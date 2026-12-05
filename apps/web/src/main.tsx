@@ -53,6 +53,7 @@ import Register from "@/pages/register";
 import Sessions from "@/pages/sessions";
 import SetPage from "@/pages/practice/set";
 import CasesPage from "@/pages/practice/cases";
+import PracticeLibrary from "@/pages/practice";
 import TopicTasks from "@/pages/practice/tasks";
 import SkillCheck from "@/pages/skill-check";
 import { useAuthStore } from "@/store/auth";
@@ -127,7 +128,7 @@ createRoot(document.getElementById("root")!).render(
 							<Route path="/roadmap/map" element={<Navigate to="/journey" replace />} />
 							<Route path="/mastery" element={<Mastery />} />
 							<Route path="/buddy" element={<MyBuddy />} />
-							{/* Practice runs from the dashboard, My Journey and Mastery: a topic's quiz and a hands-on task */}
+							{/* Practice runs from the Practice page, the dashboard, My Journey and Mastery: a topic’s check and a hands-on task */}
 							<Route path="/practice/quiz/:topicId" element={<CheckPage />} />
 							<Route path="/check/:checkId" element={<CheckPage />} />
 							<Route path="/check/module/:moduleId" element={<CheckPage />} />
@@ -138,7 +139,8 @@ createRoot(document.getElementById("root")!).render(
 							<Route path="/practice/tasks/:topicId" element={<TopicTasks />} />
 							{/* SQL story cases: the list; each case opens in the case room above (docs/sql-game/sql-story-questions.md) */}
 							<Route path="/practice/cases" element={<CasesPage />} />
-							<Route path="/practice" element={<Navigate to="/journey" replace />} />
+							{/* Practice: every question in the bank, with search and filters (docs/practice-library.md) */}
+							<Route path="/practice" element={<PracticeLibrary />} />
 							<Route path="/practice/:topicId" element={<TopicQuiz />} />
 							<Route path="/playground" element={<PlaygroundPage />} />
 							{/* Academics (docs/fork-redesign, Phase 5) */}

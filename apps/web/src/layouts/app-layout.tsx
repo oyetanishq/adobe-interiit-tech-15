@@ -13,7 +13,8 @@ import { homeFor, useAuthStore } from "@/store/auth";
 const SemesterNotice = lazy(() => import("@/pages/semester/notice"));
 
 /** A page in the sidebar: where it goes, its name, and the template's glyph for it */
-type NavItem = { to: string; label: string; icon: string; end?: boolean; soon?: boolean };
+/** `also`: other paths that are this item's pages (a check, at /check/<id>, is a practice page) */
+type NavItem = { to: string; label: string; icon: string; end?: boolean; soon?: boolean; also?: string[] };
 type NavSection = { title: string; items: NavItem[] };
 
 /**
@@ -29,6 +30,7 @@ const NAV: Record<Role, NavSection[]> = {
 				{ to: "/journey", label: "My Journey", icon: "⌁" },
 				{ to: "/buddy", label: "My Buddy", icon: "✳" },
 				{ to: "/mastery", label: "Mastery", icon: "◈" },
+				{ to: "/practice", label: "Practice", icon: "✎", also: ["/check/"] },
 				{ to: "/playground", label: "Playground", icon: "▱" },
 			],
 		},
@@ -118,7 +120,7 @@ export default function AppLayout() {
 						<div key={section.title}>
 							<div className="aside-label">{section.title}</div>
 							{section.items.map((item) => (
-								<NavLink key={item.to} to={item.to} end={item.end} title={item.label} aria-label={item.label} className={({ isActive }) => `nav-item${isActive ? " active" : ""}`}>
+								<NavLink key={item.to} to={item.to} end={item.end} title={item.label} aria-label={item.label} className={({ isActive }) => `nav-item${isActive || item.also?.some((p) => path.startsWith(p)) ? " active" : ""}`}>
 									<span className="navico" aria-hidden>
 										{item.icon}
 									</span>
@@ -176,7 +178,10 @@ export default function AppLayout() {
 													path === "/opportunities" ||
 													path.startsWith("/opportunities/") ||
 													path.startsWith("/project-studio") ||
-													path.startsWith("/practice/"))
+													// every practice page, and a check (a topic's check moves to /check/<id> once it starts)
+													path === "/practice" ||
+													path.startsWith("/practice/") ||
+													path.startsWith("/check/"))
 											? "fork-main flex-1"
 											: "mx-auto flex w-full max-w-[1170px] min-w-0 flex-1 flex-col gap-7 px-4 pt-3 pb-20 font-map-mono text-sm sm:px-8 md:px-[51px] md:pt-[45px]"
 					}

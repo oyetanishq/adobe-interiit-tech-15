@@ -19,7 +19,7 @@ import { Markdown } from "@/components/markdown";
 import { OptionText } from "@/components/option-text";
 import { activeMinutes, clearClock } from "@/lib/active-time";
 import { buddySrc } from "@/lib/buddy";
-import { topicCrumbs } from "@/lib/crumbs";
+import { PRACTICE, topicCrumbs } from "@/lib/crumbs";
 import { ApiError } from "@/lib/api";
 import { learnApi, passMark, type Check, type CheckAsked, type CheckPurpose, type Confidence, type Question } from "@/lib/learn";
 import { useTypingSignals } from "@/lib/typing";
@@ -137,16 +137,20 @@ export default function CheckPage() {
 	};
 
 	const purpose = check?.purpose ?? "practice";
+	const trail = check ? [...topicCrumbs(check), { label: TITLE[purpose] }] : [PRACTICE, { label: "Check" }];
 	return (
 		<div className="fork-container">
 			<div className="fork-page practice-page">
 				{check?.status === "done" ? (
-					<Result check={check} />
+					<>
+						<Breadcrumb items={trail} />
+						<Result check={check} />
+					</>
 				) : (
 					<>
 						<div className="view-header">
 							<div>
-								<Breadcrumb items={check ? [...topicCrumbs(check.skill_name, check.topic_name, check.topic_id), { label: TITLE[purpose] }] : [{ label: "Check" }]} />
+								<Breadcrumb items={trail} />
 								<h1 className="h1">{TITLE[purpose]}</h1>
 								<p className="sub" style={{ margin: "4px 0 8px" }}>
 									{INTRO[purpose]} {check ? `About ${check.budget_min} minutes.` : ""}
