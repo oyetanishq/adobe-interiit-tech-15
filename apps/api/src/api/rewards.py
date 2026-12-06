@@ -81,7 +81,33 @@ def balance(state: dict[str, Any], learned: set[str], best: int) -> tuple[int, i
     return earned, spent
 
 
-def wallet(data: dict[str, Any], learned: set[str], streak: dict[str, Any]) -> dict[str, Any]:
+def shield_plan(learned: set[str], protected: set[str], streak: dict[str, Any], today: str, available: int) -> dict[str, Any]:
+    """Which missed day a shield can cover now (`target`), and why not when there is none.
+
+    A day the streak can save on its own (the day a repair would cover) comes first. Otherwise, when the student
+    missed several days in a row right up to yesterday, the first of them is offered, as long as their shields, an
+    unused grace day (for a day this week) and an unused repair can cover the whole gap: once it is covered, the next
+    day is a single missed day, which a second shield, the grace day or the repair can take. `missed`: the days in
+    that gap (None: the last active day is more than a week back); `covers`: how many of them can be covered."""
+    if streak["repair"]["eligible"]:
+        return {"target": streak["repair"]["eligible"] if available else None, "missed": 1, "covers": available}
+    active = learned | protected
+    t = date.fromisoformat(today)
+    gap: list[str] = []
+    k = t - timedelta(days=1)
+    while k.isoformat() not in active and len(gap) < 7:
+        gap.append(k.isoformat())
+        k -= timedelta(days=1)
+    if not gap:
+        return {"target": None, "missed": 0, "covers": available}
+    if k.isoformat() not in active:
+        return {"target": None, "missed": None, "covers": available}
+    grace = streak["grace"]["used"] is None and any(d >= streak["grace"]["period"] for d in gap)
+    covers = available + int(grace) + int(streak["repair"]["used"] is None)
+    return {"target": gap[-1] if available and len(gap) <= covers else None, "missed": len(gap), "covers": covers}
+
+
+def wallet(data: dict[str, Any], learned: set[str], streak: dict[str, Any], today: str) -> dict[str, Any]:
     """What Streak Rewards shows. `learned`: every learning day on record; `streak`: dashboard._streak() for today,
     which already counts grace, repaired and shielded days."""
     state = stored(data)
@@ -103,7 +129,7 @@ def wallet(data: dict[str, Any], learned: set[str], streak: dict[str, Any]) -> d
         "awards": [{**a, "earned": best >= a["day"]} for a in AWARDS],
         "shop": [{**item, "count": state["redeemed"][item["id"]]} for item in SHOP],
         "equipped": {k: state["equipped"].get(k, False) and owns(state, best, k) for k in WEARABLES},
-        "shields": {"available": available, "used": sorted(shields), "target": streak["repair"]["eligible"] if available else None},
+        "shields": {"available": available, "used": sorted(shields), **shield_plan(learned, protected, streak, today, available)},
     }
 
 
@@ -111,7 +137,7 @@ class Refused(Exception):
     """An action the rules don't allow right now; the message is for the student."""
 
 
-def redeem(data: dict[str, Any], learned: set[str], streak: dict[str, Any], item_id: str) -> dict[str, Any]:
+def redeem(data: dict[str, Any], learned: set[str], streak: dict[str, Any], today: str, item_id: str) -> dict[str, Any]:
     """The new `rewards` after buying `item_id`, or Refused."""
     item = SHOP_BY_ID.get(item_id)
     if item is None:
@@ -119,7 +145,7 @@ def redeem(data: dict[str, Any], learned: set[str], streak: dict[str, Any], item
     state = stored(data)
     if item_id in ONCE and state["redeemed"][item_id]:
         raise Refused(f"{item['name']} is already in your collection.")
-    if wallet(data, learned, streak)["balance"] < item["exp"]:
+    if wallet(data, learned, streak, today)["balance"] < item["exp"]:
         raise Refused(f"You need {item['exp']:,} EXP for {item['name']}.")
     state["redeemed"][item_id] += 1
     if item.get("equip"):
@@ -127,11 +153,11 @@ def redeem(data: dict[str, Any], learned: set[str], streak: dict[str, Any], item
     return state
 
 
-def equip(data: dict[str, Any], learned: set[str], streak: dict[str, Any], item: str, on: bool) -> dict[str, Any]:
+def equip(data: dict[str, Any], learned: set[str], streak: dict[str, Any], today: str, item: str, on: bool) -> dict[str, Any]:
     if item not in WEARABLES:
         raise Refused("That reward can't be worn.")
     state = stored(data)
-    if on and not owns(state, wallet(data, learned, streak)["best"], item):
+    if on and not owns(state, wallet(data, learned, streak, today)["best"], item):
         raise Refused("You haven't unlocked that reward yet.")
     if on:
         state["equipped"][item] = True
@@ -141,9 +167,8 @@ def equip(data: dict[str, Any], learned: set[str], streak: dict[str, Any], item:
 
 
 def use_shield(data: dict[str, Any], learned: set[str], streak: dict[str, Any], day: str, today: str) -> dict[str, str]:
-    """The new `shields` map after covering `day`, or Refused. Only the day the streak could still save (the same day
-    a repair would cover) can be shielded."""
-    w = wallet(data, learned, streak)
+    """The new `shields` map after covering `day`, or Refused. Only the day `shield_plan` offers can be shielded."""
+    w = wallet(data, learned, streak, today)
     if not w["shields"]["available"]:
         raise Refused("You have no Streak Shield. You can get one in the EXP Shop.")
     if day != w["shields"]["target"]:

@@ -187,6 +187,12 @@ Where it differs from the plan:
   as not worn.
 - **A shield is not given back** if grace or a repair later covers the same day: a shielded day is active, so grace
   and repair can no longer pick it.
+- **A shield can start on a longer gap.** The demo (and a repair) only offers a missed day that closes the gap on its
+  own. With two or more days missed in a row up to yesterday, that left a student holding shields with no day to use
+  them on. `rewards.shield_plan` offers the first day of the gap when the student's shields, an unused grace day (for
+  a day this week) and an unused repair can cover all of it; once it is covered, the next day is a single missed day
+  as usual. When nothing can be covered, the dialog says why (no gap, a gap longer than they can cover, or more than
+  a week back).
 - **The trophies are worked out on the server** (`rewards.trophies`, from `mastery.mastery`), not in the web, so the
   table in 4.3 is tested in `test_rewards.py` and there is no `achievements.test.ts`.
 - **Otto is worn, not chosen.** `users.buddy` keeps the animal the student picked (its check constraint is

@@ -301,6 +301,16 @@ export default function StreakRewards({ onClose, onChanged }: { onClose: () => v
 	);
 }
 
+/** Why a shield can or can't be used now, from the server's plan (api/rewards.shield_plan) */
+function shieldNote({ target, missed, covers }: Wallet["shields"]): string {
+	const day = (d: string) => formatDate(d, { weekday: "long", day: "numeric", month: "short" });
+	if (target && missed && missed > 1) return `You missed ${missed} days in a row. Cover ${day(target)} first; the next missed day can then take another shield, your grace day or a streak repair.`;
+	if (target) return `Cover ${day(target)} and keep your streak.`;
+	if (missed === null) return "Your last learning day is more than a week back, so a shield can’t reach the missed days.";
+	if (missed && missed > covers) return `You missed ${missed} days in a row and can cover ${covers} of them with your shields, grace day and repair. Get another shield to save your streak.`;
+	return "Nothing to cover: there’s no missed day in your streak right now. Your shields keep until you need one.";
+}
+
 export function ShieldStock({ wallet, busy, onUse }: { wallet: Wallet; busy: boolean; onUse: (day: string) => void }) {
 	const { available, target } = wallet.shields;
 	return (
@@ -310,11 +320,7 @@ export function ShieldStock({ wallet, busy, onUse }: { wallet: Wallet; busy: boo
 				<strong>
 					{available} {available === 1 ? "shield" : "shields"} available
 				</strong>
-				<p>
-					{target
-						? `Cover ${formatDate(target, { weekday: "long", day: "numeric", month: "short" })} and keep your streak.`
-						: "A shield can cover a missed learning day that your streak can still save."}
-				</p>
+				<p>{shieldNote(wallet.shields)}</p>
 			</div>
 			{target && (
 				<DashButton kind="secondary" disabled={busy} onClick={() => onUse(target)}>

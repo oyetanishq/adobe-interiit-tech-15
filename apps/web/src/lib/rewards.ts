@@ -49,8 +49,11 @@ export interface Wallet {
 	awards: Award[];
 	shop: ShopItem[];
 	equipped: Record<Wearable, boolean>;
-	/** `target`: the missed day a shield can cover now, if one is available */
-	shields: { available: number; used: string[]; target: string | null };
+	/**
+	 * `target`: the missed day a shield can cover now. `missed`: the missed days in a row up to yesterday (null: the last
+	 * learning day is more than a week back); `covers`: how many of them shields, the grace day and a repair can cover.
+	 */
+	shields: { available: number; used: string[]; target: string | null; missed: number | null; covers: number };
 }
 
 export interface Trophy {

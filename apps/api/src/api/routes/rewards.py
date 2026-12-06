@@ -33,8 +33,8 @@ def _inputs(db: Db, uid: int, data: dict[str, Any]) -> tuple[date, set[str], dic
 
 def _wallet(db: Db, uid: int) -> dict[str, Any]:
     data = dashboard._state(db, uid)
-    _, learned, streak = _inputs(db, uid, data)
-    return r.wallet(data, learned, streak)
+    today, learned, streak = _inputs(db, uid, data)
+    return r.wallet(data, learned, streak, today.isoformat())
 
 
 def _change(db: Db, uid: int, edit) -> dict[str, Any]:
@@ -70,7 +70,7 @@ class RedeemIn(BaseModel):
 
 @router.post("/redeem")
 def redeem(body: RedeemIn, user: CurrentStudent, db: Db) -> dict[str, Any]:
-    return _change(db, user["id"], lambda data, today, learned, streak: {"rewards": _keep_trophies(data, r.redeem(data, learned, streak, body.item))})
+    return _change(db, user["id"], lambda data, today, learned, streak: {"rewards": _keep_trophies(data, r.redeem(data, learned, streak, today.isoformat(), body.item))})
 
 
 class EquipIn(BaseModel):
@@ -80,7 +80,7 @@ class EquipIn(BaseModel):
 
 @router.post("/equip")
 def equip(body: EquipIn, user: CurrentStudent, db: Db) -> dict[str, Any]:
-    return _change(db, user["id"], lambda data, today, learned, streak: {"rewards": _keep_trophies(data, r.equip(data, learned, streak, body.item, body.on))})
+    return _change(db, user["id"], lambda data, today, learned, streak: {"rewards": _keep_trophies(data, r.equip(data, learned, streak, today.isoformat(), body.item, body.on))})
 
 
 class ShieldIn(BaseModel):
