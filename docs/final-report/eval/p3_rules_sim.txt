@@ -1,0 +1,30 @@
+rule                                            | guesser marked mastered   | already knows it         | learner (starts at zero)
+                                                | in 10 answers  in 20      | median answers  by 10    | marked before knowing   answers while knowing
+before: 2 of 2 in a weekly check                |      27.6%       47.8%  |          2.0    100.0%  |              23.0%                   3
+before: 3 of 3 in a module check                |       4.6%        8.8%  |          3.0     98.1%  |               4.6%                   4
+before: 4 of 5 in a topic quiz                  |       3.1%        6.1%  |          5.0     99.3%  |               2.4%                   6
+handoff: 0.80 after 3 answers (guess 0.20)      |      22.7%       42.4%  |          3.0    100.0%  |              20.0%                 3.0
+0.95, no last-three rule (guess 0.20)           |      10.1%       20.8%  |          3.0     99.8%  |               9.4%                 3.0
+spec: 0.95 + last three correct (guess 0.20)    |       9.7%       19.9%  |            3     99.5%  |               9.0%                   3
+chosen: spec + guess 0.25                       |       2.9%        6.6%  |            4     98.7%  |               2.7%                 4.0
+chosen, after a strong grade (prior 0.45)       |       4.1%        7.8%  |            3     99.2%  |               3.8%                   4
+gateway topics: 0.98 + last three (guess 0.25)  |       1.3%        3.0%  |          4.0     97.8%  |               1.3%                 5.0
+
+A guesser passes a retention check of 3 of 3: 1.6%
+A guesser passes a retention check of 4 of 5: 1.6%
+guess 0.25, cold start, CCC   -> 0.948
+guess 0.25, cold start, CCCC  -> 0.987
+guess 0.25, cold start, WCC   -> 0.745
+guess 0.25, cold start, CCCW  -> 0.739
+guess 0.25, cold start, CCCCW -> 0.917
+guess 0.25, strong grade (prior 0.45), CCC -> 0.982
+
+Checks against today's quiz (docs/assessment/mastery-checks.md, section 7)
+student       flow          | mastered  false mastery | median items  median minutes
+beginner      today's quiz  |    99.9%          90.7% |         14.0            14.0
+beginner      check         |   100.0%           1.1% |         22.0            37.0
+intermediate  today's quiz  |   100.0%          27.4% |          5.0             5.0
+intermediate  check         |   100.0%           0.3% |          9.0            17.0
+strong        today's quiz  |   100.0%           0.0% |          4.0             4.0
+strong        check         |   100.0%           0.0% |          4.0             8.0
+uv run python ../../docs/personalisation/rules_sim.py  3.68s user 0.14s system 87% cpu 4.355 total

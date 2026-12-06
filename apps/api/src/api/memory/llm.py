@@ -57,7 +57,7 @@ NO_TOOLS_NOTE = (
 def _base_kwargs(
     settings: Settings, messages: list[dict], temperature: float | None = None
 ) -> dict:
-    return {
+    kwargs = {
         "model": settings.litellm_model,
         "api_base": settings.base_url,
         "api_key": settings.api_key,
@@ -65,6 +65,17 @@ def _base_kwargs(
         "temperature": settings.temperature if temperature is None else temperature,
         "max_tokens": settings.max_tokens,
     }
+    if settings.timeout:
+        kwargs["timeout"] = settings.timeout
+        # The provider's client would retry a timed-out call twice, so a provider that never answers kept a turn
+        # open for 3 x timeout (6 x with the retry in stream_turn): docs/stress-testing/README.md, F3. Retries here
+        # are ours, once, and never after a timeout.
+        kwargs["max_retries"] = 0
+    return kwargs
+
+
+def _timed_out(exc: Exception) -> bool:
+    return isinstance(exc, litellm.Timeout) or "timeout" in type(exc).__name__.lower()
 
 
 def _text_of(value) -> str:
@@ -209,8 +220,8 @@ def stream_turn(
             return turn
         except Exception as exc:
             message = str(exc)
-            if state["emitted"]:
-                raise  # already printed text; a retry would duplicate it
+            if state["emitted"] or _timed_out(exc):
+                raise  # already printed text (a retry would duplicate it), or waited the whole timeout already
             if want_tools and _looks_like_tool_error(message):
                 # Not silent: without tools the model can only write a tool call out as text, which looks like a
                 # card that never comes. Log it, and tell the model it can't change anything in this reply.
@@ -248,8 +259,8 @@ def chat_once(
 
     try:
         response = litellm.completion(**kwargs)
-    except Exception:
-        if not json_mode:
+    except Exception as exc:
+        if not json_mode or _timed_out(exc):
             raise
         kwargs.pop("response_format", None)
         response = litellm.completion(**kwargs)

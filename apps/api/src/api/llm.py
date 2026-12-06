@@ -38,6 +38,7 @@ def settings() -> MemorySettings:
         max_tokens=s.llm_max_tokens_buddy,
         consolidate_max_tokens=s.llm_max_tokens_memory,
         profile_max_tokens=s.llm_max_tokens_profile,
+        timeout=s.llm_timeout_s,  # every call through api.memory.llm: chat, feelings, memory, bell, interview, call notes
     )
 
 

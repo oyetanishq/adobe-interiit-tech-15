@@ -23,6 +23,9 @@ class Settings(BaseSettings):
     # Defaults match docker-compose.yml (127.0.0.1, not localhost, so ::1 can't hit another local server)
     database_url: str = "postgresql://buddy:buddy@127.0.0.1:5432/buddy"
     redis_url: str = "redis://127.0.0.1:6379/0"
+    # Postgres connections per api process (api/db.py); times the processes, keep it below max_connections (100)
+    db_pool_size: int = 30
+    db_pool_timeout_s: float = 30  # waiting longer than this for a free connection answers 503
     session_ttl_seconds: int = 7 * 24 * 3600
     cookie_secure: bool = False  # true once served over https
 

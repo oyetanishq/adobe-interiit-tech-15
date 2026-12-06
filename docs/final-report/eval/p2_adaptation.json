@@ -1,0 +1,94 @@
+{
+ "today": "2026-12-07",
+ "pairs": 954,
+ "records": 53,
+ "goals": 18,
+ "ran": 11318,
+ "passed": 11268,
+ "p2": 0.9956,
+ "by_scenario": {
+  "strong_quiz": {
+   "pass": 922,
+   "fail": 32,
+   "error": 0,
+   "skip": 0
+  },
+  "weak_quiz": {
+   "pass": 954,
+   "fail": 0,
+   "error": 0,
+   "skip": 0
+  },
+  "mcq_only": {
+   "pass": 948,
+   "skip": 6,
+   "fail": 0,
+   "error": 0
+  },
+  "recheck_wrong": {
+   "pass": 954,
+   "fail": 0,
+   "error": 0,
+   "skip": 0
+  },
+  "finished": {
+   "pass": 940,
+   "fail": 14,
+   "error": 0,
+   "skip": 0
+  },
+  "fewer_hours": {
+   "pass": 954,
+   "fail": 0,
+   "error": 0,
+   "skip": 0
+  },
+  "more_hours": {
+   "pass": 954,
+   "fail": 0,
+   "error": 0,
+   "skip": 0
+  },
+  "own_break": {
+   "pass": 954,
+   "fail": 0,
+   "error": 0,
+   "skip": 0
+  },
+  "focus": {
+   "pass": 935,
+   "skip": 19,
+   "fail": 0,
+   "error": 0
+  },
+  "goal_change": {
+   "pass": 954,
+   "fail": 0,
+   "error": 0,
+   "skip": 0
+  },
+  "missed_week": {
+   "skip": 98,
+   "pass": 852,
+   "fail": 4,
+   "error": 0
+  },
+  "tight_date": {
+   "pass": 947,
+   "skip": 7,
+   "fail": 0,
+   "error": 0
+  }
+ },
+ "focus_strictly_earlier": 918,
+ "tight_ways_offered": 883,
+ "tight_passed": 947,
+ "fail_reasons": {
+  "strong_quiz: finishes later with less work": 30,
+  "finished: finishes later with less work": 14,
+  "missed_week: Shift finishes earlier after a lost week": 3,
+  "strong_quiz: shortfall grows with less work": 2,
+  "missed_week: no roadmap within 120 s": 1
+ },
+ "seconds": 428.4
+}

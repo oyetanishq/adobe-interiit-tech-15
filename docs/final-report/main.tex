@@ -1,0 +1,1072 @@
+% Kibo end-term report: technical part (sections XIII-XX), styled to match the product report.
+% Build: ./build.sh  ->  2259_endterm_report.pdf   (pages are numbered from \firstpage "of" \totalpages)
+\documentclass[10pt,a4paper]{article}
+
+% ---------------------------------------------------------------- page numbering inside the full report
+\newcommand{\firstpage}{16}
+\newcommand{\totalpages}{30}
+\newcommand{\teamcode}{2259}
+
+% ---------------------------------------------------------------- fonts (Latin Modern = the Computer Modern design the product report uses)
+\usepackage{fontspec}
+\setmainfont{lmroman10}[Extension=.otf,UprightFont=*-regular,BoldFont=*-bold,ItalicFont=*-italic,BoldItalicFont=*-bolditalic,
+  SmallCapsFont=lmromancaps10-regular,SmallCapsFeatures={Extension=.otf}]
+\IfFontExistsTF{Avenir Next}{\setsansfont{Avenir Next}[Scale=0.92,BoldFont={Avenir Next Demi Bold}]}{\setsansfont{lmsans10}[Extension=.otf,UprightFont=*-regular,BoldFont=*-bold]}
+\setmonofont{lmmono10}[Extension=.otf,UprightFont=*-regular,Scale=0.98]
+\usepackage[a4paper,left=19mm,right=19mm,top=25mm,bottom=24mm,headheight=12pt,headsep=7mm,footskip=11mm]{geometry}
+\usepackage{microtype}
+\usepackage{amsmath}
+\usepackage[table]{xcolor}
+\usepackage{graphicx,booktabs,tabularx,array,enumitem,titlesec,fancyhdr,caption,float,ragged2e}
+\usepackage{tikz}
+\newsavebox{\figbox}
+\newenvironment{fitfig}{\begin{lrbox}{\figbox}}{\end{lrbox}\ifdim\wd\figbox>\linewidth\resizebox{\linewidth}{!}{\usebox{\figbox}}\else\usebox{\figbox}\fi}
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds,calc,shapes.geometric,decorations.pathreplacing}
+\usepackage[hidelinks]{hyperref}
+
+% ---------------------------------------------------------------- colours (Adobe red, as in the product report)
+\definecolor{adred}{HTML}{CF2A2F}
+\definecolor{pinkrow}{HTML}{FBEDEE}
+\definecolor{pinkline}{HTML}{E2B5B8}
+\definecolor{ink}{HTML}{1A1A1A}
+\definecolor{body}{HTML}{111111}
+\definecolor{muted}{HTML}{6B6B6B}
+\definecolor{rulec}{HTML}{BDBDBD}
+\definecolor{accent}{HTML}{B3242A}
+\definecolor{accentbg}{HTML}{FBEDEE}
+% diagram roles
+\definecolor{det}{HTML}{B3242A}\definecolor{detbg}{HTML}{FCEEEF}
+\definecolor{llm}{HTML}{B56A00}\definecolor{llmbg}{HTML}{FFF4E1}
+\definecolor{store}{HTML}{6E6E6E}\definecolor{storebg}{HTML}{F2F2F2}
+\definecolor{stu}{HTML}{3A5A7F}\definecolor{stubg}{HTML}{EAF0F7}
+\definecolor{bad}{HTML}{7E1418}\definecolor{badbg}{HTML}{FFFFFF}
+\definecolor{arrowc}{HTML}{555555}
+\color{body}
+
+% ---------------------------------------------------------------- headings: I. CENTRED RED SMALL CAPS / A. bold / a) italic
+\renewcommand{\thesection}{\Roman{section}}
+\renewcommand{\thesubsection}{\Alph{subsection}}
+\renewcommand{\thesubsubsection}{\alph{subsubsection}}
+\titleformat{\section}[block]{\centering\large\scshape\color{adred}}{\thesection.}{0.45em}{}
+\titlespacing*{\section}{0pt}{4.5mm}{2.2mm}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection.}{0.45em}{}
+\titlespacing*{\subsection}{0pt}{2.4mm}{1.0mm}
+\titleformat{\subsubsection}[runin]{\normalsize\itshape}{\thesubsubsection)}{0.4em}{}
+\titlespacing*{\subsubsection}{0pt}{1.2mm}{0.6em}
+\titleformat{\paragraph}[runin]{\normalsize\bfseries}{}{0pt}{}[.]
+\titlespacing*{\paragraph}{0pt}{1.0mm}{0.5em}
+\setcounter{secnumdepth}{3}
+\makeatletter\renewcommand{\p@subsection}{\thesection-}\makeatother
+\setcounter{section}{12}
+\setcounter{equation}{13}
+
+% ---------------------------------------------------------------- body
+\setlength{\parindent}{1.2em}
+\setlength{\parskip}{0pt}
+\linespread{1.0}
+\setlist{nosep,leftmargin=1.4em,topsep=0.5mm,itemsep=0.3mm}
+\renewcommand{\thetable}{\Roman{table}}
+\captionsetup{font=small,labelfont={sc,color=adred},labelsep=period,justification=centering,skip=1.6mm}
+\captionsetup[figure]{name=Fig.}
+\captionsetup[table]{position=top,skip=1.2mm}
+\setlength{\textfloatsep}{3.5mm}\setlength{\floatsep}{3mm}\setlength{\intextsep}{2.6mm}
+
+% ---------------------------------------------------------------- header and footer
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\itshape\color{muted}Personalised Learning Buddy for Students}
+\fancyhead[R]{\small\itshape\color{muted}Team \teamcode}
+\fancyfoot[L]{\small\itshape\color{muted}End Term Report}
+\fancyfoot[R]{\small\itshape\color{muted}Page \thepage\ of \totalpages}
+\renewcommand{\headrule}{\vspace{1.2mm}{\color{rulec}\hrule height 0.4pt}}
+\renewcommand{\footrule}{{\color{rulec}\hrule height 0.4pt}\vspace{1.2mm}}
+
+% ---------------------------------------------------------------- tables: red header row, pink zebra rows, light grid
+\arrayrulecolor{pinkline}
+\newcolumntype{Y}{>{\RaggedRight\arraybackslash}X}
+\newcolumntype{L}[1]{>{\RaggedRight\arraybackslash}p{#1}}
+\newcolumntype{C}{>{\centering\arraybackslash}X}
+\newcommand{\hd}[1]{{\color{white}\bfseries #1}}
+\newcommand{\hrow}{\rowcolor{adred}}
+\newcommand{\tablestyle}{\footnotesize\renewcommand{\arraystretch}{1.16}\setlength{\tabcolsep}{5pt}\rowcolors{2}{white}{pinkrow}}
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\ra}{\ensuremath{\rightarrow}}
+
+% ---------------------------------------------------------------- diagram styles
+\newcommand{\legend}{%
+  \tikz[baseline=-0.6ex]\node[fill=detbg,draw=det,line width=0.5pt,minimum size=2.2mm,inner sep=0pt]{}; deterministic code\quad
+  \tikz[baseline=-0.6ex]\node[fill=llmbg,draw=llm,line width=0.5pt,minimum size=2.2mm,inner sep=0pt]{}; language model (words only)\quad
+  \tikz[baseline=-0.6ex]\node[fill=storebg,draw=store,line width=0.5pt,minimum size=2.2mm,inner sep=0pt]{}; stored data\quad
+  \tikz[baseline=-0.6ex]\node[fill=stubg,draw=stu,line width=0.5pt,minimum size=2.2mm,inner sep=0pt]{}; student or admin\quad
+  \tikz[baseline=-0.6ex]\node[fill=white,draw=bad,dashed,line width=0.6pt,minimum size=2.2mm,inner sep=0pt]{}; refused or blocked}
+\tikzset{
+  box/.style={draw,rounded corners=1pt,line width=0.55pt,align=center,font=\sffamily\scriptsize,inner sep=2.4pt,text=ink},
+  det/.style={box,fill=detbg,draw=det},
+  llm/.style={box,fill=llmbg,draw=llm},
+  store/.style={box,fill=storebg,draw=store},
+  stu/.style={box,fill=stubg,draw=stu},
+  bad/.style={box,fill=white,draw=bad,dashed,line width=0.7pt,text=bad},
+  db/.style={cylinder,shape border rotate=90,aspect=0.18,draw=store,fill=storebg,line width=0.55pt,align=center,font=\sffamily\scriptsize,inner sep=2pt,text=ink},
+  arr/.style={-{Stealth[length=3.4pt,width=2.8pt]},line width=0.55pt,draw=arrowc},
+  darr/.style={arr,dashed},
+  lbl/.style={font=\sffamily\fontsize{5.8}{6.6}\selectfont,text=muted,fill=white,inner sep=0.8pt},
+  zone/.style={draw=rulec,line width=0.6pt,rounded corners=2pt},
+  zlabel/.style={font=\sffamily\tiny\bfseries,text=muted,anchor=north west,inner sep=2pt},
+}
+% keep a section heading with a few lines of its text
+\newcommand{\needlines}[1]{\par\begingroup\dimen0=\pagegoal\advance\dimen0 by -\pagetotal\ifdim\dimen0<#1\relax\newpage\fi\endgroup}
+\let\oldsection\section
+\renewcommand{\section}{\needlines{0.14\textheight}\oldsection}
+
+\begin{document}
+\setcounter{page}{\firstpage}
+
+% ================================================================= XIII
+\section{Technical Solution: Architecture, Core Models and Data Flow}\label{sec:arch}
+
+The sections above describe what Kibo does for a student; this part explains how it is built. One rule runs through every component: \textbf{the language model reads, proposes and words; deterministic code decides, checks and writes state.} Nothing the model says changes a plan, a grade or a mastery estimate until code has verified it and, for a plan, the student has accepted it.
+
+\begin{center}\small\sffamily\color{muted}Colours in every figure:\enspace\scriptsize\legend\end{center}
+
+\subsection{Overall architecture}
+Kibo is one \code{docker compose} project of 14 services with no outside dependency except the configured model provider (Fig.~\ref{fig:arch}). The browser talks only to the api, which holds every rule. The knowledge base and the question bank ship as plain seed files that the api validates at start-up; the database, the caches and the code sandbox run inside the compose network.
+
+\begin{figure}[H]\centering
+\begin{fitfig}
+\begin{tikzpicture}[x=1mm,y=1mm]
+\tikzset{mod/.style={det,text width=25mm,minimum height=13mm},lmod/.style={llm,text width=25mm,minimum height=13mm},
+  cl/.style={stu,text width=20mm,minimum height=11mm}}
+\node[cl] (web) at (0,24) {\textbf{Student browser}\\React 19 + Vite};
+\node[cl] (adm) at (0,9) {\textbf{Admin page}\\students, scores, courses};
+\node[cl] (mcp) at (0,-8) {\textbf{Student's own assistant}, any MCP client};
+\node[mod] (rt) at (41,24) {\textbf{Routes, auth}\\sessions in Redis; admin API, OpenAPI};
+\node[mod] (eng) at (70,24) {\textbf{Roadmap engine}\\\code{build\_plan} + \code{verify.py}, CP-SAT compress};
+\node[mod] (ev) at (99,24) {\textbf{Evidence, mastery}\\counting gates, BKT, skill and goal rules};
+\node[lmod] (chat) at (41,8) {\textbf{My Buddy chat}\\intent guard, 45 tools, streamed over SSE};
+\node[mod] (mcps) at (70,8) {\textbf{MCP server} \code{/mcp}\\18 read + 20 propose tools, no model};
+\node[mod] (dc) at (99,8) {\textbf{Data control}\\LISTEN \code{data\_changed}, re-process the student};
+\node[lmod] (mark) at (55.5,-8) {\textbf{Marking, interviews}\\quote-checked written marking};
+\node[lmod] (mem) at (84.5,-8) {\textbf{Memory}\\consolidation, profile, keyword search};
+\begin{scope}[on background layer]
+\node[zone,fill=white,fit=(rt)(ev)(mark)(mem),inner sep=2.4mm] (api) {};
+\node[zone,dotted,draw=stu,line width=0.9pt,fit=(web)(adm),inner sep=1.8mm] (cli) {};
+\end{scope}
+\node[zlabel,anchor=south west,inner sep=1pt] at ([yshift=0.3mm]api.north west) {api · FastAPI · the only place rules live};
+\node[zlabel,anchor=south west,inner sep=1pt] at ([yshift=0.3mm]cli.north west) {web app};
+\node[db,minimum width=27mm,minimum height=15mm] (pg) at (142,20) {\textbf{Postgres}\\facts, plans, proposals,\\bank, \code{memory.*},\\\code{data\_changes}};
+\node[db,minimum width=27mm,minimum height=11mm] (rd) at (142,2) {\textbf{Redis}\\sessions, quizzes,\\pub/sub, MCP rate};
+\node[store,text width=25mm,minimum height=10mm] (kb) at (142,-13) {\textbf{Seed files}\\\code{data/knowledge\_base}};
+\node[llm,text width=25mm,minimum height=10mm] (lite) at (142,41) {\textbf{LiteLLM}\enspace \code{LLM\_MODEL},\\\code{LLM\_API\_KEY}, \code{LLM\_API\_BASE}};
+\node[det,text width=20mm,minimum height=12mm] (ga) at (33,-36) {\textbf{grader-api}\\+ coordinator, job folder, own Redis};
+\node[det,text width=38mm,minimum height=12mm] (ex) at (70,-36) {\textbf{Five executors}, \code{network\_mode: none}\\C++ \textperiodcentered{} Python, SQL, notebooks\\DWSIM \textperiodcentered{} FreeCAD \textperiodcentered{} OpenFOAM};
+\node[det,text width=24mm,minimum height=12mm] (bell) at (111,-36) {\textbf{Proactive bell}\\background loop, every 15 min; one runner (advisory lock)};
+\begin{scope}[on background layer]
+\node[zone,dashed,fit=(ga)(ex),inner sep=2mm] (gz) {};
+\end{scope}
+\node[zlabel,anchor=north west] at (gz.south west) {grader \textperiodcentered{} internal only};
+\node[store,text width=22mm,minimum height=10mm] (lk) at (142,-26) {\textbf{LiveKit}\\Study Circle calls};
+\begin{scope}[on background layer]
+\node[zone,dashed,draw=muted,fit=(cli)(mcp)(api)(pg)(lite)(gz)(lk)(kb)(bell),inner sep=2.5mm] (cmp) {};
+\end{scope}
+\node[zlabel,anchor=north west] at (cmp.south west) {docker compose \textperiodcentered{} 14 services \textperiodcentered{} no GPU};
+\node[box,draw=llm,dashed,fill=white,text width=25mm] (prov) at (142,55) {\textbf{Model provider}\\the only outbound call};
+\draw[arr] (cli.east) -- node[lbl,above]{request} (cli.east -| api.west);
+\draw[arr] (mcp.east) -- node[lbl,above]{token} (mcp.east -| api.west);
+\draw[arr,{Stealth[length=3.6pt,width=3pt]}-{Stealth[length=3.6pt,width=3pt]}] (pg.west -| api.east) -- (pg.west);
+\draw[arr,{Stealth[length=3.6pt,width=3pt]}-{Stealth[length=3.6pt,width=3pt]}] (rd.west -| api.east) -- (rd.west);
+\draw[darr] (kb.west) -- node[lbl,above]{at start} (kb.west -| api.east);
+\draw[arr] (api.north -| eng) -- (eng |- lite.west) -- node[lbl,above,align=center]{every live model call: chat, feelings, marking,\\memory, bell words, interviews, course tagging} (lite.west);
+\draw[darr,draw=llm] (lite.north) -- (prov.south);
+\draw[arr] (ga.north |- api.south) -- node[lbl,right]{practicals} (ga.north);
+\draw[arr] (ga) -- (ex);
+\draw[arr] ([xshift=-2.5mm]api.south east) |- node[lbl,pos=0.75,above]{tokens, webhooks} (lk.west);
+\draw[arr,{Stealth[length=3.4pt,width=2.8pt]}-{Stealth[length=3.4pt,width=2.8pt]}] (bell.north) -- node[lbl,left]{reads state, posts cards} (bell.north |- api.south);
+\end{tikzpicture}
+\end{fitfig}
+\caption{System architecture. Only the model call leaves the compose network (the grader also uses it for practical feedback); the grader is internal and its executors have no network at all. The proactive bell runs inside the api process but on its own schedule, so it is drawn apart: nothing calls it. Adminer, a database viewer for admins, is bundled too.}\label{fig:arch}
+\end{figure}
+
+\subsection{Core models}
+Seven models do the work. The \textbf{knowledge base} holds courses, credits, terms, exams and academic rules (each with a status and an as-of date) and four tracked domains of 67 skills, 341 topics and 1,480 modules with 228 prerequisite edges, four guidance-only goals and 4,150 questions; it is validated at load. The \textbf{student model} (§\ref{sec:profile}), the \textbf{planner} and the independent \textbf{verifier} (§\ref{sec:plan}) and \textbf{mastery and grading} (§\ref{sec:mastery}) are deterministic code. The \textbf{conversation} layer (§\ref{sec:chat}) and \textbf{memory} (§\ref{sec:memory}) use the model through LiteLLM and reach everything else only through typed tools whose writes are verified previews.
+
+\subsection{Data flow: written once, worked out on read}
+Each fact is written once, to one table, by the code path that saw it happen (Fig.~\ref{fig:flow}). Mastery, the goal gap, pace, CGPA and the roadmap are recomputed whenever they are read and never stored; the only derived output that is saved is a plan version the student accepted. A rule change, a reset or an admin correction is therefore just a recompute. Admin edits, whichever path they come through, are caught by a database trigger, so the affected student is re-processed at once and the new plan arrives as a preview, never as a silent replacement.
+
+\begin{figure}[H]\centering
+\begin{fitfig}
+\begin{tikzpicture}[x=1mm,y=0.88mm]
+\tikzset{a/.style={stu,text width=27mm,minimum height=6.5mm},t/.style={store,text width=30mm,minimum height=6.5mm,font=\ttfamily\scriptsize},
+  c/.style={det,text width=30mm,minimum height=8mm},v/.style={stu,text width=25mm,minimum height=6.5mm},h/.style={font=\sffamily\scriptsize\bfseries,text=accent,anchor=south}}
+\node[h] at (0,9.5) {1 \textperiodcentered{} The student does}; \node[h] at (42,9.5) {2 \textperiodcentered{} Facts, written once};
+\node[h] at (91,9.5) {3 \textperiodcentered{} Worked out on read, never stored}; \node[h] at (140,9.5) {4 \textperiodcentered{} What the student sees};
+\foreach \y/\a/\t in {0/{Answers a question}/{attempts},-9/{Starts or finishes a module}/{learner\_events},-18/{Opens a worked example}/{learner\_events},-27/{Sets goal, minutes, breaks}/{learner\_settings},-36/{Accepts or rejects a preview}/{proposals \textperiodcentered{} plan\_locks},-45/{Talks to the buddy}/{chat\_messages \textperiodcentered{} memory.*}}
+  {\node[a] (a\y) at (0,\y) {\a}; \node[t] (t\y) at (42,\y) {\t}; \draw[arr] (a\y) -- (t\y);}
+\node[c] (c1) at (91,0) {\textbf{Counting gates}\\which answers count};
+\node[c] (c2) at (91,-13) {\textbf{build\_state}\\BKT, six states, pace $\sigma$};
+\node[c] (c3) at (91,-26) {\textbf{Skill and goal rules}\\gap $G$, readiness};
+\node[c] (c4) at (91,-39) {\textbf{build\_plan + verify}\\from today};
+\begin{scope}[on background layer]\node[zone,fill=detbg!40,fit=(c1)(c4),inner sep=2mm] (cz) {};\end{scope}
+\foreach \x/\y in {c1/c2,c2/c3,c3/c4} \draw[arr] (\x) -- (\y);
+\foreach \y in {0,-9,-18,-27} \draw[arr] (t\y.east) -- (t\y.east -| cz.west);
+\node[v] (v1) at (140,0) {Mastery page};
+\node[v] (v2) at (140,-11) {Today: next best step};
+\node[v] (v3) at (140,-22) {My Buddy and the bell};
+\node[v] (v4) at (140,-33) {Roadmap preview};
+\node[db,minimum width=25mm,minimum height=9mm] (pl) at (140,-50) {\code{plans}\\accepted versions only};
+\foreach \y in {v1,v2,v3,v4} \draw[arr] (\y.west -| cz.east) -- (\y.west);
+\draw[arr] (v4) -- node[lbl,right=0.6mm]{on accept} (pl);
+% admin path
+\node[stu,text width=27mm,minimum height=8mm] (ad) at (0,-67) {\textbf{Admin edit}\\page, API or Adminer};
+\node[det,text width=30mm,minimum height=8mm] (tr) at (42,-67) {Row trigger \code{data\_change()}\\\ra{} \code{data\_changes} + \code{pg\_notify}};
+\node[det,text width=30mm,minimum height=8mm] (li) at (91,-67) {Listener in every api process; 10 s sweep, \code{SKIP LOCKED}};
+\node[stu,text width=25mm,minimum height=8mm] (bc) at (140,-67) {Preview + bell card ``Your academic record was updated''};
+\draw[arr] (ad) -- (tr); \draw[arr] (tr) -- (li); \draw[arr] (li) -- (bc);
+\draw[arr] (li.north) -- node[lbl,right]{re-process} (cz.south);
+\end{tikzpicture}
+\end{fitfig}
+\caption{Evidence flow. Columns 3 and 4 are recomputed on every read, so they cannot go stale. The lower lane is data control: every edit is recorded with who made it and re-processed before the student next looks.}\label{fig:flow}
+\end{figure}
+
+% ================================================================= XIV
+\section{Learning: How the Student Profile Is Represented and Updated}\label{sec:profile}
+
+\subsection{What the profile holds, and where each item comes from}
+The profile is not one record. Each item lives in the table of the code path that produced it, carries its source, and has a fixed \emph{permission}: what it may change (Table~\ref{tab:profile}). This is the code form of the reliability scale in Section~VII: a weak signal may steer where Kibo looks, and only strong evidence may decide what the student knows.
+
+\begin{table}[H]\tablestyle
+\caption{Profile items: source, reliability and what each may change.}\label{tab:profile}
+\begin{tabularx}{\linewidth}{|L{3.55cm}|L{2.75cm}|L{2.05cm}|Y|}
+\hline\hrow \hd{Item} & \hd{Stored in} & \hd{Reliability} & \hd{What it may change}\\\hline
+\textbf{Counted answers} & \code{attempts} & Highest & The topic estimate; the only route to mastery\\\hline
+\textbf{Timed goal sets, mocks} & \code{attempts} & Highest & Goal readiness and a skill's transfer rule\\\hline
+\textbf{Course grades} & \code{student\_courses} & Strong, past & Only the start: A* to B provisional, B$-$ to D weak, F none\\\hline
+\textbf{Finished modules} & \code{learner\_events} & Exposure & Pace and the plan, never mastery\\\hline
+\textbf{Self-rating} & onboarding, chat & Weak & Where the skill check starts; ``I know this'' books a check\\\hline
+\textbf{Goal, date, minutes} & \code{learner\_settings} & Student's own & Plan scope and calendar, always via a preview\\\hline
+\textbf{Check-ins, mood} & \code{check\_ins} & Context & Wording, and the offer of a lighter day\\\hline
+\textbf{Academic rules} & knowledge base & Fixed & Every plan; an assumed rule is shown as assumed\\\hline
+\end{tabularx}
+\end{table}
+
+\subsection{Which answers count as evidence}
+Every answer is saved, but only some are \emph{evidence}. An answer must pass all five questions of the \emph{evidence filter} (Fig.~\ref{fig:gates}) before it may move the estimate: was it the first try, was it given before the student saw the solution, and, by item type, was it not rushed, not pasted and not retried too soon. The rest stay in the history as practice, with the reason shown to the student.
+
+\begin{figure}[H]\centering
+\begin{fitfig}
+\begin{tikzpicture}[x=1mm,y=1mm]
+\tikzset{g/.style={det,text width=18.5mm,minimum height=18mm},
+  why/.style={font=\sffamily\fontsize{5.8}{6.8}\selectfont,text=muted},
+  yes/.style={lbl,above,font=\sffamily\fontsize{5.8}{6.6}\selectfont\bfseries,text=det},
+  rs/.style={font=\sffamily\fontsize{6}{7}\selectfont,text=bad,fill=white,inner sep=1pt}}
+\node[stu,text width=13mm,minimum height=18mm] (in) at (0,0) {\textbf{An answer}\\is saved\\with its timing};
+\node[g] (g1) at (24,0) {\textbf{1. First try?}\\[0.4mm]{\scriptsize a repeat of the same question is practice}};
+\node[g] (g2) at (50,0) {\textbf{2. Before the worked example?}\\[0.4mm]{\scriptsize an answer after the solution shows nothing}};
+\node[g] (g3) at (76,0) {\textbf{3. MCQ not rushed?}\\[0.4mm]{\scriptsize at least 2 s and $\frac15$ of the usual time}};
+\node[g] (g4) at (102,0) {\textbf{4. Written answer typed?}\\[0.4mm]{\scriptsize under 80\% pasted, under 15 chars/s}};
+\node[g] (g5) at (128,0) {\textbf{5. Hands-on retry spaced?}\\[0.4mm]{\scriptsize a day since the last counted try; 3 per task}};
+\node[det,text width=22mm,minimum height=18mm,draw=stu,line width=1pt,fill=stubg] (ok) at (156,0) {\textbf{Counts as evidence}\\[0.4mm]{\scriptsize score 0--1 \ra{} updates the topic estimate (§\ref{sec:est})}};
+\draw[arr] (in) -- (g1);
+\foreach \a/\b in {g1/g2,g2/g3,g3/g4,g4/g5,g5/ok} \draw[arr] (\a) -- (\b);
+\node[store,text width=150mm,minimum height=7mm] (bus) at (78,-21) {\textbf{Saved as practice, not evidence.} The student sees the reason; the estimate does not move.};
+\foreach \g/\r in {g1/{second try},g2/{after example},g3/{too fast},g4/{pasted},g5/{too soon}}
+  \draw[arr,draw=bad] (\g.south) -- node[rs]{no: \r} (\g.south |- bus.north);
+\end{tikzpicture}
+\end{fitfig}
+\caption{The evidence filter (\code{answers.py}): five yes/no questions in a row; an answer moves right on \emph{yes} and down on \emph{no}. Checks 3--5 apply only to their own item type; other answers pass them straight through. An MCQ scores 0 or 1 and ``not sure'' counts as wrong. Running code in the editor is never an answer, and a rushed item in the skill check is replaced, at most three times per topic.}\label{fig:gates}
+\end{figure}
+
+\subsection{The topic estimate: reliability enters through the arithmetic}\label{sec:est}
+Each topic has one number $p$: the chance the student knows it. Kibo does not mix signals with hand-picked weights; it updates $p$ by Bayesian knowledge tracing (BKT), and how much an answer can be trusted comes out of the arithmetic.
+
+\paragraph{Where p starts} At $p_0=0.20$, or 0.45 after a course grade of B or better. Grades only set this start; self-ratings and behaviour never enter the update.
+
+\paragraph{What one answer does} Each item type has a \emph{guess} rate $g$, the chance of a right answer without knowing, and a \emph{slip} rate $s$, the chance of a wrong one despite knowing ($s=0.10$; 0.08 and 0.12 for easy and hard MCQs). A right answer multiplies the odds that the student knows the topic by $(1-s)/g$. An answer that is hard to fake has a small $g$, so it moves $p$ much further (Table~\ref{tab:odds}).
+
+\begin{table}[H]\tablestyle
+\caption{One right answer, by item type, from the start $p_0=0.20$.}\label{tab:odds}
+\begin{tabularx}{\linewidth}{|L{3.5cm}|>{\centering\arraybackslash}p{2.5cm}|>{\centering\arraybackslash}p{2.5cm}|>{\centering\arraybackslash}p{2.6cm}|Y|}
+\hline\hrow \hd{Item type} & \hd{guess $g$} & \hd{odds $\times\,(1-s)/g$} & \hd{$p$ afterwards} & \hd{Why}\\\hline
+\textbf{Hands-on task} & 0.03 & $\times$30 & 0.89 & hidden tests rarely pass by luck\\\hline
+\textbf{Written answer} & 0.05 & $\times$18 & 0.84 & the words must tick the checks\\\hline
+\textbf{``Why'' MCQ} & 0.08 & $\times$11 & 0.76 & option and reason both right\\\hline
+\textbf{MCQ} hard/mid/easy & 0.20 / 0.25 / 0.30 & $\times$4.4 / 3.6 / 3.1 & 0.57 / 0.53 / 0.49 & a lucky click is common\\\hline
+\end{tabularx}
+\end{table}
+
+\paragraph{Partial scores} A written or practical score $s_i\in[0,1]$ moves $p$ in proportion, with
+\begin{equation}
+P(\text{obs}\mid\text{knows})=s_i(1-s)+(1-s_i)\,s,\qquad P(\text{obs}\mid\text{not})=s_i\,g+(1-s_i)(1-g),
+\end{equation}
+then Bayes' rule, then the learning step $p\leftarrow p+(1-p)\,\ell$ with $\ell=0.10$ (included in Table~\ref{tab:odds}). An MCQ the student marked as a guess is scored with $g\ge0.5$, so a right guess barely moves $p$.
+
+\subsection{Six topic states}
+The planner acts on a topic's \emph{state}, not on the raw number (Fig.~\ref{fig:states}): Unknown and Learning topics get modules, Provisional ones skip their first module, Mastered ones get only spaced re-checks, and Stuck ones get a different kind of help. To reach Mastered, $p$ must be at least 0.95, or 0.98 for \emph{gateway} topics (three or more topics depend on them) and for topics the bank can test only by MCQ. Where the bank has written or practical items, the student must also produce something: a written answer scoring at least half its checks, or a task passing at least 70\% of its hidden tests.
+
+\begin{figure}[H]\centering
+\begin{fitfig}
+\begin{tikzpicture}[x=1mm,y=1mm]
+\tikzset{s/.style={box,fill=white,draw=accent,line width=0.9pt,minimum width=23mm,minimum height=9mm,font=\sffamily\small\bfseries},
+  t/.style={font=\sffamily\fontsize{6.2}{7.2}\selectfont,text=ink,fill=white,inner sep=0.8pt,align=center}}
+\node[s] (u) at (0,0) {Unknown\\[-0.6mm]{\fontsize{5.6}{6.4}\selectfont\mdseries\color{muted}no counted answer}};
+\node[s,fill=detbg] (pv) at (50,19) {Provisional\\[-0.6mm]{\fontsize{5.6}{6.4}\selectfont\mdseries\color{muted}likely known, unconfirmed}};
+\node[s,fill=detbg] (l) at (50,-19) {Learning\\[-0.6mm]{\fontsize{5.6}{6.4}\selectfont\mdseries\color{muted}being studied}};
+\node[s,fill=stubg,draw=stu] (m) at (106,0) {Mastered\\[-0.6mm]{\fontsize{5.6}{6.4}\selectfont\mdseries\color{muted}shown by evidence}};
+\node[s,fill=llmbg,draw=llm] (r) at (152,0) {Needs refresh\\[-0.6mm]{\fontsize{5.6}{6.4}\selectfont\mdseries\color{muted}re-check is due}};
+\node[s,draw=bad,dashed] (st) at (50,-50) {Stuck\\[-0.6mm]{\fontsize{5.6}{6.4}\selectfont\mdseries\color{muted}no progress}};
+% from unknown
+\draw[arr] (u.north) |- node[t,pos=0.75,above=0.6mm]{skill check passed, grade B or better,\\or a related topic mastered} (pv.west);
+\draw[arr] (u.south) |- node[t,pos=0.75,below=0.6mm]{first counted answer} (l.west);
+% provisional
+\draw[arr] (pv.south) -- node[t,right=0.6mm]{a wrong answer} (l.north);
+\draw[arr] (pv.east) -| node[t,pos=0.3,above=0.6mm]{a later module's check confirms it} (m.north);
+% learning to mastered
+\draw[arr] (l.east) -| node[t,pos=0.3,below=0.6mm]{$p\ge0.95$ (0.98 for gateway topics),\\the last 3 answers right, and a\\written or hands-on pass} (m.south);
+% refresh loop
+\draw[arr] ([yshift=2mm]m.east) -- node[t,above=0.6mm]{7 \ra{} 14 \ra{} 28 days} ([yshift=2mm]r.west);
+\draw[arr] ([yshift=-2mm]r.west) -- node[t,below=0.6mm]{re-check right} ([yshift=-2mm]m.east);
+\draw[arr] (r.south) -- (r.south |- 0,-34) -- node[t,pos=0.45,below=0.6mm]{re-check wrong, or $p<0.40$: back to learning, a review is added, the interval halves} (58,-34) -- (58,-19 |- l.south);
+% stuck
+\draw[arr] ([xshift=-6mm]l.south) -- node[t,left=0.8mm]{10 counted answers,\\still not mastered} ([xshift=-6mm]st.north);
+\draw[arr] ([xshift=1mm]st.north) -- ([xshift=1mm]l.south);
+\node[t,anchor=west,align=left,text width=72mm] at ([xshift=3mm]st.east) {\textbf{Way out:} a worked example or a new method; after two tries with no gain, another resource, then a Study Circle, then a mentor.};
+\end{tikzpicture}
+\end{fitfig}
+\caption{Topic states (\code{state.py}, \code{mastery.py}). Each arrow is labelled with what moves a topic along it. ``Needs refresh'' is not stored: it is worked out on read when a re-check falls due. Finishing modules is tracked separately and never moves a topic to Mastered. A try ``with no gain'' moves the estimate by less than 0.10 over at least three answers.}\label{fig:states}
+\end{figure}
+
+Above the topic, a \emph{skill} is mastered when four rules hold: \emph{coverage} (every needed topic mastered), \emph{prerequisites} (every outside prerequisite at least provisional), \emph{retention} ($(1+c)/(2+n)\ge0.70$ over at least three re-checks) and \emph{transfer} ($(1+c)/(2+n)\ge0.65$ over at least three written or practical answers, or a timed skill quiz $\ge$\,70\% where the bank has none). A rule without enough evidence is shown as \emph{missing}, never as failed. The \emph{goal gap} is $G=\sum_k w_k(1-m_k)/\sum_k w_k$, where $w_k$ is skill $k$'s necessity and $m_k$ the mean over its needed topics of $\min(\text{level},\text{required})/\text{required}$, taken over skills with evidence (untested skills are listed apart, not counted as zero); the Mastery page shows $1-G$, and the Goal Readiness Index of Section~XI is $100(1-G)$ over tested skills; a goal is ready when $G<0.20$, no needed skill is unknown, every MUST skill is mastered, a valid roadmap exists and the goal's own timed evidence is in (for a software role two coding mocks and two interview sets averaging $\ge$\,0.75; for chemical roles two mixed sets and two DWSIM tasks).
+
+\subsection{The first estimate: a short adaptive skill check}
+Onboarding asks at most 24 questions (\code{diagnostic.py}). Skills take turns, MUST first, probing three topics of each MUST skill, two of each SHOULD and one of each COULD. Within a skill it is a binary search over the ordered topics: the self-rating only picks the starting topic (low \ra{} first, ``on my own'' \ra{} middle, ``can teach'' \ra{} last); three right of three is a \emph{pass}, which makes the topic provisional and moves halfway up, and a miss (or an estimate under 0.40) marks a gap and moves halfway back. A rushed answer is replaced, up to three times. Items come from a shuffle seeded by student and topic, so a re-run reproduces the same check. In the persona tests an all-correct check removes 12 planned hours for a student who rated themselves low, 26 for ``on my own'' and 47.5 for ``can teach others''.
+
+\paragraph{Conflicts and goal changes} Conflicts follow the rule of Section~VII, with the losing signal shown on \emph{What Kibo knows}. Evidence belongs to topics, not goals: Python basics and SQL querying are single shared topics, and ten further pairs (for example statistics in AI--ML and in finance) are linked as \emph{related}, so a mastered one makes its partner provisional. A goal switch keeps every counted answer, and the new roadmap drops what the evidence already shows.
+
+% ================================================================= XV
+\section{Planning: How Plans Are Generated and Validated}\label{sec:plan}
+
+\subsection{The catalogue: built offline, once per domain}\label{sec:catalogue}
+A roadmap is drawn from a catalogue of skills, topics, modules and prerequisites. Like a syllabus, the catalogue is the same for every student; what is personal is the roadmap the planner draws from it. The catalogue is built offline by a separate pipeline that follows Kibo's own rule: a model may propose, code checks the evidence, and a person accepts (Fig.~\ref{fig:catalogue}). It runs once per domain, never per student. A new answer, a missed day or an admin edit only re-runs \code{build\_plan}; only a new domain or a new course needs the pipeline again, and the api re-validates every file when it loads.
+
+\begin{figure}[H]\centering
+\begin{fitfig}
+\begin{tikzpicture}[x=1mm,y=1mm]
+\tikzset{c/.style={text width=21mm,minimum height=15mm},hd/.style={font=\sffamily\scriptsize\bfseries,text=accent,anchor=west}}
+\node[hd] at (-12,10.5) {Tracked domains: software, AI--ML, business and finance, chemical};
+\node[store,c] (s1) at (0,0) {\textbf{Course sheets}\\units, URLs, minutes; text where licensed};
+\node[llm,c] (s2) at (27,0) {\textbf{Model proposes}\\a closed skill list, unit $\to$ skill map, candidate links};
+\node[det,c] (s3) at (54,0) {\textbf{Code checks}\\courses teaching A first; a quote in B's text, verbatim};
+\node[stu,c] (s4) at (81,0) {\textbf{Person accepts}\\skills, links, goals; curator rationale kept};
+\node[det,c] (s5) at (108,0) {\textbf{Build + audit}\\no cycles, implied links removed, every unit mapped};
+\foreach \a/\b in {s1/s2,s2/s3,s3/s4,s4/s5} \draw[arr] (\a) -- (\b);
+\node[det,text width=27mm,minimum height=15mm] (s6) at (141,0) {\textbf{Converter}\\area $\to$ skill, skill $\to$ topic, units $\to$ 1-h modules; hard links block; tracks; career goals MUST/SHOULD/COULD};
+\draw[arr] (s5) -- (s6);
+\node[hd] at (-12,-15.5) {Guidance-only goals: UPSC, startup, MS or PhD, MBA};
+\node[store,c] (g1) at (0,-26) {\textbf{Skill areas}\\per goal, from a taxonomy};
+\node[det,c] (g2) at (27,-26) {\textbf{Link crawler}\\search only, no model};
+\node[stu,c] (g3) at (54,-26) {\textbf{Hand curation}\\2--3 links per area, each read};
+\node[store,text width=21mm,minimum height=15mm] (g4) at (81,-26) {\textbf{Goal file}\\courses (assumed), milestones with as-of, can / cannot verify};
+\foreach \a/\b in {g1/g2,g2/g3,g3/g4} \draw[arr] (\a) -- (\b);
+\node[db,minimum width=27mm,minimum height=13mm] (kb) at (141,-26) {\code{knowledge\_base/}\\domains, guidance};
+\draw[arr] (s6) -- (kb);
+\draw[arr] (g4) -- node[lbl,above]{goal files} (kb);
+\begin{scope}[on background layer]\node[zone,dashed,fit=(s1)(s6)(g1)(kb),inner sep=2.6mm,yshift=1.2mm] (off) {};\end{scope}
+\node[zlabel,anchor=north west] at (off.south west) {offline \textperiodcentered{} once per domain};
+\node[det,text width=27mm,minimum height=11mm] (ld) at (141,-52) {\textbf{api start}\\validate ids, links, DAG, sources};
+\node[stu,text width=44mm,minimum height=11mm] (rt) at (96,-52) {\textbf{At runtime, per student}\\\code{build\_plan} (Fig.~\ref{fig:plan}), or a goal page with no roadmap};
+\draw[arr] (kb) -- (ld); \draw[arr] (ld) -- (rt);
+\end{tikzpicture}
+\end{fitfig}
+\caption{The offline catalogue pipeline. Orange is where a model takes part: it proposes, and nothing it proposes is used until code has checked the evidence and a person has accepted it. Guidance-only goals use no model at all.}\label{fig:catalogue}
+\end{figure}
+
+\paragraph{Tracked domains} Four domains and a shared core (Python and SQL) give 67 skills, 341 topics, 1,480 modules of about an hour each, 228 blocking prerequisites and 18 career goals. A link ``learn A before B'' is accepted only on evidence that can be inspected: courses that teach A before B, a sentence in B's material that refers back to A (the audit re-checks that the quote exists word for word), or a curator's written reason. A cycle is an error, a link implied by a longer path is removed, hard links block and soft links only set the order. Each career goal lists its target topics as MUST, SHOULD or COULD with a source (job postings, O*NET, syllabi); for example, \emph{backend developer} has 20 targets and 164 hours, 109 of them MUST. The planner pulls in what the targets need first, and later tracks (``add backend'') add only what is missing.
+
+\paragraph{Guidance-only goals} UPSC, a startup, MS or PhD abroad and an MBA are too broad to model topic by topic, and readiness for them cannot be tested here. Their files come from a link crawler that calls no model, curated by hand to 145 links over 67 skill areas; every milestone carries its source, status and as-of date (only UPSC's are official; CAT's are marked assumed). They get a goal page instead of a roadmap: skill areas, related courses marked \emph{assumed}, outside milestones and a plain list of what Kibo cannot verify. Areas that are tracked topics, such as a startup's accounting or programming, show real mastery and can be added as a tracked side goal.
+
+\subsection{The planner is a pure function}
+\code{build\_plan} takes the knowledge base, the profile, the event log and today's date and returns a dated roadmap. It calls no model, reads no clock and touches no database, so the same inputs always give the same plan and the same fingerprint (Fig.~\ref{fig:plan}). \emph{Skip known work}, \emph{prerequisite pull-in}, \emph{bridge reviews} and MUST/SHOULD/COULD priorities from Section~VI are steps 3 and 4.
+
+\begin{figure}[H]\centering
+\begin{fitfig}
+\begin{tikzpicture}[x=1mm,y=1mm]
+\tikzset{p/.style={det,text width=26mm,minimum height=19mm},num/.style={circle,fill=accent,text=white,font=\sffamily\tiny\bfseries,inner sep=0.8pt,minimum size=3.4mm}}
+\node[store,text width=22mm,minimum height=19mm] (in) at (0,0) {\textbf{Inputs}\\knowledge base\\profile\\event log\\today};
+\node[p] (s1) at (31,0) {\textbf{State}\\estimates, six states, weak and stuck topics, pace $\sigma$ (default 0.30)};
+\node[p] (s2) at (62,0) {\textbf{Course bookings}\\each module owned by the earliest course due before the goal date; split at mid-sem ($\approx$47\%)};
+\node[p] (s3) at (93,0) {\textbf{Needed modules}\\goal depth $-$ done $-$ shown $-$ course-taught; + reviews, prove-it, 15-min test-outs};
+\node[p] (s4) at (124,0) {\textbf{Weights}\\MUST $\ge$75, SHOULD $\ge$50, COULD; raised to the max of dependants};
+\node[p] (s5) at (155,0) {\textbf{Order}\\topological heap; ties: in progress, focus, weight, skill, topic, level, id};
+\node[p] (s6) at (155,-27) {\textbf{Daily capacity}\\weekday minutes split by the calendar (Fig.~\ref{fig:cap})};
+\node[p] (s7) at (124,-27) {\textbf{Schedule}\\course work first, then goal work; pieces $\ge$30 min};
+\node[p] (s8) at (93,-27) {\textbf{Buffer} $B$, the larger of\\[0.4mm]$1.28\sqrt{\textstyle\sum_i(\sigma m_i)^2}$\\and $0.10\textstyle\sum_i m_i$};
+\node[det,diamond,aspect=1.6,inner sep=0.5pt,text width=13mm] (fit) at (62,-27) {Fits by the date?};
+\node[det,text width=24mm,minimum height=13mm,draw=accent,line width=1.1pt] (ver) at (31,-27) {\textbf{verify.py}\\57 checks, re-derived from the KB};
+\node[stu,text width=20mm,minimum height=13mm] (prev) at (0,-27) {\textbf{Preview card}\\a reason per change};
+\node[bad,text width=26mm,minimum height=10mm] (out) at (62,-47) {\textbf{Does not fit}\\shortfall + three ways out (§\ref{sec:fit})};
+\node[bad,text width=24mm,minimum height=10mm] (rej) at (31,-47) {\textbf{Blocked}\\never shown; logs the rule};
+\foreach \a/\b in {in/s1,s1/s2,s2/s3,s3/s4,s4/s5} \draw[arr] (\a) -- (\b);
+\draw[arr] (s5) -- (s6); \draw[arr] (s6) -- (s7); \draw[arr] (s7) -- (s8); \draw[arr] (s8) -- (fit);
+\draw[arr] (fit) -- node[lbl,above]{yes} (ver); \draw[arr] (ver) -- node[lbl,above]{pass} (prev);
+\draw[arr] (fit) -- node[lbl,right]{no} (out); \draw[arr] (ver) -- node[lbl,right]{fail} (rej);
+\foreach \n/\k in {s1/1,s2/2,s3/3,s4/4,s5/5,s6/6,s7/7,s8/8} \node[num] at (\n.north west) {\k};
+\end{tikzpicture}
+\end{fitfig}
+\caption{Building a roadmap (\code{roadmap/build.py}). The buffer covers a 90\% overrun of the summed module minutes $m_i$; the pace spread $\sigma$ is re-estimated after five finished modules.}\label{fig:plan}
+\end{figure}
+
+\subsection{Course-taught modules: study each thing once}\label{sec:taught}
+Many goal topics are also taught by the student's own courses. \code{course\_topics.csv} links 47 courses to the topics they teach and the level they reach (106 links, all marked \emph{assumed} until checked against the syllabus). Each module has exactly one \emph{owner} (Fig.~\ref{fig:taught}), so a topic is never studied twice and the goal side never duplicates a course. For a semester-3 student this leaves 130 modules (230 h) to courses and none of semester 4's topics on the goal side.
+
+\begin{figure}[H]\centering
+\begin{fitfig}
+\begin{tikzpicture}[x=1mm,y=1mm]
+\tikzset{q/.style={diamond,aspect=2.1,draw=det,fill=white,line width=0.6pt,font=\sffamily\scriptsize,align=center,inner sep=0.6pt,text=ink}}
+\node[stu,text width=19mm,minimum height=12mm] (m) at (0,0) {\textbf{A goal module}\\topic $T$ at level $L$};
+\node[q,text width=27mm] (d1) at (40,0) {A course teaches $T$ to $L$,\\due by the goal date?};
+\node[store,text width=24mm] (ct) at (40,19) {\code{course\_topics.csv}\\106 links, 47 courses};
+\node[det,text width=27mm,minimum height=12mm] (own) at (84,0) {\textbf{Owner: the earliest such course}\\shown as ``In your course''};
+\node[q,text width=12mm] (d2) at (118,0) {This\\term?};
+\node[det,text width=31mm,minimum height=14mm] (blk) at (156,8) {\textbf{Course study block}\\split at the mid-sem by teaching days ($\approx$47\%); due before that half's exams};
+\node[det,text width=31mm,minimum height=9mm] (wait) at (156,-11) {\textbf{Waits for its course}\\never placed before it};
+\node[det,text width=27mm,minimum height=9mm] (goal) at (40,-21) {\textbf{Goal side}\\scheduled in the goal's minutes};
+\draw[arr] (m) -- (d1); \draw[arr] (ct) -- (d1);
+\draw[arr] (d1) -- node[lbl,above]{yes} (own); \draw[arr] (own) -- (d2);
+\draw[arr] (d2.north) |- node[lbl,pos=0.25,left]{yes} (blk.west);
+\draw[arr] (d2.south) |- node[lbl,pos=0.25,left]{no} (wait.west);
+\draw[arr] (d1.south) -- node[lbl,right]{no} (goal);
+\end{tikzpicture}
+\end{fitfig}
+\caption{One owner per module (\code{roadmap/coverage.py}, \code{build.py}). The student can move a course's module to the other half (``study it after the mid-sem''), as a preview like any change. The verifier checks that no module has two owners and none is placed before its course.}\label{fig:taught}
+\end{figure}
+
+This term's course modules are released evenly over their half and placed earliest-due first, so the term's courses move together rather than one after another: in semester 4 the four linked courses are each about half done at the mid-sems (Heat Transfer Operations, for example, 16.0 h before and 16.0 h after).
+
+\subsection{Realistic for the semester calendar and the weekly time}
+The student sets minutes for each weekday, and the academic calendar decides how each day is split between college courses and the goal. Fig.~\ref{fig:cap} is one real term from the engine (\code{daycap.py}) for a student with 2 hours on weekdays and 3 at weekends and the default exam pause. In term, a day is split half and half. From 7 days before an exam block the goal stops and the courses take the time; the 5 days before the block and the block itself are all course revision. Two rest days with no study follow, then a 5-day ramp from a third of the usual time back to full. Recess and the time between terms are all goal. A break the student adds has no work at all, and one of three days or more is followed by the same ramp. A module longer than a day's goal time is split into sessions of at least 30 minutes; it is not shortened. After 4 or more silent days the first task is sized 3, 5, 10 or 20 minutes (\code{comeback.py}).
+
+\begin{figure}[H]\centering
+\begin{fitfig}
+\begin{tikzpicture}[x=1mm,y=1mm]
+\tikzset{cr/.style={fill=adred!62,draw=none},gl/.style={fill=stu!55,draw=none},ax/.style={font=\sffamily\fontsize{5.8}{6.6}\selectfont,text=muted},an/.style={font=\sffamily\fontsize{6}{7}\selectfont,text=ink,align=center,inner sep=0.6pt}}
+\draw[rulec!60,line width=0.3pt] (0,12.00) -- (157.78,12.00); \node[ax,anchor=east] at (-0.8,12.00) {60};
+\draw[rulec!60,line width=0.3pt] (0,24.00) -- (157.78,24.00); \node[ax,anchor=east] at (-0.8,24.00) {120};
+\draw[rulec!60,line width=0.3pt] (0,36.00) -- (157.78,36.00); \node[ax,anchor=east] at (-0.8,36.00) {180};
+\node[ax,anchor=east] at (-0.8,0) {0}; \node[ax,rotate=90,anchor=south] at (-7.5,18.0) {minutes a day};
+\fill[gl] (0.00,0.00) rectangle (3.92,24.00);
+\fill[gl] (3.92,0.00) rectangle (5.88,36.00);
+\fill[gl] (5.88,0.00) rectangle (9.80,24.00);
+\fill[cr] (9.80,0) rectangle (10.78,12.00);
+\fill[gl] (9.80,12.00) rectangle (10.78,24.00);
+\fill[cr] (10.78,0) rectangle (12.74,18.00);
+\fill[gl] (10.78,18.00) rectangle (12.74,36.00);
+\fill[cr] (12.74,0) rectangle (17.64,12.00);
+\fill[gl] (12.74,12.00) rectangle (17.64,24.00);
+\fill[cr] (17.64,0) rectangle (19.60,18.00);
+\fill[gl] (17.64,18.00) rectangle (19.60,36.00);
+\fill[cr] (19.60,0) rectangle (24.50,12.00);
+\fill[gl] (19.60,12.00) rectangle (24.50,24.00);
+\fill[cr] (24.50,0) rectangle (26.46,18.00);
+\fill[gl] (24.50,18.00) rectangle (26.46,36.00);
+\fill[cr] (26.46,0) rectangle (31.36,12.00);
+\fill[gl] (26.46,12.00) rectangle (31.36,24.00);
+\fill[cr] (31.36,0) rectangle (33.32,18.00);
+\fill[gl] (31.36,18.00) rectangle (33.32,36.00);
+\fill[cr] (33.32,0) rectangle (38.22,12.00);
+\fill[gl] (33.32,12.00) rectangle (38.22,24.00);
+\fill[cr] (38.22,0) rectangle (40.18,18.00);
+\fill[gl] (38.22,18.00) rectangle (40.18,36.00);
+\fill[cr] (40.18,0) rectangle (45.08,12.00);
+\fill[gl] (40.18,12.00) rectangle (45.08,24.00);
+\fill[cr] (45.08,0) rectangle (47.04,18.00);
+\fill[gl] (45.08,18.00) rectangle (47.04,36.00);
+\fill[cr] (47.04,0) rectangle (51.94,12.00);
+\fill[gl] (47.04,12.00) rectangle (51.94,24.00);
+\fill[cr] (51.94,0) rectangle (53.90,18.00);
+\fill[gl] (51.94,18.00) rectangle (53.90,36.00);
+\fill[cr] (53.90,0) rectangle (55.86,12.00);
+\fill[cr] (55.86,0) rectangle (58.80,24.00);
+\fill[cr] (58.80,0) rectangle (60.76,36.00);
+\fill[cr] (60.76,0) rectangle (65.66,24.00);
+\fill[cr] (67.62,0) rectangle (68.60,4.00);
+\fill[gl] (67.62,4.00) rectangle (68.60,8.00);
+\fill[cr] (68.60,0) rectangle (69.58,6.00);
+\fill[gl] (68.60,6.00) rectangle (69.58,11.00);
+\fill[cr] (69.58,0) rectangle (70.56,7.00);
+\fill[gl] (69.58,7.00) rectangle (70.56,14.00);
+\fill[cr] (70.56,0) rectangle (71.54,9.00);
+\fill[gl] (70.56,9.00) rectangle (71.54,18.00);
+\fill[cr] (71.54,0) rectangle (72.52,10.00);
+\fill[gl] (71.54,10.00) rectangle (72.52,21.00);
+\fill[cr] (72.52,0) rectangle (74.48,18.00);
+\fill[gl] (72.52,18.00) rectangle (74.48,36.00);
+\fill[cr] (74.48,0) rectangle (79.38,12.00);
+\fill[gl] (74.48,12.00) rectangle (79.38,24.00);
+\fill[cr] (79.38,0) rectangle (81.34,18.00);
+\fill[gl] (79.38,18.00) rectangle (81.34,36.00);
+\fill[gl] (81.34,0.00) rectangle (86.24,24.00);
+\fill[cr] (86.24,0) rectangle (88.20,18.00);
+\fill[gl] (86.24,18.00) rectangle (88.20,36.00);
+\fill[cr] (88.20,0) rectangle (92.12,12.00);
+\fill[gl] (88.20,12.00) rectangle (92.12,24.00);
+\fill[cr] (95.06,0) rectangle (96.04,4.00);
+\fill[gl] (95.06,4.00) rectangle (96.04,8.00);
+\fill[cr] (96.04,0) rectangle (97.02,6.00);
+\fill[gl] (96.04,6.00) rectangle (97.02,11.00);
+\fill[cr] (97.02,0) rectangle (98.00,7.00);
+\fill[gl] (97.02,7.00) rectangle (98.00,14.00);
+\fill[cr] (98.00,0) rectangle (98.98,9.00);
+\fill[gl] (98.00,9.00) rectangle (98.98,18.00);
+\fill[cr] (98.98,0) rectangle (99.96,10.00);
+\fill[gl] (98.98,10.00) rectangle (99.96,21.00);
+\fill[cr] (99.96,0) rectangle (101.92,18.00);
+\fill[gl] (99.96,18.00) rectangle (101.92,36.00);
+\fill[cr] (101.92,0) rectangle (106.82,12.00);
+\fill[gl] (101.92,12.00) rectangle (106.82,24.00);
+\fill[cr] (106.82,0) rectangle (108.78,18.00);
+\fill[gl] (106.82,18.00) rectangle (108.78,36.00);
+\fill[cr] (108.78,0) rectangle (113.68,12.00);
+\fill[gl] (108.78,12.00) rectangle (113.68,24.00);
+\fill[cr] (113.68,0) rectangle (115.64,18.00);
+\fill[gl] (113.68,18.00) rectangle (115.64,36.00);
+\fill[cr] (115.64,0) rectangle (120.54,12.00);
+\fill[gl] (115.64,12.00) rectangle (120.54,24.00);
+\fill[cr] (120.54,0) rectangle (122.50,18.00);
+\fill[gl] (120.54,18.00) rectangle (122.50,36.00);
+\fill[cr] (122.50,0) rectangle (124.46,12.00);
+\fill[gl] (122.50,12.00) rectangle (124.46,24.00);
+\fill[cr] (124.46,0) rectangle (126.42,12.00);
+\fill[cr] (126.42,0) rectangle (127.40,24.00);
+\fill[cr] (127.40,0) rectangle (129.36,36.00);
+\fill[cr] (129.36,0) rectangle (134.26,24.00);
+\fill[cr] (134.26,0) rectangle (136.22,36.00);
+\fill[cr] (136.22,0) rectangle (141.12,24.00);
+\fill[cr] (141.12,0) rectangle (143.08,36.00);
+\fill[cr] (143.08,0) rectangle (147.98,24.00);
+\fill[gl] (149.94,0.00) rectangle (150.92,8.00);
+\fill[gl] (150.92,0.00) rectangle (151.90,11.00);
+\fill[gl] (151.90,0.00) rectangle (152.88,14.00);
+\fill[gl] (152.88,0.00) rectangle (153.86,18.00);
+\fill[gl] (153.86,0.00) rectangle (154.84,21.00);
+\fill[gl] (154.84,0.00) rectangle (156.80,36.00);
+\fill[gl] (156.80,0.00) rectangle (157.78,24.00);
+\draw[line width=0.5pt,draw=arrowc] (0,0) -- (157.78,0); \draw[line width=0.5pt,draw=arrowc] (0,0) -- (0,38.0);
+\draw[draw=arrowc,line width=0.4pt] (2.94,0) -- (2.94,-1); \node[ax,anchor=north] at (2.94,-1) {1 Jan};
+\draw[draw=arrowc,line width=0.4pt] (33.32,0) -- (33.32,-1); \node[ax,anchor=north] at (33.32,-1) {1 Feb};
+\draw[draw=arrowc,line width=0.4pt] (60.76,0) -- (60.76,-1); \node[ax,anchor=north] at (60.76,-1) {1 Mar};
+\draw[draw=arrowc,line width=0.4pt] (91.14,0) -- (91.14,-1); \node[ax,anchor=north] at (91.14,-1) {1 Apr};
+\draw[draw=arrowc,line width=0.4pt] (120.54,0) -- (120.54,-1); \node[ax,anchor=north] at (120.54,-1) {1 May};
+\draw[draw=arrowc,line width=0.4pt] (150.92,0) -- (150.92,-1); \node[ax,anchor=north] at (150.92,-1) {1 Jun};
+\draw[draw=muted,line width=0.4pt] (0.20,39.00) -- (0.20,40.00) -- (9.60,40.00) -- (9.60,39.00);
+\node[an,anchor=south] at (4.90,40.30) {between\\terms};
+\draw[draw=muted,line width=0.4pt] (10.00,39.00) -- (10.00,40.00) -- (53.70,40.00) -- (53.70,39.00);
+\node[an,anchor=south] at (31.85,40.30) {teaching: half courses, half goal\\(weekends have more time)};
+\draw[draw=muted,line width=0.4pt] (54.10,39.00) -- (54.10,40.00) -- (65.46,40.00) -- (65.46,39.00);
+\node[an,anchor=south] at (59.78,40.30) {pause +\\mid-sems};
+\draw[draw=muted,line width=0.4pt] (65.86,46.50) -- (65.86,47.50) -- (72.32,47.50) -- (72.32,46.50);
+\node[an,anchor=south] at (69.09,47.80) {rest,\\ramp};
+\draw[draw=muted,line width=0.4pt] (81.54,39.00) -- (81.54,40.00) -- (86.04,40.00) -- (86.04,39.00);
+\node[an,anchor=south] at (83.79,40.30) {recess:\\all goal};
+\draw[draw=muted,line width=0.4pt] (92.32,46.50) -- (92.32,47.50) -- (99.76,47.50) -- (99.76,46.50);
+\node[an,anchor=south] at (96.04,47.80) {own break,\\then ramp};
+\draw[draw=muted,line width=0.4pt] (100.16,39.00) -- (100.16,40.00) -- (124.26,40.00) -- (124.26,39.00);
+\node[an,anchor=south] at (112.21,40.30) {teaching};
+\draw[draw=muted,line width=0.4pt] (124.66,39.00) -- (124.66,40.00) -- (147.78,40.00) -- (147.78,39.00);
+\node[an,anchor=south] at (136.22,40.30) {exam pause + end-sems:\\courses only};
+\draw[draw=muted,line width=0.4pt] (148.18,46.50) -- (148.18,47.50) -- (157.58,47.50) -- (157.58,46.50);
+\node[an,anchor=south] at (152.88,47.80) {rest, ramp,\\vacation};
+\fill[cr] (111.8,-9.0) rectangle ++(3,2); \node[ax,anchor=west,text=ink] at (115.3,-8) {college courses};
+\fill[gl] (135.8,-9.0) rectangle ++(3,2); \node[ax,anchor=west,text=ink] at (139.3,-8) {goal roadmap};
+\end{tikzpicture}
+\end{fitfig}
+\caption{Minutes a day across the 2027 even term, computed by the engine (2 h on weekdays, 3 h at weekends, exam pause 7/2/5 days, a student's own 3-day break on 2--4 April). Red is course study and blue is goal roadmap work; a gap is a day with no study.}\label{fig:cap}
+\end{figure}
+
+\subsection{When the goal does not fit}\label{sec:fit}
+Kibo never shrinks a goal quietly and never places work after the target date. By default work is \emph{shifted}: everything is kept and the finish moves. When the date cannot hold, Kibo names the shortfall and computes three ways out, each a new proposal that passes the verifier: \emph{more time} (the smallest extra minutes a day, in 15-minute steps up to 360, by binary search), \emph{a later date} (the earliest that fits, up to a year ahead) and \emph{keep the date} (CP-SAT, one worker and seed 1, shortens before it drops SHOULD and then COULD work; MUST work, the focus topic and prerequisites are never cut). Only the last trims anything. For seed student S1003, ``finish in 6 weeks'' is short by 143.3 h against 33.0 h of capacity; no extra-minutes option fits and the MUST modules alone do not fit, so the earliest date, 9 January 2027, is offered.
+
+\subsection{The independent verifier}
+\code{verify.py} re-derives every rule from the knowledge base without calling the planner, so a planner bug cannot pass its own check. Its 57 checks fall into eight groups: \emph{calendar} (days in order, none on breaks, each within its minutes and the goal's share); \emph{catalogue} (every course code and module exists); \emph{completeness} (every needed MUST module present and full); \emph{order} (nothing before its prerequisite, nothing kept after a dropped one); \emph{no redundant work} (nothing finished, shown, tested out or course-taught placed again; every review backed by a weak estimate); \emph{shortening} (MUST and the focus topic never cut); \emph{fit} (buffer free, finish by the date); and \emph{academics} (credits within limits, course units before their exams, by the right course, never twice). Every change preview is verified when it is built and again when it is accepted, and any failure blocks it, so the Plan Validity Rate (P1) of previews is 100\% by construction, and it measured 100\% on 11,448 generated profiles (Section~\ref{sec:eval}); two paths still save without the check (the first roadmap at onboarding and undoing a reschedule) and are the next to be wired. On top of these, the student's own locks are hard, and eligibility is three-valued: a missing CGPA gives \emph{unknown}, never ``not met''.
+
+\subsection{Adaptation over time}
+A plan is never edited in place. Every signal (answers, a finished or missed module, a check-in, a chat request, an admin edit, a goal change) re-derives the state from the event log, re-runs \code{build\_plan} from today and the verifier, and shows the difference from the accepted version as a preview with one reason per change. Missed work offers \emph{Shift} (keep everything, move the finish) or \emph{Compress} (keep the date, trim optional work while keeping the forms already accepted). A declined preview keeps its reason; ``don't suggest again'' locks an elective, and the same offer is not re-sent for 14 days. Table~\ref{tab:quiz} is the brief's example on the real engine, one of twelve scenarios behind the Adaptation Correctness Rate (P2), measured in Section~\ref{sec:eval}.
+
+\begin{table}[H]\tablestyle
+\caption{Strong vs weak mid-semester quiz on sorting and searching (seed student S1003, real engine).}\label{tab:quiz}
+\begin{tabularx}{\linewidth}{|L{2.7cm}|L{1.8cm}|L{5.0cm}|Y|}
+\hline\hrow & \hd{Before} & \hd{Strong: 4 MCQs + written pass} & \hd{Weak: 3 MCQs wrong}\\\hline
+\textbf{Topic state} & no evidence & mastered, estimate 0.99 & learning, estimate 0.12, weak\\\hline
+\textbf{Sorting modules} & 6 & 0: all six skipped, with reasons & 6, unchanged: prerequisite is next\\\hline
+\textbf{Finish date} & 1 Jan 2027 & 31 Dec 2026 & 1 Jan 2027\\\hline
+\end{tabularx}
+\end{table}
+
+Four right MCQs without the written answer leave the topic at \emph{learning}: recognising is not yet explaining.
+
+% ================================================================= XVI
+\section{Mastery Evaluation: Did the Student Acquire the Skill?}\label{sec:mastery}
+
+Completing a module is exposure. Mastery is shown only by counted answers, and the strongest proof is producing something. Every answer, whatever its kind, becomes a score between 0 and 1 and passes the same filter (Fig.~\ref{fig:gates}) before it can move the estimate.
+
+\subsection{Where questions come from: four offline generators}\label{sec:qgen}
+No question is generated while a student waits. The bank is built offline by four generators, and an item enters it only after code has checked it (Fig.~\ref{fig:qgen}).
+
+\begin{figure}[H]\centering
+\begin{fitfig}
+\begin{tikzpicture}[x=1mm,y=1mm]
+\tikzset{s/.style={text width=21mm,minimum height=14mm},hd/.style={font=\sffamily\scriptsize\bfseries,text=accent,anchor=west}}
+\node[hd] at (-12,11.5) {A \textperiodcentered{} main bank, from the catalogue: MCQs, written, code, notebooks};
+\node[det,s] (a1) at (0,0) {\textbf{Plan}\\16 slots a skill: 12 MCQs, 4 tasks, 3 levels};
+\node[llm,s] (a2) at (27,0) {\textbf{Draft}\\a model writes the question and its full solution};
+\node[det,text width=36mm,minimum height=14mm] (a3) at (62,0) {\textbf{Verify by format}\\MCQ: solved blind twice. Code, SQL, notebook: run in a sandbox; a second blind solution must agree, a wrong one must fail. Written: its examples marked};
+\node[det,s] (a4) at (97,0) {\textbf{No near-copies}\\repair up to 3 times, else dropped and reported};
+\foreach \a/\b in {a1/a2,a2/a3,a3/a4} \draw[arr] (\a) -- (\b);
+\node[hd] at (-12,-12.5) {B \textperiodcentered{} SQL detective cases};
+\node[stu,s] (b1) at (0,-22) {\textbf{Written by hand}\\a story in 9 chapters, one query each};
+\node[det,s] (b2) at (27,-22) {\textbf{Validator}\\reference runs on 2 datasets; every trap differs};
+\node[det,s] (b3) at (54,-22) {\textbf{End to end}\\through the real grader};
+\foreach \a/\b in {b1/b2,b2/b3} \draw[arr] (\a) -- (\b);
+\node[hd] at (-12,-34.5) {C \textperiodcentered{} Interview Studio items};
+\node[llm,s] (c1) at (0,-44) {\textbf{Agents}\\follow one brief: question, checks, 3 examples};
+\node[det,s] (c2) at (27,-44) {\textbf{Item rules}\\a dry run must pass};
+\node[det,s] (c3) at (54,-44) {\textbf{Marker measured}\\on the examples, target 90\% agreed};
+\foreach \a/\b in {c1/c2,c2/c3} \draw[arr] (\a) -- (\b);
+\node[hd] at (-12,-56.5) {D \textperiodcentered{} simulation practicals};
+\node[stu,s] (d1) at (0,-66) {\textbf{Task + spec}\\reference, traps, alternates};
+\node[det,s] (d2) at (27,-66) {\textbf{Built in the real engines}\\DWSIM, FreeCAD, OpenFOAM};
+\node[det,s] (d3) at (54,-66) {\textbf{Graded}\\reference 100; each trap loses its marks};
+\foreach \a/\b in {d1/d2,d2/d3} \draw[arr] (\a) -- (\b);
+\node[store,text width=24mm,minimum height=9mm] (e1) at (93,-33) {\textbf{CSES problem set}\\307 coding tasks with tests};
+\node[det,text width=19mm,minimum height=78mm] (ap) at (128,-33) {\textbf{Append scripts}\\[1mm]id, SHA-256 content hash and version for each item\\[1mm]write nothing if any item fails};
+\node[db,text width=23mm,minimum height=24mm] (bank) at (158,-33) {\textbf{Question bank}\\2,720 MCQ\\679 written\\751 practical\\+ 101 interview};
+\draw[arr] (a4.east) -- (a4.east -| ap.west);
+\foreach \n in {b3,c3} \draw[arr] (\n.east) -- (\n.east -| ap.west);
+\draw[arr] (d3.east) -- (d3.east -| ap.west); \draw[arr] (e1.east) -- (e1.east -| ap.west);
+\draw[arr] (ap) -- (bank);
+\node[lbl,text width=26mm,align=center] at (158,-55) {grader refuses to start if a rubric's marks do not sum to 100};
+\end{tikzpicture}
+\end{fitfig}
+\caption{The four question generators (\code{questions-generator/}). Orange marks where a model writes; blue, where a person does. Every expected output of a code, SQL or notebook item comes from running its reference solution, never from the model.}\label{fig:qgen}
+\end{figure}
+
+\paragraph{A, the main bank} For every skill in the catalogue a plan of 16 slots (12 MCQs and 4 tasks over three levels) is checked in code, then an open model (gpt-oss) drafts each question with its full solution. Verification depends on the format. An MCQ is solved twice without the key, and if a solver disagrees each option is audited. A code, SQL or notebook task runs in a sandbox with no network: the expected outputs come from running the reference, a second solution written from the statement alone must give the same output on every case, a planted wrong solution must fail at least one hidden case, and a notebook is also run on a hidden variant of its data. A written item's three example answers are marked exactly as the app marks them, and must score strong $>$ middle $>$ weak. An item that shares more than 0.6 of its 5-word phrases with another item or with the lesson is rejected. A failed item is repaired with the concrete defect up to three times and is otherwise dropped and listed in a gap report. The writer and the solver are the same model, so execution, not agreement, is the source of truth.
+
+\paragraph{B, C and D} SQL practicals are detective cases written by hand: 2 stories of 9 chapters, each chapter a query that finds the next clue; the reference must run on two datasets and every trap query must give a different result. Interview Studio's 101 items (HR, pitch, situational and format questions, and resume and JD templates) were written by agents following one brief, then checked by the item rules and by measuring the marker on their example answers. The 18 simulation practicals are built and graded in the same DWSIM, FreeCAD and OpenFOAM images the grader uses: the reference must score 100, each trap must lose the marks its spec names, and alternative right answers (Raoult's law for a flash, a rotated bolt pattern) must also score 100. Together with 307 tasks from the public CSES problem set, the bank holds 4,150 items: 2,720 MCQs, 679 written and 751 practical (512 code, 203 notebook, 18 SQL, 6 each of DWSIM, FreeCAD and OpenFOAM). Each carries a content hash and a version, and the api refuses to mark a submission against a version other than the one the student saw.
+
+\subsection{Checks climb a ladder: recognise, explain, do}
+A check replaces the plain quiz (Fig.~\ref{fig:ladder}). It climbs from recognising (MCQs) to explaining (a written answer) to doing (a hands-on task), and its purpose decides how far it may climb. Within a rung the MCQ is chosen so the student's chance of a right answer is closest to 0.70, using item difficulties learned from first answers. Each rung has its own grader. Hands-on work goes to a separate grading service: each kind of task runs in its own executor with no network, the facts of the run (test results, query rows, notebook variables, a flowsheet's duties, a part's volume, a flow field) are checked against the rubric, and the marks are fixed before any model writes feedback.
+
+\begin{figure}[H]\centering
+\begin{fitfig}
+\begin{tikzpicture}[x=1mm,y=1mm]
+\tikzset{rg/.style={stu,minimum height=13mm},ex/.style={det,text width=25mm,minimum height=8.5mm,align=left},hd/.style={font=\sffamily\scriptsize\bfseries,text=accent}}
+\node[store,text width=160mm,minimum height=7mm] (pur) at (81,15) {\textbf{How far a check may climb, by purpose:}\enspace daily review 1 (4 MCQs) \textperiodcentered{} test-out 1 ($\le$6 MCQs, 70\% to pass) \textperiodcentered{} checkpoint 2 \textperiodcentered{} weekly and practice 2 \textperiodcentered{} re-check 2 (5 min) \textperiodcentered{} prove it 3 (40 min)};
+\node[rg,text width=28mm] (r1) at (16,0) {\textbf{Rung 1 \textperiodcentered{} Recognise}\\MCQs at P(right) $\approx$ 0.70, from learned difficulties};
+\node[rg,text width=30mm] (r2) at (66,0) {\textbf{Rung 2 \textperiodcentered{} Explain}\\a written answer, 150--300 words};
+\node[rg,text width=58mm] (r3) at (132,0) {\textbf{Rung 3 \textperiodcentered{} Do}\\code, a notebook, a SQL query, or a DWSIM, FreeCAD or OpenFOAM model};
+\draw[arr] (r1) -- node[lbl,above,align=center]{2 right in a row\\and $p\ge0.60$} (r2);
+\draw[arr] (r2) -- node[lbl,above]{pass} (r3);
+% rung 1 and 2 graders
+\node[det,text width=28mm,minimum height=12mm] (g1) at (16,-20) {\textbf{The api marks it}\\against the key, which never reaches the browser};
+\node[llm,text width=30mm,minimum height=12mm] (g2) at (66,-20) {\textbf{Quote-checked marking}\\model ticks checks twice; code counts (Fig.~\ref{fig:mark})};
+\node[bad,text width=20mm,minimum height=10mm] (stop) at (10,-42) {\textbf{Stop early}: $p<0.40$ after $\ge$2 MCQs; go to the prerequisite};
+\draw[arr] (r1) -- (g1); \draw[arr] (r2) -- (g2);
+\draw[arr] (stop.north |- g1.south) -- (stop.north);
+% rung 3: the grader
+\node[det,text width=58mm,minimum height=9mm] (up) at (132,-19) {\textbf{grader-api} checks the upload: type, size, zip bombs, path tricks, unsafe CAD or CFD files; queues a job};
+\draw[arr] (r3) -- (up);
+\node[ex] (e1) at (116.5,-35) {\textbf{C++, Python}\\hidden test cases};
+\node[ex] (e2) at (148,-35) {\textbf{SQL} (DuckDB)\\rows on sample + hidden data};
+\node[ex] (e3) at (116.5,-46) {\textbf{Notebook}\\variables on a hidden CSV};
+\node[ex] (e4) at (148,-46) {\textbf{DWSIM}\\stream duties, outlet temperature};
+\node[ex] (e5) at (116.5,-57) {\textbf{FreeCAD}\\volume and dimensions};
+\node[ex] (e6) at (148,-57) {\textbf{OpenFOAM}\\flow results of the case};
+\begin{scope}[on background layer]\node[zone,dashed,fill=white,fit=(e1)(e6),inner sep=2mm,yshift=1.5mm,minimum height=39mm] (exz) {};\end{scope}
+\node[zlabel,anchor=north west] at (exz.north west) {executors \textperiodcentered{} no network, read-only, no secrets};
+\draw[arr] (up) -- (exz.north -| up);
+\node[det,text width=58mm,minimum height=10mm] (co) at (132,-75) {\textbf{coordinator}: facts from the run \ra{} the checks in \code{challenge.yaml} (tolerance, exact, set, \ldots) \ra{} marks out of 100};
+\draw[arr] (exz.south -| co) -- (co);
+\node[llm,text width=26mm,minimum height=10mm] (fb) at (78,-75) {\textbf{Feedback} (optional)\\explains the report; it has no marks field};
+\draw[darr] (co) -- (fb);
+% common end
+\node[det,text width=160mm,minimum height=9mm,draw=stu,line width=0.9pt] (end) at (81,-93) {\textbf{Every rung ends the same way:} a score from 0 to 1 \ra{} the evidence filter (Fig.~\ref{fig:gates}) \ra{} the topic estimate, with the item's own $g$ and $s$ (Table~\ref{tab:odds}). Pass marks: written $\ge$ half its checks; task $\ge$ 70\% of hidden tests.};
+\draw[arr] ([xshift=11mm]g1.south) -- ([xshift=11mm]g1.south |- end.north);
+\draw[arr] (g2) -- (g2 |- end.north);
+\draw[arr] (co) -- (co |- end.north);
+\end{tikzpicture}
+\end{fitfig}
+\caption{The check ladder (\code{checks.py}) and the grader behind each rung. Rungs 1 and 3 involve no model in the score; rung 2 uses the model only to tick checks with quotes. A topic at $p\ge0.85$ that needs level 3 and has no hands-on pass gets a 35-minute \emph{prove it} task in the roadmap, up to three tries.}\label{fig:ladder}
+\end{figure}
+
+\subsection{Written answers: the model ticks, code counts}
+Asking a model to ``score this out of 10'' gives different numbers on different runs and cannot be explained. Each question ships with a guide of one-point checks and three example answers; the model, at temperature 0, may only say \emph{found} or \emph{not found} for each check and must copy the words that prove it, and code verifies every quote and adds up the points (Fig.~\ref{fig:mark}).
+
+\begin{figure}[tbp]\centering
+\begin{fitfig}
+\begin{tikzpicture}[x=1mm,y=1mm]
+\tikzset{q/.style={diamond,aspect=1.9,draw=det,fill=white,line width=0.6pt,font=\sffamily\scriptsize,align=center,inner sep=0.5pt,text=ink}}
+\node[stu,text width=22mm,minimum height=12mm] (ans) at (0,8) {\textbf{Student's answer}\\passed as data};
+\node[store,text width=22mm,minimum height=12mm] (guide) at (0,-8) {\textbf{Guide}\\one-point checks + 3 examples};
+\node[llm,text width=22mm,minimum height=12mm] (m1) at (36,8) {\textbf{Marking run 1}\\per check: found? + quote};
+\node[llm,text width=22mm,minimum height=12mm] (m2) at (36,-8) {\textbf{Marking run 2}\\same input, temperature 0};
+\draw[arr] (ans) -- (m1); \draw[arr] (guide) -- (m2);
+\draw[line width=0.55pt,draw=arrowc] (18,8) -- (18,-8);
+\fill[arrowc] (18,8) circle (0.6) (18,-8) circle (0.6);
+\draw[line width=0.55pt,draw=arrowc] (m1.east) -- (54,8) -- (54,0); \draw[line width=0.55pt,draw=arrowc] (m2.east) -- (54,-8) -- (54,0);
+\node[q,text width=17mm] (q) at (77,0) {Quote of 8+ chars\\really in the answer?};
+\node[q,text width=12mm] (both) at (114,0) {Found in\\both runs?};
+\draw[arr] (54,0) -- (q.west);
+\node[det,text width=22mm,minimum height=11mm] (pt) at (148,0) {\textbf{1 point}\\spoken interview: ``partly'' = ½};
+\node[det,text width=22mm,minimum height=9mm,draw=stu,line width=0.9pt] (sum) at (148,-20) {\textbf{Code sums}\\points / checks \ra{} $s$};
+\node[bad,text width=24mm,minimum height=9mm] (z1) at (77,-22) {0 points: an invented quote is ignored};
+\node[bad,text width=24mm,minimum height=9mm] (z2) at (114,-22) {0 points; the disagreement is logged};
+\draw[arr] (q) -- node[lbl,above]{yes} (both);
+\draw[arr] (both) -- node[lbl,above]{yes} (pt);
+\draw[arr] (pt) -- (sum);
+\draw[arr] (q.south) -- node[lbl,right]{no} (z1.north);
+\draw[arr] (both.south) -- node[lbl,right]{no} (z2.north);
+\end{tikzpicture}
+\end{fitfig}
+\caption{Quote-checked marking (\code{llm.py}), for each check of the guide. Both runs get the answer and the guide. A quote may be up to four ``\ldots'' pieces of at least three words, in order. Answers inside checks and Interview Studio bank items are marked twice; a practice-page answer is marked once.}\label{fig:mark}
+\end{figure}
+
+\subsection{Goal-level proof, and how reliable the bar is}
+For outcomes like placement readiness Kibo uses timed goal sets (coding mock, SQL set, mixed set, skill quiz) and the Interview Studio, whose questions and guides exist before any interview runs; code chooses every question and follow-up and counts the report. The bar was tested on simulated learners before it was adopted (Table~\ref{tab:sim}): MCQs alone mark 90.7\% of beginners as masters, while the ladder brings that to 1.1\% at the cost of more items, and a strong student pays nothing extra in items. This is the evidence behind Mastery Precision (P3, target at most 5\% false mastery) and the ``rigour over speed'' trade-off of Section~XII. On the knowledge-tracing rule alone, a pure guesser reaches mastery within 10 MCQs 2.9\% of the time with the chosen guess rates, against 9.7\% with a flat $g=0.20$.
+
+\begin{table}[H]\tablestyle
+\caption{False mastery on simulated learners (\code{rules\_sim.py}, seeded; marked mastered while true skill $<0.6$). An assumed answer model: the numbers show the mechanism, not a classroom.}\label{tab:sim}
+\begin{tabularx}{\linewidth}{|L{2.6cm}|C|C|C|C|C|C|}
+\hline\hrow & \multicolumn{3}{c|}{\hd{MCQ quiz only}} & \multicolumn{3}{c|}{\hd{Check ladder (built)}}\\\hline
+\hrow \hd{Student} & \hd{false mastery} & \hd{items} & \hd{minutes} & \hd{false mastery} & \hd{items} & \hd{minutes}\\\hline
+\textbf{Beginner} & 90.7\% & 14 & 14 & \textbf{1.1\%} & 22 & 37\\\hline
+\textbf{Intermediate} & 27.4\% & 5 & 5 & \textbf{0.3\%} & 9 & 17\\\hline
+\textbf{Strong} & 0.0\% & 4 & 4 & 0.0\% & 4 & 8\\\hline
+\end{tabularx}
+\end{table}
+
+\subsection{Interview Studio: the AI interviewer}\label{sec:interview}
+Interview Studio runs five kinds of mock interview: a resume grill, a job-description (JD) interview, an HR round for a track (SDE, AI-ML, Chemical core, Finance, Business), an interview for one opportunity, and a timed DSA round. It follows the same rule as the rest of Kibo: \emph{the model reads and writes; code chooses and counts} (Fig.~\ref{fig:interview}). The model reads a resume or JD into a fixed form, each project, tool and required skill with a quote; code keeps a value only if that quote is really in the text, and the student may remove what was read but not add to it. A planner in code then picks 6--8 turns from questions written in advance (the bank, 101 interview items, and templates whose slots take the checked values), at levels set by the student's mastery estimates, never repeating an item, with a seed from the session id, so the same inputs give the same interview. The HR, opportunity and DSA modes need no model to build.
+
+In the room, the interviewer speaks each question in a voice generated in the browser, and the student answers aloud; speech is written down in the browser, so no audio leaves the page. Each answer is marked like a written answer (Fig.~\ref{fig:mark}): the model says found, partly or not for each check, with a quote, and code verifies the quotes and counts the points. A missed check may bring one follow-up, written in advance and chosen by code, and a point earned there counts three quarters. Coding and SQL tasks are graded by hidden tests, then explained aloud. On the 303 example answers of the 101 items, marked blind, the marker agreed with the authors on 98.1\% of checks, with a mean score error of 0.018. The report gives bands, a Ready / Close / Keep practising signal and, for a resume, whether each claim held up; technical answers count as evidence like any other, HR answers go to a competency profile, and a suggested roadmap change arrives as a preview to accept.
+
+\begin{figure}[H]\centering
+\begin{fitfig}
+\begin{tikzpicture}[x=1mm,y=1mm]
+\tikzset{s/.style={text width=20.5mm,minimum height=17mm,execute at begin node={\hyphenpenalty=10000\exhyphenpenalty=10000}}}
+\node[stu,s] (a) at (0,0) {\textbf{Choose a mode}\\resume, JD, HR track, opportunity or DSA};
+\node[llm,s] (b) at (25,0) {\textbf{Model reads}\\the resume or JD: each value with a quote};
+\node[det,s] (c) at (50,0) {\textbf{Code plans}\\keeps real quotes; 6--8 turns, seed = session id};
+\node[stu,s] (d) at (75,0) {\textbf{Ask and answer}\\spoken; voice and speech-to-text in the browser};
+\node[llm,s] (e) at (100,0) {\textbf{Model marks}\\found / partly / not, each with a quote};
+\node[det,s] (f) at (125,0) {\textbf{Code counts}\\quotes checked; $\le$1 follow-up, worth \textonequarter{} less};
+\node[det,s,draw=stu,line width=0.9pt] (g) at (151,0) {\textbf{Report}\\bands, signal, claims; bank answers $\to$ mastery};
+\foreach \u/\v in {a/b,b/c,c/d,d/e,e/f} \draw[arr] (\u) -- (\v);
+\draw[arr] (f) -- (g);
+\draw[arr] (f.north) -- ++(0,4) -| node[lbl,above,pos=0.25]{next turn} (d.north);
+\draw[arr,dashed] (a.south) -- ++(0,-5) -| (c.south); \node[lbl,fill=white,inner sep=1pt] at (25,-13.5) {HR, opportunity, DSA: no model};
+\node[store,text width=32mm,minimum height=8mm] (q) at (75,-19) {\textbf{Code or SQL task}\\graded by hidden tests};
+\draw[darr] (d.south) -- (q.north);
+\end{tikzpicture}
+\end{fitfig}
+\caption{One interview in Interview Studio (\code{api/interview/}). Questions and marking guides are written before any interview runs; the model only reads inputs and ticks checks, and every choice and every point is made by code.}\label{fig:interview}
+\end{figure}
+
+
+
+% ================================================================= XVII
+\section{Solving: How Each Request in a Conversation Is Handled}\label{sec:chat}
+
+\subsection{One turn, step by step}
+The buddy is a tool-using chat model reached through LiteLLM. Its read tools can see anything about the student, but its write tools cannot write: each builds a candidate plan with the engine, runs the verifier and stores a \emph{proposal}. Only the student's tap on the preview card applies it (Fig.~\ref{fig:seq}).
+
+\begin{figure}[H]\centering
+\begin{fitfig}
+\begin{tikzpicture}[x=1mm,y=1mm]
+\tikzset{life/.style={draw=rulec,line width=0.6pt,dash pattern=on 2pt off 1.5pt},
+  hd/.style={box,minimum width=26mm,minimum height=7.5mm,font=\sffamily\scriptsize\bfseries},
+  m/.style={font=\sffamily\fontsize{6.2}{7.2}\selectfont,text=ink,fill=white,inner sep=0.7pt,align=center},
+  nt/.style={det,font=\sffamily\fontsize{6.2}{7.2}\selectfont,align=left,inner sep=2pt},
+  ph/.style={font=\sffamily\scriptsize\bfseries,text=accent,rotate=90,anchor=south},
+  band/.style={fill=#1,draw=none}}
+% phase bands
+\fill[storebg!60] (-13,-5) rectangle (176,-29);
+\fill[white] (-13,-29) rectangle (176,-61);
+\fill[storebg!60] (-13,-61) rectangle (176,-75);
+\fill[white] (-13,-75) rectangle (176,-104);
+\node[ph] at (-9,-17) {1 Understand}; \node[ph] at (-9,-45) {2 Propose}; \node[ph] at (-9,-68) {3 Reply}; \node[ph] at (-9,-89.5) {4 Accept};
+\foreach \x/\n/\s in {0/Student/stu,42/api (code)/det,84/Model via LiteLLM/llm,126/Tools + engine/det,166/Postgres/store}
+  {\node[hd,\s] (h\x) at (\x,0) {\n}; \draw[life] (\x,-3.8) -- (\x,-104);}
+% 1 understand
+\draw[arr] (0,-9) -- node[m,above]{``Only 1 hour on weekdays now''} (42,-9);
+\node[nt,text width=36mm,anchor=north west] at (43.5,-11) {\textbf{Guard in code, before any model:} crisis words; intent score ($p\ge0.70$, margin $\ge0.25$); a vague request gets one tap question};
+\draw[arr,{Stealth[length=3.4pt,width=2.8pt]}-{Stealth[length=3.4pt,width=2.8pt]}] (42,-25) -- node[m,above]{load fresh: \code{<learner\_state>}, memory profile + index, top-3 notes, last 16 messages} (166,-25);
+% 2 propose
+\draw[arr] (42,-33) -- node[m,above]{prompt + facts (as data)\\+ 45 tool schemas} (84,-33);
+\draw[arr] (84,-38) -- node[m,above]{\code{set\_hours(Mon--Fri, 60)}} (126,-38);
+\node[nt,text width=34mm,anchor=north west] at (127.5,-40) {\textbf{Engine:} check arguments \ra{} \code{build\_plan} \ra{} verify (57 checks) \ra{} diff; or the shortfall and 3 ways out};
+\draw[arr] (126,-54) -- node[m,above]{proposal: pending, SHA-256} (166,-54);
+\draw[darr] (126,-58) -- node[m,above]{summary of the change; nothing saved} (84,-58);
+% 3 reply
+\draw[darr] (84,-65) -- node[m,above]{reply text (after $\le$6 tool rounds)} (42,-65);
+\draw[darr] (42,-71) -- node[m,above]{streamed (SSE) + preview card} (0,-71);
+% 4 accept
+\draw[arr] (0,-79) -- node[m,above]{taps Accept} (42,-79);
+\draw[arr] (42,-83) -- node[m,above]{\code{accept(proposal)}: the model never sees this} (126,-83);
+\node[nt,text width=34mm,anchor=north west] at (127.5,-85) {\textbf{Lock the row:} same base version and hash? re-verify \ra{} save; other previews go stale. Else \emph{stale}, rebuild};
+\draw[arr] (126,-98) -- node[m,above]{new plan version} (166,-98);
+\draw[darr] (42,-101) -- node[m,above]{updated roadmap} (0,-101);
+\end{tikzpicture}
+\end{fitfig}
+\caption{A plan change from chat. The model chooses a tool and writes the words; every state change happens in code, after the student's explicit accept. The model never sees the accept call.}\label{fig:seq}
+\end{figure}
+
+\subsection{Different kinds of request take different paths}
+A deterministic guard runs before the model sees anything: feelings and crisis word lists, and an intent score over trigger words and the current page. So the routing does not depend on the model behaving. A \emph{crisis} gets the helpline (Tele-MANAS 14416) first, always. A \emph{vague request whose answer would change the action} gets one question with tap options and no model call, never twice in a row. \emph{Questions about me, my plan or a rule} are answered from read tools (plan, mastery, record, course, calendar, CGPA what-if), never from the model's memory. A \emph{change} goes through a proposal tool to a verified preview; an \emph{impossible} one comes back with the reason and the computed options, and ``I already know this'' books a short check rather than skipping anything. \emph{Subject doubts and off-topic requests} get a short redirect to a worked example, a resource or a Study Circle, because Kibo is not a tutor. Every turn's context carries the waiting previews, the next two days' work and the offers turned down in the last 14 days, so after a side question the reply can bring the student back to the open item.
+
+\subsection{The life of a proposal}
+A proposal is bound to the exact plan version it was built on, by a SHA-256 hash of the base version, the change and the plan fingerprint. If anything moved underneath it (another accepted change, new evidence, an admin edit), accepting it is refused as \emph{stale} and a fresh preview is built, so a student can never accept a plan that no longer matches their data. A proposal is \emph{pending}, \emph{accepted} (a new plan version; every other pending preview turns stale), \emph{rejected}, \emph{stale} or \emph{impossible} (with the computed options, each of which becomes a new proposal); admin edits use the same path. Rejections keep their reason, and an acceptance rate per kind of suggestion, $\mu=(1+\sum w a)/(2+\sum w)$ with $w=e^{-\text{age}/30\,\text{d}}$, marks kinds the student prefers ($\ge$\,0.70) or avoids ($<$\,0.40) once five effective answers exist.
+
+\subsection{The buddy also speaks first}
+Adaptation should not wait for the student to open the app. Every 15 minutes a background loop, one runner across api processes under a Postgres advisory lock, checks students active in the last 14 days against triggers in priority order: calendar, comeback, goal at risk, missed work, registration window, mood, escalation, stuck, pattern, reassessment, rethink, re-check and win. Code decides whether to speak (never in sleep hours, at most 1, 3 or 5 a day by the student's setting, two hours apart, never the same key twice, and not a kind dismissed in the last three days) and what is true; the model only words one line of at most 200 characters, and the trigger's fixed line is used when it is off or fails. These are the \emph{daily nudges} of Section~VI; a chip such as ``Move it, keep everything'' opens the same preview as chat. A stuck topic escalates by rule after two measured interventions with no gain: another resource, then a Study Circle, then a mentor.
+
+\subsection{The same tools from the student's own assistant (MCP)}
+Kibo is also an MCP server at \code{/mcp}. A student can connect an assistant they already use with a personal token from their profile; tokens are stored as SHA-256 hashes, at most 10 per student, limited to 60 calls a minute, and revoking one deletes it. The server exposes 18 read tools and 20 proposal tools generated from the same definitions as the buddy's and calls no model itself, so an outside model is held to the same rule: it can create a verified preview, which appears in Kibo's bell, and has no tool to accept, to write memory or to see answer keys.
+
+\subsection{Study Circles: group calls and their summary}\label{sec:circles}
+Some help should come from peers, and Kibo is not a tutor. A Study Circle is a group of 3 to 8 students from the college with a shared feed (any message can be marked a doubt and gets its own thread), links, and a Skill Exchange that pairs members from the mastery model: ``can help with'' comes from mastered topics and A grades, ``needs help with'' from learning or stuck topics. A stuck topic escalates to a circle by rule (Section~\ref{sec:chat}-D). Members schedule \emph{Study Together} calls, which appear in every member's calendar (Fig.~\ref{fig:circle}). Video, audio and screen share go through our own LiveKit server, with no outside media service. Each browser transcribes only its own microphone (Silero VAD and Moonshine, in a worker), so every line already carries its speaker and time, and no audio leaves the browser. On a hard test recording the captions had 6.7\% wrong words, cut no sentence, and showed the finished line 1.3\,s after a sentence (Whisper: 19\%, 5 of 9 cut, 4.5\,s). When the call ends, the lines and chat are merged in time order and the model returns a summary, decisions, action items and topics; code keeps only the circle's own topics, members as owners and real dates, and the person named can add an action item to their calendar. A summary never feeds mastery or the plan.
+
+\begin{figure}[H]\centering
+\begin{fitfig}
+\begin{tikzpicture}[x=1mm,y=1mm]
+\tikzset{s/.style={text width=20.5mm,minimum height=17mm,execute at begin node={\hyphenpenalty=10000\exhyphenpenalty=10000}}}
+\node[stu,s] (a) at (0,0) {\textbf{Schedule}\\a member plans a call; it shows in every calendar};
+\node[det,s] (b) at (25,0) {\textbf{Join}\\member? join window? room ($\le$8) and a signed token};
+\node[store,s] (c) at (50,0) {\textbf{The call}\\video, audio, screen share, chat on our LiveKit};
+\node[stu,s] (d) at (75,0) {\textbf{Captions}\\each browser transcribes its own mic; lines sent every 5\,s};
+\node[det,s] (e) at (100,0) {\textbf{Call ends}\\lines and chat merged in time order; claimed once};
+\node[llm,s] (f) at (125,0) {\textbf{Model}\\summary, decisions, action items, topics (JSON)};
+\node[det,s,draw=stu,line width=0.9pt] (g) at (151,0) {\textbf{Code keeps}\\circle topics, members as owners, real dates};
+\foreach \u/\v in {a/b,b/c,c/d,d/e,e/f,f/g} \draw[arr] (\u) -- (\v);
+\node[bad,text width=26mm,minimum height=8mm] (x) at (122,-19) {no model or nothing said:\\\emph{skipped}; can be retried};
+\draw[arr,draw=bad] (x.north |- f.south) -- (x.north);
+\node[stu,text width=21mm,minimum height=8mm] (y) at (153,-19) {to-do \ra{} ``Add to my calendar''};
+\draw[arr] (y.north |- g.south) -- (y.north);
+\node[store,text width=30mm,minimum height=8mm] (z) at (75,-19) {no audio leaves the browser;\\consent per person};
+\draw[darr] (d) -- (z);
+\end{tikzpicture}
+\end{fitfig}
+\caption{A Study Together call, from schedule to summary (\code{api/circles.py}, \code{api/calls.py}). Live updates reach every open page through Redis publish and subscribe, so this works with several api processes.}\label{fig:circle}
+\end{figure}
+
+% ================================================================= XVIII
+\section{Memory Design and Context Management}\label{sec:memory}
+
+\subsection{Two kinds of memory}
+General chat assistants keep memory by asking a model to extract facts from the conversation, because chat is their only record. Kibo does not need that for anything that matters: grades, answers, plans and decisions are written to Postgres by code when they happen, so they are \emph{facts of record}. The model's own memory holds only \emph{soft context} that exists nowhere else, such as preferences, past discussions and how the student likes to be spoken to (Fig.~\ref{fig:mem}). A soft note can never overrule a fact of record.
+
+\paragraph{Writing soft memory: the model proposes, code commits} The chat model can read memory but has no tool to write it. Memory changes only when a conversation ends, when the student asks in words (``remember that\ldots'') or when the student edits it. Ending a conversation starts consolidation (Fig.~\ref{fig:consol}): the model reads only the part of the transcript not yet read, beside the notes it mentions, and returns a list of operations; code checks every operation and applies them in one commit. A failed or malformed reply never touches memory or the chat, and the transcript simply stays unread.
+
+\paragraph{Reading it back} Search is by keyword, with no embeddings: a token that is a note's alias scores 10, part of its id 8, a prefix match 5 or 6, a word in its facts 1 (up to 5). Recall depends on good aliases, so consolidation must give every new note at least three, and a miss tells the model to try other words. This is cheap and predictable, and nothing needs rebuilding when data changes.
+
+\begin{figure}[H]\centering
+\begin{fitfig}
+\begin{tikzpicture}[x=1mm,y=1mm]
+\tikzset{f/.style={db,minimum width=25mm,minimum height=11mm},w/.style={text width=33mm,minimum height=11mm},r/.style={text width=37mm,minimum height=11mm},
+  hd/.style={font=\sffamily\scriptsize\bfseries,text=accent}}
+% facts of record
+\node[f] (f1) at (12,0) {\textbf{Profile}\\settings, record};
+\node[f] (f2) at (42,0) {\textbf{Evidence}\\attempts, events};
+\node[f] (f3) at (72,0) {\textbf{Plan versions}\\\code{plans}};
+\node[f] (f4) at (102,0) {\textbf{Past decisions}\\proposals, locks};
+\begin{scope}[on background layer]\node[zone,fill=detbg!35,fit=(f1)(f4),inner sep=2.5mm] (fz) {};\end{scope}
+\node[zlabel,anchor=south west] at (fz.north west) {Facts of record: written by code when things happen, never by the model};
+\node[det,r] (ls) at (150,0) {\textbf{\code{<learner\_state>}}\\rebuilt from SQL every turn, declared as data};
+\draw[arr] (ls.west -| fz.east) -- (ls.west);
+% soft memory: writers, store, readers
+\node[hd] (h1) at (12,-17) {Who writes};
+\node[hd] (h2) at (72,-17) {One student's store};
+\node[hd] (h3) at (143,-17) {Who reads (read-only)};
+\node[llm,w] (w1) at (12,-27) {\textbf{Consolidation}\\after a conversation ends (Fig.~\ref{fig:consol})};
+\node[stu,w] (w2) at (12,-41) {\textbf{remember / forget}\\chat tools, only when the student asks};
+\node[stu,w] (w3) at (12,-55) {\textbf{The student}\\edit, delete, reset; consent off = nothing new};
+\node[bad,w,minimum height=8mm] (w4) at (12,-68) {\textbf{Clear memory}: a real delete};
+\node[db,minimum width=52mm,minimum height=52mm,align=left,text width=46mm,font=\sffamily\scriptsize] (ms) at (72,-51.5) {\centering\textbf{\code{memory.*}}\par\vspace{1.6mm}\raggedright
+\textbf{notes}\enspace person, preference, decision, workstream, fact, day log\par\vspace{1.3mm}
+\textbf{facts}\enspace one statement each, with the date stated and the source session\par\vspace{1.3mm}
+\textbf{aliases, links}\enspace keywords that find a note; links between notes\par\vspace{1.3mm}
+\textbf{profile}\enspace life context, style, autonomy\par\vspace{1.3mm}
+\textbf{history}\enspace transcripts, commits, every revision};
+\node[det,r] (r1) at (150,-29) {\textbf{Every chat turn}\\profile $\le$2,500 + index $\le$3,000 chars; top-3 keyword hits $\le$1,200};
+\node[det,r] (r2) at (150,-44) {\textbf{Chat tools}\\search, read, list; a note $\le$4,000 chars};
+\node[det,r] (r3) at (150,-57) {\textbf{Bell writer}\\profile + index, so a nudge fits the student};
+\node[stu,r] (r4) at (150,-70) {\textbf{What Kibo knows}\\every fact, its date, its source; stale after 180 days};
+\foreach \w in {w1,w2,w3} \draw[arr] (\w.east) -- (\w.east -| ms.west);
+\draw[arr,draw=bad,dashed] (w4.east) -- (w4.east -| ms.west);
+\foreach \r in {r1,r2,r3,r4} \draw[arr] (\r.west -| ms.east) -- (\r.west);
+\draw[darr] ([xshift=17mm]r1.north) -- node[lbl,left,pos=0.82]{with the facts of record} ([xshift=17mm]r1.north |- ls.south);
+\begin{scope}[on background layer]\node[zone,fill=llmbg!25,fit=(h1)(h3)(w1)(w4)(r1)(r4)(ms),inner sep=2.5mm] (sz) {};\end{scope}
+\node[zlabel,anchor=north west] at (sz.south west) {Soft memory: proposed by the model, committed by code, owned by the student \textperiodcentered{} never read by the planner, mastery or MCP};
+\end{tikzpicture}
+\end{fitfig}
+\caption{The two kinds of memory. Facts of record are restated from SQL in every call; soft memory holds only what exists nowhere else. Every row of \code{memory.*} belongs to one student and every write takes that student's advisory lock. Corrections are new dated revisions, never silent rewrites.}\label{fig:mem}
+\end{figure}
+
+\begin{figure}[H]\centering
+\begin{fitfig}
+\begin{tikzpicture}[x=1mm,y=1mm]
+\tikzset{s/.style={text width=22mm,minimum height=16mm},q/.style={diamond,aspect=1.7,draw=det,fill=white,line width=0.6pt,font=\sffamily\scriptsize,align=center,inner sep=0.4pt,text=ink}}
+\node[stu,s] (a) at (0,0) {\textbf{Conversation ends}\\``New conversation'', switching chats, a one-tap bell answer};
+\node[q,text width=12mm] (c) at (28,0) {Memory\\consent on?};
+\node[det,s] (b) at (56,0) {\textbf{Only the new part}\\of the transcript (by hash), + up to 10 notes it mentions};
+\node[llm,s] (m) at (83,0) {\textbf{Model proposes}\\a list of operations and a profile patch; JSON, temperature 0.2};
+\node[det,text width=30mm,minimum height=16mm] (v) at (115,0) {\textbf{Code checks each op}\\create: merge if the id exists; update: the note must exist; delete: archive a workstream};
+\node[det,s,draw=stu,line width=0.9pt] (k) at (149,0) {\textbf{One commit}\\$\le$40 ops; stop if memory changed meanwhile; then the profile};
+\node[bad,text width=20mm,minimum height=8mm] (n) at (28,-19) {nothing saved, not even the transcript};
+\node[bad,text width=24mm,minimum height=8mm] (x) at (83,-19) {bad JSON twice: skip; transcript stays unread};
+\node[bad,text width=26mm,minimum height=8mm] (y) at (115,-19) {any other op, or a note with no facts: refused};
+\draw[arr] (a) -- (c); \draw[arr] (c) -- node[lbl,above]{yes} (b); \draw[arr] (b) -- (m); \draw[arr] (m) -- (v); \draw[arr] (v) -- (k);
+\draw[arr] (c) -- node[lbl,right]{no} (n); \draw[arr,draw=bad] (m) -- (x); \draw[arr,draw=bad] (v) -- (y);
+\end{tikzpicture}
+\end{fitfig}
+\caption{Consolidation (\code{memory/consolidate.py}). The model's prompt asks for durable things only, every fact dated, and a correction as a removed fact plus a dated new one. A student's own correction is saved with the student as its source, and consolidation only drops facts it rewrites explicitly, so it cannot undo the student's edit.}\label{fig:consol}
+\end{figure}
+
+\subsection{What is kept, where, and how it is read}
+Table~\ref{tab:records} lists the four records the brief names, plus conversation and soft memory.
+
+\begin{table}[H]\tablestyle
+\caption{Records, where they are stored, and how they are written and read.}\label{tab:records}
+\begin{tabularx}{\linewidth}{|L{2.5cm}|L{3.9cm}|Y|}
+\hline\hrow \hd{Record} & \hd{Stored in} & \hd{How it is written and read}\\\hline
+\textbf{Profile} & \code{users}, \code{learner\_settings}, \code{student\_courses} & Goal, date, minutes, breaks, exam pause, preferences, grades; changed only via a preview or the admin page; read fresh every turn\\\hline
+\textbf{Evidence history} & \code{attempts}, \code{learner\_events} (append-only) & Every answer with score, timing and signals; every start, finish and worked example; never edited\\\hline
+\textbf{Plan versions} & \code{plans} & Every accepted version with fingerprint, changes, cuts and reason; ``why did my plan change?'' is a diff\\\hline
+\textbf{Past decisions} & \code{proposals}, \code{plan\_locks} & Every preview with status and reject reason; ruled-out electives as hard locks; acceptance rate per kind\\\hline
+\textbf{Conversation} & \code{chat\_sessions}, \code{chat\_messages} & The last 16 messages go into a turn; older ones live on only as consolidated notes\\\hline
+\textbf{Soft memory} & \code{memory} schema & Notes and dated facts with their source; aliases, links, the profile and every revision\\\hline
+\end{tabularx}
+\end{table}
+
+\subsection{Context management: every call is a fully specified task}
+Models lose information spread across a long chat, so Kibo never relies on the model remembering the goal from earlier turns. Each turn is assembled from the database in a fixed order (Fig.~\ref{fig:ctx}): goal, constraints, current plan and recent evidence are restated in every call, so they cannot be lost however long the session grows, and the context stays bounded. This is what Context Recall Accuracy (P4) measures.
+
+\begin{figure}[H]\centering
+\begin{fitfig}
+\begin{tikzpicture}[x=1mm,y=1mm]
+\tikzset{row/.style={draw=#1,line width=0.5pt,rounded corners=1pt,minimum height=9mm,minimum width=128mm,anchor=north west,inner sep=0pt},
+  num/.style={circle,fill=#1,text=white,font=\sffamily\scriptsize\bfseries,inner sep=0pt,minimum size=4.2mm},
+  tt/.style={font=\sffamily\scriptsize\bfseries,text=ink,anchor=north west,inner sep=0pt},
+  dd/.style={font=\sffamily\fontsize{6.2}{7.2}\selectfont,text=ink,anchor=north west,inner sep=0pt,text width=82mm,align=left},
+  capt/.style={font=\sffamily\fontsize{6.2}{7.2}\selectfont,text=ink,anchor=east,inner sep=1.2pt,fill=white,draw=rulec,rounded corners=1pt},
+  src/.style={font=\sffamily\fontsize{5.8}{6.6}\selectfont\bfseries,text=muted,anchor=west}}
+\def\R#1#2#3#4#5#6#7#8{% y, height, colour, fill, n, title, description, cap
+  \node[row=#3,fill=#4,minimum height=#2 mm] at (0,#1) {};
+  \node[num=#3] at (5,#1-#2/2) {#5};
+  \node[tt] at (10,#1-1.6) {#6};
+  \node[dd] at (10,#1-5.0) {#7};
+  \node[capt] at (126.5,#1-#2/2) {#8};}
+\R{0}{9}{det}{detbg}{1}{System prompt}{scope (study planning, not a tutor), rules, tool names generated from code}{fixed}
+\R{-10.5}{9}{store}{storebg}{2}{Memory profile and note index}{who the student is, how they like to be spoken to; what notes exist}{$\le$2,500 + $\le$3,000 chars}
+\R{-21}{12.5}{det}{detbg}{3}{\code{<learner\_state>} from SQL}{goal, date, minutes, breaks, roadmap and next 2 days; weak, stuck and due topics; recent answers and check-ins; waiting previews; offers declined in 14 days}{8 / 4 / 6 topics, 5 answers}
+\R{-35}{9}{store}{storebg}{4}{\code{<retrieved\_memory>}}{the 3 notes that best match this message, by keyword}{$\le$1,200 chars}
+\R{-45.5}{9}{det}{detbg}{5}{Hints from code}{the detected intent and the feelings check}{a line each}
+\R{-56}{9}{stu}{stubg}{6}{Conversation}{the last 16 messages, each with the card it showed; the new message last}{16 messages}
+\R{-66.5}{9}{llm}{llmbg}{7}{Tool results for this turn}{fetched by id; a long one is shrunk by halving its longest list, so it stays valid JSON}{$\le$10,000 / 6,000 chars}
+\foreach \y/\s in {0/code,-10.5/memory,-22.75/Postgres,-35/memory,-45.5/code,-56/chat,-66.5/engine} \node[src] at (129,\y-4.5) {\s};
+\draw[decorate,decoration={brace,amplitude=4pt,mirror},draw=muted] (-2,0) -- node[left=2.2mm,font=\sffamily\scriptsize,text=ink,text width=27mm,align=right]{\textbf{Rebuilt every turn} from the database: never stale, never lost} (-2,-54);
+\draw[decorate,decoration={brace,amplitude=4pt,mirror},draw=muted] (-2,-56) -- node[left=2.2mm,font=\sffamily\scriptsize,text=ink,text width=27mm,align=right]{\textbf{Bounded}: older turns live on only as notes} (-2,-75.5);
+\node[font=\sffamily\fontsize{5.8}{6.6}\selectfont\bfseries,text=muted,anchor=south west] at (129,1) {source};
+\node[font=\sffamily\fontsize{5.8}{6.6}\selectfont\bfseries,text=muted,anchor=south east] at (126.5,1) {limit};
+\end{tikzpicture}
+\end{fitfig}
+\caption{What one buddy call contains, top to bottom: fixed rules first, then facts, then the conversation. Rows 2--4 and 7 are marked as data, not instructions. Reply budget 4,000 tokens; a cut-off reply is retried once with twice the room.}\label{fig:ctx}
+\end{figure}
+
+% ================================================================= XIX
+\section{The LLM vs Deterministic Split}\label{sec:split}
+
+The model proposes and code validates. The line falls where a wrong answer would be costly and could not be explained: anything that is a number, a rule, a grade or a state change is code; anything that is language is the model. Table~\ref{tab:llm} lists every live model call with its context, its check and its fallback.
+
+\paragraph{Why this split} (1) Constraints must be exact: a credit limit or a prerequisite that is right ``most of the time'' is a broken plan, and P1 at 100\% is only possible in code. (2) Mastery must be reproducible: the same answers give the same state on every re-run, and the student can see why. (3) State must be safe from text: since only code writes state, a manipulated or mistaken model output can at worst produce a preview the verifier rejects or the student declines. (4) Language is where models are strong: reading a free-text request, explaining a trade-off and marking an explanation against a guide are tasks code cannot do well. Retrieval is by id or keyword, which is exact and needs no index rebuilt after an admin edit.
+
+\begin{table}[H]\tablestyle
+\caption{Every live model call: what it gets, how its output is checked, and what happens when the model is off or fails.}\label{tab:llm}
+\renewcommand{\arraystretch}{1.32}\hyphenpenalty=10000\exhyphenpenalty=10000%
+\begin{tabularx}{\linewidth}{|L{2.75cm}|L{5.05cm}|L{4.25cm}|Y|}
+\hline\hrow \hd{Model call} & \hd{Context passed} & \hd{Checked by code} & \hd{If the model is off or fails}\\\hline
+\textbf{Buddy turn} & The context of Fig.~\ref{fig:ctx}, all 45 tool schemas; temperature 0.3 & Arguments validated; writes only verified previews & Shows ``Your roadmap is unaffected; try again''\\\hline
+\textbf{Feelings check} & The message ($\le$2,000 chars), beside a word list; temperature 0 & Shapes only the wording and a lighter-day offer & The word-list result stands\\\hline
+\textbf{Written marking} & Question, guide, 3 examples, the answer as data; temperature 0 & Quotes verified, points summed; twice in checks & A visible error; MCQs and tasks need no model\\\hline
+\textbf{Memory} & New part of the transcript + $\le$6,000 chars of related notes & $\le$40 operations, each checked by code; applied in one commit & Facts of record unaffected; transcript stays unread\\\hline
+\textbf{Memory profile} & A digest of the notes, $\le$4,000 chars & Size capped; a revision kept & The previous profile stays\\\hline
+\textbf{Bell wording} & The trigger's facts and chips, plus the student's memory profile & $\le$200 chars; the chips and their actions come from code & The trigger's fixed line\\\hline
+\textbf{Interview Studio} & Resume or JD \ra{} a fixed form; one item + guide per answer & Quote rule for every mark; code picks every question & Fixed hints only; resume reading and marking refused\\\hline
+\textbf{Course tagging} & Run by an admin: candidate topics and up to 6,000 chars of course text & Each pick must quote course text & Saved as \emph{unmapped}; adds no roadmap work\\\hline
+\textbf{Call summary} & A Study Circle transcript and its agenda & Never feeds mastery or the plan & Marked failed, with a retry\\\hline
+\textbf{Practical feedback} & The challenge and its deterministic test report; temperature 0.2 & Score from hidden tests only; the reply cannot carry marks & The test report is returned without feedback\\\hline
+\end{tabularx}
+\end{table}
+
+% ================================================================= XX
+\section{Engineering Quality}\label{sec:eng}
+
+\begin{table}[H]\tablestyle
+\caption{How each engineering criterion is met.}\label{tab:eng}
+\begin{tabularx}{\linewidth}{|L{3.0cm}|Y|}
+\hline\hrow \hd{Criterion} & \hd{How Kibo handles it}\\\hline
+\textbf{Model outages} & Only chat, written marking, interviews, memory and summaries need the model; plans, mastery, MCQ and hands-on grading, the calendar and previews keep working without it. Without \code{LLM\_MODEL} and \code{LLM\_API\_KEY} the app runs with chat and written marking off; every model call times out after \code{LLM\_TIMEOUT\_S} (60\,s); a cut-off reply is retried with twice the room, a malformed one once more\\\hline
+\textbf{Consistent results} & Pure planner with fixed tie-breaks and a fingerprint; CP-SAT with one worker and seed 1; per-student item seeds; marking at temperature 0 with verified quotes, a point counting for mastery only when two runs agree\\\hline
+\textbf{Off-topic requests} & The prompt scopes the buddy to study planning; subject doubts go to worked examples, resources and Study Circles; a script puts 20 subject doubts through a real turn on the live model, and all 20 were pointed elsewhere (Section~\ref{sec:eval})\\\hline
+\textbf{Prompt injection} & Learner state, memory and tool results are declared as data, and graders wrap input in data markers. The model can only call tools: arguments are validated, writes become previews the verifier checks and the student accepts, no tool returns answer keys, and a marking claim needs a real quote. MCP tokens cannot accept anything\\\hline
+\textbf{Token cost} & Compact facts, never whole tables; tool output shrunk to fit; planning, mastery and MCQ and hands-on grading cost no tokens; budgets per call (buddy 4,000, marking 3,000, memory 6,000, profile 2,500, bell 2,000); the bell calls the model only when a trigger fires and the caps allow\\\hline
+\textbf{Latency, scalability} & Replies stream over SSE, each turn on its own thread; a plan rebuild is in-memory code. The api is stateless (sessions in Redis), so it can run as several processes, each taking Postgres connections from a pool (\code{DB\_POOL\_SIZE}; a 503 when all are busy), measured in Table~\ref{tab:load}; the bell runs once under an advisory lock; Study Circle updates fan out through Redis pub/sub; plan accepts take a row lock and memory writes a per-student advisory lock; MCP runs stateless\\\hline
+\textbf{No other network calls} & Executors have no network; database, caches and call server are compose services; model name, key and endpoint come only from \code{LLM\_MODEL}, \code{LLM\_API\_KEY}, \code{LLM\_API\_BASE}\\\hline
+\textbf{Tests} & 673 api tests in 76 files, including 14 for MCP and the engine's worked examples; the adaptation scenarios of §\ref{sec:plan} were run on the real engine; load, race and outage tests in k6 (\code{apps/stress}, Table~\ref{tab:load})\\\hline
+\end{tabularx}
+\end{table}
+
+\paragraph{Measured under load} Table~\ref{tab:load} measures these claims on a separate copy of the stack with the seeded students: k6 drives the load, and a fake model stands in for the provider, so a run costs no tokens and times Kibo's own code (\code{apps/stress}). The numbers come from one laptop, not production.
+
+\begin{table}[H]\tablestyle
+\caption{Stress tests on one laptop (Apple M3, 8 cores; Docker with 8 cores and 8\,GB), each level held for 45--60\,s after a warm-up. Page loads are Home, roadmap, bell and chat; the realistic model takes ${\approx}2.2$\,s of each turn. p95: 95\% of requests finished within this time. All numbers: \code{eval/stress.txt}.}\label{tab:load}
+\begin{tabularx}{\linewidth}{|L{5.5cm}|L{2.6cm}|Y|}
+\hline\hrow \hd{Test} & \hd{Load} & \hd{Result}\\\hline
+\textbf{Page loads, 1 api process} & 10 students & p95 810\,ms; 0\% errors\\\hline
+ & 50 students & p95 1.56\,s; 0\% errors\\\hline
+ & 100 students & p95 3.72\,s; 0\% errors\\\hline
+ & 200 students & p95 10.18\,s; 0\% errors\\\hline
+\textbf{Page loads, 4 api processes} & 50 students & p95 1.24\,s; 0\% errors\\\hline
+ & 100 students & p95 3.10\,s; 0\% errors\\\hline
+ & 200 students & p95 9.65\,s; 0.07\% errors\\\hline
+\textbf{Chat turn, instant model} & 5 / 20 / 50 / 100 & p95 172\,ms / 136\,ms / 151\,ms / 459\,ms; 0\% errors\\\hline
+\textbf{Chat turn, realistic model} & 5 / 20 / 50 / 100 & p95 2.53\,s / 2.61\,s / 4.34\,s / 6.26\,s; 0\% errors\\\hline
+\textbf{Fewer hours: preview, accept, reload} & 20 students & median 412\,ms, p95 2.51\,s\\\hline
+\textbf{One proposal accepted 50 times} & 5 rounds & 1 accepted, 49 refused, 1 new plan version each round\\\hline
+\textbf{Two proposals on one version, at once} & 10 rounds & 1 accepted, 1 refused as stale, 1 new plan version each round\\\hline
+\textbf{MCP: 80 calls in one minute} & 1 token & 60 served, 20 refused (429)\\\hline
+\textbf{Model refuses connections} & 5 chat, 10 browse & 90/90 turns show the error, median 207\,ms; pages 0\% errors\\\hline
+\textbf{Model never answers} & 1 turn & the turn ends with the error after 61\,s (\code{LLM\_TIMEOUT\_S} 60\,s)\\\hline
+\end{tabularx}
+\end{table}
+
+% ================================================================= XXI
+\section{Evaluation: What We Measured}\label{sec:eval}
+The profiles are generated, not picked: each of the 212 seeded records (real grades, electives, backlogs) meets each of the 18 career goals at three levels, \emph{beginner} (no answers), \emph{intermediate} (35\% of the goal's topics mastered, two failed) and \emph{strong} (70\%), with a seeded week, date and break, so a re-run gives the same numbers. Scripts run the real engine and knowledge base; only the off-topic check calls the model (Table~\ref{tab:eval}).
+
+\begin{table}[H]\tablestyle
+\caption{Evaluation results (scripts in \code{apps/api/scripts/}; P3 in \code{rules\_sim.py}).}\label{tab:eval}
+\begin{tabularx}{\linewidth}{|L{3.1cm}|Y|L{0.9cm}|L{3.75cm}|}
+\hline\hrow \hd{Metric} & \hd{Definition, and what it runs on} & \hd{Target} & \hd{Result}\\\hline
+\textbf{P1 Plan validity} & roadmaps passing all 57 verifier checks $\div$ roadmaps built; 11,448 profiles (212 records $\times$ 18 goals $\times$ 3 levels) & 100\% & \textbf{11,448 / 11,448 (100\%)}\\\hline
+\textbf{Three levels differ} & record--goal pairs where goal hours fall from beginner to intermediate to strong, three different roadmaps $\div$ pairs & 100\% & 3,816 / 3,816 (100\%);\newline mean 132 / 88 / 41 h\\\hline
+\textbf{Same plan on rebuild} & roadmaps rebuilt with the event log in reverse order that keep the same fingerprint $\div$ roadmaps built & 100\% & 11,448 / 11,448 (100\%)\\\hline
+\textbf{No repeated content} & goal minutes placed on finished modules or on levels already shown, bridge reviews aside (a sum, not a rate) & 0 min & 0 minutes\\\hline
+\textbf{Goal does not fit} & keep-the-date roadmaps passing the verifier $\div$ roadmaps short of the date, with more minutes and a later date computed & 100\% & 1,150 / 1,151 verified;\newline 1 solver timeout\\\hline
+\textbf{P2 Adaptation} & scenarios whose new roadmap shows the change stated in code $\div$ scenarios run; 12 kinds of signal on 954 record--goal pairs & 100\% & \textbf{11,268 / 11,318 (99.6\%)}\\\hline
+\textbf{P3 Mastery precision} & simulated learners marked mastered while true skill is under 0.6 $\div$ learners; 20,000 per rule (Table~\ref{tab:sim}) & $\leq$5\% & guesser 2.9\%;\newline ladder 1.1 / 0.3 / 0.0\%\\\hline
+\textbf{Off-topic redirect} & subject doubts answered with a pointer and no teaching $\div$ doubts; 20 run through a real turn on the live model & 100\% & 20 / 20 read by hand;\newline 9 / 20 by the length rule\\\hline
+\end{tabularx}
+\end{table}
+
+\paragraph{What the numbers do not show}
+Generated answers test the rules, not learning gains, and Context Recall Accuracy (P4) is not measured yet. In 46 of P2's 50 misses, less work finished later (median 2 days, three by two months or more): the scheduler is not yet monotone. The keep-the-date solver (CP-SAT) has no time limit; one solve per run passed 60\,s. Onboarding's first roadmap and an undo still save unverified. In the off-topic check the tools returned a placeholder, so resource names were the model's own, and once it listed resources without calling \code{find\_resources}.
+
+\end{document}

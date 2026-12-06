@@ -6,12 +6,13 @@ import logging
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
+from psycopg_pool import PoolTimeout
 from starlette.routing import Route
 
 from api.config import get_settings
 
 log = logging.getLogger("api")
-from api.db import connect, redis_client
+from api.db import close_pool, connect, redis_client
 from api.migrate import run_migrations
 from api.bank import bank, reload as reload_bank
 from api.engine import kb
@@ -47,6 +48,7 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     proactive.stop_loop()
     reprocess.stop_listener()
     redis_client.close()
+    close_pool()
 
 
 def create_app() -> FastAPI:
@@ -64,6 +66,10 @@ def create_app() -> FastAPI:
     async def unexpected_errors(request: Request, call_next):  # type: ignore[no-untyped-def]
         try:
             return await call_next(request)
+        except PoolTimeout:
+            # every database connection busy for DB_POOL_TIMEOUT_S (api/db.py): overloaded, not broken
+            log.warning("no free database connection for %s %s", request.method, request.url.path)
+            return JSONResponse({"detail": "Kibo is busy right now. Try again in a moment."}, status_code=503, headers={"Retry-After": "5"})
         except Exception:
             log.exception("unhandled error on %s %s", request.method, request.url.path)
             return JSONResponse({"detail": "Something went wrong on the server. Try again."}, status_code=500)

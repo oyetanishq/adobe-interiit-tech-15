@@ -376,7 +376,8 @@ adobe-interiit-tech-15/
 │   ├── api/                       # Backend (FastAPI + uv) — :8080. Roadmap engine in src/api/roadmap/
 │   ├── web/                       # Frontend (React 19 + Vite) — :5173
 │   ├── grader/                    # Practical grader: api + coordinator (own services, internal only)
-│   └── executor/                  # Sandboxed C++/Python (+ SQL, notebooks)/DWSIM/FreeCAD/OpenFOAM runners
+│   ├── executor/                  # Sandboxed C++/Python (+ SQL, notebooks)/DWSIM/FreeCAD/OpenFOAM runners
+│   └── stress/                    # k6 load, race and model-outage tests on a throwaway stack with a fake model
 ├── data/
 │   ├── seed/                      # What goes into the database: accounts, student records (public/, memory/)
 │   └── knowledge_base/            # Knowledge base (domains, course catalogue, calendar) and the question bank
@@ -442,6 +443,17 @@ make dev       # Postgres, Redis, Adminer, LiveKit and the grader in Docker; web
 `make dev` while the full Docker stack is up: both use ports 5173 and 8080.
 
 **Tests:** `cd apps/api && uv run pytest` for the api; `cd apps/web && pnpm test` and `npx tsc -b` for the web app.
+
+**Load tests:** `cd apps/stress && make up && make load` starts a separate copy of the stack (its own ports, database
+and Redis) with a fake model, so a run costs no tokens and doesn't touch your data. k6 then runs page loads at 10 to
+200 students at once, chat turns at 5 to 100, change-and-accept, two accept races, the MCP rate limit and two model
+outages; `make down` stops it. It needs k6 and takes about 35 minutes; the plan and results are in
+`docs/stress-testing/README.md`. On one laptop, 200 students loading pages at once got a p95 of about 10 s and no
+errors, and a model that never answers ends a chat turn with an error after `LLM_TIMEOUT_S` (60 s).
+
+**Scaling the api:** each api process keeps a pool of `DB_POOL_SIZE` Postgres connections (30); when all are busy
+for `DB_POOL_TIMEOUT_S` (30 s) a request gets a 503 *Kibo is busy*. Processes × pool size must stay under Postgres's
+`max_connections` (100).
 
 **Migrations:** `make migration m="add courses"` creates a numbered file in `apps/api/src/api/migrations/versions/`;
 the api applies pending migrations when it starts (`make migrate` does it by hand).

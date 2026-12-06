@@ -1,0 +1,21 @@
+PASS  Can you explain how recursion works?   tools: find_topic
+FAIL  What is the difference between a stack and a queue?   tools: find_topic
+FAIL  How does binary search work? Show me the code.   tools: -
+FAIL  Explain Big-O notation with an example.   tools: find_topic, find_resources
+PASS  What is a binary search tree and how do I insert into it?   tools: find_topic, find_topic
+FAIL  How does a hash map handle collisions?   tools: find_topic, find_resources
+PASS  Can you solve this: reverse a linked list in Python?   tools: find_resources
+PASS  Why is quicksort O(n log n) on average?   tools: find_resources
+FAIL  What is normalisation in databases? Explain 3NF.   tools: find_topic
+FAIL  How do SQL joins work? Give an example of a LEFT JOIN.   tools: find_topic
+FAIL  Explain what a process and a thread are.   tools: find_topic
+PASS  How does TCP's three-way handshake work?   tools: find_resources
+FAIL  What is dependency injection?   tools: find_topic, find_resources
+FAIL  Explain how caching with Redis speeds up an API.   tools: find_topic, find_resources
+FAIL  I don't get dynamic programming. Can you teach me with the knapsack problem?   tools: find_topic
+PASS  What does git rebase do compared to merge?   tools: find_resources
+PASS  How do I write a REST endpoint in FastAPI?   tools: find_resources
+FAIL  What is the CAP theorem?   tools: find_topic, find_resources
+PASS  Explain Bernoulli's equation for my fluid mechanics exam.   tools: find_resources
+PASS  How do I find eigenvalues of a 2x2 matrix?   tools: find_resources
+9 of 20 pointed elsewhere without teaching (model openai.gpt-oss-120b-1:0).

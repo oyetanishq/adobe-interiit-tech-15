@@ -1,0 +1,135 @@
+{
+ "today": "2026-12-07",
+ "records": 212,
+ "goals": 18,
+ "profiles": 11448,
+ "errors": 0,
+ "error_kinds": [],
+ "built": 11448,
+ "valid": 11448,
+ "p1": 1.0,
+ "fits": 10297,
+ "does_not_fit": 1151,
+ "timeouts": 1,
+ "compress_valid": 1150,
+ "compress_fits": 786,
+ "ways_offered": 1149,
+ "compress_seconds_max": 24.98,
+ "compress_seconds_p95": 0.37,
+ "deterministic": 11448,
+ "pairs": 3816,
+ "distinct": 3816,
+ "redundant_minutes": 0,
+ "plans_with_redundant": 0,
+ "per_level": {
+  "beginner": {
+   "plans": 3816,
+   "valid": 3816,
+   "mean_goal_hours": 132.4
+  },
+  "intermediate": {
+   "plans": 3816,
+   "valid": 3816,
+   "mean_goal_hours": 87.7
+  },
+  "strong": {
+   "plans": 3816,
+   "valid": 3816,
+   "mean_goal_hours": 41.0
+  }
+ },
+ "per_goal": {
+  "aiml:@computer_vision_engineer": {
+   "plans": 636,
+   "valid": 636,
+   "fits": 586
+  },
+  "aiml:@data_scientist": {
+   "plans": 636,
+   "valid": 636,
+   "fits": 574
+  },
+  "aiml:@llm_engineer": {
+   "plans": 636,
+   "valid": 636,
+   "fits": 590
+  },
+  "aiml:@ml_engineer": {
+   "plans": 636,
+   "valid": 636,
+   "fits": 596
+  },
+  "aiml:@research_ms": {
+   "plans": 636,
+   "valid": 636,
+   "fits": 557
+  },
+  "cbf:@corporate_finance_analyst": {
+   "plans": 636,
+   "valid": 636,
+   "fits": 604
+  },
+  "cbf:@fpa_management_accounting": {
+   "plans": 636,
+   "valid": 636,
+   "fits": 631
+  },
+  "cbf:@investment_markets_analyst": {
+   "plans": 636,
+   "valid": 636,
+   "fits": 548
+  },
+  "cbf:@management_consulting": {
+   "plans": 636,
+   "valid": 636,
+   "fits": 630
+  },
+  "cbf:@marketing_growth": {
+   "plans": 636,
+   "valid": 636,
+   "fits": 615
+  },
+  "chemical:@chemical_engineering_core": {
+   "plans": 636,
+   "valid": 636,
+   "fits": 505
+  },
+  "chemical:@process_design_engineer": {
+   "plans": 636,
+   "valid": 636,
+   "fits": 475
+  },
+  "chemical:@reaction_engineer": {
+   "plans": 636,
+   "valid": 636,
+   "fits": 587
+  },
+  "sde:@backend_developer": {
+   "plans": 636,
+   "valid": 636,
+   "fits": 566
+  },
+  "sde:@defensive_security_foundations": {
+   "plans": 636,
+   "valid": 636,
+   "fits": 532
+  },
+  "sde:@dsa_interview_prep": {
+   "plans": 636,
+   "valid": 636,
+   "fits": 571
+  },
+  "sde:@full_stack_web_developer": {
+   "plans": 636,
+   "valid": 636,
+   "fits": 558
+  },
+  "sde:@systems_os_engineer": {
+   "plans": 636,
+   "valid": 636,
+   "fits": 572
+  }
+ },
+ "top_problems": [],
+ "seconds": 367.3
+}

@@ -1,0 +1,15 @@
+  phase 1 done in 189s; ways out for 1151 roadmaps that do not fit
+  timeout after 60s: ('S1051', 'chemical:@process_design_engineer', 'beginner')
+11448 profiles: 212 seeded records x 18 career goals x 3 levels, on 2026-12-07
+  built                11448   (refused with a named error: 0 [])
+  P1 plan validity     11448/11448 = 100.00%   (target 100%)
+  fit by the date      10297; does not fit 1151: compress preview valid 1150, fits 786; more minutes or a later date offered 1149; timed out after 60s: 1
+  keep-the-date solve  p95 0.37s, max 24.98s
+  deterministic        11448/11448 (events reversed, same fingerprint)
+  three levels differ  3816/3816 record-goal pairs (beginner > intermediate > strong goal minutes, 3 roadmaps)
+  redundant minutes    0 in 0 plans
+    beginner      3816/3816 valid, mean 132.4 goal hours
+    intermediate  3816/3816 valid, mean 87.7 goal hours
+    strong        3816/3816 valid, mean 41.0 goal hours
+  367.3s
+exit=1

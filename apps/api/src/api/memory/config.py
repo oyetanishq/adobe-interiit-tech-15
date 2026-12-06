@@ -23,6 +23,10 @@ class Settings:
     consolidate_max_tokens: int = 4096
     profile_max_tokens: int = 1200
     auto_consolidate: bool = True
+    # Seconds to wait for the provider (connecting, and between streamed chunks); None = the library's default.
+    # Without it a provider that never answers holds a chat turn, its thread and its database connection
+    # (docs/stress-testing/README.md, F3).
+    timeout: float | None = None
     # Flipped to False the first time an endpoint rejects tool calling, so we
     # degrade to injected search results instead of crashing every turn.
     tools_supported: bool = True

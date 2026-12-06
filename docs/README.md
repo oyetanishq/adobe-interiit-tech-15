@@ -20,6 +20,7 @@ docs/
 ├── personalisation/   the mastery model, trade-offs, and the strategy report
 ├── research-report/   the research report and build blueprint (LaTeX)
 ├── survey/           the student survey summary (LaTeX, built to data/survey_summary.pdf)
+├── stress-testing/    the plan for load, race and outage tests (k6 + Python, code in apps/stress)
 └── reference/         inputs from outside: the problem statement, a handoff sheet, a paper
 ```
 
@@ -127,6 +128,12 @@ docs/
 | [Personalised_Learning_Journey.html](personalisation/Personalised_Learning_Journey.html) | The journey design the rules come from |
 | [strategy-report/](personalisation/strategy-report/) | The personalisation strategy report (LaTeX, `./build.sh`) |
 | `personalisation-strategy.pdf`, `personalisation-philosophy.docx` | An earlier export of the strategy and the philosophy note |
+
+## stress-testing/
+
+| File | What it is |
+| --- | --- |
+| [README.md](stress-testing/README.md) | The plan: k6 load tests, race checks, engine timing and model-outage tests on a throwaway stack with a fake model, and the numbers they give Section XX of the end-term report |
 
 ## research-report/
 

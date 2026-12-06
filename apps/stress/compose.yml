@@ -1,0 +1,85 @@
+# The stack under stress test (docs/stress-testing/README.md). A separate compose project with its own volumes and
+# ports, so it never touches the dev database or the deployed server:
+#   api 127.0.0.1:18080 · Postgres 127.0.0.1:15432 · Redis 127.0.0.1:16379 · fake model 127.0.0.1:19000
+# The model is the fake in fakellm/ (no tokens). The bell's loop and the data-change listener are off: the bell is
+# tested on its own. API_WORKERS sets uvicorn's process count (the api image runs one); DB_POOL_SIZE the Postgres
+# connections each process may hold (api/db.py), so processes x pool stays below max_connections.
+name: kibo-stress
+
+services:
+  db:
+    image: postgres:18-alpine
+    command: ["postgres", "-c", "max_connections=${PG_MAX_CONNECTIONS:-100}"]
+    environment:
+      POSTGRES_USER: buddy
+      POSTGRES_PASSWORD: buddy
+      POSTGRES_DB: buddy
+    ports:
+      - "127.0.0.1:15432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U buddy -d buddy"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  redis:
+    image: redis:8-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    ports:
+      - "127.0.0.1:16379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  fakellm:
+    build: ./fakellm
+    ports:
+      - "127.0.0.1:19000:9000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:9000/health')"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  api:
+    build:
+      context: ../api
+      additional_contexts:
+        seed: ../../data/seed
+        knowledge_base: ../../data/knowledge_base
+    command: ["/app/.venv/bin/uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8080", "--workers", "${API_WORKERS:-1}"]
+    environment:
+      DATABASE_URL: postgresql://buddy:buddy@db:5432/buddy
+      REDIS_URL: redis://redis:6379/0
+      CORS_ORIGINS: '["http://localhost:5173"]'
+      GRADER_URL: http://grader-api:8080
+      LLM_MODEL: fake
+      LLM_API_KEY: stress
+      LLM_API_BASE: http://fakellm:9000/v1
+      LLM_TIMEOUT_S: ${LLM_TIMEOUT_S:-60}
+      DB_POOL_SIZE: ${DB_POOL_SIZE:-30}
+      APP_TZ: Asia/Kolkata
+      BUDDY_LOOP: "false"
+      DATA_CHANGES_LOOP: "false"
+      SEED_STUDENT_PASSWORD: student123
+    ports:
+      - "127.0.0.1:18080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      fakellm:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health')"]
+      interval: 3s
+      timeout: 3s
+      retries: 60
+
+volumes:
+  pgdata:

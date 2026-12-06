@@ -1,0 +1,38 @@
+  timeout after 120s: ('S1049', 'chemical:@process_design_engineer', 'missed_week')
+954 record-goal pairs (53 seeded records x 18 career goals), 12 scenarios, on 2026-12-07
+  scenario          pass   fail  error    n/a
+  strong_quiz        922     32      0      0
+  weak_quiz          954      0      0      0
+  mcq_only           948      0      0      6
+  recheck_wrong      954      0      0      0
+  finished           940     14      0      0
+  missed_week        852      4      0     98
+  fewer_hours        954      0      0      0
+  more_hours         954      0      0      0
+  own_break          954      0      0      0
+  focus              935      0      0     19
+  tight_date         947      0      0      7
+  goal_change        954      0      0      0
+  P2 adaptation correctness  11268/11318 = 99.56%   (n/a: the scenario does not apply to that student)
+    FAIL strong_quiz S1013 chemical:@chemical_engineering_core: finishes later with less work (2027-10-19 -> 2027-10-23)
+    FAIL strong_quiz S1017 aiml:@research_ms: finishes later with less work (2027-06-04 -> 2027-06-06)
+    FAIL finished S1017 aiml:@research_ms: finishes later with less work (2027-06-04 -> 2027-06-06)
+    FAIL strong_quiz S1017 chemical:@chemical_engineering_core: finishes later with less work (2027-06-05 -> 2027-06-07)
+    FAIL strong_quiz S1025 sde:@defensive_security_foundations: finishes later with less work (2027-02-14 -> 2027-02-15)
+    FAIL strong_quiz S1025 sde:@full_stack_web_developer: finishes later with less work (2027-06-18 -> 2027-06-22)
+    FAIL strong_quiz S1029 sde:@full_stack_web_developer: finishes later with less work (2027-06-18 -> 2027-06-22)
+    FAIL strong_quiz S1041 sde:@backend_developer: finishes later with less work (2027-08-23 -> 2027-08-24)
+    FAIL strong_quiz S1049 aiml:@research_ms: shortfall grows with less work (3775 -> 3845 min)
+    FAIL strong_quiz S1049 cbf:@marketing_growth: finishes later with less work (2027-06-06 -> 2027-06-07)
+    FAIL strong_quiz S1049 sde:@defensive_security_foundations: finishes later with less work (2027-10-16 -> 2027-10-24)
+    FAIL strong_quiz S1053 cbf:@corporate_finance_analyst: finishes later with less work (2027-02-13 -> 2027-02-14)
+    FAIL finished S1053 cbf:@corporate_finance_analyst: finishes later with less work (2027-02-13 -> 2027-02-14)
+    FAIL finished S1053 sde:@defensive_security_foundations: finishes later with less work (2027-04-25 -> 2027-05-02)
+    FAIL strong_quiz S1057 aiml:@research_ms: finishes later with less work (2027-06-06 -> 2027-06-07)
+  focus strictly earlier in 918 of 935; tight date: more minutes or a later date offered in 883 of 947; 428.4s
+       30  strong_quiz: finishes later with less work
+       14  finished: finishes later with less work
+        3  missed_week: Shift finishes earlier after a lost week
+        2  strong_quiz: shortfall grows with less work
+        1  missed_week: no roadmap within 120 s
+exit=1
