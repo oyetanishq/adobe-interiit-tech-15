@@ -37,7 +37,7 @@ docs/
 | File | What it is |
 | --- | --- |
 | [schema.html](knowledge-base/schema.html) | The knowledge base schema: every file and field under `data/knowledge_base/`, with Mermaid diagrams; how prerequisites, eligibility and skill coverage are worked out; the required fields and each file's status |
-| [build_schema_pdf.py](knowledge-base/build_schema_pdf.py) | Prints it to `data/schema.pdf` with the web app's Mermaid and a local Chrome: `python3 docs/knowledge-base/build_schema_pdf.py` |
+| [schema-tex/](knowledge-base/schema-tex/) | The same schema in LaTeX, styled like the end-term report; `./build.sh` writes `data/schema.pdf` |
 
 ## roadmap/
 
