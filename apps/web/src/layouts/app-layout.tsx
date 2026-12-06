@@ -8,6 +8,7 @@ import { Toaster } from "@/components/fork/buddy";
 import { NotificationBell } from "@/components/fork/notification-bell";
 import ThemeButton from "@/components/fork/theme-button";
 import type { Role } from "@/lib/api";
+import { REFRESHABLE, useDataVersion } from "@/lib/data-version";
 import { homeFor, useAuthStore } from "@/store/auth";
 
 const SemesterNotice = lazy(() => import("@/pages/semester/notice"));
@@ -51,7 +52,16 @@ const NAV: Record<Role, NavSection[]> = {
 			],
 		},
 	],
-	admin: [{ title: "Admin", items: [{ to: "/admin", label: "Students", icon: "◎" }] }],
+	admin: [
+		{
+			title: "Admin",
+			items: [
+				{ to: "/admin", label: "Students", icon: "◎", end: true, also: ["/admin/students"] },
+				{ to: "/admin/courses", label: "Courses", icon: "▤" },
+				{ to: "/admin/changes", label: "Changes", icon: "◷" },
+			],
+		},
+	],
 };
 
 // Remembered in this browser: "collapsed" when the sidebar is folded to its icon rail
@@ -82,6 +92,9 @@ export default function AppLayout() {
 	const fullBleed = path === "/journey";
 	// The dashboard is a FORK page with the template's own page width and padding (styles/dashboard.css)
 	const dashboard = user?.role === "student" && path === "/";
+	// a page that only shows data loads again when an admin's edit to this student was re-processed (lib/data-version.ts)
+	const bumps = useDataVersion((s) => s.bumps);
+	const pageKey = REFRESHABLE.includes(path) ? `data:${bumps}` : "page";
 	const [folded, setFolded] = useState(wasCollapsed);
 	const toggleFolded = () => {
 		setFolded(!folded);
@@ -188,7 +201,7 @@ export default function AppLayout() {
 											: "mx-auto flex w-full max-w-[1170px] min-w-0 flex-1 flex-col gap-7 px-4 pt-3 pb-20 font-map-mono text-sm sm:px-8 md:px-[51px] md:pt-[45px]"
 					}
 				>
-					<Outlet />
+					<Outlet key={pageKey} />
 				</main>
 			</div>
 			{user?.role === "student" && <BuddyDrawer />}

@@ -98,7 +98,7 @@ def mine(db: Conn, uid: int) -> dict[str, Mine]:
     rows = db.execute(
         "SELECT question_id, kind, max(at) AS at, max(score) FILTER (WHERE status = 'graded') AS best, "
         "bool_or(correct) AS right, bool_or(status = 'pending') AS grading "
-        "FROM attempts WHERE user_id = %s AND context <> 'run' GROUP BY question_id, kind",
+        "FROM live_attempts WHERE user_id = %s AND context <> 'run' GROUP BY question_id, kind",
         (uid,),
     ).fetchall()
     out: dict[str, Mine] = {}
@@ -118,7 +118,7 @@ def mine(db: Conn, uid: int) -> dict[str, Mine]:
 def sealed(db: Conn, uid: int) -> set[str]:
     """Questions in a check or a timed set the student hasn't finished: their answers show only when it ends."""
     rows = db.execute(
-        "SELECT a.question_id FROM attempts a JOIN checks c ON c.id = a.check_id "
+        "SELECT a.question_id FROM live_attempts a JOIN checks c ON c.id = a.check_id "
         "WHERE a.user_id = %s AND c.status IN ('open', 'grading')",
         (uid,),
     ).fetchall()

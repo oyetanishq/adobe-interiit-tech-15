@@ -12,7 +12,7 @@ export interface BuddyChip {
 
 export interface BuddyNotification {
 	id: number;
-	family: "calendar" | "goal" | "missed" | "mood" | "stuck" | "recheck" | "win" | "mcp";
+	family: "calendar" | "goal" | "missed" | "mood" | "stuck" | "recheck" | "win" | "mcp" | "record" | "data";
 	kind: "nudge" | "question" | "suggestion";
 	body: string;
 	chips: BuddyChip[];
@@ -27,6 +27,8 @@ export interface Inbox {
 	items: BuddyNotification[];
 	unread: number;
 	voice: Voice;
+	data_version: number; // moves when an admin's edit was re-processed (lib/data-version.ts)
+	last_change: string | null; // that edit, in words
 }
 
 export const VOICES: { id: Voice; label: string; hint: string }[] = [

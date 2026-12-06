@@ -65,5 +65,39 @@ def open_elective_courses() -> list[dict[str, Any]]:
         out.append({
             "id": c["course_id"], "programme_id": known[0]["programme_id"], "semester": min(s["semester"] for s in known),
             "name": c["name"], "ltp": c.get("ltp", ""), "credits": int(c["credits"]), "kind": "option", "slots": [s["id"] for s in known], "streams": [],
+            "department": c.get("department", ""), "description": c.get("description", ""),
         })
     return out
+
+
+def course_topic_rows() -> list[dict[str, Any]]:
+    """Which topics each course teaches (course_topics.csv, and the topics open_electives.json gives an elective), as
+    rows of the course_topics table."""
+    out: dict[tuple[str, str], dict[str, Any]] = {}
+    path = _catalogue("course_topics.csv")
+    for r in read_csv(path) if path.exists() else []:
+        out.setdefault((r["course_id"], r["topic_id"]), {
+            "course_id": r["course_id"], "topic_id": r["topic_id"], "level": int(r["level"]), "status": r.get("status") or "assumed", "note": r.get("note") or "",
+        })
+    oe = _catalogue("open_electives.json")
+    for c in json.loads(oe.read_text(encoding="utf-8")).get("courses", []) if oe.exists() else []:
+        if c.get("topics"):  # as the engine reads it: an elective's own topics replace any in course_topics.csv
+            out = {k: v for k, v in out.items() if k[0] != c["course_id"]}
+        for topic_id, level in (c.get("topics") or {}).items():
+            out.setdefault((c["course_id"], topic_id), {"course_id": c["course_id"], "topic_id": topic_id, "level": int(level), "status": "assumed", "note": "open_electives.json"})
+    return list(out.values())
+
+
+def course_link_rows() -> list[dict[str, Any]]:
+    """Course prerequisites (course_links.json: course -> the courses to pass first) as rows of course_links."""
+    path = _catalogue("course_links.json")
+    if not path.exists():
+        return []
+    pre = json.loads(path.read_text(encoding="utf-8")).get("prerequisites", {})
+    return [{"course_id": course, "needs_course_id": need} for course, needs in pre.items() for need in needs if need != course]
+
+
+def course_links_status() -> str:
+    """course_links.json's own line on where the prerequisites come from."""
+    path = _catalogue("course_links.json")
+    return json.loads(path.read_text(encoding="utf-8")).get("status", "") if path.exists() else ""

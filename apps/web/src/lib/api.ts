@@ -5,6 +5,7 @@ type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 interface RequestOptions {
 	method?: HttpMethod;
 	body?: unknown;
+	headers?: Record<string, string>;
 }
 
 export class ApiError extends Error {
@@ -36,14 +37,15 @@ function errorMessage(body: unknown, fallback: string): string {
 }
 
 export async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
-	const { method = "GET", body } = options;
+	const { method = "GET", body, headers } = options;
 
 	let res: Response;
 	try {
 		res = await fetch(`${BASE_URL}${path}`, {
 			method,
 			credentials: "include", // send the HttpOnly session cookie
-			...(body !== undefined ? { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {}),
+			headers: { ...(body !== undefined ? { "Content-Type": "application/json" } : {}), ...headers },
+			...(body !== undefined ? { body: JSON.stringify(body) } : {}),
 		});
 	} catch {
 		throw new ApiError(0, "Can't reach the server. Is the API running?");
@@ -159,6 +161,17 @@ export interface StudentProfile {
 	// Both null for an account with no academic profile yet
 	profile: (Omit<ProfileFields, "programme_id"> & { programme: Programme }) | null;
 	record: AcademicRecord | null;
+	reprocessed?: Reprocessed | null; // after an admin's edit: what was redone
+}
+
+/** What re-processing did after an admin's edit (docs/data-control/README.md). */
+export interface Reprocessed {
+	changes: number;
+	failed: number;
+	plan: "update offered" | "no longer fits" | "unchanged" | "no roadmap yet" | null;
+	proposal_id: number | null;
+	students_queued: number;
+	generation: number | null;
 }
 
 export interface Course {

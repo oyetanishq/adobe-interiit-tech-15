@@ -45,7 +45,7 @@ def _score_event(db: Db, uid: int, topic_id: str, score: float, source: str, spe
 
 def _attempted(db: Db, uid: int) -> dict[str, dict[str, Any]]:
     rows = db.execute(
-        "SELECT DISTINCT ON (question_id) question_id, correct, score, status FROM attempts WHERE user_id = %s AND context <> 'run' "
+        "SELECT DISTINCT ON (question_id) question_id, correct, score, status FROM live_attempts WHERE user_id = %s AND context <> 'run' "
         "ORDER BY question_id, id DESC",
         (uid,),
     ).fetchall()
@@ -291,7 +291,7 @@ def _met_mcq(db: Db, uid: int, qid: str) -> bank.Question:
 
 def _mcq_review(db: Db, uid: int, q: bank.Question) -> dict[str, Any]:
     """The student's answers to an MCQ they have met, the right option and the explanation."""
-    rows = db.execute("SELECT id, answer, correct, at FROM attempts WHERE user_id = %s AND question_id = %s AND kind = 'mcq' ORDER BY id", (uid, q.id)).fetchall()
+    rows = db.execute("SELECT id, answer, correct, at FROM live_attempts WHERE user_id = %s AND question_id = %s AND kind = 'mcq' ORDER BY id", (uid, q.id)).fetchall()
     counted = {a["id"]: a["counted"] for a in answers.all_answers(db, uid) if a["question_id"] == q.id}
     return {
         "answers": [{"option_id": r["answer"], "correct": bool(r["correct"]), "counted": counted.get(r["id"], False), "at": r["at"]} for r in rows],
@@ -490,7 +490,7 @@ def _story_help(db: Db, uid: int, a: dict[str, Any]) -> dict[str, Any] | None:
 def _story_history(db: Db, uid: int, qids: list[str]) -> dict[str, list[dict[str, Any]]]:
     """Each story question's attempts by this student, runs included, in order (api/stories.record)."""
     rows = db.execute(
-        "SELECT id, question_id, context, status, score, at FROM attempts WHERE user_id = %s AND question_id = ANY(%s) ORDER BY id",
+        "SELECT id, question_id, context, status, score, at FROM live_attempts WHERE user_id = %s AND question_id = ANY(%s) ORDER BY id",
         (uid, qids),
     ).fetchall()
     out: dict[str, list[dict[str, Any]]] = {}

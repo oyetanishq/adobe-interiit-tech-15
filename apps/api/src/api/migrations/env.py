@@ -28,6 +28,9 @@ def run_migrations_offline() -> None:
 def run_migrations_online() -> None:
     engine = create_engine(url, poolclass=pool.NullPool)
     with engine.connect() as connection:
+        # a migration's own writes are not admin edits (data_change() in 0050 skips this source)
+        connection.exec_driver_sql("SET kibo.source = 'migration'")
+        connection.commit()
         # Postgres runs DDL inside transactions, so a failed migration leaves nothing half-applied
         context.configure(connection=connection, transaction_per_migration=True)
         with context.begin_transaction():

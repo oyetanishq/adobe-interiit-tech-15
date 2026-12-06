@@ -271,6 +271,13 @@ class KB:
     # topic -> topics that teach something close to it (core/related.csv, both directions). Mastering one gives a
     # head start on the other (roadmap/state.py), and circles match on them with a lower weight (api/circles.py).
     related: dict[str, frozenset[str]] = field(default_factory=dict)
+    # course prerequisites (course_links.json, or the course_links table): course -> the courses to pass first, and
+    # the file's line on where they come from
+    course_links: dict[str, list[str]] = field(default_factory=dict)
+    course_links_status: str = ""
+    # the catalogue's generation when it came from the database (docs/data-control/README.md), else None. The facts
+    # an admin edits beyond the Course fields (department, description, objectives, mode, mapping_status) are in course_meta
+    generation: int | None = None
 
     def resolve(self, ident: str) -> str:
         """The current id for a topic or module id: the id itself, or what replaced it after a merge."""
@@ -383,7 +390,10 @@ def _load_academics(kb: KB, seed: Path) -> None:
         kb.source_meta["minors"] = _meta(mn, "minors.json")
 
 
-def load_kb(seed_dir: str | Path) -> KB:
+def load_kb(seed_dir: str | Path, catalogue: dict | None = None) -> KB:
+    """The knowledge base from the seed folder. `catalogue`, when given, is the course catalogue as the database
+    holds it (api.engine.catalogue_rows: courses, course_topics, course_links and its generation): it replaces the
+    seed's courses.csv, course_topics.csv, course_links.json and the open electives, and is validated the same way."""
     seed = Path(seed_dir)
     if not seed.is_dir():
         raise KBError("NO_SEED", f"seed folder not found: {seed}")
@@ -490,14 +500,68 @@ def load_kb(seed_dir: str | Path) -> KB:
             meta.update(valid_from=terms[0].teaching_start, valid_to=terms[-1].end, window="terms")
         kb.source_meta["calendar"] = meta
     _load_academics(kb, seed)
+    links_path = seed / "course_links.json"
+    if links_path.exists():
+        links = json.loads(links_path.read_text())
+        kb.course_links = {c: list(needs) for c, needs in links.get("prerequisites", {}).items()}
+        kb.course_links_status = links.get("status", "")
+    if catalogue is not None:
+        _apply_catalogue(kb, catalogue)
     _load_domains(kb, seed / "domains")
     _check_minors(kb)
     _validate(kb)
+    if catalogue is not None:  # the seed's own links are checked by data/knowledge_base's tools; an admin's here
+        _validate_links(kb)
     _derive(kb)
     from .guidance import load_guidance
 
     kb.guidance = load_guidance(kb, seed / "guidance")
     return kb
+
+
+def _apply_catalogue(kb: KB, catalogue: dict) -> None:
+    """Swap the seed's courses, course topics and links for the database's rows (an admin may have edited them)."""
+    kb.generation = catalogue.get("generation")
+    kb.courses = {
+        r["id"]: Course(r["id"], r["programme_id"], int(r["semester"]), r["name"], int(r["credits"]), r.get("ltp") or "", r.get("kind") or "core", tuple(r.get("slots") or ()), tuple(r.get("streams") or ()))
+        for r in catalogue["courses"]
+    }
+    kb.course_topics = {}
+    for r in catalogue["course_topics"]:
+        kb.course_topics.setdefault(r["course_id"], {})[r["topic_id"]] = int(r["level"])
+    kb.course_links = {}
+    for r in catalogue["course_links"]:
+        kb.course_links.setdefault(r["course_id"], []).append(r["needs_course_id"])
+    meta = {}
+    for r in catalogue["courses"]:
+        old = kb.course_meta.get(r["id"]) or {}
+        m = {**old, "department": r.get("department") or old.get("department", ""), "description": r.get("description") or old.get("description", "")}
+        m |= {"objectives": list(r.get("objectives") or []), "mode": r.get("mode") or "offline", "mapping_status": r.get("mapping_status")}
+        meta[r["id"]] = m
+    kb.course_meta = meta
+
+
+def _validate_links(kb: KB) -> None:
+    for cid, needs in kb.course_links.items():
+        if cid not in kb.courses:
+            raise KBError("UNKNOWN_COURSE", f"course_links names course {cid}")
+        for need in needs:
+            if need not in kb.courses:
+                raise KBError("UNKNOWN_COURSE", f"{cid} needs unknown course {need}")
+    state: dict[str, int] = {}
+
+    def visit(cid: str, trail: list[str]) -> None:
+        if state.get(cid) == 2:
+            return
+        if state.get(cid) == 1:
+            raise KBError("COURSE_CYCLE", " -> ".join(trail + [cid]))
+        state[cid] = 1
+        for need in kb.course_links.get(cid, []):
+            visit(need, trail + [cid])
+        state[cid] = 2
+
+    for cid in sorted(kb.course_links):
+        visit(cid, [])
 
 
 def _check_minors(kb: KB) -> None:

@@ -75,7 +75,7 @@ def _goal_topics(variant_id: str, must_only: bool = False) -> list[str]:
 
 def _touched(db: Conn, uid: int) -> set[str]:
     """Every question the student has opened work on, runs included: a timed set uses none of them."""
-    rows = db.execute("SELECT DISTINCT question_id FROM attempts WHERE user_id = %s", (uid,)).fetchall()
+    rows = db.execute("SELECT DISTINCT question_id FROM live_attempts WHERE user_id = %s", (uid,)).fetchall()
     return {r["question_id"] for r in rows} | set(answers.examples(db, uid))
 
 
@@ -181,7 +181,7 @@ def _deadline(row: dict[str, Any]) -> datetime:
 def _in_window(db: Conn, row: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
     """The answers given to the set's questions while its clock was running, per question, oldest first."""
     rows = db.execute(
-        "SELECT * FROM attempts WHERE user_id = %s AND question_id = ANY(%s) AND context <> 'run' AND created_at >= %s AND created_at <= %s ORDER BY id",
+        "SELECT * FROM live_attempts WHERE user_id = %s AND question_id = ANY(%s) AND context <> 'run' AND created_at >= %s AND created_at <= %s ORDER BY id",
         (row["user_id"], list(row["questions"]), row["started_real"], _deadline(row)),
     ).fetchall()
     out: dict[str, list[dict[str, Any]]] = {}

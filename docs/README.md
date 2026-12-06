@@ -15,6 +15,7 @@ docs/
 ├── community/         Study Circles, video calls and the proactive buddy
 ├── memory/            how the buddy's long-term memory is kept, read and written
 ├── mcp/               Kibo as an MCP server for the student's own assistant
+├── data-control/      admin edits to profiles, scores and courses, and the re-processing they trigger
 ├── personalisation/   the mastery model, trade-offs, and the strategy report
 ├── research-report/   the research report and build blueprint (LaTeX)
 └── reference/         inputs from outside: the problem statement, a handoff sheet, a paper
@@ -92,6 +93,12 @@ docs/
 | File | What it is |
 | --- | --- |
 | [README.md](mcp/README.md) | **Built.** Kibo as an MCP server. Read tools and preview-only proposals for the student's own assistant, with no outbound calls |
+
+## data-control/
+
+| File | What it is |
+| --- | --- |
+| [README.md](data-control/README.md) | **Built.** The guidelines' data control: admin view and edit of student profiles, scores and course data, an outbox filled by database triggers (so Adminer edits count too), the reprocessor, and how the buddy picks up each edit. Mermaid diagrams |
 
 ## personalisation/
 

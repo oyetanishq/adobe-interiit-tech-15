@@ -4,8 +4,11 @@ import { ArrowLeft, X } from "lucide-react";
 import AcademicRecord from "@/components/academic-record";
 import { Button, Card, Chip, ErrorNote, Field, Input, Loading, PageHeader } from "@/components/fork/ui";
 import ProfileFieldInputs from "@/components/profile-fields";
+import { reprocessedLine } from "@/lib/admin";
 import { adminApi, type Catalogue, type ProfileFields, type StudentProfile, type StudentUpdate } from "@/lib/api";
 import { emptyProfile } from "@/lib/profile";
+import { toast } from "@/lib/toast";
+import { ScoresCard, SettingsCard, StudentChanges } from "./student-data";
 
 const message = (err: unknown, fallback: string) => (err instanceof Error ? err.message : fallback);
 
@@ -16,7 +19,10 @@ const back = (
 	</Link>
 );
 
-/** Admin: one student's profile and academic record, in the FORK look. Every change saves straight away. */
+/**
+ * Admin: one student's profile, academic record, scores and plan settings, in the FORK look. Every change saves
+ * straight away and is re-processed before it answers (docs/data-control/README.md): the toast says what was redone.
+ */
 export default function AdminStudent() {
 	const studentId = Number(useParams().id);
 
@@ -27,6 +33,7 @@ export default function AdminStudent() {
 	const [busy, setBusy] = useState(false); // a save is in flight
 	const [error, setError] = useState<string | null>(null);
 	const [saves, setSaves] = useState(0); // profile saves so far: re-keys the form so it shows what the server stored
+	const [edits, setEdits] = useState(0); // any edit so far: reloads the cards that show what re-processing changed
 
 	useEffect(() => {
 		Promise.all([adminApi.getStudent(studentId), adminApi.catalogue()]).then(
@@ -43,7 +50,10 @@ export default function AdminStudent() {
 		setBusy(true);
 		setError(null);
 		try {
-			setStudent(await action());
+			const out = await action();
+			setStudent(out);
+			toast(reprocessedLine(out.reprocessed));
+			setEdits((n) => n + 1);
 			return true;
 		} catch (err) {
 			setError(message(err, fallback));
@@ -109,6 +119,10 @@ export default function AdminStudent() {
 					No academic profile yet. Fill in the form above and create it to start recording courses and grades.
 				</p>
 			)}
+
+			<ScoresCard studentId={studentId} onChanged={() => setEdits((n) => n + 1)} />
+			<SettingsCard key={`settings-${edits}`} studentId={studentId} onChanged={() => setEdits((n) => n + 1)} />
+			<StudentChanges studentId={studentId} version={edits} />
 
 			{/* Fixed, so it shows wherever on a long record the failed change was made */}
 			{error && (

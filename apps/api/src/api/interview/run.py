@@ -445,7 +445,7 @@ def _deadline(t: dict[str, Any]) -> datetime | None:
 def _tries(db: Conn, uid: int, t: dict[str, Any], resolve: Callable[[Conn, int, dict[str, Any]], dict[str, Any]] | None) -> list[dict[str, Any]]:
     """The task's submissions since it opened (a timed problem's: until its time ran out, and GRACE_S after for one
     sent at the last moment), a pending one asked about through `resolve` when there is one."""
-    sql = "SELECT * FROM attempts WHERE user_id = %s AND question_id = %s AND context <> 'run' AND created_at >= %s"
+    sql = "SELECT * FROM live_attempts WHERE user_id = %s AND question_id = %s AND context <> 'run' AND created_at >= %s"
     args: list[Any] = [uid, t["ref"], t["opened_at"]]
     deadline = _deadline(t)
     if deadline is not None:

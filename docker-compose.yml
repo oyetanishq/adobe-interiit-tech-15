@@ -87,6 +87,7 @@ services:
       LLM_MAX_TOKENS_BELL: ${LLM_MAX_TOKENS_BELL:-2000}
       APP_TZ: ${APP_TZ:-Asia/Kolkata}
       BUDDY_LOOP: ${BUDDY_LOOP:-true}
+      DATA_CHANGES_LOOP: ${DATA_CHANGES_LOOP:-true}
       SEED_ADMIN_NAME: ${SEED_ADMIN_NAME:-Admin}
       SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL:-admin@mycollege.edu}
       SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:-admin12345}

@@ -20,7 +20,7 @@ from typing import Any, Literal
 from fastapi import APIRouter, HTTPException, status
 from pydantic import BaseModel
 
-from api import chat, lighter, proactive, tools
+from api import chat, lighter, proactive, reprocess, tools
 from api.db import Db
 from api.security import CurrentStudent
 
@@ -66,10 +66,16 @@ def notifications(user: CurrentStudent, db: Db, tz: str | None = None) -> dict[s
         (user["id"], LIMIT),
     ).fetchall()
     voice = db.execute("SELECT buddy_voice FROM learner_settings WHERE user_id = %s", (user["id"],)).fetchone()
+    # moves when an admin's edit to this student's data has been re-processed (docs/data-control/README.md): the page
+    # refetches what it shows when it sees a new value, and says what changed
+    version = db.execute("SELECT data_version FROM users WHERE id = %s", (user["id"],)).fetchone()
+    latest = reprocess.recent_for_student(db, user["id"], days=1, limit=1)
     return {
         "items": [proactive.public(r, _proposal(db, r["proposal_id"])) for r in rows],
         "unread": sum(r["status"] == "unread" for r in rows),
         "voice": voice["buddy_voice"] if voice else "normal",
+        "data_version": version["data_version"] if version else 0,
+        "last_change": latest[0].split(" ", 1)[1] if latest else None,
     }
 
 

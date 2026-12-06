@@ -15,9 +15,9 @@ from api.db import connect, redis_client
 from api.migrate import run_migrations
 from api.bank import bank, reload as reload_bank
 from api.engine import kb
-from api import mcp_server, proactive, questions, seed, shared_topics
+from api import engine, mcp_server, proactive, questions, reprocess, seed, shared_topics
 from api.interview import items as interview_items
-from api.routes import acads, admin, auth, calendar, chat, checks, circle_calls, circles, dashboard, guidance, health, interview, learner_model, mastery, mcp_tokens, notifications, onboarding, opportunities, plan, playground, practice, profile, reviews, sessions, sets, studio, tracks
+from api.routes import acads, admin, admin_courses, admin_data, auth, calendar, chat, checks, circle_calls, circles, dashboard, guidance, health, interview, learner_model, mastery, mcp_tokens, notifications, onboarding, opportunities, plan, playground, practice, profile, reviews, sessions, sets, studio, tracks
 
 
 @asynccontextmanager
@@ -31,6 +31,8 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         questions.sync(db)  # the question seed into its table (only what changed)
         interview_items.sync(db)  # Interview Studio's own seed (docs/assessment/ai-interviewer.md), the same way
         shared_topics.apply(db)  # rows saved before a topic merge get the current ids (docs/roadmap/shared-skills.md)
+        # the course catalogue is served from its tables, which an admin can edit (docs/data-control/README.md)
+        engine.want_generation(reprocess.current_generation(db))
     reload_bank()
     interview_items.reload()
     redis_client.ping()
@@ -38,9 +40,12 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     bank()  # and the question bank
     if get_settings().buddy_loop:
         proactive.start_loop()  # the proactive buddy's checks (docs/community/proactive-buddy.md)
+    if get_settings().data_changes_loop:
+        reprocess.start_listener()  # re-processing after edits made outside the admin routes (docs/data-control/README.md)
     async with mcp_server.running():  # Kibo as an MCP server (docs/mcp/README.md)
         yield
     proactive.stop_loop()
+    reprocess.stop_listener()
     redis_client.close()
 
 
@@ -75,6 +80,8 @@ def create_app() -> FastAPI:
     app.include_router(auth.router)
     app.include_router(sessions.router)
     app.include_router(admin.router)
+    app.include_router(admin_data.router)
+    app.include_router(admin_courses.router)
     app.include_router(profile.router)
     app.include_router(profile.photos)
     app.include_router(onboarding.router)

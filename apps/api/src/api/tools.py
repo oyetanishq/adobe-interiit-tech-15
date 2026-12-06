@@ -788,7 +788,7 @@ def get_progress(db: Conn, uid: int, days: int = 7) -> dict[str, Any]:
     prof = engine.engine_profile(db, uid)
     st = build_state(kb(), prof, evs)
     runs = db.execute(
-        "SELECT count(*) AS n FROM attempts WHERE user_id = %s AND created_at > now() - make_interval(days => %s)", (uid, days)
+        "SELECT count(*) AS n FROM live_attempts WHERE user_id = %s AND created_at > now() - make_interval(days => %s)", (uid, days)
     ).fetchone()["n"]
     return {
         "window": f"{since} to {today.isoformat()}",

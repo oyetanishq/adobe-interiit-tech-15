@@ -336,7 +336,7 @@ def summary(db: Conn, user_id: int, diag: dict[str, Any] | None) -> dict[str, An
     # what the student chose for each question of the check, so the wrong ones can be shown with the right answer
     given = {
         r["question_id"]: r
-        for r in db.execute("SELECT DISTINCT ON (question_id) question_id, answer, correct FROM attempts WHERE user_id = %s AND context = 'diagnostic' ORDER BY question_id, id", (user_id,)).fetchall()
+        for r in db.execute("SELECT DISTINCT ON (question_id) question_id, answer, correct FROM live_attempts WHERE user_id = %s AND context = 'diagnostic' ORDER BY question_id, id", (user_id,)).fetchall()
     }
     skills = []
     for gs in sorted(variant.skills.values(), key=lambda g: (-g.necessity, g.skill_id)):

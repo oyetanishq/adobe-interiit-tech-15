@@ -35,7 +35,7 @@ router = APIRouter(prefix="/api/me/acads", tags=["acads"])
 DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 
 
-def _slot_type(name: str) -> str:
+def slot_type(name: str) -> str:
     """'Department elective 1' -> 'Department elective'; 'Flexi core course' -> 'Flexi core'."""
     name = re.sub(r"\s+\d+$", "", name.strip())
     return {"Flexi core course": "Flexi core", "Language and management course": "Language and management"}.get(name, name)
@@ -156,7 +156,7 @@ def _view(db: Db, uid: int, for_term: Term | None = None) -> dict[str, Any]:
         cat = kb().courses.get(cid)
         slot_id = slot_of.get(cid) or (cid if cat and cat.kind == "slot" else None)
         slot = kb().courses.get(slot_id) if slot_id else None
-        kind = "Core" if cat and cat.kind == "core" else _slot_type(slot.name) if slot else (cat.kind.title() if cat else "Course")
+        kind = "Core" if cat and cat.kind == "core" else slot_type(slot.name) if slot else (cat.kind.title() if cat else "Course")
         your_courses.append({
             "course_id": cid,
             "name": c["name"],
@@ -187,7 +187,7 @@ def _view(db: Db, uid: int, for_term: Term | None = None) -> dict[str, Any]:
             "ltp": o.ltp,
             "department": _department(o.course_id, prog["department_name"]),
             "description": kb().course_meta.get(o.course_id, {}).get("description", ""),
-            "type": _slot_type(slots[0].name) if slots else "Elective",
+            "type": slot_type(slots[0].name) if slots else "Elective",
             "semesters": sorted({x.semester for x in slots}),
             "slots": [{"slot_id": x.course_id, "name": x.name, "semester": x.semester} for x in slots],
             "topics": topics,
@@ -219,7 +219,7 @@ def _view(db: Db, uid: int, for_term: Term | None = None) -> dict[str, Any]:
         this_term.append({
             "slot_id": slot.course_id,
             "name": slot.name,
-            "type": _slot_type(slot.name),
+            "type": slot_type(slot.name),
             "credits": slot.credits,
             "chosen": {"course_id": chosen, "name": kb().courses[chosen].name} if chosen in kb().courses else None,
             "source": "registered" if slot.course_id in registered else "plan" if slot.course_id in planned else None,

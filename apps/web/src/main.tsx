@@ -36,6 +36,9 @@ import Opportunities, { LegacyStudioRedirect } from "@/pages/opportunities";
 import StudioItemPage from "@/pages/studio/item";
 import AdminStudents from "@/pages/admin";
 import AdminStudent from "@/pages/admin/student";
+import AdminCourses from "@/pages/admin/courses";
+import AdminCourse from "@/pages/admin/course";
+import AdminChanges from "@/pages/admin/changes";
 import DesignPage from "@/pages/design";
 import Home from "@/pages/home";
 import Journey from "@/pages/journey";
@@ -164,6 +167,9 @@ createRoot(document.getElementById("root")!).render(
 						<Route element={<RequireAuth role="admin" />}>
 							<Route path="/admin" element={<AdminStudents />} />
 							<Route path="/admin/students/:id" element={<AdminStudent />} />
+							<Route path="/admin/courses" element={<AdminCourses />} />
+							<Route path="/admin/courses/:id" element={<AdminCourse />} />
+							<Route path="/admin/changes" element={<AdminChanges />} />
 						</Route>
 						<Route path="/sessions" element={<Sessions />} />
 						<Route path="/design" element={<DesignPage />} />

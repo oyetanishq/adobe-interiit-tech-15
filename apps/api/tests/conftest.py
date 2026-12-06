@@ -37,6 +37,7 @@ if TEST_DB:  # before api.config is first read: point the app at the throwaway s
     os.environ["DATABASE_URL"] = TEST_DB
     os.environ["REDIS_URL"] = os.environ.get("TEST_REDIS_URL", "redis://127.0.0.1:56379/0")
     os.environ["BUDDY_LOOP"] = "false"
+    os.environ["DATA_CHANGES_LOOP"] = "false"  # the tests run api.reprocess.drain() themselves
     os.environ["LLM_MODEL"] = ""
 
 from api import seedfiles  # noqa: E402

@@ -1,7 +1,7 @@
 """Request and response bodies for the auth and admin routes."""
 
 from datetime import datetime
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import AfterValidator, BaseModel, EmailStr, Field, StringConstraints
 from pydantic.networks import validate_email
@@ -169,6 +169,8 @@ class StudentProfile(BaseModel):
     email: str
     profile: ProfileOut | None  # both None for an account with no academic profile yet
     record: RecordOut | None
+    # after an admin's edit: what re-processing did (api.routes.admin.summary); None on a plain read
+    reprocessed: dict[str, Any] | None = None
 
 
 class CourseOut(BaseModel):

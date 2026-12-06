@@ -119,7 +119,7 @@ def item_medians(db: Conn) -> dict[str, float]:
         return _medians["values"]
     rows = db.execute(
         "SELECT question_id, percentile_cont(0.5) WITHIN GROUP (ORDER BY response_ms) AS med FROM ("
-        "  SELECT DISTINCT ON (user_id, question_id) question_id, response_ms FROM attempts"
+        "  SELECT DISTINCT ON (user_id, question_id) question_id, response_ms FROM live_attempts"
         "  WHERE kind = 'mcq' AND context <> 'run' AND status <> 'failed' AND response_ms >= %s AND answer IS DISTINCT FROM %s"
         "  ORDER BY user_id, question_id, id"
         ") t GROUP BY question_id HAVING count(*) >= %s",
@@ -187,7 +187,7 @@ def all_answers(db: Conn, uid: int) -> list[dict[str, Any]]:
     """Every answer in the order given, each with `counted` and, when it is not, `why`."""
     rows = db.execute(
         "SELECT id, question_id, kind, topic_id, context, answer, correct, score, status, response_ms, at, created_at, "
-        "confidence, signals, check_id FROM attempts WHERE user_id = %s AND context <> 'run' AND status <> 'pending' ORDER BY id",
+        "confidence, signals, check_id FROM live_attempts WHERE user_id = %s AND context <> 'run' AND status <> 'pending' ORDER BY id",
         (uid,),
     ).fetchall()
     shown = examples(db, uid)
@@ -243,7 +243,7 @@ def events(db: Conn, uid: int) -> list[dict[str, Any]]:
 
 def met(db: Conn, uid: int) -> set[str]:
     """Questions the student has already met: answered (a run does not count) or shown as a worked example."""
-    rows = db.execute("SELECT DISTINCT question_id FROM attempts WHERE user_id = %s AND context <> 'run'", (uid,)).fetchall()
+    rows = db.execute("SELECT DISTINCT question_id FROM live_attempts WHERE user_id = %s AND context <> 'run'", (uid,)).fetchall()
     return {r["question_id"] for r in rows} | set(examples(db, uid))
 
 
@@ -256,7 +256,7 @@ def verdict(
     db: Conn, uid: int, q: bank.Question, option_id: str | None, response_ms: int | None, at: str, status: str = "graded", signals: dict[str, Any] | None = None
 ) -> str | None:
     """Would an answer to this question, given now, count? Called just before it is saved."""
-    seen = db.execute("SELECT 1 FROM attempts WHERE user_id = %s AND question_id = %s AND context <> 'run' AND NOT (status = 'failed' AND kind <> 'mcq') LIMIT 1", (uid, q.id)).fetchone() is not None
+    seen = db.execute("SELECT 1 FROM live_attempts WHERE user_id = %s AND question_id = %s AND context <> 'run' AND NOT (status = 'failed' AND kind <> 'mcq') LIMIT 1", (uid, q.id)).fetchone() is not None
     example_at = examples(db, uid).get(q.id)
     min_ms = rapid_threshold(item_medians(db).get(q.id)) if q.kind == "mcq" and response_ms is not None else MIN_RESPONSE_MS
     retry = None

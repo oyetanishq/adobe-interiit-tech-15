@@ -7,6 +7,8 @@ Postgres, and stores the roadmap versions the student accepts. Nothing the engin
 from __future__ import annotations
 
 import json
+import logging
+import threading
 from collections import Counter
 from datetime import date, datetime
 from functools import lru_cache
@@ -20,26 +22,99 @@ from api import clock
 from api.config import get_settings
 from api.roadmap.build import TESTOUT_MIN_MCQ, build_plan
 from api.roadmap.daycap import PAUSE_DEFAULT
-from api.roadmap.kb import KB, load_kb
+from api.roadmap.kb import KB, KBError, load_kb
 from api.roadmap.replan import fit_options, replan
 from api.roadmap.state import build_state
 from api.roadmap.verify import verify
 
 Conn = psycopg.Connection[DictRow]
+log = logging.getLogger(__name__)
+
+
+# The knowledge base this process serves. Its course catalogue comes from Postgres (courses, course_topics,
+# course_links), which an admin can edit (docs/data-control/README.md); everything else from the seed folder. Each
+# catalogue change moves catalogue_meta.generation, and api.reprocess tells every process (want_generation): the next
+# kb() call loads it again. With no generation set (offline tools, the tests without a database) the seed files alone
+# are read, as before.
+_kb_lock = threading.Lock()
+_kb: dict[str, Any] = {"want": None, "kb": None, "failed": None}
+
+
+def want_generation(generation: int | None) -> None:
+    """Serve this catalogue generation from the next kb() call on (None: the seed files only)."""
+    _kb["want"] = generation
+
+
+def kb() -> KB:
+    k, want = _kb["kb"], _kb["want"]
+    if k is not None and (k.generation == want or _kb["failed"] == want):
+        return k
+    with _kb_lock:
+        k, want = _kb["kb"], _kb["want"]
+        if k is not None and (k.generation == want or _kb["failed"] == want):
+            return k
+        try:
+            fresh = _load_kb(want)
+        except KBError:
+            if want is None:
+                raise
+            # an edit made outside the admin routes (Adminer) broke the catalogue: keep serving the last good one, or
+            # the seed's at startup. The change is marked failed on /admin/changes (api/reprocess.py).
+            log.exception("the catalogue of generation %s does not load; keeping the last good one", want)
+            _kb["failed"] = want
+            if k is None:
+                k = _kb["kb"] = _load_kb(None)
+            return k
+        _kb["kb"] = fresh
+        return fresh
+
+
+def _load_kb(generation: int | None) -> KB:
+    catalogue = None
+    if generation is not None:
+        from api.db import connect
+
+        with connect() as db:
+            catalogue = catalogue_rows(db)
+    return _with_bank(load_kb(get_settings().engine_seed_dir, catalogue))
+
+
+def catalogue_rows(db: Conn) -> dict[str, Any]:
+    """The course catalogue as the database holds it now (inside a transaction: as it would be after it commits)."""
+    return {
+        "generation": db.execute("SELECT generation FROM catalogue_meta WHERE id = 1").fetchone()["generation"],
+        "courses": db.execute("SELECT * FROM courses ORDER BY id").fetchall(),
+        "course_topics": db.execute("SELECT course_id, topic_id, level FROM course_topics ORDER BY course_id, topic_id").fetchall(),
+        "course_links": db.execute("SELECT course_id, needs_course_id FROM course_links ORDER BY course_id, needs_course_id").fetchall(),
+    }
+
+
+def candidate_kb(db: Conn) -> KB:
+    """The knowledge base the catalogue in this transaction would give. Raises KBError when it would not load, so an
+    admin's edit can be refused before it commits."""
+    return load_kb(get_settings().engine_seed_dir, catalogue_rows(db))
 
 
 @lru_cache
-def kb() -> KB:
-    k = load_kb(get_settings().engine_seed_dir)
+def _bank_topics() -> dict[str, frozenset[str]]:
     # the roadmap seed does not know the question bank: tell the engine which topics have a hands-on task. Read
     # from the question seed itself (the questions table mirrors it), so the engine stays free of the database.
     from api import questions
 
-    k.hands_on = frozenset(r["topic_id"] for r in questions.records() if r["kind"] == "practical")
-    k.produce = frozenset(r["topic_id"] for r in questions.records() if r["kind"] in ("practical", "written"))
-    k.mcq_only = frozenset(r["topic_id"] for r in questions.records()) - k.produce
-    mcq = Counter(r["topic_id"] for r in questions.records() if r["kind"] == "mcq")
-    k.checkable = frozenset(t for t, n in mcq.items() if n >= TESTOUT_MIN_MCQ)  # a test-out check needs a few questions
+    records = questions.records()
+    mcq = Counter(r["topic_id"] for r in records if r["kind"] == "mcq")
+    produce = frozenset(r["topic_id"] for r in records if r["kind"] in ("practical", "written"))
+    return {
+        "hands_on": frozenset(r["topic_id"] for r in records if r["kind"] == "practical"),
+        "produce": produce,
+        "mcq_only": frozenset(r["topic_id"] for r in records) - produce,
+        "checkable": frozenset(t for t, n in mcq.items() if n >= TESTOUT_MIN_MCQ),  # a test-out check needs a few questions
+    }
+
+
+def _with_bank(k: KB) -> KB:
+    for name, topics in _bank_topics().items():
+        setattr(k, name, topics)
     return k
 
 

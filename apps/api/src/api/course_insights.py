@@ -9,19 +9,16 @@ below that the section says how many there are. Comments are shown without names
 Grades: unlike the rest of the planner (api/fit.py), this view shows a course's grade distribution, at the product
 owner's request (2026-12-04).
 
-Pathways: the prerequisites are seed data (data/knowledge_base/course_links.json, assumed from the course names), checked
+Pathways: the prerequisites are seed data (data/knowledge_base/course_links.json, assumed from the course names, loaded
+into the course_links table), checked
 against the student's record; "unlocks" is the same list read the other way; "similar" is the courses on offer that
 teach the most topics in common (course_topics.csv).
 """
 
 from __future__ import annotations
 
-import json
-from functools import cache
-from pathlib import Path
 from typing import Any
 
-from api.config import get_settings
 from api.db import Db
 from api.engine import kb
 
@@ -40,16 +37,15 @@ HOURS = [("Under 3 h", 0, 2), ("3–5 h", 3, 5), ("6–8 h", 6, 8), ("Over 8 h",
 COMMENTS = 30
 
 
-@cache
 def _links() -> dict[str, Any]:
-    path = Path(get_settings().catalogue_dir) / "course_links.json"
-    data = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
-    pre: dict[str, list[str]] = data.get("prerequisites", {})
+    """Prerequisites and what each course unlocks, from the catalogue the engine serves (the course_links table, which
+    an admin can edit: docs/data-control/README.md)."""
+    pre = kb().course_links
     unlocks: dict[str, list[str]] = {}
     for course, needs in pre.items():
         for need in needs:
             unlocks.setdefault(need, []).append(course)
-    return {"prerequisites": pre, "unlocks": unlocks, "status": data.get("status", "")}
+    return {"prerequisites": pre, "unlocks": unlocks, "status": kb().course_links_status}
 
 
 def _name(course_id: str) -> str:

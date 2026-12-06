@@ -2,7 +2,8 @@
  * The bell, top right: what the buddy says first (docs/community/proactive-buddy.md). A nudge tells you something, a question
  * has one-tap answers, and a suggestion's answer makes the same preview card the chat makes (nothing changes until
  * "Apply change"). "Reply in chat" starts a conversation that opens with the buddy's message.
- * Checks for new ones every minute while the page is visible; opening the bell marks them read.
+ * Checks for new ones every 30 s while the page is visible (and so learns of an admin's edit: lib/data-version.ts);
+ * opening the bell marks them read.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
@@ -12,12 +13,13 @@ import { Decision } from "@/components/buddy/chat";
 import { CHAT_STARTED } from "@/components/buddy/use-chat";
 import { ApiError, request } from "@/lib/api";
 import { COMPANIONS } from "@/lib/buddy";
+import { useDataVersion } from "@/lib/data-version";
 import { iconButtonClass } from "@/lib/fork-styles";
 import { notificationsApi, VOICE_CHANGED, VOICES, type BuddyNotification, type Inbox, type Voice } from "@/lib/notifications";
 import { useMyBuddy } from "@/lib/use-my-buddy";
 import { useAuthStore } from "@/store/auth";
 
-const POLL_MS = 60_000;
+const POLL_MS = 30_000;
 
 function ago(iso: string): string {
 	const min = Math.round((Date.now() - new Date(iso).getTime()) / 60_000);
@@ -50,7 +52,10 @@ export function NotificationBell() {
 		const tz = zoneSent.current ? "" : browserZone();
 		zoneSent.current = true;
 		const load = tz ? request<Inbox>(`/api/me/notifications?tz=${encodeURIComponent(tz)}`) : notificationsApi.list();
-		return load.then(setInbox, (e: unknown) => {
+		return load.then((inbox) => {
+			setInbox(inbox);
+			useDataVersion.getState().seen(inbox.data_version, inbox.last_change);
+		}, (e: unknown) => {
 			if (e instanceof ApiError && e.status === 403) setInbox(null);
 		});
 	}, []);

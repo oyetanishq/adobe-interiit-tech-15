@@ -6,7 +6,9 @@ Each file has the table's own columns as its header and one line per row, as Pos
 cell is NULL, "" is an empty string, arrays are {a,b} and JSON is JSON. In a text cell a line break is written \n
 (a carriage return \r, a backslash \\), so no row runs over several lines; the loader turns them back. Ids are in
 the files, so rows point at each other the way they do in the database. Two tables come from the knowledge base
-instead (data/knowledge_base, one copy): courses, from courses.csv and open_electives.json, and grade_scale, from rules.json.
+instead (data/knowledge_base, one copy): courses, from courses.csv and open_electives.json; course_topics, from
+course_topics.csv and open_electives.json; course_links, from course_links.json; and grade_scale, from rules.json.
+Once loaded, the catalogue tables are what the app reads, and an admin edits them (docs/data-control/README.md).
 Questions are synced from data/knowledge_base/questions at startup (api.questions), not seeded here.
 
 - users.csv has no password_hash: every seeded account gets SEED_STUDENT_PASSWORD. The admin comes from the
@@ -42,7 +44,7 @@ from api.config import get_settings
 
 SEED_AS_OF = date(2026, 12, 4)
 SCHEMAS = ("public", "memory")
-FROM_KB = ("public.courses", "public.grade_scale")
+FROM_KB = ("public.courses", "public.course_topics", "public.course_links", "public.grade_scale")
 
 Conn = psycopg.Connection[DictRow]
 ISO_DATE = re.compile(r"^(\d{4}-\d{2}-\d{2})([T ][\d:.]+(?:Z|[+-]\d{2}:?\d{2})?)?$")
@@ -125,6 +127,12 @@ def _unescape(col: str) -> str:
 def _kb_rows(table: str) -> list[dict[str, Any]]:
     if table == "public.courses":
         return seedfiles.courses() + seedfiles.open_elective_courses()
+    if table == "public.course_topics":
+        known = {c["id"] for c in _kb_rows("public.courses")}
+        return [r for r in seedfiles.course_topic_rows() if r["course_id"] in known]
+    if table == "public.course_links":
+        known = {c["id"] for c in _kb_rows("public.courses")}
+        return [r for r in seedfiles.course_link_rows() if r["course_id"] in known and r["needs_course_id"] in known]
     return seedfiles.grade_scale()
 
 
@@ -136,6 +144,9 @@ def _load_table(db: Conn, table: str, path: Path | None, days: int, password_has
     db.execute(f"CREATE TEMP TABLE seed_stage AS SELECT * FROM {table} WITH NO DATA")
     if path is None:
         rows = _kb_rows(table)
+        if not rows:
+            db.execute("DROP TABLE seed_stage")
+            return 0
         header = list(rows[0])
         with db.cursor().copy(f"COPY seed_stage ({', '.join(header)}) FROM STDIN") as copy:
             for row in rows:
@@ -196,6 +207,7 @@ def load(db: Conn, seed_dir: str | Path | None = None, today: date | None = None
     password_hash = PasswordHash.recommended().hash(get_settings().seed_student_password)
     added: dict[str, int] = {}
     with db.transaction():
+        db.execute("SET LOCAL kibo.source = 'seed'")  # loading the seed is not an admin edit (docs/data-control)
         order = _order(db, [*found, *FROM_KB])
         for table in order:
             added[table] = _load_table(db, table, found.get(table), days, password_hash)
@@ -213,10 +225,14 @@ def load_if_empty(db: Conn) -> dict[str, int] | None:
 
 def reset(db: Conn) -> dict[str, int]:
     """Empty every table the seed fills (and the tables that point at them), then load the seed again."""
-    tables = [*files(), *FROM_KB, "public.users"]
+    tables = [*files(), *FROM_KB, "public.users", "public.data_changes"]
     with db.transaction():
         db.execute(f"TRUNCATE {', '.join(sorted(set(tables)))} RESTART IDENTITY CASCADE")
-    return load(db)
+    added = load(db)
+    from api import reprocess
+
+    reprocess.bump_generation(db)  # a running api reloads the catalogue it just got back
+    return added
 
 
 def main() -> None:

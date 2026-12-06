@@ -88,6 +88,8 @@ class Settings(BaseSettings):
 
     # The proactive buddy's background checks (api/proactive.py). Off in tests or a second worker if wanted.
     buddy_loop: bool = True
+    # the data-change listener (api/reprocess.py): re-processes edits made outside the admin routes, such as in Adminer
+    data_changes_loop: bool = True
 
 
 @lru_cache

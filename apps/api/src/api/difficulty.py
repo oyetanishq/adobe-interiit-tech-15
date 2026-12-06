@@ -92,7 +92,7 @@ def first_answers(db: Conn) -> list[dict[str, Any]]:
 
     rows = db.execute(
         "SELECT * FROM (SELECT DISTINCT ON (user_id, question_id) user_id, question_id, topic_id, kind, correct, score, answer, response_ms, at, id "
-        "FROM attempts WHERE context <> 'run' AND status = 'graded' ORDER BY user_id, question_id, id) t ORDER BY id"
+        "FROM live_attempts WHERE context <> 'run' AND status = 'graded' ORDER BY user_id, question_id, id) t ORDER BY id"
     ).fetchall()
     medians = answers.item_medians(db)
     shown = {r["user_id"]: r["e"] or {} for r in db.execute("SELECT user_id, data->'examples' AS e FROM dashboard_state").fetchall()}
@@ -141,7 +141,7 @@ def maybe_refresh(db: Conn, at: datetime) -> None:
     """Run the update when the last run is a day old (or there was none and there are answers to learn from)."""
     last = db.execute("SELECT max(at) AS at FROM item_difficulty").fetchone()["at"]
     if last is None:
-        if db.execute("SELECT 1 FROM attempts WHERE status = 'graded' AND context <> 'run' LIMIT 1").fetchone() is None:
+        if db.execute("SELECT 1 FROM live_attempts WHERE status = 'graded' AND context <> 'run' LIMIT 1").fetchone() is None:
             return
     elif (at - last).total_seconds() < STALE_HOURS * 3600:
         return

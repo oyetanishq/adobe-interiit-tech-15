@@ -470,7 +470,7 @@ def export_data(db: Db, uid: int) -> dict[str, Any]:
     attempts = _rows(
         db,
         "SELECT topic_id, context, count(*) AS answers, count(*) FILTER (WHERE correct) AS correct, min(created_at) AS first, max(created_at) AS last "
-        "FROM attempts WHERE user_id = %s GROUP BY topic_id, context ORDER BY topic_id, context",
+        "FROM live_attempts WHERE user_id = %s GROUP BY topic_id, context ORDER BY topic_id, context",
         uid,
     )
     return engine.to_json(
