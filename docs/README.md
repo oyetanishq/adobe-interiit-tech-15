@@ -19,6 +19,7 @@ docs/
 ├── achievements/      streak rewards, the EXP shop and skill trophies: how they unlock, a showcase, the port plan
 ├── personalisation/   the mastery model, trade-offs, and the strategy report
 ├── research-report/   the research report and build blueprint (LaTeX)
+├── survey/           the student survey summary (LaTeX, built to data/survey_summary.pdf)
 └── reference/         inputs from outside: the problem statement, a handoff sheet, a paper
 ```
 
@@ -38,6 +39,12 @@ docs/
 | --- | --- |
 | [schema.html](knowledge-base/schema.html) | The knowledge base schema: every file and field under `data/knowledge_base/`, with Mermaid diagrams; how prerequisites, eligibility and skill coverage are worked out; the required fields and each file's status |
 | [schema-tex/](knowledge-base/schema-tex/) | The same schema in LaTeX, styled like the end-term report; `./build.sh` writes `data/schema.pdf` |
+
+## survey/
+
+| File | What it is |
+| --- | --- |
+| [main.tex](survey/main.tex) | The student academic and career survey summary (637 responses), typeset like the data quality report with its charts drawn in TikZ; `./build.sh` writes `data/survey_summary.pdf` |
 
 ## roadmap/
 

@@ -1,0 +1,543 @@
+% Kibo student survey summary. Build: ./build.sh  ->  data/survey_summary.pdf
+% Typeset in the style of the data quality report (docs/data-quality/main.tex); the charts are drawn in TikZ from the
+% figures written below, so every number on a chart also appears in this file.
+\documentclass[10pt,a4paper]{article}
+
+\newcommand{\teamcode}{2259}
+
+% ---------------------------------------------------------------- fonts (as in the end-term report)
+\usepackage{fontspec}
+\setmainfont{lmroman10}[Extension=.otf,UprightFont=*-regular,BoldFont=*-bold,ItalicFont=*-italic,BoldItalicFont=*-bolditalic]
+\IfFontExistsTF{Avenir Next}{\setsansfont{Avenir Next}[Scale=0.92,BoldFont={Avenir Next Demi Bold}]}{\setsansfont{lmsans10}[Extension=.otf,UprightFont=*-regular,BoldFont=*-bold]}
+\setmonofont{lmmono10}[Extension=.otf,UprightFont=*-regular,Scale=0.98]
+\usepackage[a4paper,left=18mm,right=18mm,top=24mm,bottom=22mm,headheight=12pt,headsep=6mm,footskip=10mm]{geometry}
+\usepackage{microtype}
+\usepackage[table]{xcolor}
+\usepackage{booktabs,tabularx,array,enumitem,titlesec,fancyhdr,ragged2e}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,calc}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{adred}{HTML}{CF2A2F}
+\definecolor{pinkrow}{HTML}{FBEDEE}
+\definecolor{pinkline}{HTML}{E2B5B8}
+\definecolor{body}{HTML}{111111}
+\definecolor{muted}{HTML}{6B6B6B}
+\definecolor{rulec}{HTML}{BDBDBD}
+\definecolor{barg}{HTML}{C8C2BA}   % grey bars
+\definecolor{barl}{HTML}{ECE9E5}   % tracks and "other" shares
+\color{body}\emergencystretch=3em
+
+\hypersetup{pdftitle={Student survey summary},pdfauthor={Team \teamcode},pdfsubject={},pdfkeywords={}}
+
+% ---------------------------------------------------------------- headings
+\titleformat{\section}{\large\bfseries\color{adred}}{\thesection.}{0.5em}{}
+\titlespacing*{\section}{0pt}{4.5mm}{1.6mm}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{0.5em}{}
+\titlespacing*{\subsection}{0pt}{2.6mm}{1mm}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{1.2mm}
+\setlist{nosep,leftmargin=1.4em,topsep=0.6mm,itemsep=0.6mm}
+
+% ---------------------------------------------------------------- header and footer
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\itshape\color{muted}Personalised Learning Buddy for Students}
+\fancyhead[R]{\small\itshape\color{muted}Student survey summary}
+\fancyfoot[L]{\small\itshape\color{muted}Team \teamcode}
+\fancyfoot[R]{\small\itshape\color{muted}Page \thepage}
+\renewcommand{\headrule}{\vspace{1mm}{\color{rulec}\hrule height 0.4pt}}
+\renewcommand{\footrule}{{\color{rulec}\hrule height 0.4pt}\vspace{1mm}}
+
+% ---------------------------------------------------------------- tables
+\arrayrulecolor{pinkline}
+\newcolumntype{Y}{>{\RaggedRight\arraybackslash}X}
+\newcolumntype{L}[1]{>{\RaggedRight\arraybackslash}p{#1}}
+\newcolumntype{R}[1]{>{\raggedleft\arraybackslash}p{#1}}
+\newcommand{\hd}[1]{{\color{white}\bfseries #1}}
+\newcommand{\hrow}{\rowcolor{adred}}
+\newcommand{\tablestyle}{\footnotesize\renewcommand{\arraystretch}{1.18}\setlength{\tabcolsep}{4pt}\rowcolors{2}{white}{pinkrow}\hyphenpenalty=10000\exhyphenpenalty=10000}
+\newcommand{\ra}{\ensuremath{\rightarrow}}
+\newcommand{\hi}[1]{{\color{adred}\bfseries #1}}
+\makeatletter % start a new page unless #1 of space is left (as needspace.sty does)
+\newcommand{\needspace}[1]{\par\penalty-100\begingroup\setlength{\dimen@}{#1}\dimen@ii\pagegoal\advance\dimen@ii-\pagetotal
+  \ifdim\dimen@>\dimen@ii\ifdim\dimen@ii>\z@\vfil\fi\penalty-\@M\fi\endgroup}
+\makeatother
+
+% ---------------------------------------------------------------- charts
+% Words in chart boxes are never split across lines.
+\tikzset{every node/.append style={execute at begin node={\hyphenpenalty=10000\exhyphenpenalty=10000}}}
+% A chart is a title, a muted subtitle and a picture, kept on one page.
+\newenvironment{chart}[2]{\par\vspace{1.6mm}\noindent\begin{minipage}{\linewidth}
+  {\sffamily\small\bfseries #1\par}\vspace{0.3mm}{\sffamily\scriptsize\color{muted}#2\par}\vspace{1.8mm}}
+  {\end{minipage}\par\vspace{1.6mm}}
+
+% Horizontal bars. #1 label column (mm), #2 mm per percentage point, #3 row step (mm),
+% #4 list of {label}/value/{printed value}/colour. The printed value sits after the end of its bar, never on it.
+\newcommand{\hbars}[4]{%
+  \begin{tikzpicture}[x=1mm,y=1mm,font=\sffamily\scriptsize]
+  \foreach \l/\v/\d/\c [count=\i] in {#4} {
+    \node[anchor=west,text width=#1mm,align=left,inner sep=0pt] at (0,-\i*#3) {\l};
+    \fill[\c] (#1+2,-\i*#3-1.6) rectangle ++(\v*#2,3.2);
+    \node[anchor=west,inner sep=0pt,font=\sffamily\scriptsize\bfseries] at (#1+3.6+\v*#2,-\i*#3) {\d};
+  }
+  \end{tikzpicture}}
+
+% A row of numbered steps joined by arrows. #1 box width (mm), #2 gap (mm), #3 list of {number}/{title}/{text}.
+\newcommand{\steps}[3]{%
+  \begin{tikzpicture}[x=1mm,y=1mm]
+  \foreach \n/\t/\s [count=\i] in {#3} {
+    \node[fill=pinkrow,draw=pinkline,rounded corners=1.5pt,text width=#1mm-2.4mm,minimum height=17mm,align=center,inner sep=1.2mm,
+          anchor=west,font=\sffamily\scriptsize] (s\i) at ({(\i-1)*(#1+#2)},0)
+      {{\color{adred}\bfseries\small\n}\\[0.4mm]{\bfseries\t}\\[0.2mm]{\color{muted}\s}};
+  }
+  \foreach \i [remember=\i as \j (initially 1)] in {2,...,6} {
+    \draw[-{Stealth[length=3pt]},adred,line width=0.6pt] (s\j.east) -- (s\i.west);
+  }
+  \end{tikzpicture}}
+
+\begin{document}
+
+{\small\bfseries\color{adred}STUDENT ACADEMIC \& CAREER SURVEY\par}
+\vspace{0.6mm}
+{\LARGE\bfseries Student Survey Summary\par}
+\vspace{2mm}
+
+This summary presents the findings of the Student Academic \& Career Survey, conducted through a Google Form that received 637 responses, and analyses them alongside the Adobe Personalised Learning Buddy problem statement.
+
+The central finding is that students are not primarily struggling to \textbf{find} learning resources. They are struggling to convert their career ambitions into a structured, realistic and measurable academic learning journey. There is a clear \textbf{gap} between what students want to achieve, what the institute's academic structure offers, and how they independently manage their learning.
+
+\vspace{1mm}
+\noindent\begin{tikzpicture}[x=1mm,y=1mm]
+  \foreach \v/\t [count=\i] in {61.5\%/{want a career different from their academic branch},
+                                44.2\%/{do not know which skills to build or where to start},
+                                80.2\%/{have not fully resolved a learning difficulty}} {
+    \node[anchor=north west,text width=50mm,align=left,inner sep=0pt,font=\sffamily\footnotesize,text=muted] at ({(\i-1)*61},0)
+      {{\fontsize{20}{22}\selectfont\rmfamily\bfseries\color{adred}\v}\\[1.2mm]\t};
+  }
+\end{tikzpicture}
+
+% ================================================================= 1
+\section{Research methodology and sample}
+The survey covers the following areas:
+\begin{itemize}
+\item Academic background, department and year of study.
+\item Career goals and their alignment with academic branches.
+\item Current upskilling activities.
+\item Learning preferences and planning behaviour.
+\item Academic constraints and roadblocks.
+\item AI tool adoption and institutional support requirements.
+\end{itemize}
+
+The chart below brings together the headline figures from across the survey. Each percentage is calculated against the number of students who answered that question.
+
+\begin{chart}{80.2\% of students have not fully resolved a learning difficulty}{Share of students, headline survey findings}
+\hbars{62}{1}{5.4}{%
+  {Have not fully resolved a learning difficulty}/80.2/80.2\%/adred,
+  {Prefer hands-on learning}/69.8/69.8\%/barg,
+  {Want a career different from their branch}/61.5/61.5\%/barg,
+  {Turn to AI assistants when stuck}/61.5/61.5\%/barg,
+  {Have 8 hours or less a week for career growth}/56.7/56.7\%/barg,
+  {Want institute-backed internships or projects}/52.1/52.1\%/barg,
+  {Unsure which skills to build or where to start}/44.2/44.2\%/barg,
+  {Struggle to follow study schedules}/41.7/41.7\%/barg,
+  {Discover useful opportunities too late}/41.2/41.2\%/barg,
+  {Struggle to assess skill level and progress}/36.7/36.7\%/barg}
+\end{chart}
+
+% ================================================================= 2
+\section{A major disconnect between academic branches and career ambitions}
+{\small\bfseries\color{adred}HIGHEST-PRIORITY FINDING}\\
+\textbf{61.5\% of students} want to pursue a career completely different from their enrolled academic branch.
+
+\subsection*{Career goal alignment}
+{\tablestyle
+\begin{tabularx}{\linewidth}{YR{30mm}}
+\hrow \hd{Career alignment} & \hd{Percentage}\\
+Completely different & 61.5\%\\
+Same as branch & 16.2\%\\
+Closely related & 15.4\%\\
+No goal yet & 6.9\%\\
+\end{tabularx}}
+
+\subsection*{Primary career pathways}
+\begin{chart}{SDE/IT and AI/ML/Data Science together account for 47\% of respondents}{Primary career pathway, share of respondents}
+\hbars{46}{1.6}{5.4}{%
+  {SDE\slash IT}/28.5/28.5\%/adred,
+  {Other pathways}/23.8/23.8\%/barg,
+  {AI\slash ML\slash Data Science}/18.5/18.5\%/adred,
+  {Core engineering}/11.5/11.5\%/barg,
+  {Consulting\slash PM\slash Finance\slash Business}/9.2/9.2\%/barg,
+  {Undecided}/8.5/8.5\%/barg}
+\end{chart}
+
+Technology-oriented ambitions dominate the sample: SDE/IT and AI/ML/Data Science together account for \textbf{47\%} of respondents. Students are also pursuing core engineering, research, higher studies, UPSC, entrepreneurship and business-oriented careers. The \textbf{learning buddy} must begin with a student's \textbf{career goal} rather than assuming that the academic department determines the learning pathway. Students' \textbf{career direction is not static}: uncertainty is highest in the first year, while changes of direction become most common in the third year.
+
+% ================================================================= 3
+\section{Career uncertainty and changing ambitions across years}
+Students' career direction is not static. Uncertainty is highest in the first year, while changes of direction become most common in the third and fourth years.
+
+{\tablestyle
+\begin{tabularx}{\linewidth}{YR{40mm}R{40mm}}
+\hrow \hd{Academic year} & \hd{Exploring without fixed direction} & \hd{Changed direction in past 6 months}\\
+1st year (N = 25) & 48.0\% & 20.0\%\\
+2nd year (N = 47) & 34.0\% & 17.0\%\\
+3rd year (N = 49) & 20.4\% & 38.8\%\\
+4th year (N = 7) & 0\% & 42.9\%\\
+\end{tabularx}}
+
+\begin{itemize}
+\item \hi{48\%} of first-year respondents are \textbf{still exploring without a fixed direction}.
+\item \hi{38.8\%} of third-year respondents reported \textbf{changing their direction}.
+\item \hi{42.9\%} of fourth-year respondents reported \textbf{changing their direction}.
+\end{itemize}
+
+The third and fourth years are important transition periods, as students are increasingly confronted with placement requirements, internships, academic performance and actual skill gaps.
+
+% ================================================================= 4
+\section{What is going well: students are already actively upskilling}
+Students are not passive learners. They are already investing time and effort outside the academic curriculum.
+
+{\tablestyle
+\begin{tabularx}{\linewidth}{YR{30mm}}
+\hrow \hd{Existing activity} & \hd{Percentage}\\
+Completed or started relevant courses & 48.0\%\\
+Practised coding or technical problems & 45.7\%\\
+Participated in clubs or competitions & 43.3\%\\
+Researched career paths and created plans & 42.5\%\\
+Worked on projects & 33.9\%\\
+Applied for internships or jobs & 31.5\%\\
+\end{tabularx}}
+
+Students prefer learning by doing rather than simply consuming information. Learning preferences were multiple-select, so percentages do not add up to 100\%. This is directly relevant to the need for active practice through exercises, projects and assessments instead of passive content consumption.
+
+\begin{chart}{Students prefer learning by doing}{Learning preferences, share of respondents (multiple-select)}
+\hbars{30}{1.4}{5.4}{%
+  {Hands-on}/69.8/69.8\%/adred,
+  {Building-based}/61/61\%/barg,
+  {Short videos}/36/\textasciitilde 36\%/barg}
+\end{chart}
+
+% ================================================================= 5
+\section{What is going wrong: limited time and unstructured learning}
+\subsection*{A. Time availability is a serious constraint}
+\textbf{56.7\% of students} can dedicate eight hours or less per week to independent career development.
+
+{\tablestyle
+\begin{tabularx}{\linewidth}{YR{30mm}}
+\hrow \hd{Available time per week} & \hd{Percentage}\\
+Less than 2 hours & 11.8\%\\
+2--5 hours & 24.4\%\\
+5--8 hours & 20.5\%\\
+8--12 hours & 18.1\%\\
+12+ hours & 18.9\%\\
+Not sure & 6.3\%\\
+\end{tabularx}}
+
+A conventional roadmap that assumes \hi{two to three hours of study} every day is unlikely to work for a significant portion of students. The opportunity is a time-aware learning buddy that generates realistic weekly plans based on actual availability, academic workload and upcoming deadlines.
+
+\subsection*{B. Students struggle to organise their independent learning}
+The main issue is not a lack of motivation, but the absence of a consistent execution system:
+\begin{itemize}
+\item \textbf{51.2\%} keep their learning plans in their head.
+\item \textbf{26.4\%} study without any plan.
+\item Only \textbf{18.4\%} use written timetables or checklists.
+\item Only \textbf{12\%} use calendar or task applications.
+\end{itemize}
+\textbf{The buddy needs to convert intentions into actionable daily and weekly tasks, with reminders, progress tracking and rescheduling when students fall behind.}
+
+\subsection*{C. CGPA protection influences elective choices}
+\begin{chart}{CGPA outweighs career relevance about 2.6 to 1 in elective choices}{What students prioritise when choosing electives \textperiodcentered{} each dot = 5\% of students}
+\begin{tikzpicture}[x=1mm,y=1mm,font=\sffamily\scriptsize]
+  \foreach \l/\n/\v/\c [count=\r] in {{Ease of scoring / CGPA impact}/8/40.5\%/adred,{Long-term career relevance}/3/15.7\%/barg} {
+    \node[anchor=west,inner sep=0pt] at (0,-\r*7) {\l};
+    \foreach \k in {1,...,20} {
+      \pgfmathsetmacro{\col}{\k<=\n ? "\c" : "barl"}
+      \fill[\col] (44+\k*4.2,-\r*7) circle (1.5);
+    }
+    \node[anchor=west,inner sep=0pt,font=\sffamily\small\bfseries,text=\c!80!black] at (134,-\r*7) {\v};
+  }
+\end{tikzpicture}
+\end{chart}
+
+Among 600+ respondents, \textbf{40.5\%} choose electives primarily on ease of scoring or CGPA impact, while only \textbf{15.7\%} prioritise long-term career relevance. Students want to build career-relevant skills, but they also need to protect their academic performance. Thus the learning plan should account for credit limits, prerequisites, semester offerings, eligibility rules and available time.
+
+% ================================================================= 6
+\section{The biggest operational roadblocks}
+The most frequently reported independent-learning difficulties among respondents translate directly into product requirements.
+
+{\tablestyle
+\begin{tabularx}{\linewidth}{YR{30mm}}
+\hrow \hd{Roadblock} & \hd{Percentage}\\
+Unclear about which skills to build or where to start & 44.2\%\\
+Insufficient time alongside academics & 42.5\%\\
+Difficulty following study schedules & 41.7\%\\
+Difficulty assessing skill level or progress & 36.7\%\\
+Difficulty finding suitable courses or electives & 32.5\%\\
+Difficulty finding internships or mentors & 28.3\%\\
+Difficulty finding practical projects & 25.8\%\\
+\end{tabularx}}
+
+\subsection*{The four biggest product opportunities}
+\noindent\begin{tikzpicture}[x=1mm,y=1mm]
+  \foreach \t/\s [count=\i] in {
+      {1. Direction uncertainty \textperiodcentered{} 44.2\%}/{Students \textbf{need clarity} on which skills their chosen career requires and what to learn first.},
+      {2. Academic overload \textperiodcentered{} 42.5\%}/{Students \textbf{cannot consistently} dedicate enough time to career preparation.},
+      {3. Schedule inconsistency \textperiodcentered{} 41.7\%}/{Students \textbf{struggle} to \textbf{maintain learning habits} and complete planned activities.},
+      {4. Progress tracking \textperiodcentered{} 36.7\%}/{Students \textbf{struggle} to establish whether they are actually \textbf{improving at a skill}.}} {
+    \pgfmathsetmacro{\cx}{mod(\i-1,2)*88}
+    \pgfmathsetmacro{\cy}{-floor((\i-1)/2)*20}
+    \node[fill=pinkrow,draw=pinkline,line width=0.8pt,anchor=north west,inner sep=3mm,font=\sffamily\scriptsize] at (\cx,\cy)
+      {\parbox[t][11mm][t]{78mm}{\RaggedRight{\color{adred}\bfseries\small\t}\par\vspace{0.8mm}\s}};
+  }
+\end{tikzpicture}
+
+% ================================================================= 7
+\section{Resolution deficit: students get stuck without resolving problems}
+Access to resources does not necessarily mean that students can overcome learning difficulties. Combining partial resolution and unresolved cases, \textbf{80.2\%} do not report complete resolution.
+
+\begin{chart}{Fewer than 12 in every 100 students fully resolve a learning difficulty}{Outcome of a learning difficulty \textperiodcentered{} each square represents 1 student in 100}
+\begin{tikzpicture}[x=1mm,y=1mm,font=\sffamily\scriptsize]
+  \foreach \k in {1,...,100} {
+    \pgfmathsetmacro{\col}{\k<=12 ? "adred" : (\k<=92 ? "barg" : "barl")}
+    \pgfmathsetmacro{\px}{mod(\k-1,20)*4.4}
+    \pgfmathsetmacro{\py}{-floor((\k-1)/20)*4.4}
+    \fill[\col,rounded corners=0.5pt] (\px,\py) rectangle ++(3.2,3.2);
+  }
+  \foreach \c/\v/\t [count=\r] in {adred/11.6\%/fully resolved,barg/80.2\%/{partially resolved or unresolved},barl/8.2\%/other responses} {
+    \fill[\c] (100,{3.2-\r*6}) rectangle ++(3.2,3.2);
+    \node[anchor=west,inner sep=0pt,font=\sffamily\small\bfseries] at (106,{4.8-\r*6}) {\v};
+    \node[anchor=west,inner sep=0pt,text=muted] at (122,{4.8-\r*6}) {\t};
+  }
+\end{tikzpicture}
+\end{chart}
+
+{\tablestyle
+\begin{tabularx}{\linewidth}{YR{30mm}}
+\hrow \hd{Outcome when stuck} & \hd{Percentage}\\
+Resolved partially & 61.2\%\\
+Still unresolved & 19.0\%\\
+Resolved completely & 11.6\%\\
+Not sure & 7.4\%\\
+Changed or dropped original activity & 0.8\%\\
+\end{tabularx}}
+
+\subsection*{What students do when they get stuck}
+{\tablestyle
+\begin{tabularx}{\linewidth}{YR{30mm}}
+\hrow \hd{Response} & \hd{Percentage}\\
+Use AI assistants & 61.5\%\\
+Search online & 51.3\%\\
+Ask friends, seniors or faculty & 50.4\%\\
+Stop or postpone activity & 22.2\%\\
+Change learning resource or approach & 17.1\%\\
+\end{tabularx}}
+
+AI adoption is already high, yet students still report incomplete resolution. This creates an opportunity to move beyond a conventional question-answering chatbot. Instead of merely explaining a topic, the buddy should:
+
+\vspace{1mm}\noindent
+\steps{26.9}{2.4}{%
+  1/{Understand}/{the student's current learning objective},
+  2/{Identify}/{the specific concept or skill causing difficulty},
+  3/{Explain}/{using the student's existing context},
+  4/{Practise}/{with a relevant exercise},
+  5/{Evaluate}/{the response},
+  6/{Update}/{the student's progress and roadmap}}
+
+This directly supports the problem statement's requirement for multi-turn conversation, context retention and long-term memory.
+
+% ================================================================= 8
+\section{Demand for institutional support and practical opportunities}
+The most helpful institutional opportunities selected:
+
+{\tablestyle
+\begin{tabularx}{\linewidth}{YR{30mm}}
+\hrow \hd{Desired opportunity} & \hd{Percentage}\\
+Institute-supported internships or industry projects & 52.1\%\\
+Research or professor-led projects & 32.8\%\\
+Additional credit-bearing courses & 29.4\%\\
+Interdisciplinary courses or minors & 27.7\%\\
+Academic or career mentorship & 22.7\%\\
+\end{tabularx}}
+
+Students want opportunities to apply their learning, not just access to more educational content. The problem statement also expects the buddy to recommend milestones beyond coursework, including projects, internships and examination timelines.
+
+% ================================================================= 9
+\section{AI adoption: an established behaviour that needs more context}
+\textbf{73.1\% of respondents} use ChatGPT or other AI tools, making AI-assisted learning an established behaviour. However, AI usage should not be confused with successful learning: 61.5\% turn to AI assistants when stuck, yet only 11.6\% fully resolve the difficulty (Section~7). The opportunity is to make AI work from the student's goal, current level and progress, following the six steps in Section~7.
+
+% ================================================================= 10
+\section{Students discover academic opportunities too late}
+\textbf{49 of 119 respondents (41.2\%)} rated their experience of discovering useful electives or academic resources too late as 4 or 5 on a five-point scale. Academic information exists, but students lack a centralised way to discover and evaluate it at the right time. The problem statement's knowledge-base requirement expects the system to understand:
+\begin{itemize}
+\item Course catalogues and syllabi.
+\item Prerequisites and learning objectives.
+\item Course credits and semester availability.
+\item Elective and minor eligibility.
+\item NPTEL, SWAYAM and other open resources.
+\end{itemize}
+
+Late discovery is part of a wider pattern. Students lose momentum at each stage of the journey from learning to opportunity: finding the right courses, finding projects and mentors, and reaching opportunities in time.
+
+\begin{chart}{The path from learning to opportunity breaks at every stage}{Where students get stuck \textperiodcentered{} \% of students}
+\begin{tikzpicture}[x=1mm,y=1mm,font=\sffamily\scriptsize]
+  % stage bars
+  \foreach \x/\t/\s/\f/\c in {0/LEARN/{find the right courses}/barl/body,60/BUILD/{projects and internships}/barl/body,120/APPLY/{reach opportunities}/adred/white} {
+    \node[fill=\f,text=\c,font=\sffamily\scriptsize\bfseries,minimum width=50mm,minimum height=6mm,anchor=north west,inner sep=0pt] (b\x) at (\x,0) {\t};
+    \node[anchor=north,text=muted,inner sep=0pt] at ($(b\x.south)+(0,-1.6)$) {\s};
+  }
+  \foreach \a/\b in {50/60,110/120} { \draw[-{Stealth[length=3pt]},adred,line width=0.7pt] (\a+1,-3) -- (\b-1,-3); }
+  % statistics above the stages
+  \foreach \x/\v/\t/\c in {0/32.5\%/{struggle to find suitable courses}/body,
+                           60/25.8\%/{struggle to find practical projects}/body,
+                           86/28.3\%/{struggle to find internships or mentors}/body,
+                           120/41.2\%/{discover useful opportunities too late}/adred} {
+    \pgfmathsetmacro{\w}{(\x==60 || \x==86) ? 24 : 46}
+    \node[anchor=north west,text width=\w mm,align=left,inner sep=0pt] at (\x,17)
+      {{\color{\c}\fontsize{14}{16}\selectfont\bfseries\v}\\[1mm]{\color{muted}\t}};
+    \draw[rulec,densely dotted] (\x+0.5,0.6) -- (\x+0.5,3.4);
+  }
+\end{tikzpicture}
+\end{chart}
+
+% ================================================================= 11
+\section{Mapping survey findings to the problem statement}
+The Adobe problem statement defines the core learning loop as follows. Each stage is supported by evidence from the survey.
+
+\vspace{1mm}\noindent
+\steps{26.9}{2.4}{%
+  01/{Assess}/{Diagnose current skills},
+  02/{Personalise}/{Create a relevant plan},
+  03/{Learn}/{Understand concepts},
+  04/{Practise}/{Build through exercises},
+  05/{Adapt}/{Adjust to progress},
+  06/{Demonstrate}/{Prove mastery}}
+
+{\tablestyle
+\begin{tabularx}{\linewidth}{L{34mm}YL{50mm}}
+\hrow \hd{Capability} & \hd{Supporting survey evidence} & \hd{Product requirement}\\
+\textbf{Assess} & 44.2\% unclear about skills to develop & Diagnostic skill assessment\\
+\textbf{Personalise} & 61.5\% have career goals completely different from their branch & Career-specific roadmaps\\
+\textbf{Learn} & 32.5\% struggle to find suitable courses or resources & Curated academic and external resources\\
+\textbf{Practise} & 69.8\% prefer hands-on learning & Interactive exercises and projects\\
+\textbf{Adapt} & 38.8\% of third-year students changed direction & Dynamic roadmap adjustment\\
+\textbf{Demonstrate mastery} & 36.7\% struggle with progress assessment & Skill-level tracking and assessments\\
+\textbf{Explain and converse} & 61.5\% use AI when stuck, but only 11.6\% report complete resolution & Context-aware AI learning companion\\
+\textbf{Long-term planning} & 51.2\% keep plans in their head & Persistent planning and reminders\\
+\end{tabularx}}
+
+The problem statement also asks for measurable mastery, long-term memory, adaptive plans, multi-turn conversations and explanations of why recommendations change.
+
+% ================================================================= 12
+\section{Student support for core features}
+A separate student feature survey tested support for five core features, each linked to a problem reported in the academic and career survey. Every feature received majority support, led by availability and pace-based personalisation at 75\%. The two surveys use different questions and bases, so the figures should be read side by side rather than as cause and effect.
+
+\begin{chart}{Every core feature clears a majority, led by pace-based personalisation}{Reported problem (academic and career survey) and \% of students supporting each feature (student feature survey)}
+\begin{tikzpicture}[x=1mm,y=1mm,font=\sffamily\scriptsize]
+  \node[anchor=west,inner sep=0pt,text=muted,font=\sffamily\tiny\bfseries] at (0,5) {THE PROBLEM};
+  \node[anchor=west,inner sep=0pt,text=muted,font=\sffamily\tiny\bfseries] at (64,5) {THE FEATURE \textperiodcentered{} \% OF STUDENTS IN SUPPORT};
+  \foreach \p/\pt/\f/\v/\c [count=\i] in {
+      56.7\%/{have 8 hours or less a week}/{Availability and pace-based personalisation}/75/adred,
+      41.7\%/{struggle to follow study schedules}/{Flexible rescheduling}/70/barg,
+      51.2\%/{keep study plans only in their head}/{Evening check-in}/60/barg,
+      44.2\%/{are unsure where to start}/{Progressive onboarding}/60/barg,
+      22.2\%/{stop or postpone when stuck}/{Daily adaptability}/55/barg} {
+    \pgfmathsetmacro{\y}{-(\i-1)*12}
+    \node[anchor=west,inner sep=0pt,font=\sffamily\small\bfseries] at (0,\y) {\p};
+    \node[anchor=west,inner sep=0pt,text width=30mm,align=left,text=muted] at (16,\y) {\pt};
+    \draw[-{Stealth[length=2.6pt]},rulec,line width=0.6pt] (50,\y) -- (58,\y);
+    \node[anchor=south west,inner sep=0pt,font=\sffamily\scriptsize\bfseries] at (64,\y+0.6) {\f};
+    \fill[barl] (64,\y-2.6) rectangle ++(80,2.4);
+    \fill[\c] (64,\y-2.6) rectangle ++(\v*0.8,2.4);
+    \node[anchor=west,inner sep=0pt,font=\sffamily\small\bfseries,text=\c!80!black] at (148,\y-1.4) {\v\%};
+    \draw[muted,densely dashed,line width=0.5pt] (104,\y-3.6) -- (104,\y+0.2);
+    \ifnum\i<5 \draw[rulec!60,line width=0.3pt] (0,\y-6) -- (158,\y-6); \fi
+  }
+  \node[anchor=north,inner sep=0pt,text=muted] at (104,-52.4) {50\% majority};
+\end{tikzpicture}
+\end{chart}
+
+% ================================================================= 13
+\section{Overall research conclusion}
+{\large\bfseries\color{adred}The real problem is not access to learning. It is the lack of a structured pathway from ambition to demonstrated capability.\par}
+\vspace{1mm}
+Students have diverse career ambitions, actively seek learning resources and increasingly use AI tools. However, they struggle to identify the right skills, balance independent learning with academics, maintain consistent schedules and measure their actual progress. The survey reveals five interconnected gaps.
+
+\begin{chart}{Personalisation is the widest of the five gaps}{Share of students affected by each gap}
+\begin{tikzpicture}[x=1mm,y=1mm,font=\sffamily\scriptsize]
+  \foreach \v/\n/\t/\c [count=\i] in {
+      44.2/Direction/{unsure which skills to build first}/barg,
+      61.5/Personalisation/{want a career outside their academic branch}/adred,
+      56.7/Execution/{have 8 hours or less a week to spare}/barg,
+      36.7/Progress/{cannot assess their own skill level}/barg,
+      41.2/Opportunity/{find useful opportunities too late}/barg} {
+    \pgfmathsetmacro{\cx}{(\i-1)*35+17}
+    \draw[barl,line width=2.6mm] (\cx,0) circle (8.5);
+    \draw[\c,line width=2.6mm] (\cx,8.5) arc[start angle=90,end angle={90-\v*3.6},radius=8.5];
+    \node[inner sep=0pt,font=\sffamily\small\bfseries] at (\cx,0) {\v\%};
+    \node[anchor=north,inner sep=0pt,font=\sffamily\scriptsize\bfseries,text=\c!80!black] at (\cx,-13.5) {\n};
+    \node[anchor=north,inner sep=0pt,text width=30mm,align=center,text=muted] at (\cx,-18) {\t};
+  }
+\end{tikzpicture}
+\end{chart}
+
+\begin{itemize}
+\item \textbf{Direction gap:} students do not know exactly what to learn for their career goals.
+\item \textbf{Personalisation gap:} academic pathways do not always align with individual ambitions.
+\item \textbf{Execution gap:} limited time and inconsistent planning prevent sustained learning.
+\item \textbf{Accountability gap:} students lack continuous feedback and measurable progress tracking.
+\item \textbf{Opportunity gap:} relevant electives, projects, internships and mentorship are difficult to discover.
+\end{itemize}
+
+The opportunity is to build an AI-powered learning companion that transforms fragmented, self-managed learning into a personalised, adaptive and measurable journey, from career aspiration to demonstrated mastery.
+
+% ================================================================= 14
+\needspace{80mm}
+\section{Headline statistics and recommendation}
+Six headline statistics form the primary research evidence. All figures use genuine responses and their respective question denominators.
+
+\vspace{1mm}
+\noindent\begin{tikzpicture}[x=1mm,y=1mm]
+  \foreach \v/\h/\t [count=\i] in {
+      61.5\%/{}/{want a career completely different from their branch},
+      44.2\%/{Direction uncertainty}/{do not know which skills to develop or where to start},
+      56.7\%/{}/{have eight or fewer hours a week for career goals},
+      41.7\%/{Execution problem}/{struggle to maintain independent learning schedules},
+      36.7\%/{}/{struggle to assess skills or track progress},
+      52.1\%/{Opportunity demand}/{want institute-supported internships or industry projects}} {
+    \pgfmathsetmacro{\cx}{mod(\i-1,3)*58.5}
+    \pgfmathsetmacro{\cy}{-floor((\i-1)/3)*27}
+    \node[fill=pinkrow,anchor=north west,inner sep=3mm,font=\sffamily\scriptsize] at (\cx,\cy)
+      {\parbox[t][19mm][t]{49mm}{\RaggedRight{\color{adred}\fontsize{18}{20}\selectfont\rmfamily\bfseries\v}\par\vspace{1.2mm}%
+       \ifx\h\empty\else{\bfseries\h}\par\fi{\color{muted}\t}}};
+  }
+\end{tikzpicture}
+
+\subsection*{Four design pillars}
+The survey evidence groups naturally into four design pillars that together cover the full learning cycle, from understanding the student to demonstrating their growth.
+
+\begin{chart}{Four design pillars turn the five gaps into one learning system}{Each pillar with the survey figures behind it}
+\begin{tikzpicture}[x=1mm,y=1mm,font=\sffamily\scriptsize]
+  \node[fill=pinkrow,draw=adred,line width=0.7pt,rounded corners=2pt,minimum width=172mm,minimum height=7mm,anchor=north west,
+        font=\sffamily\scriptsize\bfseries] (top) at (0,0) {From knowing what you want to become, to knowing what you can actually do};
+  \foreach \t/\s/\b [count=\i] in {
+      {Know Me}/{Assess}/{61.5\%/career-branch mismatch,44.2\%/unsure where to start,36.7\%/cannot assess progress},
+      {Guide Me}/{Plan and discover}/{41.2\%/late to opportunities,32.5\%/lack suitable courses},
+      {Keep Me Going}/{Execute and practise}/{56.7\%/8 hours or less a week,41.7\%/schedule struggles,69.8\%/prefer hands-on learning},
+      {Show My Growth}/{Demonstrate and adapt}/{36.7\%/cannot assess progress,52.1\%/want industry projects}} {
+    \pgfmathsetmacro{\cx}{(\i-1)*44}
+    \draw[rulec,line width=0.6pt] (\cx+20,-7) -- (\cx+20,-11);
+    \draw[rulec,line width=0.6pt,rounded corners=2pt] (\cx,-11) rectangle ++(40,-41);
+    \node[anchor=north west,inner sep=0pt,font=\sffamily\small\bfseries] at (\cx+3,-14) {\t};
+    \node[anchor=north west,inner sep=0pt,text=adred,font=\sffamily\scriptsize\bfseries] at (\cx+3,-19) {\s};
+    \draw[rulec!60,line width=0.3pt] (\cx+3,-23.5) -- (\cx+37,-23.5);
+    \foreach \v/\d [count=\k] in \b {
+      \node[anchor=north west,inner sep=0pt,font=\sffamily\small\bfseries] at (\cx+3,{-26-(\k-1)*8.4}) {\v};
+      \node[anchor=north west,inner sep=0pt,text=muted] at (\cx+3,{-30.4-(\k-1)*8.4}) {\d};
+    }
+  }
+  \node[fill=barl,rounded corners=2pt,minimum width=172mm,minimum height=6.5mm,anchor=north west] at (0,-55)
+    {Learning cycle:\enspace Assess \ra{} Personalise \ra{} Plan \ra{} Learn \ra{} Practise \ra{} Demonstrate \ra{} Adapt};
+\end{tikzpicture}
+\end{chart}
+
+\end{document}
