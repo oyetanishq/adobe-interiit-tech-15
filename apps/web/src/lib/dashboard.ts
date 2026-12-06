@@ -64,7 +64,7 @@ export interface Escalation {
 	evidence: string;
 }
 
-export type DayState = "learned" | "grace" | "repair" | "today" | "future" | "empty";
+export type DayState = "learned" | "grace" | "repair" | "shield" | "today" | "future" | "empty";
 export interface Protection {
 	period: string;
 	used: string | null;

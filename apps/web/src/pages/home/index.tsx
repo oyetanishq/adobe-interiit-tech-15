@@ -19,6 +19,9 @@ import { ComebackCard } from "./comeback";
 import GuidedHome from "./guided";
 import DashPanel, { NextButton, type Mode } from "./panels";
 import { Bar, DashButton, DashLink, Icon, Marker, Mascot, WeekDays, WeeklyTopics } from "./parts";
+import StreakRewards from "./streak-rewards";
+import { REWARD_ART, useRewardsStore } from "@/lib/rewards";
+import "@/styles/streak-rewards.css";
 
 const message = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong");
 
@@ -37,6 +40,8 @@ export default function Home() {
 		if (id) navigate(`/check/module/${encodeURIComponent(id)}`, { replace: true });
 	}, [navigate]);
 	const [busy, setBusy] = useState(false);
+	// "/?rewards=1" (Mastery → Achievements) opens Streak Rewards
+	const [showRewards, setShowRewards] = useState(() => new URLSearchParams(window.location.search).has("rewards"));
 	const streakButton = useRef<HTMLButtonElement>(null);
 	const streakPanel = useRef<HTMLElement>(null);
 
@@ -45,6 +50,7 @@ export default function Home() {
 		setView(v);
 		setUpdate(u);
 		setError(null);
+		void useRewardsStore.getState().load(); // a learning day or a protected day changes the wallet
 		return v;
 	}, []);
 
@@ -142,7 +148,7 @@ export default function Home() {
 					<Icon name="chevron" size={13} />
 				</button>
 				<section ref={streakPanel} className="dash-streak-popover" id="dash-streak" popover="auto" aria-label="Learning streak details">
-					<StreakBody view={view} onProtect={(kind) => void act(() => dashboardApi.streak(kind), kind === "grace" ? "Grace day applied." : "Learning streak repaired.")} />
+					<StreakBody view={view} onProtect={(kind) => void act(() => dashboardApi.streak(kind), kind === "grace" ? "Grace day applied." : "Learning streak repaired.")} onRewards={() => setShowRewards(true)} />
 				</section>
 			</header>
 
@@ -223,12 +229,23 @@ export default function Home() {
 				}}
 				reload={reload}
 			/>
+			{showRewards && (
+				<StreakRewards
+					onChanged={() => void reload().catch(() => undefined)}
+					onClose={() => {
+						setShowRewards(false);
+						if (window.location.search.includes("rewards")) window.history.replaceState(window.history.state, "", "/");
+						streakButton.current?.focus();
+					}}
+				/>
+			)}
 		</div>
 	);
 }
 
-function StreakBody({ view, onProtect }: { view: DashboardView; onProtect: (kind: "grace" | "repair") => void }) {
+function StreakBody({ view, onProtect, onRewards }: { view: DashboardView; onProtect: (kind: "grace" | "repair") => void; onRewards: () => void }) {
 	const { learning, reflection, grace, repair } = view.streak;
+	const wallet = useRewardsStore((s) => s.wallet);
 	const line = (kind: "grace" | "repair", item: typeof grace, heading: string, icon: "sprout" | "shield", allowance: string) => (
 		<li>
 			<span className="dash-streak-icon">
@@ -269,6 +286,18 @@ function StreakBody({ view, onProtect }: { view: DashboardView; onProtect: (kind
 				{line("grace", grace, "Grace day", "sprout", "1 per calendar week")}
 				{line("repair", repair, "Streak repair", "shield", "1 per month · last 7 days")}
 			</ul>
+			{/* Streak Rewards (docs/achievements/README.md): collectibles, EXP and the shop; shields are used in there */}
+			<button type="button" className="rw-popover-link" popoverTarget="dash-streak" popoverTargetAction="hide" aria-haspopup="dialog" onClick={onRewards}>
+				<img src={`${REWARD_ART}/golden-lotus.webp`} alt="" width={38} height={38} />
+				<span>
+					<strong>Streak Rewards</strong>
+					<small>
+						{wallet ? `${wallet.balance.toLocaleString()} EXP available` : "Collectibles for your streak"}
+						{wallet?.shields.available ? ` · ${wallet.shields.available} ${wallet.shields.available === 1 ? "shield" : "shields"}` : ""}
+					</small>
+				</span>
+				<Icon name="chevron" size={14} />
+			</button>
 		</>
 	);
 }
@@ -301,7 +330,7 @@ function Hero({ view, phase, open }: { view: DashboardView; phase: string; open:
 	return (
 		<section className={`dash-hero${closed || evening ? " is-evening" : ""}`} aria-labelledby="dash-hero-title">
 			<div className="dash-hero-art" aria-hidden>
-				<Mascot pose={pose} className="dash-hero-buddy" />
+				<Mascot pose={pose} className="dash-hero-buddy" dressed />
 			</div>
 			<div className="dash-hero-copy">
 				<p className="dash-kicker">

@@ -631,6 +631,12 @@ Reply with the notification text only.
 """
 
 
+def _buddy_name(db: Conn, uid: int, animal: str) -> str:
+    """The buddy's name; Otto when the student wears the Otto the Otter reward (api/rewards.py)."""
+    row = db.execute("SELECT data -> 'rewards' -> 'equipped' ->> 'scout' AS scout FROM dashboard_state WHERE user_id = %s", (uid,)).fetchone()
+    return "Otto" if row and row["scout"] == "true" else BUDDY_NAMES.get(animal, "Pip")
+
+
 def write_body(db: Conn, uid: int, user: dict[str, Any], c: Candidate) -> str:
     if not c.facts or not llm.enabled():
         return c.fallback
@@ -642,7 +648,7 @@ def write_body(db: Conn, uid: int, user: dict[str, Any], c: Candidate) -> str:
 
         st = store_for(db, uid)
         prompt = WRITER.format(
-            buddy=BUDDY_NAMES.get(user["buddy"], "Pip"),
+            buddy=_buddy_name(db, uid, user["buddy"]),
             name=user["name"].split()[0],
             kind=c.kind,
             chips=", ".join(f'"{x["label"]}"' for x in c.chips) or "none",

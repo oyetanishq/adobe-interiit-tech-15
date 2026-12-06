@@ -49,7 +49,7 @@ OPENS_ON = 5  # Saturday (Monday is 0)
 def _state(db: Db, uid: int) -> dict[str, Any]:
     row = db.execute("SELECT data FROM dashboard_state WHERE user_id = %s", (uid,)).fetchone()
     data = row["data"] if row else {}
-    return {"grace": {}, "repairs": {}, "marks": {}, "ratings": {}, "adjustments": [], "dismissal": "", "celebrated": [], **data}
+    return {"grace": {}, "repairs": {}, "marks": {}, "ratings": {}, "adjustments": [], "dismissal": "", "celebrated": [], "shields": {}, **data}
 
 
 def _save_state(db: Db, uid: int, data: dict[str, Any]) -> None:
@@ -179,7 +179,8 @@ def _streak(db: Db, uid: int, today: date, data: dict[str, Any], reflected: set[
     """dashboard-model.js streak(): learning and reflection runs, this week's days, grace day and repair."""
     t = today.isoformat()
     learning = _learning_days(db, uid, today)
-    protected = {**{d: "grace" for d in data["grace"].values()}, **{d: "repair" for d in data["repairs"].values()}}
+    # a Streak Shield (api/rewards.py, bought with EXP) covers a missed day the way a repair does
+    protected = {**{d: "shield" for d in data.get("shields") or {}}, **{d: "grace" for d in data["grace"].values()}, **{d: "repair" for d in data["repairs"].values()}}
     active = lambda k: k in learning or k in protected  # noqa: E731
     day = lambda k, n: (date.fromisoformat(k) + timedelta(days=n)).isoformat()  # noqa: E731
 

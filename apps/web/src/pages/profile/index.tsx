@@ -27,6 +27,8 @@ import { isStale, learnApi, type OnboardingState, type SettingsUpdate } from "@/
 import { notificationsApi, VOICE_CHANGED, VOICES, type Voice } from "@/lib/notifications";
 import { authApi, profileApi, type ExamPause, type ExamPausePreview, type StudentProfile, type WeekChange, type WeekPreview } from "@/lib/api";
 import { useMyBuddy } from "@/lib/use-my-buddy";
+import { REWARD_ART, rewardsApi, useEquipped, useRewardsStore } from "@/lib/rewards";
+import "@/styles/streak-rewards.css";
 import { shortDayNote } from "@/lib/short-days";
 import { DayTargets, WeekPaper } from "@/pages/onboarding/week";
 import { useAuthStore } from "@/store/auth";
@@ -780,11 +782,13 @@ function ForgetDialog({ onClose, onDone }: { onClose: () => void; onDone: () => 
 function PhotoButton() {
 	const user = useAuthStore((s) => s.user);
 	const [open, setOpen] = useState(false);
+	const framed = useEquipped().frame; // the Prism ID Frame, a Streak Rewards item (lib/rewards.ts)
 	if (!user) return null;
 	return (
 		<>
-			<button type="button" className="avatar-edit" aria-label={user.avatar ? "Change your profile photo" : "Add a profile photo"} onClick={() => setOpen(true)}>
+			<button type="button" className={`avatar-edit${framed ? " rw-framed-avatar" : ""}`} aria-label={user.avatar ? "Change your profile photo" : "Add a profile photo"} onClick={() => setOpen(true)}>
 				<Avatar user={user} />
+				{framed && <img className="rw-id-frame" src={`${REWARD_ART}/prism-id-frame.webp`} alt="" />}
 				<span className="avatar-badge" aria-hidden>
 					<Camera size={12} strokeWidth={2} />
 				</span>
@@ -896,18 +900,33 @@ function PhotoDialog({ onClose }: { onClose: () => void }) {
 function BuddyChoice() {
 	const mine = useMyBuddy();
 	const setBuddy = useAuthStore((s) => s.setBuddy);
+	const wallet = useRewardsStore((s) => s.wallet);
+	const change = useRewardsStore((s) => s.change);
+	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState<string | null>(null);
-	const choose = (a: Animal) => {
+	// Otto the Otter, bought in Streak Rewards, joins the picker. Picking him wears him (the chosen animal is kept underneath);
+	// picking any other animal takes him off.
+	const options: Animal[] = wallet?.shop.some((i) => i.id === "scout" && i.count > 0) ? [...ANIMALS, "otter"] : ANIMALS;
+	const choose = async (a: Animal) => {
+		if (busy || a === mine) return;
 		setError(null);
-		setBuddy(a).catch((err: unknown) => setError(message(err, "Couldn’t change your buddy")));
+		setBusy(true);
+		try {
+			if (a !== "otter") await setBuddy(a);
+			if (a === "otter" || wallet?.equipped.scout) await change(() => rewardsApi.equip("scout", a === "otter"));
+		} catch (err) {
+			setError(message(err, "Couldn’t change your buddy"));
+		} finally {
+			setBusy(false);
+		}
 	};
 	return (
 		<div className="card">
 			<h3>Choose your mascot</h3>
 			<p className="sub">{`${COMPANIONS[mine].name} is your buddy. ${COMPANIONS[mine].line}`}</p>
 			<div className="buddy-mascots">
-				{ANIMALS.map((a) => (
-					<button key={a} type="button" className="buddy-mascot-option" aria-pressed={a === mine} onClick={() => choose(a)}>
+				{options.map((a) => (
+					<button key={a} type="button" className="buddy-mascot-option" aria-pressed={a === mine} disabled={busy} onClick={() => void choose(a)}>
 						<img src={buddySrc("idle", a)} alt="" loading="lazy" />
 						<span>{COMPANIONS[a].name}</span>
 					</button>

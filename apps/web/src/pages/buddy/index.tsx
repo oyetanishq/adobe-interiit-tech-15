@@ -33,7 +33,7 @@ export default function MyBuddy() {
 						<figcaption className="buddy-speech" key={line} aria-live="polite">
 							{line}
 						</figcaption>
-						<Mascot pose={pose} live onPoke={poke} className="buddy-character" />
+						<Mascot pose={pose} live onPoke={poke} className="buddy-character" dressed />
 						<span className="buddy-ground" aria-hidden />
 					</figure>
 					<section aria-labelledby="buddy-history-title">

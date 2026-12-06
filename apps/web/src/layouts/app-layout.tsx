@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router";
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import Avatar from "@/components/avatar";
@@ -9,6 +9,7 @@ import { NotificationBell } from "@/components/fork/notification-bell";
 import ThemeButton from "@/components/fork/theme-button";
 import type { Role } from "@/lib/api";
 import { REFRESHABLE, useDataVersion } from "@/lib/data-version";
+import { useRewardsStore } from "@/lib/rewards";
 import { homeFor, useAuthStore } from "@/store/auth";
 
 const SemesterNotice = lazy(() => import("@/pages/semester/notice"));
@@ -95,6 +96,12 @@ export default function AppLayout() {
 	// a page that only shows data loads again when an admin's edit to this student was re-processed (lib/data-version.ts)
 	const bumps = useDataVersion((s) => s.bumps);
 	const pageKey = REFRESHABLE.includes(path) ? `data:${bumps}` : "page";
+	// what the buddy and the profile photo wear (lib/rewards.ts): one wallet for every page, again after an admin's edit
+	const student = user?.role === "student" && user.onboarded ? user.id : null;
+	useEffect(() => {
+		if (student === null) useRewardsStore.getState().clear();
+		else void useRewardsStore.getState().load();
+	}, [student, bumps]);
 	const [folded, setFolded] = useState(wasCollapsed);
 	const toggleFolded = () => {
 		setFolded(!folded);

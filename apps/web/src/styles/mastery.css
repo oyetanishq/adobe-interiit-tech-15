@@ -96,9 +96,65 @@
 .mst-topic-actions { display: grid !important; justify-items: end; gap: 4px; white-space: nowrap; }
 
 /* Achievements: coming soon */
-.mst-soon h2 { font-size: 20px; font-weight: 650; letter-spacing: -.03em; }
-.mst-soon p { margin-top: 6px; color: var(--ms-muted); font-size: 13px; }
-.mst-soon .mst-soon-note { margin-top: 12px; color: var(--ms-accent); font-weight: 650; }
+/* Achievements (pages/mastery/achievements.tsx): the trophy shelf, the next trophy, the streak collectibles and the
+   rest as cards. Ported from the `Madhavan` branch's shelf (styles/skill-mastery.css there), with dark colours. */
+.mst-achievements { display: grid; gap: 14px; --mst-gold: light-dark(#967341, #d3ad73); --mst-trophy-wash: light-dark(#f2f6ff, #1a1d24); }
+.mst-cabinet { display: grid; gap: 16px; }
+.mst-cabinet-count { flex: none; padding: 6px 12px; border: 1px solid var(--ms-line); border-radius: 999px; color: var(--ms-muted); font-size: 12px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.mst-cabinet-count strong { color: var(--ms-accent); font-size: 17px; }
+.mst-trophy-shelf { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 6px 0 14px; list-style: none; border-bottom: 3px solid light-dark(#e6ddcc, #2c2822); }
+.mst-trophy { display: grid; justify-items: center; align-content: start; gap: 4px; width: 100%; padding: 6px; border: 0; border-radius: 14px; background: transparent; color: var(--ms-ink); text-align: center; cursor: pointer; }
+.mst-trophy:hover { background: var(--mst-trophy-wash); }
+.mst-trophy:focus-visible { outline: 2px solid light-dark(#496cae, #6d93d8); outline-offset: 2px; }
+.mst-trophy > strong { font-size: clamp(13px, 1.6vw, 17px); letter-spacing: -.026em; line-height: 1.15; }
+.mst-trophy > small { color: var(--ms-muted); font-size: 11px; }
+.mst-trophy-stage { position: relative; display: grid; place-items: center; width: min(100%, 150px); aspect-ratio: 1; }
+.mst-trophy-stage img { position: relative; width: 88%; height: auto; filter: drop-shadow(0 10px 10px light-dark(#385b8222, #00000066)); }
+.mst-paper-fold { display: none; position: absolute; width: 66%; aspect-ratio: 1; transform: rotate(-14deg) skewY(8deg); }
+.mst-paper-fold::before, .mst-paper-fold::after { content: ""; position: absolute; inset: 0; background: light-dark(#dbe9ff, #2a3a55); clip-path: polygon(0 0, 100% 0, 50% 100%, 0 100%); transform-origin: 55% 50%; }
+.mst-paper-fold::after { clip-path: polygon(100% 0, 100% 100%, 50% 100%); background: light-dark(#9eb9e4, #3d5682); }
+.mst-cabinet-empty { display: flex; align-items: center; gap: 18px; padding: 8px 4px; }
+.mst-cabinet-empty h3 { font-size: 17px; letter-spacing: -.025em; }
+.mst-cabinet-empty p { margin-top: 4px; color: var(--ms-muted); font-size: 12.5px; }
+.mst-next-trophy { display: grid; grid-template-columns: 46px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 13px; background: var(--mst-trophy-wash); }
+.mst-next-trophy.is-locked img { filter: grayscale(1); opacity: .5; }
+.mst-next-trophy small { color: var(--ms-accent); font-size: 10.5px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; }
+.mst-next-trophy h3 { font-size: 15px; font-weight: 650; }
+.mst-next-trophy p { color: var(--ms-muted); font-size: 12px; }
+.mst-next-trophy > strong { color: var(--ms-accent); font-size: 13px; font-variant-numeric: tabular-nums; }
+.mst-achievements progress { display: block; width: 100%; height: 5px; margin-top: 6px; appearance: none; border: 0; border-radius: 5px; overflow: hidden; background: light-dark(#e6edf7, #262b34); }
+.mst-achievements progress::-webkit-progress-bar { background: light-dark(#e6edf7, #262b34); }
+.mst-achievements progress::-webkit-progress-value { background: light-dark(#496cae, #6d93d8); border-radius: 5px; }
+.mst-achievements progress::-moz-progress-bar { background: light-dark(#496cae, #6d93d8); border-radius: 5px; }
+.mst-streak-shelf { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 10px 18px; }
+.mst-streak-shelf h2 { font-size: 17px; font-weight: 650; letter-spacing: -.025em; }
+.mst-streak-shelf p { margin-top: 3px; color: var(--ms-muted); font-size: 12.5px; }
+.mst-streak-shelf ul { display: flex; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.mst-streak-shelf li { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 12px; background: light-dark(#f8f1e2, #2a251d); }
+.mst-streak-shelf li img { width: 84%; height: 84%; object-fit: contain; }
+.mst-streak-shelf li.is-locked { background: var(--mst-wash); }
+.mst-streak-shelf li.is-locked img { filter: grayscale(1); opacity: .35; }
+.mst-streak-shelf a { font-size: 12.5px; white-space: nowrap; }
+.mst-trophy-list h2 { margin: 6px 0 10px; font-size: 17px; font-weight: 650; letter-spacing: -.025em; }
+.mst-trophy-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.mst-trophy-item { display: flex; flex-direction: column; min-width: 0; padding: 13px; border: 1px solid var(--ms-line); border-radius: 15px; background: light-dark(#fff, #161616); }
+.mst-trophy-item.is-progress { border-color: light-dark(#cfdcf1, #2b3444); }
+.mst-trophy-item.is-locked { background: var(--mst-wash); }
+.mst-trophy-item.is-locked img { filter: grayscale(1); opacity: .45; }
+.mst-trophy-top { display: flex; align-items: start; justify-content: space-between; gap: 6px; }
+.mst-trophy-state { display: inline-flex; align-items: center; gap: 4px; padding: 3px 7px; border-radius: 999px; background: light-dark(#edf2fa, #1f2530); color: light-dark(#52647f, #a4b3c9); font-size: 10px; font-weight: 650; white-space: nowrap; }
+.is-earned .mst-trophy-state { background: light-dark(#ecf6ef, #1a201c); color: light-dark(#2f6b45, #77b48a); }
+.mst-trophy-item h3 { margin-top: 8px; font-size: 14.5px; font-weight: 660; letter-spacing: -.02em; line-height: 1.2; }
+.mst-trophy-item p { margin-top: 4px; color: var(--ms-muted); font-size: 12px; line-height: 1.4; }
+.mst-trophy-meter { margin-top: auto; padding-top: 10px; color: var(--ms-muted); font-size: 10.5px; }
+@media (max-width: 900px) { .mst-trophy-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .mst-streak-shelf { grid-template-columns: 1fr; } }
+@media (max-width: 560px) { .mst-trophy-shelf { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; } .mst-trophy-grid { grid-template-columns: 1fr; } .mst-next-trophy { grid-template-columns: 40px minmax(0, 1fr); } .mst-next-trophy > strong { display: none; } }
+@media (prefers-reduced-motion: no-preference) {
+	.mst-trophy-stage.is-unfolding .mst-paper-fold { display: block; animation: mst-fold 620ms cubic-bezier(.2, .75, .28, 1) forwards; }
+	.mst-trophy-stage.is-unfolding img { animation: mst-unfold 680ms 200ms cubic-bezier(.2, .75, .28, 1) backwards; }
+}
+@keyframes mst-fold { from { opacity: 1; scale: 1; } to { opacity: 0; scale: .2; rotate: 40deg; } }
+@keyframes mst-unfold { from { opacity: 0; scale: .55; rotate: -10deg; } to { opacity: 1; scale: 1; rotate: 0deg; } }
 
 /* My skills: the dates, the web and the growth bars (ported from the template) */
 .ms-evolution-trend-icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: light-dark(#edf4ff, #1a1e25); color: light-dark(#5b86d6, #4d77c5); }

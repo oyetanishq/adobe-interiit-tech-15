@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Achievements showcase · Kibo</title>
+<style>
+	:root {
+		--ink: #1f2f47; --muted: #5d6f8a; --line: #dfe7f2; --paper: #fbfaf7; --card: #fff; --accent: #40628f;
+		--gold: #f8f1e2; --sky: #e9f2fc; --lilac: #f0effa; --peach: #fbefe8; --ok: #2f7a55;
+	}
+	* { box-sizing: border-box; margin: 0; }
+	body { font: 14px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--paper); }
+	main { max-width: 1040px; margin: 0 auto; padding: 40px 24px 64px; }
+	h1 { font-size: 28px; font-weight: 680; letter-spacing: -.01em; }
+	h2 { font-size: 19px; font-weight: 650; margin-bottom: 4px; }
+	h3 { font-size: 15px; font-weight: 640; }
+	p.lead { color: var(--muted); max-width: 70ch; margin-top: 6px; }
+	section { margin-top: 36px; }
+	.sub { color: var(--muted); font-size: 13px; margin-bottom: 14px; }
+	.card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px; }
+
+	/* wallet */
+	.wallet { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 22px; }
+	.stat { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
+	.stat small { color: var(--muted); font-size: 12px; display: block; }
+	.stat strong { font-size: 24px; font-weight: 680; font-variant-numeric: tabular-nums; }
+	.try { display: flex; align-items: center; gap: 14px; margin-top: 14px; padding: 12px 16px; border-radius: 14px; background: var(--sky); color: var(--accent); }
+	.try input { flex: 1; accent-color: var(--accent); }
+	.try output { font-weight: 660; min-width: 7ch; text-align: right; font-variant-numeric: tabular-nums; }
+	.try button { border: 1px solid #c9d8ec; background: #fff; color: var(--accent); border-radius: 999px; padding: 4px 12px; font: inherit; font-size: 12px; cursor: pointer; }
+
+	/* art tiles */
+	.art { display: grid; place-items: center; border-radius: 14px; background: var(--surface, var(--sky)); aspect-ratio: 1; overflow: hidden; }
+	.art img { width: 86%; height: 86%; object-fit: contain; }
+	[data-tone="gold"] { --surface: var(--gold); } [data-tone="sky"] { --surface: var(--sky); }
+	[data-tone="lilac"] { --surface: var(--lilac); } [data-tone="peach"] { --surface: var(--peach); }
+	.locked .art img { filter: grayscale(1) opacity(.45); }
+
+	/* milestone trail */
+	.trail { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; list-style: none; padding: 0; position: relative; }
+	.trail li { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+	.trail li.next { border-color: var(--accent); box-shadow: 0 0 0 3px #40628f1f; }
+	.state { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 640; border-radius: 999px; padding: 2px 8px; width: max-content; }
+	.state.earned { background: #e3f3ea; color: var(--ok); }
+	.state.next { background: var(--sky); color: var(--accent); }
+	.state.lock { background: #eef1f5; color: #6b7a90; }
+	.meta { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
+	.meta b { color: var(--accent); }
+	.detail { font-size: 12px; color: var(--muted); }
+	.use { font-size: 12px; color: var(--ink); background: #f5f8fc; border-radius: 8px; padding: 6px 8px; }
+	.bar { height: 6px; border-radius: 99px; background: #e5ecf5; overflow: hidden; }
+	.bar span { display: block; height: 100%; background: var(--accent); border-radius: inherit; transition: width .3s; }
+
+	/* buddy + profile preview */
+	.preview { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+	.preview .card { display: flex; align-items: center; gap: 18px; }
+	.buddy { position: relative; width: 150px; height: 150px; flex: none; }
+	.buddy > img { width: 100%; height: 100%; object-fit: contain; }
+	.buddy .scarf { position: absolute; left: 47%; top: 30%; width: 26%; translate: -50% -25%; filter: drop-shadow(0 2px 2px #2842683d); }
+	.buddy .spark { position: absolute; top: 7%; right: 1%; width: 24%; }
+	.avatar { position: relative; width: 104px; height: 104px; flex: none; display: grid; place-items: center; }
+	.avatar .face { width: 68px; height: 68px; border-radius: 15px; background: linear-gradient(135deg, #cfe0f5, #f3e3f0); display: grid; place-items: center; font-weight: 700; color: var(--accent); font-size: 22px; }
+	.avatar .frame { position: absolute; inset: 0; width: 100%; height: 100%; }
+	.toggles { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+	.toggles button { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 4px 10px; font: inherit; font-size: 12px; cursor: pointer; color: var(--ink); }
+	.toggles button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+	.toggles button:disabled { opacity: .45; cursor: not-allowed; }
+
+	/* shop + trophy grids */
+	.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+	.item { display: grid; grid-template-columns: 84px 1fr; gap: 14px; align-items: center; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 12px; }
+	.price { font-weight: 660; color: var(--accent); font-size: 12px; }
+	.trophies { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+	.trophy { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+	.trophy .art { width: 64px; background: transparent; }
+	.trophy.locked .art img, .trophy.progress .art img { filter: grayscale(.8) opacity(.6); }
+	.trophy p { font-size: 12px; color: var(--muted); flex: 1; }
+
+	table { width: 100%; border-collapse: collapse; font-size: 13px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+	th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+	th { background: #f5f8fc; font-weight: 640; color: var(--accent); }
+	tr:last-child td { border-bottom: 0; }
+	footer { margin-top: 40px; color: var(--muted); font-size: 12px; }
+	code { font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; background: #eef2f8; padding: 1px 5px; border-radius: 5px; }
+
+	@media (max-width: 860px) {
+		.wallet, .trophies { grid-template-columns: repeat(2, 1fr); }
+		.trail { grid-template-columns: repeat(2, 1fr); }
+		.grid, .preview { grid-template-columns: 1fr; }
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		.unlocked-now { animation: pop .5s cubic-bezier(.2, .75, .28, 1); }
+		@keyframes pop { from { scale: .92; rotate: -3deg; opacity: .3; } to { scale: 1; rotate: 0; opacity: 1; } }
+	}
+</style>
+</head>
+<body>
+<main>
+	<h1>Achievements showcase</h1>
+	<p class="lead">What a student has unlocked, what is still locked, and what each reward does once it is used.
+		The data is a sample student on the SDE goal. The streak rewards came from the <code>Madhavan</code> branch;
+		the skill trophies are the ones on <code>main</code>, described in <a href="README.md">README.md</a>, 4.3.
+		Drag the slider to see what unlocks at each streak length.</p>
+
+	<div class="wallet" aria-live="polite">
+		<div class="stat"><small>EXP available</small><strong id="balance">0</strong></div>
+		<div class="stat"><small>Best streak</small><strong id="best">0</strong></div>
+		<div class="stat"><small>Learning days recorded</small><strong id="days">0</strong></div>
+		<div class="stat"><small>Collected</small><strong id="collected">0</strong></div>
+	</div>
+	<label class="try">Best streak
+		<input id="slider" type="range" min="0" max="160" value="47" aria-describedby="slider-note">
+		<output id="slider-out" for="slider">47 days</output>
+		<button type="button" id="reset">Sample student</button>
+	</label>
+	<p class="sub" id="slider-note" style="margin-top:6px">Learning days recorded are taken as the best streak + 5 here; in the app they are every distinct day with a finished task, a score or a check.</p>
+
+	<section aria-labelledby="ms-title">
+		<h2 id="ms-title">Streak milestones</h2>
+		<p class="sub">Unlocked once the best streak reaches the day. Never taken back when a streak breaks.</p>
+		<ol class="trail" id="trail"></ol>
+	</section>
+
+	<section aria-labelledby="look-title">
+		<h2 id="look-title">Equipped: the buddy and the learner ID</h2>
+		<p class="sub">Equip and remove from the Collection tab of Streak Rewards. Only owned items can be equipped.</p>
+		<div class="preview">
+			<div class="card">
+				<div class="buddy" id="buddy">
+					<img src="art/buddy-fox-idle.webp" alt="The fox buddy">
+					<img class="scarf" id="buddy-scarf" src="art/sky-scarf.webp" alt="">
+					<img class="spark" id="buddy-spark" src="art/victory-spark.webp" alt="">
+				</div>
+				<div><h3>Home and My Buddy</h3>
+					<p class="detail">The Sky Scarf sits on the buddy; the Victory Spark switches it to a celebrating pose with a greeting.</p>
+					<div class="toggles"><button type="button" data-equip="scarf">Sky Scarf</button><button type="button" data-equip="victory">Victory Spark</button></div>
+				</div>
+			</div>
+			<div class="card">
+				<div class="avatar"><span class="face">KS</span><img class="frame" id="frame" src="art/prism-id-frame.webp" alt=""></div>
+				<div><h3>Profile photo</h3>
+					<p class="detail">The Prism ID Frame, bought for 2,500 EXP, wraps the profile photo. Otto the Otter, once bought, joins the buddy picker.</p>
+					<div class="toggles"><button type="button" data-equip="frame">Prism ID Frame</button><button type="button" data-equip="scout">Otto as buddy</button></div>
+				</div>
+			</div>
+		</div>
+	</section>
+
+	<section aria-labelledby="shop-title">
+		<h2 id="shop-title">EXP shop</h2>
+		<p class="sub">100 EXP for each learning day, plus each milestone's bonus. The sample student bought the frame and one shield (used on a missed Tuesday).</p>
+		<div class="grid" id="shop"></div>
+	</section>
+
+	<section aria-labelledby="tr-title">
+		<h2 id="tr-title">Skill trophies (Mastery → Achievements)</h2>
+		<p class="sub">Worked out from the Mastery view, so they follow the evidence. The date a trophy was first earned is kept.</p>
+		<div class="trophies" id="trophies"></div>
+	</section>
+
+	<section aria-labelledby="how-title">
+		<h2 id="how-title">How each one is unlocked and used</h2>
+		<table>
+			<thead><tr><th>Reward</th><th>Unlocked by</th><th>Use</th></tr></thead>
+			<tbody>
+				<tr><td>Golden Lotus</td><td>10-day best streak (+1,000 EXP)</td><td>Collectible</td></tr>
+				<tr><td>Sky Scarf</td><td>21-day best streak (+1,500 EXP)</td><td>Equip on the buddy</td></tr>
+				<tr><td>Foxie the Crystal Fox</td><td>45-day best streak (+2,500 EXP)</td><td>Collectible</td></tr>
+				<tr><td>Victory Spark</td><td>90-day best streak (+4,000 EXP)</td><td>Equip: celebrating pose and greeting</td></tr>
+				<tr><td>Fenix the Paper Phoenix</td><td>150-day best streak (+6,000 EXP)</td><td>Collectible</td></tr>
+				<tr><td>Streak Shield</td><td>1,200 EXP, any number</td><td>Cover one missed day in the last seven that can still be saved</td></tr>
+				<tr><td>Prism ID Frame</td><td>2,500 EXP, once</td><td>Equip around the profile photo</td></tr>
+				<tr><td>Otto the Otter</td><td>5,000 EXP, once</td><td>A sixth buddy in the Profile picker</td></tr>
+				<tr><td>Skill trophies</td><td>Mastery evidence (README 4.3)</td><td>Shelf on Mastery; tap to replay the reveal</td></tr>
+			</tbody>
+		</table>
+	</section>
+
+	<footer>Art: <code>template/achivement-demo/apps/web/public/fork/streak-rewards/</code> and <code>apps/web/public/fork/growth/icons/</code>, copied to <code>docs/achievements/art/</code>. Rules: <code>apps/web/src/lib/streak-rewards.ts</code> on <code>Madhavan</code>.</footer>
+</main>
+
+<script>
+const AWARDS = [
+	{ id: "golden-lotus", day: 10, exp: 1000, name: "Golden Lotus", tone: "gold", use: "Kept in the collection." },
+	{ id: "sky-scarf", day: 21, exp: 1500, name: "Sky Scarf", tone: "sky", use: "Equip: the buddy wears it.", equip: "scarf" },
+	{ id: "crystal-fox", day: 45, exp: 2500, name: "Foxie the Crystal Fox", tone: "lilac", use: "Kept in the collection." },
+	{ id: "victory-spark", day: 90, exp: 4000, name: "Victory Spark", tone: "lilac", use: "Equip: celebrating pose and greeting.", equip: "victory" },
+	{ id: "paper-phoenix", day: 150, exp: 6000, name: "Fenix the Paper Phoenix", tone: "peach", use: "Kept in the collection." },
+];
+const SHOP = [
+	{ id: "shield", art: "streak-shield", exp: 1200, name: "Streak Shield", tone: "sky", detail: "Cover one missed day that can still be saved." },
+	{ id: "frame", art: "prism-id-frame", exp: 2500, name: "Prism ID Frame", tone: "lilac", detail: "A pearlescent frame on your learner ID." },
+	{ id: "scout", art: "scout-otter", exp: 5000, name: "Otto the Otter", tone: "peach", detail: "A sixth buddy for your journey." },
+];
+// The sample student's Mastery view, read through README 4.3
+const TROPHIES = [
+	{ art: "first", title: "First steps", criterion: "Master your first topic.", current: 1, target: 1, earned: "12 Sep" },
+	{ art: "inquiry", title: "Deep dive", criterion: "Master a whole skill.", current: 1, target: 1, earned: "3 Oct" },
+	{ art: "branch", title: "Connected knowledge", criterion: "Master a topic in four skills.", current: 4, target: 4, earned: "21 Oct" },
+	{ art: "materials", title: "Kept it fresh", criterion: "No re-check due, none in refresh.", current: 1, target: 1, earned: "2 Nov" },
+	{ art: "mastery", title: "Core covered", criterion: "Master every MUST skill.", current: 3, target: 5 },
+	{ art: "prototype", title: "Builder's toolkit", criterion: "Master five skills.", current: 3, target: 5 },
+	{ art: "computation", title: "Sharp judgement", criterion: "80% right when certain (20+ answers).", current: 72, target: 80, unit: "%" },
+	{ art: "transfer", title: "Goal ready", criterion: "Pass every readiness check.", current: 4, target: 7 },
+];
+const SAMPLE = { best: 47, current: 12, spent: { shield: 1, frame: 1, scout: 0 }, equipped: { scarf: true, frame: true } };
+
+const $ = (id) => document.getElementById(id);
+const fmt = (n) => n.toLocaleString("en-IN");
+let state = structuredClone(SAMPLE);
+let previous = new Set();
+
+function owned(key) {
+	if (key === "frame" || key === "scout") return state.spent[key] > 0;
+	return state.best >= AWARDS.find((a) => a.equip === key).day;
+}
+function balance() {
+	const days = state.best + 5;
+	const earned = days * 100 + AWARDS.reduce((s, a) => s + (state.best >= a.day ? a.exp : 0), 0);
+	const spent = SHOP.reduce((s, i) => s + i.exp * state.spent[i.id], 0);
+	return Math.max(0, earned - spent);
+}
+
+function render() {
+	const earned = AWARDS.filter((a) => state.best >= a.day);
+	const next = AWARDS.find((a) => a.day > state.best);
+	const bal = balance();
+	$("balance").textContent = fmt(bal);
+	$("best").textContent = `${state.best} d`;
+	$("days").textContent = state.best + 5;
+	$("collected").textContent = `${earned.length + (state.spent.frame ? 1 : 0) + (state.spent.scout ? 1 : 0)} / ${AWARDS.length + 2}`;
+	$("slider-out").textContent = `${state.best} days`;
+
+	$("trail").innerHTML = AWARDS.map((a) => {
+		const isEarned = state.best >= a.day, isNext = next?.id === a.id;
+		const fresh = render.ran && isEarned && !previous.has(a.id);
+		const status = isEarned ? `<span class="state earned">✓ Earned</span>` : isNext ? `<span class="state next">Up next</span>` : `<span class="state lock">🔒 Locked</span>`;
+		const progress = isNext ? `<div class="bar" role="progressbar" aria-label="Progress to ${a.name}" aria-valuemin="0" aria-valuemax="${a.day}" aria-valuenow="${state.best}"><span style="width:${(state.best / a.day) * 100}%"></span></div><div class="meta"><span>${a.day - state.best} days to go</span><span>${state.best}/${a.day}</span></div>` : "";
+		return `<li class="${isEarned ? "" : "locked"} ${isNext ? "next" : ""} ${fresh ? "unlocked-now" : ""}">
+			<div class="art" data-tone="${a.tone}"><img src="art/${a.id}.webp" alt=""></div>
+			${status}<h3>${a.name}</h3>
+			<div class="meta"><span>Day ${a.day}</span><b>+${fmt(a.exp)} EXP</b></div>
+			<p class="use">${a.use}</p>${progress}</li>`;
+	}).join("");
+	previous = new Set(earned.map((a) => a.id));
+
+	$("shop").innerHTML = SHOP.map((i) => {
+		const bought = i.id !== "shield" && state.spent[i.id] > 0;
+		const short = Math.max(0, i.exp - bal);
+		const action = bought ? `<span class="state earned">✓ Owned</span>`
+			: short ? `<span class="state lock">${fmt(short)} EXP to go</span>`
+			: `<span class="state next">Can redeem</span>`;
+		const extra = i.id === "shield" && state.spent.shield ? `<span class="detail">${state.spent.shield} bought, ${state.spent.shield} used</span>` : "";
+		return `<div class="item ${bought || !short ? "" : "locked"}"><div class="art" data-tone="${i.tone}"><img src="art/${i.art}.webp" alt=""></div>
+			<div><h3>${i.name}</h3><p class="detail">${i.detail}</p><p class="price">${fmt(i.exp)} EXP</p>${action} ${extra}</div></div>`;
+	}).join("");
+
+	document.querySelectorAll("[data-equip]").forEach((b) => {
+		const key = b.dataset.equip;
+		const has = owned(key);
+		if (!has) state.equipped[key] = false;
+		b.disabled = !has;
+		b.setAttribute("aria-pressed", String(!!state.equipped[key]));
+		b.title = has ? "" : "Not unlocked yet";
+	});
+	$("buddy-scarf").hidden = !state.equipped.scarf;
+	$("buddy-spark").hidden = !state.equipped.victory;
+	$("frame").hidden = !state.equipped.frame;
+	document.querySelector("#buddy > img").src = state.equipped.scout ? "art/scout-otter.webp" : "art/buddy-fox-idle.webp";
+
+	$("trophies").innerHTML = TROPHIES.map((t) => {
+		const done = t.earned, pct = (t.current / t.target) * 100;
+		return `<article class="trophy ${done ? "" : t.current ? "progress" : "locked"}">
+			<div class="art"><img src="art/skill-${t.art}.webp" alt=""></div>
+			${done ? `<span class="state earned">✓ Earned ${t.earned}</span>` : `<span class="state lock">In progress</span>`}
+			<h3>${t.title}</h3><p>${t.criterion}</p>
+			${done ? "" : `<div class="bar"><span style="width:${pct}%"></span></div><div class="meta"><span>${t.current}${t.unit ?? ""} of ${t.target}${t.unit ?? ""}</span></div>`}
+		</article>`;
+	}).join("");
+	render.ran = true;
+}
+
+$("slider").addEventListener("input", (e) => { state.best = Number(e.target.value); render(); });
+$("reset").addEventListener("click", (e) => { e.preventDefault(); state = structuredClone(SAMPLE); $("slider").value = SAMPLE.best; render(); });
+document.querySelectorAll("[data-equip]").forEach((b) => b.addEventListener("click", () => {
+	const key = b.dataset.equip;
+	if (!owned(key)) return;
+	state.equipped[key] = !state.equipped[key];
+	render();
+}));
+render();
+</script>
+</body>
+</html>

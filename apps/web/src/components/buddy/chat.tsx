@@ -5,6 +5,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { ThinkingOrb } from "thinking-orbs";
 import { LoaderCircle, Mic, Square } from "lucide-react";
+import RewardedBuddy from "@/components/fork/rewarded-buddy";
 import { Markdown } from "@/components/markdown";
 import { ResourceList } from "@/components/resource-list";
 import type { ResourceCard } from "@/lib/resources";
@@ -22,7 +23,7 @@ import { resolveTheme, useTheme } from "@/lib/theme";
  * The buddy's picture. `live` gives it a slow breath and a soft fade each time its pose changes (./mood, styles/buddy.css);
  * `onPoke` makes it clickable, for a short reaction.
  */
-export function Mascot({ pose = "idle", className = "", animal, live = false, onPoke }: { pose?: Pose; className?: string; animal?: (typeof ANIMALS)[number]; live?: boolean; onPoke?: () => void }) {
+export function Mascot({ pose = "idle", className = "", animal, live = false, onPoke, dressed = false }: { pose?: Pose; className?: string; animal?: (typeof ANIMALS)[number]; live?: boolean; onPoke?: () => void; dressed?: boolean }) {
 	const mine = useMyBuddy();
 	const src = buddySrc(pose, animal ?? mine);
 	const poke = onPoke
@@ -39,6 +40,8 @@ export function Mascot({ pose = "idle", className = "", animal, live = false, on
 				},
 			}
 		: {};
+	// `dressed`: the student's own buddy wearing its Streak Rewards (components/fork/rewarded-buddy.tsx)
+	if (dressed && !animal) return <RewardedBuddy key={live ? src : undefined} pose={pose} animal={mine} className={`${live ? "buddy-live" : ""}${onPoke ? " buddy-poke" : ""} ${className}`} imgProps={poke} />;
 	// A new pose is a new picture: keyed by it, so it fades in rather than swapping in a blink
 	return <img key={live ? src : undefined} src={src} className={`fork-mascot${live ? " buddy-live" : ""}${onPoke ? " buddy-poke" : ""} ${className}`} alt="" width={144} height={144} decoding="async" {...poke} />;
 }

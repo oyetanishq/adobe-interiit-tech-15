@@ -16,6 +16,7 @@ docs/
 ├── memory/            how the buddy's long-term memory is kept, read and written
 ├── mcp/               Kibo as an MCP server for the student's own assistant
 ├── data-control/      admin edits to profiles, scores and courses, and the re-processing they trigger
+├── achievements/      streak rewards, the EXP shop and skill trophies: how they unlock, a showcase, the port plan
 ├── personalisation/   the mastery model, trade-offs, and the strategy report
 ├── research-report/   the research report and build blueprint (LaTeX)
 └── reference/         inputs from outside: the problem statement, a handoff sheet, a paper
@@ -99,6 +100,13 @@ docs/
 | File | What it is |
 | --- | --- |
 | [README.md](data-control/README.md) | **Built.** The guidelines' data control: admin view and edit of student profiles, scores and course data, an outbox filled by database triggers (so Adminer edits count too), the reprocessor, and how the buddy picks up each edit. Mermaid diagrams |
+
+## achievements/
+
+| File | What it is |
+| --- | --- |
+| [README.md](achievements/README.md) | **Built.** The achievements from the `Madhavan` branch (streak milestones, EXP, the shop, buddy cosmetics, skill trophies): how each is unlocked and used, what has to change for `main` (server-side wallet, shields in the streak, trophies from the Mastery view), in phases |
+| [showcase.html](achievements/showcase.html) | A sample student's collection: unlocked, locked and equipped, with a streak slider. Art in `art/` |
 
 ## personalisation/
 

@@ -17,7 +17,7 @@ from api.bank import bank, reload as reload_bank
 from api.engine import kb
 from api import engine, mcp_server, proactive, questions, reprocess, seed, shared_topics
 from api.interview import items as interview_items
-from api.routes import acads, admin, admin_courses, admin_data, auth, calendar, chat, checks, circle_calls, circles, dashboard, guidance, health, interview, learner_model, mastery, mcp_tokens, notifications, onboarding, opportunities, plan, playground, practice, profile, reviews, sessions, sets, studio, tracks
+from api.routes import acads, admin, admin_courses, admin_data, auth, calendar, chat, checks, circle_calls, circles, dashboard, guidance, health, interview, learner_model, mastery, mcp_tokens, notifications, onboarding, opportunities, plan, playground, practice, profile, reviews, rewards, sessions, sets, studio, tracks
 
 
 @asynccontextmanager
@@ -106,6 +106,7 @@ def create_app() -> FastAPI:
     app.include_router(tracks.router)
     app.include_router(guidance.router)
     app.include_router(reviews.router)
+    app.include_router(rewards.router)
     app.include_router(mcp_tokens.router)
     # A plain route, not a mount: a mount would redirect /mcp to /mcp/, and MCP clients POST to the exact URL
     app.router.routes.append(Route("/mcp", endpoint=mcp_server.gate, methods=["GET", "POST", "DELETE"]))
