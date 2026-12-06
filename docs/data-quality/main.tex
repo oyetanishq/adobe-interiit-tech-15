@@ -1,0 +1,284 @@
+% Kibo data quality report. Build: ./build.sh  ->  data/data_quality_report.pdf
+% Figures come from scripts/audit/figures.py (output: scripts/audit/output/figures.json); results that need documents
+% outside the repository are recorded in scripts/audit/recorded.json.
+\documentclass[10pt,a4paper]{article}
+
+\newcommand{\teamcode}{2259}
+
+% ---------------------------------------------------------------- fonts (as in the end-term report)
+\usepackage{fontspec}
+\setmainfont{lmroman10}[Extension=.otf,UprightFont=*-regular,BoldFont=*-bold,ItalicFont=*-italic,BoldItalicFont=*-bolditalic]
+\setmonofont{lmmono10}[Extension=.otf,UprightFont=*-regular,Scale=0.98]
+\usepackage[a4paper,left=18mm,right=18mm,top=24mm,bottom=22mm,headheight=12pt,headsep=6mm,footskip=10mm]{geometry}
+\usepackage{microtype}
+\usepackage[table]{xcolor}
+\usepackage{booktabs,tabularx,array,enumitem,titlesec,fancyhdr,ragged2e,longtable}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{adred}{HTML}{CF2A2F}
+\definecolor{pinkrow}{HTML}{FBEDEE}
+\definecolor{pinkline}{HTML}{E2B5B8}
+\definecolor{body}{HTML}{111111}
+\definecolor{muted}{HTML}{6B6B6B}
+\definecolor{rulec}{HTML}{BDBDBD}
+\definecolor{passc}{HTML}{1E6B35}
+\definecolor{partc}{HTML}{9A5B00}
+\definecolor{gapc}{HTML}{B3242A}
+\color{body}\emergencystretch=3em
+
+\hypersetup{pdftitle={Data quality report: Kibo knowledge base and student profiles},pdfauthor={Team \teamcode},pdfsubject={},pdfkeywords={}}
+
+% ---------------------------------------------------------------- headings
+\titleformat{\section}{\large\bfseries\color{adred}}{\thesection.}{0.5em}{}
+\titlespacing*{\section}{0pt}{4mm}{1.6mm}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{0.5em}{}
+\titlespacing*{\subsection}{0pt}{2.4mm}{1mm}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{1.2mm}
+\setlist{nosep,leftmargin=1.4em,topsep=0.6mm,itemsep=0.6mm}
+
+% ---------------------------------------------------------------- header and footer
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\itshape\color{muted}Personalised Learning Buddy for Students}
+\fancyhead[R]{\small\itshape\color{muted}Data quality report}
+\fancyfoot[L]{\small\itshape\color{muted}Team \teamcode}
+\fancyfoot[R]{\small\itshape\color{muted}Page \thepage}
+\renewcommand{\headrule}{\vspace{1mm}{\color{rulec}\hrule height 0.4pt}}
+\renewcommand{\footrule}{{\color{rulec}\hrule height 0.4pt}\vspace{1mm}}
+
+% ---------------------------------------------------------------- tables
+\arrayrulecolor{pinkline}
+\newcolumntype{Y}{>{\RaggedRight\arraybackslash}X}
+\newcolumntype{L}[1]{>{\RaggedRight\arraybackslash}p{#1}}
+\newcolumntype{R}[1]{>{\raggedleft\arraybackslash}p{#1}}
+\newcommand{\hd}[1]{{\color{white}\bfseries #1}}
+\newcommand{\hrow}{\rowcolor{adred}}
+\newcommand{\tablestyle}{\footnotesize\renewcommand{\arraystretch}{1.18}\setlength{\tabcolsep}{4pt}\rowcolors{2}{white}{pinkrow}}
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\pass}{{\color{passc}\bfseries Pass}}
+\newcommand{\prt}{{\color{partc}\bfseries Partial}}
+\newcommand{\gap}{{\color{gapc}\bfseries Gap}}
+\newcommand{\ra}{\ensuremath{\rightarrow}}
+
+\begin{document}
+
+{\LARGE\bfseries Data quality report: Kibo knowledge base and student profiles\par}
+\vspace{2mm}
+
+\textbf{Snapshot.} \code{data/knowledge\_base/} at SHA-256 \code{ba3df9d36844b32b\ldots} (78 files; hash over each file's path and bytes in path order), checked on 2026-12-06. Every figure that can be worked out from the repository is produced by \code{scripts/audit/figures.py} and written to \code{scripts/audit/output/figures.json}; results that need documents outside the repository (the institute's course structure and 2026-27 calendar, the grade scale the team confirmed, the 5 Dec link check and the review samples) are recorded in \code{scripts/audit/recorded.json}, which the script reads (commands in Appendix~C). The brief asks that data be accurate, complete for the chosen programmes, consistent across sources, current for the semester and traceable to its source; the report is organised by those five properties.
+
+\textbf{How to read the evidence.} Each figure is labelled with how it was obtained, strongest first: (1)~exact match against an official document; (2)~person-checked random sample, with a Wilson 95\% confidence interval; (3)~executable check run by code over every record; (4)~model-judged, used only as supporting evidence.
+
+% ================================================================= 1
+\section{Scorecard}
+\pass{} = meets the property with evidence; \prt{} = meets it with named gaps; \gap{} = does not yet meet it.
+
+{\tablestyle
+\setlength{\tabcolsep}{3pt}\begin{longtable}{L{22mm}L{28mm}L{28mm}L{27mm}L{26mm}L{28mm}}
+\hrow \hd{Data} & \hd{Accurate} & \hd{Complete} & \hd{Consistent} & \hd{Current} & \hd{Traceable}\\ \endhead
+Course catalogue (B.Tech Chemical, 8 semesters) & \pass{} --- 98/98 official rows matched, 0 field mismatches & \pass{} --- 94/94 rows have every required field; mode not recorded & \pass{} --- credits = L-T-P formula 94/94; slots 64/64 & \prt{} --- 2021-22 edition; 2025-26 edition identified, not migrated & \pass{} --- official course structure\\
+Academic calendar & \prt{} --- 2 of 3 published terms match exactly; 2026-odd does not & \pass{} --- 8 terms, 43 holidays & \pass{} --- 0 ordering or overlap errors & \gap{} --- 2026-27 onward projected from 2025-26 & \prt{} --- 2025-26 calendars recorded; the 2026-27 calendar used in \S2.1 is not yet recorded in \code{calendar.json}\\
+Rules (grades, credit limit, minors) & \pass{} --- grade scale is the institute's 10-point scale (confirmed 6 Dec); 7,291/7,291 profile grades on it & \prt{} --- grade scale, credit limit and minor rule recorded; NPTEL credit not recorded & \prt{} --- 75-credit limit vs 22 in the 2025-26 edition (different credit units) & \prt{} --- grade scale checked 6 Dec; credit limit marked as given by the team & \prt{} --- team confirmation recorded; ordinance clauses not yet recorded\\
+Course-to-topic map, electives, minors, timetable & \prt{} --- marked assumed / placeholder & \prt{} --- 47/78 (60.3\%) taught courses mapped to topics & \pass{} --- 0 errors on 21 startup checks & \prt{} --- placeholder lists & \prt{} --- status recorded per file\\
+Skill graph (341 topics, 1,480 modules, 228 prerequisites) & \pass{} --- prerequisites 28/29 correct in a person-checked sample; model controls 60/60 reversed edges rejected & \pass{} --- 341/341 (100.0\%) topics have modules & \pass{} --- 0 startup errors, no cycles & \pass{} --- built 4--6 Dec 2026; goals verified 6 Dec & \pass{} --- 308/308 (100.0\%) goal topics cite evidence\\
+Learning resources (3,005 rows) & \prt{} --- person-checked samples 32/36 and 37/39; new sample pending & \pass{} --- 326/341 (95.6\%) topics have a resource with a URL & \pass{} --- 3,005/3,005 resource rows resolve; 0 topic disagreements & \prt{} --- 2,606/2,759 linked rows reachable (5 Dec); 11 newer rows not yet checked & \pass{} --- 2,770/2,770 (100.0\%) URLs in \code{sources.csv}; 1,634/1,634 reused items openly licensed\\
+Question bank (4,150 items) & \prt{} --- MCQ keys 28/28 correct, written guides 18/19 correct in person-checked samples; 1 factual error found & \gap{} --- 144/341 (42.2\%) topics have $\geq$3 MCQs & \pass{} --- 4,150/4,150 pass structural checks; 0 duplicate ids or statements & \pass{} --- versioned by content hash & \prt{} --- 1,494 cite an open source with URL and licence; 462 cite a catalogued source, 215 of them link-only; 470 carry no source note\\
+Student profiles (212) & \pass{} --- 7,291/7,291 course records resolve & \gap{} --- goals and preferences on 20 of 212; two required edge cases unlabelled & \pass{} --- CGPA derived for all 212, none out of range & \pass{} --- seeded 4 Dec 2026 & \pass{} --- synthetic; the one identifier found (survey PDF author metadata) is cleared\\
+\end{longtable}}
+
+% ================================================================= 2
+\section{Accurate}
+\subsection{Exact match against official documents}
+\begin{itemize}
+\item \textbf{Course catalogue.} Every course in \emph{UG Course Structure for Chemical Engineering (2021-2022)} was matched to the seed by normalised title and semester: 98/98 official rows matched, 0 missing, 0 field mismatches (credits, L-T-P, semester, kind). The 98 official rows fall on 92 seed rows, so a few official rows repeat a seed course; which ones is to be recorded with the document (Section~7). The 2 seed rows without an official match are the two humanities-elective slots (\code{CH2-HU}, \code{CH3-HU}), which the official document lists as choices rather than courses.
+\item \textbf{Calendar.} 8/12 compared fields match. Both 2025-26 terms match the published calendars on teaching start and end, mid-semester and end-semester dates. The 2026-27 odd term does not: the published calendar gives teaching from 23~Jul, mid-semester 21--26~Sep and end-semester 12--25~Nov; the seed has 17~Jul, 2--8~Sep and 9--24~Nov (6, 19 and 3 days early), because 2026-27 was projected from 2025-26 before the new calendar was collected. That calendar is not yet named in \code{calendar.json}, whose status still says 2025-26 is the latest collected.
+\item \textbf{Grade scale.} The institute grades on a 10-point scale, confirmed by the team on 6 Dec: \emph{level~1} grades A*\,=\,10, A\,=\,10, A$-$\,=\,9, B\,=\,8; \emph{level~2} grades B$-$\,=\,7, C\,=\,6, C$-$\,=\,5; then D\,=\,4 (lowest pass) and F\,=\,0. S and X mark pass/fail courses and stay out of SGPA and CGPA. CGPA is the credit-weighted mean of grade points, between 0 and 10. \code{rules.json} carries exactly this scale and its two levels, and all 7,291 profile grades are on it. The ordinance clause is still to be recorded; an earlier comparison with a seven-grade table (with E, without A$-$, B$-$, C$-$) is withdrawn.
+\end{itemize}
+
+\subsection{Person-checked random samples}
+Samples were drawn with a fixed seed, stratified by domain and excluding rows reviewed in earlier rounds. A person checked each row against its source; \emph{cannot tell} is reported separately and left out of the rate. Results are recorded in \code{scripts/audit/recorded.json}; \code{figures.py} computes the rates and intervals.
+
+{\tablestyle
+\begin{tabularx}{\linewidth}{L{40mm}R{9mm}R{11mm}R{10mm}R{14mm}Y L{28mm}}
+\hrow \hd{Sample} & \hd{Rows} & \hd{Correct} & \hd{Wrong} & \hd{Cannot tell} & \hd{Rate on decidable rows} & \hd{Checked by}\\
+MCQ answer keys & 30 & 28 & 0 & 2 & 28/28 (100.0\%) [95\% CI 87.9--100.0\%] & person\\
+Prerequisite edges & 30 & 28 & 1 & 1 & 28/29 (96.6\%) [95\% CI 82.8--99.4\%] & person\\
+Written-answer marking guides & 20 & 18 & 1 & 1 & 18/19 (94.7\%) [95\% CI 75.4--99.1\%] & person\\
+Resource-to-topic mappings (new) & 40 & -- & -- & -- & pending & person review pending\\
+Resource mappings, source recheck (5 Dec) & 40 & 32 & 4 & 4 & 32/36 (88.9\%) [95\% CI 74.7--95.6\%] & person, publisher pages\\
+Resource mappings, earlier fresh (5 Dec) & 60 & 37 & 2 & 21 & 37/39 (94.9\%) [95\% CI 83.1--98.6\%] & person, publisher pages\\
+\end{tabularx}}
+
+\textbf{Errors found and their effect} (N = wrong, ? = cannot tell):
+\begin{itemize}
+\item \code{mcq-aiml-pytorch-framework-l3-02} (?): Ambiguous: Adam's extra state is small for a FashionMNIST model in 2\,GB; many would pick Adam. Key defensible, not one best answer.
+\item \code{mcq-cbf-accounting-role-and-financial-statements-l3-04} (?): Doubtful: a single IFRS set with a reconciliation does not give the US subsidiary a US GAAP-compliant report; D is arguable.
+\item Clustering \ra{} Latent variables and EM (?): Helpful but not required: GMM/EM can be learned without clustering first. Better as a soft order link.
+\item Python for the web and data projects \ra{} NumPy and scientific Python (N): Wrong source topic: NumPy needs Python basics, not web and data projects.
+\item \code{manual-aiml-neural-network-basics-l3-01} (?): Check 3 says $1.1\times10^5$ parameters is ``the same order'' as 10,000 samples; it is ten times more. Parameter counts themselves are right.
+\item \code{manual-chemical-chemical-process-industries-l3-01} (N): Factual error: SMR emits about 9--10\,kg CO$_2$ per kg H$_2$, not $\sim$0.9. The guide would mark a wrong answer as right; electrolysis powered by low-carbon electricity is the route that meets a 1\,kg limit (grid electrolysis on a fossil-heavy grid emits more than SMR).
+\end{itemize}
+
+\subsection{Executable checks}
+\begin{itemize}
+\item Every hands-on task ships with hidden tests and a rubric; the grader marks a submission against the exact item version (content hash) the student saw. SQL tasks were calibrated so the reference solution scores 100\%, a common mistake 30\% and an alternative correct solution 100\% (calibration recorded in \code{docs/assessment/question-bank.md}).
+\item Every MCQ has at least three options with distinct ids and texts, its key among the options, and an explanation; every written item has checks and three marked example answers: 4,150/4,150 items pass.
+\end{itemize}
+
+\subsection{Model-judged (supporting only)}
+A model judge (gpt-oss-120b) chose the direction of shuffled topic pairs: real edges agreed 131/144 (91.0\%) [95\% CI 85.2--94.6\%]; reversed controls rejected 60/60 (100.0\%) [95\% CI 94.0--100.0\%]; unrelated pairs rejected 52/60 (86.7\%) [95\% CI 75.8--93.1\%]. These are not human labels and are not used as the accuracy figure. A model-judged resource rerun (5 Dec) could fetch only 34 of 60 pages because publishers rate-limited requests; it is not reported as accuracy.
+
+% ================================================================= 3
+\section{Complete}
+\subsection{Fields the brief requires}
+{\tablestyle
+\begin{tabularx}{\linewidth}{L{46mm}L{52mm}Y}
+\hrow \hd{Required item} & \hd{Where} & \hd{Filled}\\
+Course code, title, credits, semester, type & \code{courses.csv} & 94/94 (100.0\%)\\
+Department & programme (catalogue); own field (open electives, minors) & 24/24 (100.0\%) for other-department courses\\
+Syllabus and learning objectives & \code{course\_topics.csv} \ra{} topic descriptions & 47/78 (60.3\%) taught courses\\
+Course prerequisites & \code{course\_links.json} & 27 courses, 35 links (assumed)\\
+Skills & \code{course\_topics.csv} \ra{} \code{topics.csv} \ra{} \code{skills.csv} & as syllabus\\
+Mode (offline / online) & --- & not recorded: catalogue courses are on campus; online material appears as resources\\
+Credit limit per semester & \code{rules.json} & recorded (clause pending)\\
+CGPA rule for minors & \code{api/pathways.py} & recorded: 8.0 for every minor\\
+Credit through NPTEL / SWAYAM & --- & not recorded\\
+Learning resources & \code{domains/*/resources.csv} & 3,005 rows, 2,770 with a URL\\
+Exercises and assessments & \code{questions/*.jsonl} & 4,150 items + 101 interview items\\
+\end{tabularx}}
+
+\subsection{Topic coverage}
+{\tablestyle
+\begin{tabularx}{\linewidth}{L{17mm}R{12mm}*{5}{>{\raggedleft\arraybackslash}X}}
+\hrow \hd{Domain} & \hd{Topics} & \hd{With modules} & \hd{With URL resource} & \hd{$\geq$3 MCQs} & \hd{Written or hands-on} & \hd{Fully checkable}\\
+aiml & 82 & 82/82 (100.0\%) & 82/82 (100.0\%) & 82/82 (100.0\%) & 82/82 (100.0\%) & 82/82 (100.0\%)\\
+cbf & 79 & 79/79 (100.0\%) & 79/79 (100.0\%) & 20/79 (25.3\%) & 20/79 (25.3\%) & 20/79 (25.3\%)\\
+chemical & 99 & 99/99 (100.0\%) & 85/99 (85.9\%) & 20/99 (20.2\%) & 22/99 (22.2\%) & 20/99 (20.2\%)\\
+core & 2 & 2/2 (100.0\%) & 2/2 (100.0\%) & 2/2 (100.0\%) & 2/2 (100.0\%) & 2/2 (100.0\%)\\
+sde & 79 & 79/79 (100.0\%) & 78/79 (98.7\%) & 20/79 (25.3\%) & 27/79 (34.2\%) & 20/79 (25.3\%)\\
+\textbf{all} & \textbf{341} & \textbf{341/341 (100.0\%)} & \textbf{326/341 (95.6\%)} & \textbf{144/341 (42.2\%)} & \textbf{153/341 (44.9\%)} & \textbf{144/341 (42.2\%)}\\
+\end{tabularx}}
+
+\emph{Fully checkable} means the topic can reach mastery on Kibo's own checks ($\geq$3 MCQs and a written or hands-on item). AI/ML is fully covered; SDE, Chemical and CBF have deep banks for 20 topics each. On the other topics the buddy shows mastery as unknown rather than guessing, and the plan still schedules their modules.
+
+\subsection{Goal coverage}
+{\tablestyle
+\begin{tabularx}{\linewidth}{L{17mm}YR{16mm}R{26mm}R{22mm}}
+\hrow \hd{Domain} & \hd{Goal} & \hd{MUST topics} & \hd{with URL resource} & \hd{with $\geq$3 MCQs}\\
+aiml & Data scientist & 8 & 8 & 8\\
+aiml & Applied ML engineer & 6 & 6 & 6\\
+aiml & GenAI and LLM application engineer & 4 & 4 & 4\\
+aiml & Computer vision engineer & 5 & 5 & 5\\
+aiml & AI/ML research preparation & 3 & 3 & 3\\
+sde & Backend developer & 5 & 5 & 2\\
+sde & Full-stack web developer & 7 & 7 & 2\\
+sde & DSA and coding interview prep & 10 & 10 & 3\\
+sde & Systems and OS engineer & 8 & 8 & 3\\
+sde & Defensive security foundations & 4 & 4 & 3\\
+chemical & Chemical engineering core / GATE CH & 13 & 12 & 0\\
+chemical & Process design engineer & 6 & 3 & 1\\
+chemical & Reaction engineer & 7 & 7 & 1\\
+cbf & Management consulting & 4 & 4 & 1\\
+cbf & Corporate finance analyst & 8 & 8 & 5\\
+cbf & Investment and markets analyst & 8 & 8 & 1\\
+cbf & FP\&A and management accounting & 7 & 7 & 1\\
+cbf & Marketing and growth & 8 & 8 & 2\\
+\textbf{all} & & \textbf{121} & \textbf{117} & \textbf{51}\\
+\end{tabularx}}
+
+Overall 117/121 MUST topics have a linked resource and 51/121 can be checked with at least three MCQs.
+
+% ================================================================= 4
+\section{Consistent}
+\begin{itemize}
+\item \textbf{Startup validation.} The API loads the knowledge base and refuses to start on any of 21 error types ({\small BAD\_\allowbreak{}ALIAS, BAD\_\allowbreak{}CALENDAR, BAD\_\allowbreak{}COURSE\_\allowbreak{}KIND, BAD\_\allowbreak{}ELECTIVE, BAD\_\allowbreak{}GOALS, BAD\_\allowbreak{}HOLIDAY, BAD\_\allowbreak{}LEVEL, BAD\_\allowbreak{}MINOR\_\allowbreak{}COURSE, BAD\_\allowbreak{}MINUTES, BAD\_\allowbreak{}NECESSITY, BAD\_\allowbreak{}SOURCE\_\allowbreak{}DATE, BAD\_\allowbreak{}TRACKS, COURSE\_\allowbreak{}CYCLE, DUPLICATE\_\allowbreak{}ID, IMPORTANCE\_\allowbreak{}MISMATCH, NO\_\allowbreak{}SEED, PREREQ\_\allowbreak{}CYCLE, UNKNOWN\_\allowbreak{}COURSE, UNKNOWN\_\allowbreak{}MODULE, UNKNOWN\_\allowbreak{}SKILL, UNKNOWN\_\allowbreak{}TOPIC}). Result: 0 errors (\code{load\_kb}, run by \code{figures.py}).
+\item \textbf{Catalogue.} 94/94 credit values equal the L-T-P weighting (3L + 2T + 1P); 64/64 elective options name a real slot (36 in \code{courses.csv}, 28 in \code{open\_electives.json}); 35/35 course prerequisites resolve (4 of them to open electives) and the graph is acyclic.
+\item \textbf{Calendar.} 8 terms, dates in order within each term, no overlaps, 43 holidays all inside the calendar years.
+\item \textbf{Question bank.} 0 duplicate ids, 0 exact duplicate statements, 0 near-duplicate MCQ pairs (word overlap $\geq$0.8 within a topic); every item names a topic that exists.
+\item \textbf{Profiles.} 7,291/7,291 course records name a real course (278 of them an open elective); every grade is on the institute scale; CGPA (credit-weighted, 0--10) is in range for all 212 students.
+\item \textbf{Known inconsistency.} The 2025-26 course structure caps a semester at 22 credits on a different credit scale; the seed uses the 2021-22 scale (9-credit courses) with a 75-credit cap. Both are internally consistent; migrating to the 2025-26 edition is listed in Section~7.
+\end{itemize}
+
+% ================================================================= 5
+\section{Current}
+{\tablestyle
+\begin{tabularx}{0.78\linewidth}{L{52mm}Y}
+\hrow \hd{File} & \hd{Status recorded in the file}\\
+\code{calendar.json} & assumed for 2026-27 to 2028-29\\
+\code{course\_links.json} & assumed\\
+\code{minors.json} & placeholder\\
+\code{open\_electives.json} & placeholder\\
+\code{opportunities.json} & seed catalogue\\
+\code{rules.json} & institute (grade scale confirmed, checked 2026-12-06; credit-limit clause pending)\\
+\code{studio.json} & placeholder\\
+\code{timetable.json} & placeholder\\
+\code{guidance/goals.json} & curated (checked 2026-12-06)\\
+\code{course\_topics.csv} & rows: assumed 106\\
+\code{courses.csv} & verified against the 2021-22 structure\\
+\code{domains/aiml/goals.json} & verified (2026-12-06)\\
+\code{domains/sde/goals.json} & verified (2026-12-06)\\
+\code{domains/chemical/goals.json} & verified (2026-12-06)\\
+\code{domains/cbf/goals.json} & verified (2026-12-06)\\
+\end{tabularx}}
+
+The buddy reads each file's status: it never states an assumed or placeholder rule as fact, and an eligibility check that depends on one returns unknown with the reason.
+
+\textbf{Link health} (checked 5 Dec 2026 with internet access; not rerun for this edition). 2,104 distinct URLs, 2,994 resource rows: 2,451 OK, 155 redirected, 2 dead, 86 timed out, 65 unverified, 235 without a URL (mostly books, cited as references). All timeouts are one host (\code{dwsim.org}), which blocks automated requests. The resource files have since grown to 3,005 rows (2,770 with a URL, 2,113 distinct URLs), so 11 rows with a URL have not been link-checked yet.
+
+% ================================================================= 6
+\section{Traceable}
+{\tablestyle
+\begin{tabularx}{\linewidth}{YL{62mm}}
+\hrow \hd{What} & \hd{Traced}\\
+\code{sources.csv} rows with a URL & 7,729/7,797 (99.1\%)\\
+\code{sources.csv} rows with a licence & 7,797/7,797 (100.0\%)\\
+Resource URLs listed in \code{sources.csv} & 2,770/2,770 (100.0\%)\\
+Resources without a URL listed in \code{sources.csv} & 235/235 (100.0\%) (198 as bibliographic references)\\
+Goal topics citing an evidence URL & 308/308 (100.0\%)\\
+Reused content under an open licence & 1,634/1,634 (100.0\%) (including one GODL-India dataset)\\
+Questions citing an open source with URL and licence & 1,494/4,150 (36.0\%)\\
+\end{tabularx}}
+
+\textbf{Question origin.} Of the 4,150 items:
+\begin{itemize}
+\item \textbf{1,494} are derived from cited open material and carry its URL and licence, with line ranges and content hashes.
+\item \textbf{462} (CBF and Chemical) are derived from a local copy of a catalogued source: each records the file, line range and content hash, and its unit id resolves in \code{sources.csv} (462/462), but the item itself carries neither URL nor licence. Through \code{sources.csv}, 247 trace to material reusable under documented terms (CC BY-NC-SA 4.0 or 3.0 US, CC BY 4.0) and \textbf{215 to link-only sources}: 150 lecture videos whose licence is unverified, 33 CC BY-NC-SA pages recorded as link only and 32 OpenCFD pages under the publisher's copyright.
+\item \textbf{1,724} are original items written from the topic description; they reproduce no third-party text, so they need no licence.
+\item \textbf{470} carry no source note.
+\end{itemize}
+
+% ================================================================= 7
+\section{Gaps, fixes and effect on the buddy}
+{\tablestyle
+\begin{longtable}{L{56mm}L{52mm}L{60mm}}
+\hrow \hd{Gap} & \hd{Effect on the buddy today} & \hd{Fix}\\ \endhead
+2026-27 odd-term dates differ from the published calendar, which is not recorded as a source & Exam pause and semester pacing use dates up to 19 days early & Commit the 2026-27 calendar, name it in \code{calendar.json}, replace the 2026-odd term and re-project later terms from 2026-27\\
+Marking guide accepts a wrong figure (SMR CO$_2$) & A wrong written answer could earn a point & Correct the check to $\sim$9--10\,kg CO$_2$/kg H$_2$ and the expected route to electrolysis on low-carbon power\\
+One prerequisite edge has the wrong source topic & NumPy waits for an unneeded topic & Point the edge at Python basics\\
+215 questions derive from link-only sources & Reuse is not cleared for those items & Confirm the licences or rewrite the items from openly licensed material\\
+462 questions carry no URL or licence of their own & Traceable only through \code{sources.csv} & Copy URL and licence from \code{sources.csv} in the question generator (raises those items' versions)\\
+470 questions carry no source note & Origin cannot be shown & Mark them original or cite their source\\
+Topics without $\geq$3 MCQs (SDE, Chemical, CBF) & Mastery shown as unknown on those topics & Extend the banks to every MUST topic first\\
+Goals and preferences on 20 of 212 profiles; no goal-change or interest-conflict profiles & Profile set does not show the brief's edge cases & Add goals, time and preferences to all profiles; label goal-change and conflict cases\\
+Electives, minors, timetable are placeholders & Clash and eligibility checks return unknown & Replace with the institute's lists\\
+11 resource rows added after the 5 Dec link check & Their links are unchecked & Rerun the link check with internet access\\
+Official documents are not in the repository & The exact-match results in \S2.1 cannot be rerun & Commit the course structure, ordinances and calendars; record which official rows repeat a seed course and the grade-scale and credit-limit clauses\\
+Mode and NPTEL credit not recorded & Buddy cannot answer online-credit questions & Add the fields from the ordinances\\
+\end{longtable}}
+
+% ================================================================= appendices
+\section*{Appendix A. Earlier rounds and fixes}
+The 5 Dec audit made 18 resource fixes (2 marketing links replaced with publisher sections, 5 mappings removed, 10 book mappings marked no open URL, 1 lecture linked); its log is not yet in the repository.
+
+Fixed for this edition: the survey PDF's author and keyword metadata are cleared (\code{data/survey\_summary.pdf}; every PDF under \code{data/} now has an empty author); all figures were regenerated from the current data by \code{scripts/audit/figures.py}, so they reflect the current \code{sources.csv} (7,797 rows) and the four domain goal files (verified 6 Dec); the question-origin breakdown now separates items that cite a local copy of a catalogued source from items with no source note; the review samples are labelled as person-checked; calendar traceability is graded Partial until the 2026-27 calendar is recorded; the grade scale is recorded as the institute's 10-point scale with levels 1 and 2, as the team confirmed, and the rules row is graded on it.
+
+\section*{Appendix B. Review samples}
+The results of the six samples, with who checked them, are in \code{scripts/audit/recorded.json} (\code{review\_samples}). When the new resource-to-topic sample is reviewed, fill its counts there and re-run \code{figures.py}; the rates and intervals in Section~2.2 come from that file.
+
+\section*{Appendix C. Commands}
+\begin{verbatim}
+apps/api/.venv/bin/python scripts/audit/figures.py   # writes scripts/audit/output/figures.json
+docs/data-quality/build.sh                           # builds data/data_quality_report.pdf
+\end{verbatim}
+
+\end{document}

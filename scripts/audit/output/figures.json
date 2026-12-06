@@ -1,0 +1,493 @@
+{
+  "snapshot": {
+    "files": 78,
+    "sha256": "ba3df9d36844b32b33d6ac3c8fd16235a4adea6fa7f438011ea4620a481c0567"
+  },
+  "startup": {
+    "error_codes": [
+      "BAD_ALIAS",
+      "BAD_CALENDAR",
+      "BAD_COURSE_KIND",
+      "BAD_ELECTIVE",
+      "BAD_GOALS",
+      "BAD_HOLIDAY",
+      "BAD_LEVEL",
+      "BAD_MINOR_COURSE",
+      "BAD_MINUTES",
+      "BAD_NECESSITY",
+      "BAD_SOURCE_DATE",
+      "BAD_TRACKS",
+      "COURSE_CYCLE",
+      "DUPLICATE_ID",
+      "IMPORTANCE_MISMATCH",
+      "NO_SEED",
+      "PREREQ_CYCLE",
+      "UNKNOWN_COURSE",
+      "UNKNOWN_MODULE",
+      "UNKNOWN_SKILL",
+      "UNKNOWN_TOPIC"
+    ],
+    "result": "loaded, 0 errors"
+  },
+  "catalogue": {
+    "rows": 94,
+    "ltp_formula_ok": 94,
+    "slot_references": 64,
+    "slot_references_ok": 64,
+    "course_prerequisites": {
+      "courses": 27,
+      "edges": 35,
+      "resolve": 35
+    },
+    "course_topics": {
+      "rows": 106,
+      "status": {
+        "assumed": 106
+      },
+      "taught_courses": 78,
+      "mapped": 47
+    },
+    "other_department_courses": 24,
+    "with_department": 24
+  },
+  "calendar": {
+    "terms": 8,
+    "holidays": 43,
+    "order_errors": 0,
+    "overlaps": 0,
+    "holidays_inside_calendar_years": 43,
+    "status_mentions_2026_27_source": false,
+    "latest_collected": "2025-26",
+    "2026_odd_vs_published_days_early": {
+      "teaching_start": 6,
+      "midsem_start": 19,
+      "midsem_end": 18,
+      "endsem_start": 3,
+      "endsem_end": 1
+    }
+  },
+  "skill_graph": {
+    "topics": 341,
+    "modules": 1480,
+    "prerequisites": 228,
+    "topics_with_modules": 341,
+    "goal_topic_entries": 308,
+    "goal_topics_citing_url": 308,
+    "goals_status": {
+      "aiml": "verified, 2026-12-06",
+      "sde": "verified, 2026-12-06",
+      "chemical": "verified, 2026-12-06",
+      "cbf": "verified, 2026-12-06"
+    }
+  },
+  "resources": {
+    "rows": 3005,
+    "with_url": 2770,
+    "without_url": 235,
+    "distinct_urls": 2113,
+    "urls_in_sources_csv": 2770,
+    "without_url_in_sources_csv": 235,
+    "module_resolves": 3005,
+    "topic_disagrees_with_module": 0
+  },
+  "questions": {
+    "items": 4150,
+    "kinds": {
+      "practical": 751,
+      "written": 679,
+      "mcq": 2720
+    },
+    "interview_items": 101,
+    "duplicate_ids": 0,
+    "duplicate_statements": 0,
+    "unknown_topic": 0,
+    "well_formed": 4150,
+    "near_duplicate_mcq_pairs": 0,
+    "origin": {
+      "no_source_note": 470,
+      "original": 1724,
+      "open_source_url_and_licence": 1494,
+      "local_copy_of_catalogued_source": 462
+    },
+    "local_copy_reuse_status": {
+      "Reuse under documented terms": 247,
+      "Link only": 215
+    },
+    "local_copy_licences": {
+      "CC BY-NC-SA 4.0": 245,
+      "Video-specific licence unverified": 150,
+      "OpenCFD website copyright restrictions": 32,
+      "CC BY-NC-SA 3.0 US": 19,
+      "CC BY 4.0": 16
+    }
+  },
+  "topic_coverage": {
+    "aiml": {
+      "topics": 82,
+      "with_url_resource": 82,
+      "three_mcq": 82,
+      "written_or_hands_on": 82,
+      "fully_checkable": 82
+    },
+    "cbf": {
+      "topics": 79,
+      "with_url_resource": 79,
+      "three_mcq": 20,
+      "written_or_hands_on": 20,
+      "fully_checkable": 20
+    },
+    "chemical": {
+      "topics": 99,
+      "with_url_resource": 85,
+      "three_mcq": 20,
+      "written_or_hands_on": 22,
+      "fully_checkable": 20
+    },
+    "core": {
+      "topics": 2,
+      "with_url_resource": 2,
+      "three_mcq": 2,
+      "written_or_hands_on": 2,
+      "fully_checkable": 2
+    },
+    "sde": {
+      "topics": 79,
+      "with_url_resource": 78,
+      "three_mcq": 20,
+      "written_or_hands_on": 27,
+      "fully_checkable": 20
+    },
+    "all": {
+      "topics": 341,
+      "with_url_resource": 326,
+      "three_mcq": 144,
+      "written_or_hands_on": 153,
+      "fully_checkable": 144
+    }
+  },
+  "goal_coverage": [
+    {
+      "domain": "aiml",
+      "goal": "Data scientist",
+      "must": 8,
+      "with_url_resource": 8,
+      "three_mcq": 8
+    },
+    {
+      "domain": "aiml",
+      "goal": "Applied ML engineer",
+      "must": 6,
+      "with_url_resource": 6,
+      "three_mcq": 6
+    },
+    {
+      "domain": "aiml",
+      "goal": "GenAI and LLM application engineer",
+      "must": 4,
+      "with_url_resource": 4,
+      "three_mcq": 4
+    },
+    {
+      "domain": "aiml",
+      "goal": "Computer vision engineer",
+      "must": 5,
+      "with_url_resource": 5,
+      "three_mcq": 5
+    },
+    {
+      "domain": "aiml",
+      "goal": "AI/ML research preparation",
+      "must": 3,
+      "with_url_resource": 3,
+      "three_mcq": 3
+    },
+    {
+      "domain": "sde",
+      "goal": "Backend developer",
+      "must": 5,
+      "with_url_resource": 5,
+      "three_mcq": 2
+    },
+    {
+      "domain": "sde",
+      "goal": "Full-stack web developer",
+      "must": 7,
+      "with_url_resource": 7,
+      "three_mcq": 2
+    },
+    {
+      "domain": "sde",
+      "goal": "DSA and coding interview prep",
+      "must": 10,
+      "with_url_resource": 10,
+      "three_mcq": 3
+    },
+    {
+      "domain": "sde",
+      "goal": "Systems and OS engineer",
+      "must": 8,
+      "with_url_resource": 8,
+      "three_mcq": 3
+    },
+    {
+      "domain": "sde",
+      "goal": "Defensive security foundations",
+      "must": 4,
+      "with_url_resource": 4,
+      "three_mcq": 3
+    },
+    {
+      "domain": "chemical",
+      "goal": "Chemical engineering core / GATE CH",
+      "must": 13,
+      "with_url_resource": 12,
+      "three_mcq": 0
+    },
+    {
+      "domain": "chemical",
+      "goal": "Process design engineer",
+      "must": 6,
+      "with_url_resource": 3,
+      "three_mcq": 1
+    },
+    {
+      "domain": "chemical",
+      "goal": "Reaction engineer",
+      "must": 7,
+      "with_url_resource": 7,
+      "three_mcq": 1
+    },
+    {
+      "domain": "cbf",
+      "goal": "Management consulting",
+      "must": 4,
+      "with_url_resource": 4,
+      "three_mcq": 1
+    },
+    {
+      "domain": "cbf",
+      "goal": "Corporate finance analyst",
+      "must": 8,
+      "with_url_resource": 8,
+      "three_mcq": 5
+    },
+    {
+      "domain": "cbf",
+      "goal": "Investment and markets analyst",
+      "must": 8,
+      "with_url_resource": 8,
+      "three_mcq": 1
+    },
+    {
+      "domain": "cbf",
+      "goal": "FP&A and management accounting",
+      "must": 7,
+      "with_url_resource": 7,
+      "three_mcq": 1
+    },
+    {
+      "domain": "cbf",
+      "goal": "Marketing and growth",
+      "must": 8,
+      "with_url_resource": 8,
+      "three_mcq": 2
+    }
+  ],
+  "goal_must_totals": {
+    "must": 121,
+    "with_url_resource": 117,
+    "three_mcq": 51
+  },
+  "sources_csv": {
+    "rows": 7797,
+    "with_url": 7729,
+    "with_licence": 7797,
+    "reuse_status": {
+      "Link only": 6077,
+      "Bibliographic reference": 68,
+      "Reuse under documented terms": 1634,
+      "Own work": 18
+    },
+    "reused_rows": 1634,
+    "reused_licences": {
+      "CC BY-NC-SA 4.0": 547,
+      "CC BY-NC-SA 4.0 (main problem set)": 347,
+      "Apache-2.0": 281,
+      "MIT": 124,
+      "CC BY 4.0 (marked documentation); Apache-2.0 (marked code samples)": 79,
+      "CC BY-NC-SA 3.0 US": 47,
+      "CC BY-NC-SA 4.0 (main problem statement)": 40,
+      "MIT (publisher-linked repository)": 38,
+      "CC BY 4.0": 37,
+      "GPL-3.0-or-later (pycse package)": 31,
+      "BSD-3-Clause": 20,
+      "CC0-1.0": 18,
+      "BSD-2-Clause": 10,
+      "CC BY-NC-SA 3.0": 4,
+      "CC BY-SA 4.0 (text); modified MIT (code)": 2,
+      "CC BY-SA 3.0 (statistics textbook)": 1,
+      "GPL-3.0-or-later": 1,
+      "CC BY 2.0": 1,
+      "CC BY-SA 4.0 (incident description only)": 1,
+      "GODL-India (released dataset)": 1,
+      "CC BY 4.0 (original article material)": 1,
+      "CC BY 2.5 CA": 1,
+      "CC BY-SA 4.0": 1,
+      "CC BY-NC-SA 4.0 (original curriculum)": 1
+    }
+  },
+  "profiles": {
+    "students": 212,
+    "course_records": 7291,
+    "records_resolve": 7291,
+    "graded_on_seed_scale": 7291,
+    "seed_grades": 9,
+    "scale_matches_confirmed": true,
+    "levels_match_confirmed": true,
+    "grade_scale_status": "VERIFIED, can_assert=False (unknown validity)",
+    "cgpa_students": 212,
+    "cgpa_in_range": 212,
+    "with_goals_and_preferences": 20
+  },
+  "pdf_authors": {
+    "data_quality_report.pdf": {
+      "author": "Team 2259",
+      "xmp_creator": false
+    },
+    "schema.pdf": {
+      "author": "",
+      "xmp_creator": false
+    },
+    "survey_summary.pdf": {
+      "author": "",
+      "xmp_creator": false
+    }
+  },
+  "statuses": {
+    "calendar.json": "ASSUMED for 2026-27 to 2028-29",
+    "course_links.json": "assumed",
+    "minors.json": "PLACEHOLDER",
+    "open_electives.json": "PLACEHOLDER",
+    "opportunities.json": "Seed catalogue (2 Dec 2026)",
+    "rules.json": "Institute rules",
+    "studio.json": "PLACEHOLDER",
+    "timetable.json": "PLACEHOLDER",
+    "guidance/goals.json": "CURATED",
+    "domains/aiml/goals.json": "verified",
+    "domains/sde/goals.json": "verified",
+    "domains/chemical/goals.json": "verified",
+    "domains/cbf/goals.json": "verified"
+  },
+  "review_samples": [
+    {
+      "sample": "MCQ answer keys",
+      "rows": 30,
+      "correct": 28,
+      "wrong": 0,
+      "cannot_tell": 2,
+      "checked_by": "person",
+      "decidable": 28,
+      "rate": 100.0,
+      "ci95": [
+        87.9,
+        100.0
+      ]
+    },
+    {
+      "sample": "Prerequisite edges",
+      "rows": 30,
+      "correct": 28,
+      "wrong": 1,
+      "cannot_tell": 1,
+      "checked_by": "person",
+      "decidable": 29,
+      "rate": 96.6,
+      "ci95": [
+        82.8,
+        99.4
+      ]
+    },
+    {
+      "sample": "Written-answer marking guides",
+      "rows": 20,
+      "correct": 18,
+      "wrong": 1,
+      "cannot_tell": 1,
+      "checked_by": "person",
+      "decidable": 19,
+      "rate": 94.7,
+      "ci95": [
+        75.4,
+        99.1
+      ]
+    },
+    {
+      "sample": "Resource-to-topic mappings (new)",
+      "rows": 40,
+      "correct": 0,
+      "wrong": 0,
+      "cannot_tell": 0,
+      "checked_by": "pending",
+      "decidable": 0,
+      "rate": null,
+      "ci95": null
+    },
+    {
+      "sample": "Resource mappings, source recheck (5 Dec)",
+      "rows": 40,
+      "correct": 32,
+      "wrong": 4,
+      "cannot_tell": 4,
+      "checked_by": "person, publisher pages",
+      "decidable": 36,
+      "rate": 88.9,
+      "ci95": [
+        74.7,
+        95.6
+      ]
+    },
+    {
+      "sample": "Resource mappings, earlier fresh (5 Dec)",
+      "rows": 60,
+      "correct": 37,
+      "wrong": 2,
+      "cannot_tell": 21,
+      "checked_by": "person, publisher pages",
+      "decidable": 39,
+      "rate": 94.9,
+      "ci95": [
+        83.1,
+        98.6
+      ]
+    }
+  ],
+  "model_judge": {
+    "real_edges": {
+      "k": 131,
+      "n": 144,
+      "rate": 91.0,
+      "ci95": [
+        85.2,
+        94.6
+      ]
+    },
+    "reversed_controls_rejected": {
+      "k": 60,
+      "n": 60,
+      "rate": 100.0,
+      "ci95": [
+        94.0,
+        100.0
+      ]
+    },
+    "unrelated_rejected": {
+      "k": 52,
+      "n": 60,
+      "rate": 86.7,
+      "ci95": [
+        75.8,
+        93.1
+      ]
+    }
+  }
+}

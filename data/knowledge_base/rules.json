@@ -1,10 +1,12 @@
 {
-	"status": "Institute rules. The grade scale is not in the documents collected so far (the two calendars and the course structure): the one below is assumed and must be checked. The credit limit is a fixed 75 credits a semester with no minimum, as the project team gave it; record the clause it comes from.",
+	"status": "Institute rules. The grade scale below is the institute's, confirmed by the project team on 2026-12-06. The credit limit is a fixed 75 credits a semester with no minimum, as the project team gave it; record the clause it comes from.",
 	"grades": {
-		"status": "assumed: a 10-point scale with S and X for courses marked pass or fail. Not checked against the institute's rules.",
+		"status": "Institute grade scale, a 10-point scale. Level 1 grades are A*, A, A- and B; level 2 grades are B-, C and C-; D is the lowest pass and F a fail. S and X mark courses graded pass or fail, which stay out of SGPA and CGPA. CGPA is the credit-weighted mean of grade points, from 0 to 10.",
 		"points": { "A*": 10, "A": 10, "A-": 9, "B": 8, "B-": 7, "C": 6, "C-": 5, "D": 4, "F": 0 },
+		"levels": { "1": ["A*", "A", "A-", "B"], "2": ["B-", "C", "C-"] },
 		"pass_fail": { "S": true, "X": false },
-		"source": null
+		"source": "Confirmed by the project team, 2026-12-06",
+		"checked": "2026-12-06"
 	},
 	"programmes": {
 		"btech_chemical": {

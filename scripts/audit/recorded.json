@@ -1,0 +1,52 @@
+{
+  "note": "Results whose inputs are not in this repository: comparisons with the institute's documents, the 5 Dec link check and the person-checked review samples. figures.py reads them as recorded, computes the intervals and compares the calendar; everything else it recomputes from data/.",
+  "official_catalogue": {
+    "document": "UG Course Structure for Chemical Engineering (2021-2022)",
+    "official_rows": 98,
+    "matched": 98,
+    "missing": 0,
+    "field_mismatches": 0,
+    "seed_rows_matched": 92,
+    "seed_rows_without_match": ["CH2-HU", "CH3-HU"],
+    "note": "Matched by normalised title and semester. 98 official rows fall on 92 seed rows, so some official rows repeat a seed course; record which ones when the document is committed."
+  },
+  "official_calendar": {
+    "document": "Academic calendar 2026-27, odd semester (published; not yet recorded in calendar.json)",
+    "term_id": "2026-odd",
+    "teaching_start": "2026-07-23",
+    "midsem": ["2026-09-21", "2026-09-26"],
+    "endsem": ["2026-11-12", "2026-11-25"]
+  },
+  "grade_scale": {
+    "source": "Confirmed by the project team, 2026-12-06 (the institute's scale; ordinance clause not yet recorded)",
+    "points": {"A*": 10, "A": 10, "A-": 9, "B": 8, "B-": 7, "C": 6, "C-": 5, "D": 4, "F": 0},
+    "levels": {"1": ["A*", "A", "A-", "B"], "2": ["B-", "C", "C-"]},
+    "cgpa_range": [0, 10],
+    "note": "Replaces the earlier comparison with an ordinance table (A*, A, B, C, D, E, F), which is withdrawn."
+  },
+  "link_check_2026_12_05": {
+    "distinct_urls": 2104,
+    "resource_rows": 2994,
+    "ok": 2451,
+    "redirected": 155,
+    "dead": 2,
+    "timed_out": 86,
+    "timed_out_host": "dwsim.org",
+    "unverified": 65,
+    "without_url": 235
+  },
+  "model_judge_prerequisites": {
+    "model": "gpt-oss-120b",
+    "real_edges": [131, 144],
+    "reversed_controls_rejected": [60, 60],
+    "unrelated_rejected": [52, 60]
+  },
+  "review_samples": [
+    {"sample": "MCQ answer keys", "rows": 30, "correct": 28, "wrong": 0, "cannot_tell": 2, "checked_by": "person"},
+    {"sample": "Prerequisite edges", "rows": 30, "correct": 28, "wrong": 1, "cannot_tell": 1, "checked_by": "person"},
+    {"sample": "Written-answer marking guides", "rows": 20, "correct": 18, "wrong": 1, "cannot_tell": 1, "checked_by": "person"},
+    {"sample": "Resource-to-topic mappings (new)", "rows": 40, "correct": 0, "wrong": 0, "cannot_tell": 0, "checked_by": "pending"},
+    {"sample": "Resource mappings, source recheck (5 Dec)", "rows": 40, "correct": 32, "wrong": 4, "cannot_tell": 4, "checked_by": "person, publisher pages"},
+    {"sample": "Resource mappings, earlier fresh (5 Dec)", "rows": 60, "correct": 37, "wrong": 2, "cannot_tell": 21, "checked_by": "person, publisher pages"}
+  ]
+}
