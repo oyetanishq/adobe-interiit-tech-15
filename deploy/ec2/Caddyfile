@@ -2,7 +2,8 @@
 # Let's Encrypt certificates itself, and sends http:// on to https://. Both names must already point at the VM's
 # Elastic IP (DNS A records) when it starts, or the certificate requests fail and are retried later.
 #
-#   https://{$APP_DOMAIN}       /api/* to the api (http, the circles websocket, streamed chat), the rest to web
+#   https://{$APP_DOMAIN}       /api/* and /mcp to the api (http, the circles websocket, streamed chat, the MCP
+#                               endpoint for a student's assistant, docs/mcp/README.md), the rest to web
 #   https://{$LIVEKIT_DOMAIN}   LiveKit's signalling websocket. Call media skips Caddy: 7881/tcp and 7882/udp
 #                               go straight to the livekit container.
 
@@ -11,6 +12,13 @@
 	handle /api/* {
 		reverse_proxy api:8080 {
 			# Chat replies stream as they are written: pass every chunk on at once
+			flush_interval -1
+		}
+	}
+	# Kibo's MCP endpoint, at the exact path (the api serves it there, not under /api). Every call needs a student's
+	# token. Without this the frontend's nginx would answer with the app's page.
+	handle /mcp {
+		reverse_proxy api:8080 {
 			flush_interval -1
 		}
 	}

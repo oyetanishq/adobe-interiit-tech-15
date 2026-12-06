@@ -6,7 +6,7 @@
  */
 import { useCallback, useEffect, useState } from "react";
 import { CalmButton, CalmDialog } from "@/components/calm";
-import { MCP_URL, mcpApi, type McpToken } from "@/lib/knows";
+import { MCP_IS_LOCAL, MCP_URL, mcpApi, type McpToken } from "@/lib/knows";
 import { fmtDate } from "@/lib/learn";
 
 const message = (err: unknown, fallback: string) => (err instanceof Error ? err.message : fallback);
@@ -45,7 +45,7 @@ export default function AssistantsCard() {
 	return (
 		<div className="card assistants-card" id="assistants">
 			<h3>Connected assistants</h3>
-			<p className="sub">Let an AI assistant on this computer (any MCP client) read your roadmap, mastery and courses. One that may suggest changes makes preview cards in the bell; nothing changes until you accept one.</p>
+			<p className="sub">Let an AI assistant{MCP_IS_LOCAL ? " on this computer" : ""} (any MCP client) read your roadmap, mastery and courses. One that may suggest changes makes preview cards in the bell; nothing changes until you accept one.</p>
 			{items && items.length > 0 && (
 				<ul className="assistant-list">
 					{items.map((t) => (
@@ -98,7 +98,10 @@ function ConnectDialog({ onClose }: { onClose: () => void }) {
 			<CalmDialog open onClose={onClose} title="Your assistant’s token">
 				<p className="cw-muted">Paste this into your assistant’s MCP settings. Kibo shows the token only now: if you lose it, revoke it and make another.</p>
 				<pre className="assistant-config">{clientConfig(token)}</pre>
-				<p className="cw-muted">An assistant that only runs local commands can reach it through the mcp-remote bridge. Kibo answers only on this computer.</p>
+				<p className="cw-muted">
+					An assistant that only runs local commands can reach it through the mcp-remote bridge.
+					{MCP_IS_LOCAL ? " Kibo answers only on this computer." : " Anyone with this token can read your Kibo data, so keep it to yourself."}
+				</p>
 				<div className="assistant-config-actions">
 					<CalmButton type="button" onClick={copy}>
 						{copied ? "Copied" : "Copy"}

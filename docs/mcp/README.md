@@ -159,6 +159,11 @@ The README carries this, with the token from Profile → *Connected assistants*:
 A client that only speaks stdio uses the `mcp-remote` bridge on the student's laptop. That runs outside the
 compose project.
 
+On the deployed site (`deploy/ec2`) the address is the site's own, `https://<APP_DOMAIN>/mcp`: the page is built
+with an empty `VITE_API_URL`, so `MCP_URL` (`lib/knows.ts`) takes the page's origin, and Caddy sends `/mcp` to the
+api next to `/api/*`. There, unlike the local compose setup, an assistant anywhere can reach it, and the token is
+what keeps it out; the card says so instead of "only on this computer". Kibo still makes no outbound call.
+
 ## Tests
 
 | Test | Checks |

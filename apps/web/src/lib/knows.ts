@@ -202,8 +202,14 @@ export interface McpToken {
 	last_used_at: string | null;
 }
 
-/** Where an assistant connects: the api's own /mcp, on this machine */
-export const MCP_URL = `${BASE_URL}/mcp`;
+/**
+ * Where an assistant connects: the api's own /mcp. A deployed build calls the api on the page's own address (an empty
+ * VITE_API_URL, deploy/ec2/compose.prod.yml), so the address is the page's; an assistant needs it whole.
+ */
+export const MCP_URL = `${BASE_URL || (typeof window === "undefined" ? "" : window.location.origin)}/mcp`;
+
+/** Whether that address is this computer's: then only an assistant running here can reach it */
+export const MCP_IS_LOCAL = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:|\/|$)/.test(MCP_URL);
 
 export const mcpApi = {
 	list: () => request<McpToken[]>("/api/me/mcp-tokens"),
