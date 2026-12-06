@@ -198,3 +198,25 @@ Where it differs from the plan:
 - **Otto is worn, not chosen.** `users.buddy` keeps the animal the student picked (its check constraint is
   unchanged). Wearing Otto shows him everywhere the student's buddy appears; picking another animal takes him off.
 - The milestone toast on Home (3, 7, 14, 30, 60, 100) is unchanged (P4 not done).
+
+### 6.1 The seed students
+
+`apps/api/scripts/seed_rewards.py` gives eight of the 20 onboarded seed students something to show, through
+`api.rewards`' own rules (nobody spends EXP they don't have or wears what they don't own). It writes `rewards` and
+`shields` into `data/seed/public/dashboard_state.csv`. For three students it also adds a few practice-quiz `score`
+rows to `learner_events.csv`, filling gaps in their history so a long enough run reaches the Sky Scarf. `score` rows
+count as learning days but mastery doesn't read them, so nobody's mastery changes.
+
+| Student | Best streak | Shows |
+|---|---|---|
+| 2 Tanvi | 37 | Golden Lotus, Sky Scarf; bought and wears Otto the Otter |
+| 3 Arnav | 25 | Golden Lotus, Sky Scarf (worn); one shield used |
+| 7 Lavanya | 21 | Golden Lotus, Sky Scarf and Prism ID Frame, both worn; one shield used |
+| 13 Siddharth | 13 | Golden Lotus; one shield used; a frame he doesn't wear |
+| 4 Riya | 6 | wears a Prism ID Frame |
+| 11 Fatima | 9 | one shield used |
+| 1 Nikhil, 15 Sneha | 7, 3 | a spare shield each |
+
+Nobody reaches Crystal Fox (45 days) or beyond: the seed's history is only six weeks long. Trophies aren't seeded:
+they are worked out from mastery, and their first-earned date is stamped the first time a student opens Mastery.
+Running the script again changes nothing. A database picks this up on `uv run python -m api.seed --reset`.

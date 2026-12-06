@@ -1121,3 +1121,12 @@ id,user_id,type,payload,at,source,created_at
 1120,20,score,"{""score"": 0.667, ""source"": ""module check"", ""topic_id"": ""cbf_financial_accounting.accounting_role_and_financial_statements"", ""spent_minutes"": 6}",2026-12-02 18:36:00,student,2026-12-02 18:36:00+00
 1121,20,finished,"{""module_id"": ""cbf_financial_accounting.accounting_role_and_financial_statements.chapter_1_role_of_accounting_in_society"", ""spent_minutes"": 46}",2026-12-02 18:38:00,student,2026-12-02 18:38:00+00
 1122,20,started,"{""module_id"": ""cbf_financial_accounting.accounting_role_and_financial_statements.chapter_2_introduction_to_financial_statements""}",2026-12-03 17:09:00,student,2026-12-03 17:09:00+00
+1123,2,score,"{""score"": 1.0, ""source"": ""practice quiz"", ""topic_id"": ""sde_data_structures_and_algorithms.backtracking_recursion"", ""spent_minutes"": 8}",2026-11-09 19:30:00,student,2026-11-09 19:30:00+00
+1124,2,score,"{""score"": 0.667, ""source"": ""practice quiz"", ""topic_id"": ""sde_data_structures_and_algorithms.backtracking_recursion"", ""spent_minutes"": 9}",2026-11-10 19:37:00,student,2026-11-10 19:37:00+00
+1125,2,score,"{""score"": 1.0, ""source"": ""practice quiz"", ""topic_id"": ""sde_data_structures_and_algorithms.backtracking_recursion"", ""spent_minutes"": 10}",2026-11-11 19:44:00,student,2026-11-11 19:44:00+00
+1126,2,score,"{""score"": 1.0, ""source"": ""practice quiz"", ""topic_id"": ""sde_data_structures_and_algorithms.algorithms_theory"", ""spent_minutes"": 11}",2026-11-13 19:51:00,student,2026-11-13 19:51:00+00
+1127,2,score,"{""score"": 0.667, ""source"": ""practice quiz"", ""topic_id"": ""sde_data_structures_and_algorithms.competitive_programming_practice"", ""spent_minutes"": 8}",2026-11-22 19:33:00,student,2026-11-22 19:33:00+00
+1128,2,score,"{""score"": 1.0, ""source"": ""practice quiz"", ""topic_id"": ""sde_data_structures_and_algorithms.competitive_programming_practice"", ""spent_minutes"": 9}",2026-11-23 19:40:00,student,2026-11-23 19:40:00+00
+1129,7,score,"{""score"": 1.0, ""source"": ""practice quiz"", ""topic_id"": ""aiml_nlp_llms.fine_tuning_llms"", ""spent_minutes"": 8}",2026-11-09 19:30:00,student,2026-11-09 19:30:00+00
+1130,7,score,"{""score"": 0.667, ""source"": ""practice quiz"", ""topic_id"": ""aiml_nlp_llms.fine_tuning_llms"", ""spent_minutes"": 9}",2026-11-10 19:37:00,student,2026-11-10 19:37:00+00
+1131,7,score,"{""score"": 1.0, ""source"": ""practice quiz"", ""topic_id"": ""aiml_nlp_llms.fine_tuning_llms"", ""spent_minutes"": 10}",2026-11-11 19:44:00,student,2026-11-11 19:44:00+00
