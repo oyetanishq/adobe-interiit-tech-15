@@ -1,0 +1,839 @@
+% Kibo knowledge base schema, styled to match the end-term report (docs/final-report/main.tex).
+% Content follows docs/knowledge-base/schema.html. Build: ./build.sh  ->  data/schema.pdf
+\documentclass[10pt,a4paper]{article}
+
+\newcommand{\teamcode}{2259}
+\newcommand{\asof}{6 December 2026}
+
+% ---------------------------------------------------------------- fonts (as in the end-term report)
+\usepackage{fontspec}
+\setmainfont{lmroman10}[Extension=.otf,UprightFont=*-regular,BoldFont=*-bold,ItalicFont=*-italic,BoldItalicFont=*-bolditalic,
+  SmallCapsFont=lmromancaps10-regular,SmallCapsFeatures={Extension=.otf}]
+\IfFontExistsTF{Avenir Next}{\setsansfont{Avenir Next}[Scale=0.92,BoldFont={Avenir Next Demi Bold}]}{\setsansfont{lmsans10}[Extension=.otf,UprightFont=*-regular,BoldFont=*-bold]}
+\setmonofont{lmmono10}[Extension=.otf,UprightFont=*-regular,Scale=0.98]
+\usepackage[a4paper,left=19mm,right=19mm,top=25mm,bottom=24mm,headheight=15pt,headsep=6mm,footskip=11mm]{geometry}
+\usepackage{microtype}
+\usepackage{amsmath}
+\usepackage[table]{xcolor}
+\usepackage{graphicx,booktabs,tabularx,array,enumitem,titlesec,fancyhdr,caption,float,ragged2e}
+\usepackage{tikz}
+\newsavebox{\figbox}
+\newenvironment{fitfig}{\begin{lrbox}{\figbox}}{\end{lrbox}\ifdim\wd\figbox>\linewidth\resizebox{\linewidth}{!}{\usebox{\figbox}}\else\usebox{\figbox}\fi}
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds,calc,shapes.geometric}
+\usepackage[hidelinks]{hyperref}
+
+% ---------------------------------------------------------------- colours (Adobe red, as in the report)
+\definecolor{adred}{HTML}{CF2A2F}
+\definecolor{pinkrow}{HTML}{FBEDEE}
+\definecolor{pinkline}{HTML}{E2B5B8}
+\definecolor{ink}{HTML}{1A1A1A}
+\definecolor{body}{HTML}{111111}
+\definecolor{muted}{HTML}{6B6B6B}
+\definecolor{rulec}{HTML}{BDBDBD}
+\definecolor{accent}{HTML}{B3242A}
+% diagram roles
+\definecolor{det}{HTML}{B3242A}\definecolor{detbg}{HTML}{FCEEEF}
+\definecolor{store}{HTML}{6E6E6E}\definecolor{storebg}{HTML}{F2F2F2}
+\definecolor{stu}{HTML}{3A5A7F}\definecolor{stubg}{HTML}{EAF0F7}
+\definecolor{okc}{HTML}{2F6B45}\definecolor{okbg}{HTML}{EDF4EF}
+\definecolor{warnc}{HTML}{B56A00}\definecolor{warnbg}{HTML}{FFF4E1}
+\definecolor{bad}{HTML}{7E1418}
+\definecolor{neutc}{HTML}{555555}\definecolor{neutbg}{HTML}{ECECEC}
+\definecolor{arrowc}{HTML}{555555}
+\color{body}
+
+% ---------------------------------------------------------------- headings: I. CENTRED RED SMALL CAPS / A. bold / a) italic
+\renewcommand{\thesection}{\Roman{section}}
+\renewcommand{\thesubsection}{\Alph{subsection}}
+\titleformat{\section}[block]{\centering\large\scshape\color{adred}}{\thesection.}{0.45em}{}
+\titlespacing*{\section}{0pt}{4.5mm}{2.2mm}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection.}{0.45em}{}
+\titlespacing*{\subsection}{0pt}{2.4mm}{1.0mm}
+\titleformat{\paragraph}[runin]{\normalsize\bfseries}{}{0pt}{}[.]
+\titlespacing*{\paragraph}{0pt}{1.0mm}{0.5em}
+\setcounter{secnumdepth}{3}
+\makeatletter\renewcommand{\p@subsection}{\thesection-}\makeatother
+
+% ---------------------------------------------------------------- body
+\setlength{\parindent}{1.2em}
+\setlength{\parskip}{0pt}
+\setlist{nosep,leftmargin=1.4em,topsep=0.5mm,itemsep=0.3mm}
+\renewcommand{\thetable}{\Roman{table}}
+\captionsetup{font=small,labelfont={sc,color=adred},labelsep=period,justification=centering,skip=1.6mm}
+\captionsetup[figure]{name=Fig.}
+\captionsetup[table]{position=top,skip=1.2mm}
+\setlength{\textfloatsep}{3.5mm}\setlength{\floatsep}{3mm}\setlength{\intextsep}{2.6mm}
+
+% ---------------------------------------------------------------- header and footer
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\itshape\color{muted}Personalised Learning Buddy for Students}
+\fancyhead[R]{\small\itshape\color{muted}Team \teamcode}
+\fancyfoot[L]{\small\itshape\color{muted}Knowledge Base Schema}
+\fancyfoot[R]{\small\itshape\color{muted}Page \thepage\ of \pageref*{LastPage}}
+\renewcommand{\headrule}{\vspace{1.2mm}{\color{rulec}\hrule height 0.4pt}}
+\renewcommand{\footrule}{{\color{rulec}\hrule height 0.4pt}\vspace{1.2mm}}
+
+% ---------------------------------------------------------------- tables: red header row, pink zebra rows, light grid
+\arrayrulecolor{pinkline}
+\newcolumntype{Y}{>{\RaggedRight\arraybackslash}X}
+\newcolumntype{L}[1]{>{\RaggedRight\arraybackslash}p{#1}}
+\newcolumntype{R}[1]{>{\raggedleft\arraybackslash}p{#1}}
+\newcommand{\hd}[1]{{\color{white}\bfseries #1}}
+\newcommand{\hrow}{\rowcolor{adred}}
+\newcommand{\tablestyle}{\footnotesize\renewcommand{\arraystretch}{1.16}\setlength{\tabcolsep}{5pt}\rowcolors{2}{white}{pinkrow}}
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\ra}{\ensuremath{\rightarrow}}
+\newcommand{\dotsep}{\enspace\textperiodcentered\enspace}
+
+% status badges
+\newcommand{\badge}[3]{{\setlength{\fboxsep}{1.4pt}\colorbox{#1}{\color{#2}\sffamily\bfseries\fontsize{6}{7}\selectfont\MakeUppercase{#3}}}}
+\newcommand{\bok}[1]{\badge{okbg}{okc}{#1}}
+\newcommand{\bwarn}[1]{\badge{warnbg}{warnc}{#1}}
+\newcommand{\bneut}[1]{\badge{neutbg}{neutc}{#1}}
+\newcommand{\bgap}[1]{\badge{detbg}{det}{#1}}
+
+% a shaded note with a red rule on the left
+\newcommand{\note}[1]{\par\vspace{1.4mm}\noindent\begin{tikzpicture}
+  \node[fill=pinkrow,inner xsep=3mm,inner ysep=2mm,text width=\linewidth-6mm-1.6pt,align=justify,font=\small] (n) {#1};
+  \draw[adred,line width=1.5pt] (n.north west) -- (n.south west);
+  \end{tikzpicture}\par\vspace{1.4mm}}
+
+% entity cards: one entity, the file it lives in, and its fields (PK and FK marked)
+\newcommand{\keytag}[3]{{\setlength{\fboxsep}{0.9pt}\colorbox{#1}{\color{#2}\sffamily\bfseries\fontsize{5}{5.5}\selectfont #3}}}
+\newcommand{\pk}{\keytag{adred}{white}{PK}}
+\newcommand{\fk}{\keytag{pinkrow}{adred}{FK}}
+\newcommand{\er}[3]{#1 & \code{#2} & #3\\\hline}
+\newenvironment{ent}[3][storebg]{%
+  \minipage[t]{0.3233\linewidth}\sffamily\scriptsize
+  \setlength{\tabcolsep}{2.6pt}\renewcommand{\arraystretch}{1.22}\rowcolors{1}{white}{white}%
+  \tabularx{\linewidth}[t]{|@{\hspace{2.6pt}}l@{\hspace{2pt}}>{\RaggedRight\arraybackslash}X>{\raggedleft\arraybackslash\color{muted}\fontsize{6}{7}\selectfont}l|}\hline
+  \multicolumn{3}{|>{\columncolor{#1}}p{\dimexpr\linewidth-5.2pt-0.8pt\relax}|}{\textbf{#2}\hfill{\fontsize{6.2}{7}\selectfont\ttfamily\color{muted}#3}}\\\hline}
+  {\endtabularx\endminipage}
+\newcommand{\cardgap}{\par\vspace{2.2mm}\noindent}
+
+% ---------------------------------------------------------------- diagram styles (as in the report, plus outcome colours)
+\newcommand{\sw}[2]{\tikz[baseline=-0.6ex]\node[#1,minimum size=2.2mm,inner sep=0pt,line width=0.5pt]{};~#2}
+\newcommand{\legend}{%
+  \sw{fill=storebg,draw=store}{knowledge base file or entity}\quad
+  \sw{fill=white,draw=adred,line width=1pt}{the bridge}\quad
+  \sw{fill=stubg,draw=stu}{student data}\quad
+  \sw{fill=detbg,draw=det}{a check in code}\quad
+  \sw{fill=okbg,draw=okc}{met or kept}\quad
+  \sw{fill=warnbg,draw=warnc}{unknown or added}\quad
+  \sw{fill=white,draw=bad,dashed}{not met}}
+\tikzset{
+  box/.style={draw,rounded corners=1pt,line width=0.55pt,align=center,font=\sffamily\scriptsize,inner sep=2.4pt,text=ink},
+  det/.style={box,fill=detbg,draw=det},
+  store/.style={box,fill=storebg,draw=store},
+  stu/.style={box,fill=stubg,draw=stu},
+  ok/.style={box,fill=okbg,draw=okc,text=okc,font=\sffamily\scriptsize\bfseries},
+  warn/.style={box,fill=warnbg,draw=warnc,text=warnc!80!black,font=\sffamily\scriptsize\bfseries},
+  bad/.style={box,fill=white,draw=bad,dashed,line width=0.7pt,text=bad,font=\sffamily\scriptsize\bfseries},
+  bridge/.style={box,fill=white,draw=adred,line width=1.1pt},
+  ent/.style={store,font=\sffamily\scriptsize\bfseries,minimum height=7mm,text width=22mm},
+  arr/.style={-{Stealth[length=3.4pt,width=2.8pt]},line width=0.55pt,draw=arrowc},
+  darr/.style={arr,dashed},
+  lbl/.style={font=\sffamily\fontsize{5.8}{6.6}\selectfont,text=muted,fill=white,inner sep=0.8pt,align=center},
+  zone/.style={draw=rulec,line width=0.6pt,rounded corners=2pt,dashed},
+  zlabel/.style={font=\sffamily\tiny\bfseries,text=muted,anchor=south west,inner sep=1pt},
+  sub/.style={font=\sffamily\scriptsize\bfseries,text=accent,anchor=west},
+}
+% keep a heading with a few lines of its text
+\newcommand{\needlines}[1]{\par\begingroup\dimen0=\pagegoal\advance\dimen0 by -\pagetotal\ifdim\dimen0<#1\relax\newpage\fi\endgroup}
+\let\oldsection\section
+\renewcommand{\section}{\needlines{0.16\textheight}\oldsection}
+\let\oldsubsection\subsection
+\renewcommand{\subsection}{\needlines{0.10\textheight}\oldsubsection}
+
+\begin{document}
+
+% ================================================================= title block
+\begin{center}
+{\color{adred}\fontsize{21}{25}\selectfont\scshape Knowledge Base Schema\par}
+\vspace{1.6mm}
+{\small\itshape What the learning buddy knows about courses, rules, skills and questions,\\and how it uses that to reason about prerequisites, eligibility and skill coverage.\par}
+\vspace{1.6mm}
+{\footnotesize\color{muted}As of \asof\dotsep Files: \code{data/knowledge\_base/}\dotsep Sources: \code{data/sources.csv}\par}
+\vspace{1mm}{\color{rulec}\rule{\linewidth}{0.4pt}}
+\end{center}
+\vspace{-1mm}
+
+\newcommand{\tile}[2]{{\color{adred}\rule{\linewidth}{1pt}}\par\vspace{0.4mm}{\Large\bfseries #1}\par\vspace{0.2mm}{\scriptsize\color{muted}#2}}
+\noindent{\sffamily\scriptsize\bfseries\color{muted}AT A GLANCE}\par\vspace{0.8mm}
+\noindent{\renewcommand{\arraystretch}{1.0}\setlength{\tabcolsep}{2.2mm}%
+\begin{tabularx}{\linewidth}{@{}YYYY@{}}
+\tile{1}{programme in depth: B.Tech Chemical Engineering, 8 semesters} &
+\tile{94 + 24}{catalogue rows, plus 7 open electives and 17 minor courses} &
+\tile{4 + core}{career domains: AI \& ML, software, chemical, business \& finance} &
+\tile{67 / 341}{skills / topics in the skill graph}\\[3mm]
+\tile{1,480}{modules (study blocks), about 2,250 hours} &
+\tile{228 + 250}{topic prerequisites (hard) + order links (soft)} &
+\tile{4,150}{questions: 2,720 MCQ, 679 written, 751 hands-on} &
+\tile{7,797}{rows in \code{sources.csv}, one per source used}\\
+\end{tabularx}}
+
+\vspace{3mm}
+\noindent{\sffamily\scriptsize\bfseries\color{muted}INSIDE}\par\vspace{0.6mm}
+\newcommand{\toc}[3]{{\color{adred}\bfseries\ref{#1}.} & \textbf{#2}\newline{\color{muted}#3}}
+\noindent{\footnotesize\renewcommand{\arraystretch}{1.25}\setlength{\tabcolsep}{2.2mm}\arrayrulecolor{rulec}%
+\begin{tabularx}{\linewidth}{@{}r@{\hspace{2mm}}Y@{\hspace{6mm}}r@{\hspace{2mm}}Y@{}}
+\toc{sec:org}{How it is organised}{Two sides, one bridge, four rules that hold everywhere} &
+\toc{sec:stu}{How student data joins it}{Postgres tables that point in by id; assistant tokens}\\
+\toc{sec:acad}{Academic catalogue, rules, calendar}{Courses, electives, minors, prerequisites, terms, timetable} &
+\toc{sec:conv}{Conventions and checks}{Ids, levels, status, traceability, startup checks, sources}\\
+\toc{sec:skill}{Skill graph, goals, resources}{Domains, topics, modules, goals, tracks, guidance goals, questions} &
+\toc{sec:cov}{Coverage of the required fields}{Where each required field lives, and each file's status}\\
+\toc{sec:reason}{How the buddy reasons over it}{Prerequisites, three-valued eligibility, skill coverage} & & \\
+\end{tabularx}}
+
+\vspace{2.5mm}
+\begin{center}\footnotesize\color{muted}
+\bok{verified} checked against its source\qquad
+\bwarn{to be verified} / \bwarn{assumed} in use, to be confirmed\qquad
+\bneut{to be replaced} team draft, official list pending\\[1.2mm]
+{\sffamily\scriptsize Colours in every figure:\enspace\legend}
+\end{center}
+
+% ================================================================= I
+\section{How the Knowledge Base Is Organised}\label{sec:org}
+
+The knowledge base is a folder of plain CSV and JSON files. It is the only source: the api reads it at startup, checks it, and refuses to start if anything is inconsistent. Questions and two catalogue tables are also copied into Postgres. A student's own data (record, goal, answers) lives in Postgres and points into the knowledge base by id (Fig.~\ref{fig:org}).
+
+\begin{figure}[H]\centering
+\begin{fitfig}
+\begin{tikzpicture}[x=1mm,y=1mm]
+\tikzset{f/.style={store,text width=31mm,minimum height=9mm}}
+\node[f] (C)  at (0,15)  {\code{courses.csv}\\core, slots, options};
+\node[f] (OE) at (0,4)   {\code{open\_electives.json}\\\code{minors.json}};
+\node[f] (CL) at (0,-7)  {\code{course\_links.json}\\course prerequisites};
+\node[f] (R)  at (0,-18) {\code{rules.json}\textperiodcentered\code{calendar.json}\\\code{timetable.json}};
+\node[bridge,text width=27mm,minimum height=14mm] (CT) at (47,9.5) {\textbf{\code{course\_topics.csv}}\\course teaches topic\\to a level};
+\node[f] (S)  at (94,15)  {skills \ra{} topics \ra{} modules};
+\node[f] (P)  at (94,4)   {prerequisites\textperiodcentered{}order links};
+\node[f] (G)  at (94,-7)  {goals\textperiodcentered{}tracks};
+\node[f] (RS) at (94,-18) {resources};
+\node[store,text width=27mm,minimum height=9mm] (Q)   at (142,15)   {\code{questions/*.jsonl}\\one \code{topic\_id} each};
+\node[store,text width=27mm,minimum height=9mm] (SRC) at (142,-12.5) {\code{sources.csv}\\URL and licence};
+\begin{scope}[on background layer]
+\node[zone,fit=(C)(R),inner sep=2.6mm] (za) {};
+\node[zone,fit=(S)(RS),inner sep=2.6mm] (zs) {};
+\end{scope}
+\node[zlabel] at ([yshift=0.4mm]za.north west) {Academic catalogue and rules};
+\node[zlabel] at ([yshift=0.4mm]zs.north west) {Skill graph \textperiodcentered{} one folder per domain};
+\draw[arr] (C.east) -- ([yshift=3mm]CT.west);
+\draw[arr] (OE.east) -- ([yshift=-3mm]CT.west);
+\draw[arr] (CT.east) -- (S.west);
+\draw[arr] (S.east) -- (Q.west);
+\draw[darr] (Q.south) -- (SRC.north);
+\draw[darr] (G.east) -- ([yshift=2mm]SRC.west);
+\draw[darr] (RS.east) -- ([yshift=-2mm]SRC.west);
+\end{tikzpicture}
+\end{fitfig}
+\caption{The academic side and the skill side meet at \code{course\_topics.csv}; students meet both through course and topic ids. Dashed: every resource, goal evidence and question source, and every \code{guidance/} link, has a row in \code{sources.csv}.}\label{fig:org}
+\end{figure}
+
+\begin{table}[H]\footnotesize\renewcommand{\arraystretch}{1.25}\setlength{\tabcolsep}{6pt}
+\caption{Four rules that hold everywhere.}\label{tab:rules}
+\begin{tabularx}{\linewidth}{|Y|Y|}
+\hline
+{\color{accent}\bfseries Stable ids with meaning.} A topic id names its domain and skill (\code{aiml\_math\_statistics.} \code{statistics\_inference}); a module id extends its topic's id. Ids never change; when topics are merged, the old ids live on in \code{core/aliases.csv}. &
+{\color{accent}\bfseries Every official file says how sure it is.} JSON files carry a \code{status} (and often \code{source}) line marking them verified, assumed or placeholder. The eligibility code reads it: a rule from a stale or disputed source can't decide a check.\\\hline
+{\color{accent}\bfseries Levels 1--4 everywhere.} A topic has a level; a prerequisite needs its source topic up to a level; a course teaches a topic up to a level; a goal or track can stop at a level. This is how partial coverage is expressed. &
+{\color{accent}\bfseries Nothing derived is stored.} Mastery, eligibility, coverage and the roadmap are recomputed from these files plus the student's records, so a fix to a file takes effect on the next request.\\\hline
+\end{tabularx}
+\end{table}
+
+% ================================================================= II
+\section{Academic Catalogue, Rules and Calendar}\label{sec:acad}
+
+The catalogue holds the programme's courses, the courses other departments offer, the prerequisites between courses, the academic rules and the calendar (Fig.~\ref{fig:acad}). It reaches the skill graph only through \code{course\_topics.csv}.
+
+\begin{figure}[H]\centering
+\begin{fitfig}
+\begin{tikzpicture}[x=1mm,y=1mm]
+\node[ent] (RULES) at (0,20)   {RULES};
+\node[ent] (PROG)  at (40,20)  {PROGRAMME};
+\node[ent] (COURSE) at (82,20) {COURSE};
+\node[ent] (SESS)  at (136,20) {SESSION};
+\node[ent] (CP)    at (136,34) {COURSE\_PREREQ};
+\node[ent] (TERM)  at (40,34)  {TERM};
+\node[ent] (OE)    at (40,6)   {OPEN\_ELECTIVE};
+\node[ent] (MIN)   at (0,-14)  {MINOR};
+\node[ent] (MC)    at (40,-14) {MINOR\_COURSE};
+\node[bridge,font=\sffamily\scriptsize,text width=24mm,minimum height=16mm] (CT) at (136,-8.5) {\textbf{COURSE\_TOPIC}\\to the skill graph};
+\draw[arr] (RULES) -- node[lbl,above=0.6mm]{credit limit,\\grades} (PROG);
+\draw[arr] (PROG) -- node[lbl,above=0.6mm]{offers, by semester\\1\,:\,n} (COURSE);
+\draw[arr] (COURSE) -- node[lbl,above=0.6mm]{meets at\\1\,:\,n} (SESS);
+\draw[arr] (TERM.east) -| node[lbl,above,pos=0.4]{runs the semester's} ([xshift=-4mm]COURSE.north);
+\draw[arr] ([xshift=4mm]COURSE.north) |- node[lbl,above,pos=0.72]{needs passed} (CP.west);
+\draw[arr] ([yshift=1.6mm]OE.east) -| node[lbl,above,pos=0.4]{fills a slot} ([xshift=-4mm]COURSE.south);
+\draw[arr] ([xshift=4mm]COURSE.south) |- node[lbl,above,pos=0.78]{teaches} ([yshift=5mm]CT.west);
+\draw[arr] ([yshift=-1.6mm]OE.east) -- (64,4.4) |- node[lbl,above,pos=0.7]{teaches} (CT.west);
+\draw[arr] (MIN) -- node[lbl,above=0.6mm]{lists\\1\,:\,n} (MC);
+\draw[arr] (MC.east) -- node[lbl,above,pos=0.55]{teaches} ([yshift=-5.5mm]CT.west);
+\end{tikzpicture}
+\end{fitfig}
+\caption{How the catalogue fits together. \code{MINOR\_COURSE} rows live inside \code{minors.json}, sessions inside \code{timetable.json}, terms inside \code{calendar.json}.}\label{fig:acad}
+\end{figure}
+
+\begin{figure}[H]
+\noindent
+\begin{ent}{PROGRAMME}{seed}
+\er{\pk}{id}{btech\_chemical}
+\er{}{department\_id}{}
+\er{}{semesters}{8}
+\end{ent}\hfill
+\begin{ent}{COURSE}{courses.csv}
+\er{\pk}{course\_id}{CH5-DE1-A}
+\er{\fk}{programme}{}
+\er{}{semester}{1--8}
+\er{}{name}{}
+\er{}{ltp}{3-0-0}
+\er{}{credits}{}
+\er{}{kind}{core, slot, option \dots}
+\er{}{slots}{slots an option fills}
+\er{}{streams}{elective streams}
+\end{ent}\hfill
+\begin{ent}{OPEN\_ELECTIVE}{open\_electives.json}
+\er{\pk}{course\_id}{OE-CS-201}
+\er{}{department}{}
+\er{}{credits}{}
+\er{}{slots}{CH5-OE1 \dots}
+\er{}{topics}{topic \ra{} level}
+\end{ent}
+\cardgap
+\begin{ent}{MINOR}{minors.json}
+\er{\pk}{id}{minor-cse}
+\er{}{kind}{minor, double\_major}
+\er{}{credits}{40 or 80}
+\er{}{courses}{course ids}
+\end{ent}\hfill
+\begin{ent}{MINOR\_COURSE}{minors.json}
+\er{\pk}{course\_id}{}
+\er{}{name}{}
+\er{}{department}{}
+\er{}{credits}{}
+\er{}{topics}{topic \ra{} level}
+\end{ent}\hfill
+\begin{ent}{COURSE\_PREREQ}{course\_links.json}
+\er{\fk}{course\_id}{}
+\er{}{needs}{course ids}
+\end{ent}
+\cardgap
+\begin{ent}[pinkrow]{COURSE\_TOPIC}{course\_topics.csv}
+\er{\fk}{course\_id}{}
+\er{\fk}{topic\_id}{}
+\er{}{level}{1--4}
+\er{}{status}{assumed}
+\er{}{note}{}
+\end{ent}\hfill
+\begin{ent}{SESSION}{timetable.json}
+\er{\fk}{course\_or\_slot}{}
+\er{}{day}{}
+\er{}{start, end}{}
+\er{}{kind}{lecture, tutorial, lab}
+\end{ent}\hfill
+\begin{ent}{TERM}{calendar.json}
+\er{\pk}{term\_id}{2026-odd}
+\er{}{teaching\_start, end}{}
+\er{}{midsem, endsem}{}
+\er{}{recess}{}
+\er{}{no\_class\_days}{list}
+\end{ent}
+\cardgap
+\begin{ent}{RULES}{rules.json}
+\er{}{grades}{grade \ra{} points}
+\er{}{credits\_per\_semester}{\{if, min, max, source\}}
+\end{ent}
+\caption{Entities of the academic side, each with the file it lives in. \protect\pk{} marks the key, \protect\fk{} a reference to another entity; the bridge to the skill graph is shaded.}\label{fig:acadcards}
+\end{figure}
+
+\begin{table}[H]\tablestyle
+\caption{\code{courses.csv}: 94 rows, the programme's course structure.}\label{tab:courses}
+\begin{tabularx}{\linewidth}{|L{3.3cm}|Y|L{3.4cm}|}
+\hline\hrow \hd{Column} & \hd{Meaning} & \hd{Example}\\\hline
+\code{course\_id} & Course code. A slot has its own code; the courses that can fill it are \code{option} rows naming it in \code{slots}. & \code{CH5-DE1-A}\\\hline
+\code{programme}, \code{semester} & Programme and the semester the course is offered in (1--8). & \code{btech\_chemical}, 5\\\hline
+\code{name}, \code{ltp}, \code{credits} & Title, lecture-tutorial-practical hours, credits. & Corrosion Engineering, 3-0-0, 9\\\hline
+\code{kind} & \code{core} 42\dotsep\code{slot} 16 (an elective to be chosen)\dotsep\code{option} 30 (a course for a slot)\dotsep\code{honours} 2\dotsep\code{activity} 2\dotsep\code{conditional} 1\dotsep\code{summer} 1 & \code{option}\\\hline
+\code{slots} & For an option: the slots it can fill, \code{;}-separated. Department electives, humanities, flexible and open-elective slots. & \code{CH5-DE1}\\\hline
+\code{streams} & For a department elective: the streams it belongs to, used to suggest options that fit a goal. & \code{design;environment}\\\hline
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]\tablestyle
+\caption{\code{open\_electives.json} and \code{minors.json}: courses from other departments.}\label{tab:oe}
+\begin{tabularx}{\linewidth}{|L{3.3cm}|Y|}
+\hline\hrow \hd{Field} & \hd{Meaning}\\\hline
+\code{courses[]} & \code{course\_id}, \code{name}, \code{department}, \code{credits}, \code{ltp}, \code{description}, the slots an open elective can fill (\code{slots}), and \code{topics}: topic id \ra{} the level the course teaches it to. 7 open electives; 17 further minor and double-major courses.\\\hline
+\code{programmes[]} & Minors and double majors: \code{id}, \code{kind} (\code{minor} or \code{double\_major}), \code{name}, \code{department}, \code{credits} (40 or 80), \code{courses}. Four programmes.\\\hline
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]\tablestyle
+\caption{\code{course\_topics.csv}: 106 rows over 47 courses and 91 topics, the bridge to the skill graph.}\label{tab:ct}
+\begin{tabularx}{\linewidth}{|L{3.3cm}|Y|}
+\hline\hrow \hd{Column} & \hd{Meaning}\\\hline
+\code{course\_id}, \code{topic\_id} & A course of the programme and a topic of the skill graph it teaches.\\\hline
+\code{level} & The level (1--4) the course teaches the topic to. A goal that needs more keeps the rest on its own side.\\\hline
+\code{status}, \code{note} & How the mapping was made. Every current row is \code{assumed} (from the syllabus collected).\\\hline
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]\tablestyle
+\caption{Course prerequisites, rules, calendar and timetable.}\label{tab:rulesfiles}
+\begin{tabularx}{\linewidth}{|L{3.3cm}|Y|}
+\hline\hrow \hd{File} & \hd{Holds}\\\hline
+\code{course\_links.json} & \code{prerequisites}: course id \ra{} the courses it needs passed. 27 courses, mostly electives.\\\hline
+\code{rules.json} & \code{grades}: grade \ra{} points (A* to F; S and X are pass/fail and stay out of CGPA). \code{programmes.<id>.credits\_per\_semester}: a list of \code{\{if, min, max, source\}}; today one rule, at most 75 credits a semester.\\\hline
+\code{calendar.json} & \code{terms[]} (8 terms, 2025-odd to 2028-even): registration, teaching start and end, mid-sem and end-sem dates, recess, no-class days. \code{holidays[]}: 43 dated holidays, with \code{tentative} on a date that turns on moon sighting.\\\hline
+\code{timetable.json} & \code{times}: course or slot id \ra{} weekly sessions \code{\{day, start, end, kind\}}; 58 courses and slots, 161 sessions.\\\hline
+\end{tabularx}
+\end{table}
+
+% ================================================================= III
+\section{The Skill Graph, Goals and Learning Resources}\label{sec:skill}
+
+One folder per career domain (\code{aiml}, \code{sde}, \code{chemical}, \code{cbf}) plus \code{core} for the topics several domains share. The graph was built offline from course catalogues and their teaching text (\code{goals-to-modules/}), then converted into these files by \code{skill\_graph\_to\_seed.py} and \code{goals\_to\_seed.py}. Topics added by hand after the graph was built (such as the FreeCAD topic \code{chemical\_design.}\allowbreak\code{equipment\_cad}) come from \code{apps/api/scripts/}\allowbreak\code{domain\_extras/<domain>/} and are appended in the same conversion (Fig.~\ref{fig:skill}).
+
+\begin{figure}[H]\centering
+\begin{fitfig}
+\begin{tikzpicture}[x=1mm,y=1mm]
+\tikzset{e/.style={ent,text width=21mm}}
+\node[e] (DOM)  at (0,0)    {DOMAIN};
+\node[e] (SK)   at (38,0)   {SKILL};
+\node[e] (TOP)  at (80,0)   {TOPIC};
+\node[e] (TR)   at (38,22)  {TRACK};
+\node[e] (GO)   at (38,-22) {GOAL};
+\node[e] (GT)   at (80,-22) {GOAL\_TOPIC};
+\node[e,text width=24mm] (PRE) at (141,26)  {PREREQUISITE};
+\node[e,text width=24mm] (ORD) at (141,13)  {ORDER\_LINK};
+\node[e,text width=24mm] (MOD) at (141,0)   {MODULE};
+\node[e,text width=24mm] (RES) at (141,-13) {RESOURCE};
+\node[e,text width=24mm] (QU)  at (141,-26) {QUESTION};
+\draw[arr] (DOM) -- node[lbl,above=0.6mm]{groups} (SK);
+\draw[arr] (SK) -- node[lbl,above=0.6mm]{contains} (TOP);
+\draw[arr] (DOM.north) |- node[lbl,above,pos=0.7]{offers} (TR.west);
+\draw[arr] (DOM.south) |- node[lbl,above,pos=0.7]{offers} (GO.west);
+\draw[arr] (GO) -- node[lbl,above=0.6mm]{needs} (GT);
+\draw[arr] (GT) -- node[lbl,right=0.6mm]{names} (TOP);
+\draw[arr] (TR.east) -| node[lbl,above,pos=0.3]{targets} (TOP.north);
+\coordinate (bus) at (104,0);
+\draw[arr] (TOP.east) -- node[lbl,above,pos=0.72]{studied as\,\textperiodcentered\,1\,:\,n} (MOD.west);
+\draw[arr] (TOP.east) -- (bus) |- node[lbl,above,pos=0.75]{to start, need} (PRE.west);
+\draw[arr] (bus) |- node[lbl,above,pos=0.75]{better after} (ORD.west);
+\draw[arr] (bus) |- node[lbl,above,pos=0.75]{checked by\,\textperiodcentered\,1\,:\,n} (QU.west);
+\draw[arr] (MOD) -- node[lbl,right=0.6mm]{learn from\,\textperiodcentered\,1\,:\,n} (RES);
+\fill[arrowc] (bus) circle (0.55mm);
+\end{tikzpicture}
+\end{fitfig}
+\caption{The skill side. \code{GOAL\_TOPIC} entries sit inside each goal in \code{goals.json}; a question names one topic, which is how answers become mastery.}\label{fig:skill}
+\end{figure}
+
+\begin{figure}[H]
+\noindent
+\begin{ent}{DOMAIN}{domain.json}
+\er{\pk}{domain}{aiml}
+\er{}{name}{}
+\er{}{shared}{core only}
+\end{ent}\hfill
+\begin{ent}{SKILL}{skills.csv}
+\er{\pk}{skill\_id}{aiml\_math\_statistics}
+\er{}{name}{}
+\end{ent}\hfill
+\begin{ent}{TOPIC}{topics.csv}
+\er{\pk}{topic\_id}{<skill\_id>.<slug>}
+\er{\fk}{skill\_id}{}
+\er{}{name}{}
+\er{}{level}{1--4}
+\er{}{order}{}
+\er{}{description}{}
+\end{ent}
+\cardgap
+\begin{ent}{MODULE}{modules.csv}
+\er{\pk}{module\_id}{<topic\_id>.<slug>}
+\er{\fk}{topic\_id}{}
+\er{}{title}{}
+\er{}{level, minutes, order}{}
+\er{}{also\_topics, tags}{}
+\er{}{status, source}{}
+\end{ent}\hfill
+\begin{ent}{RESOURCE}{resources.csv}
+\er{\fk}{module\_id}{}
+\er{}{name, kind, format}{}
+\er{}{section, url}{}
+\er{}{minutes, difficulty}{}
+\er{}{primary}{true first}
+\end{ent}\hfill
+\begin{ent}{PREREQUISITE}{prerequisites.csv}
+\er{\fk}{from\_topic}{}
+\er{\fk}{to\_topic}{}
+\er{}{level}{of from\_topic}
+\er{}{status}{high \dots{} review}
+\er{}{note}{why}
+\end{ent}
+\cardgap
+\begin{ent}{ORDER\_LINK}{order\_links.csv}
+\er{\fk}{from\_topic}{}
+\er{\fk}{to\_topic}{}
+\er{}{strength}{soft}
+\er{}{confidence}{}
+\end{ent}\hfill
+\begin{ent}{GOAL}{goals.json}
+\er{\pk}{goal\_id}{data\_scientist}
+\er{}{name, description}{}
+\er{}{topics}{\ra{} GOAL\_TOPIC}
+\er{}{tracks, exclude}{}
+\er{}{suggested\_tracks}{}
+\end{ent}\hfill
+\begin{ent}{GOAL\_TOPIC}{in goals.json}
+\er{\fk}{topic\_id}{}
+\er{}{importance}{MUST, SHOULD, COULD}
+\er{}{why}{}
+\er{}{source}{evidence URL}
+\end{ent}
+\cardgap
+\begin{ent}{TRACK}{tracks.json}
+\er{\pk}{track\_id}{foundations}
+\er{}{always\_on}{}
+\er{}{targets}{topic ids}
+\er{}{importance}{SHOULD or COULD}
+\end{ent}\hfill
+\begin{ent}{QUESTION}{questions/*.jsonl}
+\er{\pk}{id}{}
+\er{}{version, hash}{}
+\er{\fk}{topic\_id}{}
+\er{}{kind, software, level}{}
+\er{}{marking, grading}{}
+\end{ent}\hfill
+\begin{minipage}[t]{0.3233\linewidth}\mbox{}\end{minipage}
+\caption{Entities of the skill side, each with the file it lives in.}\label{fig:skillcards}
+\end{figure}
+
+\begin{table}[!t]\tablestyle
+\caption{Files in each domain folder; rows are totals over the five folders.}\label{tab:domainfiles}
+\begin{tabularx}{\linewidth}{|L{2.75cm}|R{1.0cm}|Y|}
+\hline\hrow \hd{File (per domain)} & \hd{Rows} & \hd{Columns or fields}\\\hline
+\code{domain.json} & 5 & \code{domain}, \code{name} (\code{shared} on \code{core})\\\hline
+\code{skills.csv} & 67 & \code{skill\_id}, \code{name}\\\hline
+\code{topics.csv} & 341 & \code{topic\_id}, \code{skill\_id}, \code{name}, \code{level}, \code{order}, \code{description}\\\hline
+\code{modules.csv} & 1,480 & \code{module\_id}, \code{topic\_id}, \code{title}, \code{level}, \code{minutes}, \code{order}, \code{also\_topics}, \code{tags}, \code{status}, \code{source}\\\hline
+\code{prerequisites.csv} & 228 & \code{from\_topic}, \code{to\_topic}, \code{level}, \code{status} (confidence: high 66, medium 91, low 59, review 12), \code{note} (the reason)\\\hline
+\code{order\_links.csv} & 250 & \code{from\_topic}, \code{to\_topic}, \code{strength} (\code{soft}), \code{confidence}\\\hline
+\code{resources.csv} & 3,005 & \code{unit\_id}, \code{module\_id}, \code{topic\_id}, \code{name}, \code{kind}, \code{format}, \code{section}, \code{url}, \code{minutes}, \code{difficulty}, \code{confidence}, \code{primary}\\\hline
+\code{goals.json} & 18 & Per goal: \code{goal\_id}, \code{name}, \code{description}, \code{topics} (topic id \ra{} \code{importance}, \code{why}, \code{source}), \code{skills}, \code{tracks}, \code{exclude}, \code{suggested\_tracks}\\\hline
+\code{tracks.json} & 41 & Per track: \code{track\_id}, \code{name}, \code{description}, \code{always\_on}, \code{targets}, \code{importance}\\\hline
+\code{core/aliases.csv} & 18 & \code{old\_id}, \code{new\_id}, \code{kind} (topic or module), \code{why}: merged ids that still resolve\\\hline
+\code{core/related.csv} & 10 & \code{topic\_a}, \code{topic\_b}, \code{why}: similar topics kept apart\\\hline
+\end{tabularx}
+\end{table}
+
+Three shared files under \code{domains/} record hand corrections applied when the graph was converted: \code{splits.csv} (253 study units from courses cut along their lectures), \code{minutes.csv} (439 module lengths, each with its \code{basis}) and \code{titles.csv} (3,425 readable titles).
+
+\subsection{Guidance goals}
+\code{guidance/} holds four goals the buddy guides but does not track: UPSC Civil Services, a startup, MS abroad / PhD, and MBA / CAT. They have no topics, modules or mastery, so they sit outside the skill graph; a student may pick one alone or next to a tracked goal (\code{learner\_settings.guidance\_goal}).
+
+\begin{table}[H]\tablestyle
+\caption{Guidance goal files.}\label{tab:guidance}
+\begin{tabularx}{\linewidth}{|L{3.35cm}|R{1.0cm}|Y|}
+\hline\hrow \hd{File} & \hd{Rows} & \hd{Fields}\\\hline
+\code{guidance/goals.json} & 4 & Per goal: \code{id} (\code{guide:upsc\_cse}), \code{name}, \code{family}, \code{description}, \code{hours\_per\_week} (a low--high band with its basis), \code{skills} (a checklist of skill areas; some name \code{tracked\_topics} in the graph), \code{courses} (catalogue courses, each with a one-line \code{why}, assumed), \code{milestones} (outside dates, each with \code{official\_status}, \code{source\_id} and \code{as\_of}), and \code{can\_verify} / \code{cannot\_verify}: what the buddy can and can't check. The file carries \code{status}, \code{source} and \code{checked}.\\\hline
+\code{guidance/resources.csv} & 145 & \code{for} (skill area), \code{rank}, \code{name}, \code{url}, \code{kind}, \code{provider}, \code{source\_id} (its row in \code{sources.csv}), \code{note}. Linked, never copied.\\\hline
+\end{tabularx}
+\end{table}
+
+\subsection{Questions}
+\code{questions/<domain>.jsonl} holds one JSON record per line, 4,150 in all (\code{core} and \code{cses} have their own files); \code{questions/interview/} holds the 101 Interview Studio items. The api loads the bank into Postgres; the grader unpacks the hands-on tasks from the same files (Tables~\ref{tab:qfields} and~\ref{tab:qkinds}).
+
+\begin{table}[H]\tablestyle
+\caption{Fields of a question record.}\label{tab:qfields}
+\begin{tabularx}{\linewidth}{|L{4.6cm}|Y|}
+\hline\hrow \hd{Field} & \hd{Meaning}\\\hline
+\code{id}, \code{version}, \code{hash} & Stable id; the version goes up when the content (the hash) changes, so a grade always matches the task it was given for.\\\hline
+\code{domain}, \code{skill\_id}, \code{topic\_id}, \code{topic\_name} & Where in the graph it checks mastery. This is the link that turns answers into topic mastery.\\\hline
+\code{kind}, \code{software}, \code{level}, \code{difficulty} & \code{mcq} / \code{written} / \code{practical}; how it is answered and graded (Table~\ref{tab:qkinds}); level 1--3.\\\hline
+\code{title}, \code{statement\_md}, \code{options}, \code{answer} & The question, MCQ options and the key (never sent to the browser).\\\hline
+\code{marking} & Written answers: criteria, each with checks (what earns the point, what is not enough), plus strong, middle and weak examples.\\\hline
+\code{grading} & Hands-on tasks: the challenge, starter and reference files (binary files such as \code{.dwxmz}, \code{.FCStd} and case zips as base64), hidden tests and the rubric that the grader unpacks.\\\hline
+\code{editorial\_md}, \code{languages} & The worked answer shown after an attempt; the languages a code task accepts.\\\hline
+\code{objective}, \code{cognitive\_action}, \code{sources}, \code{references} & What it tests, Bloom-style action, where its material comes from, and the pages it cites (linked only).\\\hline
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]\tablestyle
+\caption{The question bank by kind, and how each kind is graded.}\label{tab:qkinds}
+\begin{tabularx}{\linewidth}{|L{1.7cm}|L{1.7cm}|R{1.1cm}|Y|}
+\hline\hrow \hd{\code{kind}} & \hd{\code{software}} & \hd{Items} & \hd{How it is graded}\\\hline
+\code{mcq} & \code{mcq} & 2,720 & The key, by code\\\hline
+\code{written} & \code{manual} & 679 & The model three times against the marking guide; every quote it gives must be found in the answer\\\hline
+\code{practical} & \code{code} & 512 & C++ or Python against hidden tests (307 adapted from the CSES Problem Set)\\\hline
+\code{practical} & \code{notebook} & 203 & A Jupyter notebook run in the sandbox: every cell must run, and graded variables are checked\\\hline
+\code{practical} & \code{sql} & 18 & Two SQL story cases of nine chapters, run on a sample and a hidden dataset\\\hline
+\code{practical} & \code{dwsim} & 6 & A DWSIM 10.2.16 flowsheet (mixer, heater, flash), re-run and checked against its targets\\\hline
+\code{practical} & \code{freecad} & 6 & A FreeCAD part (shaft, bracket, flange): dimensions, volume within about 0.1\,\%, fully constrained sketches\\\hline
+\code{practical} & \code{openfoam} & 6 & An OpenFOAM v2606 case, re-run: a cavity against Ghia, Ghia and Shin (1982), a channel against plane Poiseuille flow\\\hline
+\rowcolor{pinkline!45}\textbf{Total} & & \textbf{4,150} & \\\hline
+\end{tabularx}
+\end{table}
+
+The 18 DWSIM, FreeCAD and OpenFOAM tasks are written in \code{questions-generator/part-d/}. Each reference was built and run in the same engine images the grader uses and scores 100; each has at least one wrong answer that must lose the criteria its spec names, and some have alternates (another right answer) that must also score 100. Each of the 18, and the Ghia benchmark they are graded against, has a row in \code{sources.csv}.
+
+\subsection{Other files}
+\begin{table}[H]\tablestyle
+\caption{Other knowledge base files.}\label{tab:other}
+\begin{tabularx}{\linewidth}{|L{3.1cm}|Y|}
+\hline\hrow \hd{File} & \hd{Holds}\\\hline
+\code{opportunities.json} & 80 internships, programmes, competitions and projects: the skills each needs (\code{required}: skill \ra{} level), effort, eligibility, application window and official source.\\\hline
+\code{studio.json} & Professors, projects and openings for the Studio page (placeholder).\\\hline
+\code{policy.json} & The roadmap engine's tunable numbers: pace limits, buffer, cut thresholds, mastery score bars, and how many levels a grade vouches for (\code{grade\_levels}).\\\hline
+\end{tabularx}
+\end{table}
+
+% ================================================================= IV
+\section{How the Buddy Reasons Over It}\label{sec:reason}
+
+\subsection{Prerequisites}
+Prerequisites exist at two grains, topics and courses, and both are checked against what the student has actually shown (Fig.~\ref{fig:prereq}).
+
+\begin{figure}[H]\centering
+\begin{fitfig}
+\begin{tikzpicture}[x=1mm,y=1mm]
+\tikzset{inp/.style={text width=44mm,minimum height=8.5mm},outc/.style={text width=30mm,minimum height=7mm}}
+% (a) topic level
+\node[sub] at (-24,20) {(a) Topic level};
+\node[store,inp] (E)  at (0,11)  {\code{prerequisites.csv}\\to start \emph{B}, know \emph{A} to level \emph{L}};
+\node[stu,inp]   (M)  at (0,0)   {\textbf{mastery of A}\\answers on A's questions};
+\node[stu,inp]   (GR) at (0,-11) {\textbf{a passed course vouches for A}\\to a level set by the grade};
+\node[det,text width=20mm,minimum height=10mm] (K) at (50,0) {A known\\to level L?};
+\node[warn,outc] (ADD)  at (110,6.5)  {A's modules come first};
+\node[ok,outc]   (SKIP) at (110,-6.5) {A is skipped};
+\draw[arr] (E.east) -- ([yshift=2.5mm]K.west);
+\draw[arr] (M.east) -- (K.west);
+\draw[arr] (GR.east) -- ([yshift=-2.5mm]K.west);
+\draw[arr] (K.east) -- (75,0) |- node[lbl,above,pos=0.72]{no} (ADD.west);
+\draw[arr] (75,0) |- node[lbl,above,pos=0.72]{yes} (SKIP.west);
+% (b) course level
+\begin{scope}[yshift=-44mm]
+\node[sub] at (-24,14) {(b) Course level};
+\node[store,inp] (L)   at (0,6)  {\code{course\_links.json}\\course \ra{} courses it needs};
+\node[stu,inp]   (REC) at (0,-6) {\textbf{student's record}\\grades per attempt};
+\node[det,text width=20mm,minimum height=10mm] (P) at (50,0) {each one\\passed?};
+\node[ok,outc]  (Y) at (110,11)  {met};
+\node[bad,outc] (N) at (110,0)   {not met};
+\node[warn,outc](U) at (110,-11) {unknown};
+\draw[arr] (L.east) -- ([yshift=2.5mm]P.west);
+\draw[arr] (REC.east) -- ([yshift=-2.5mm]P.west);
+\draw[arr] (P.east) -- node[lbl,above,pos=0.62]{failed or backlog} (N.west);
+\draw[arr] (P.east) -- (75,0) |- node[lbl,above,pos=0.72]{yes} (Y.west);
+\draw[arr] (75,0) |- node[lbl,above,pos=0.72]{no grade yet} (U.west);
+\end{scope}
+\fill[arrowc] (75,0) circle (0.55mm);
+\fill[arrowc] (75,-44) circle (0.55mm);
+\end{tikzpicture}
+\end{fitfig}
+\caption{Prerequisite checks. (a) A topic prerequisite is met by mastery or by a passed course that vouches for the topic; otherwise its modules are added to the roadmap first. (b) A course prerequisite is checked against the record and comes back three-valued.}\label{fig:prereq}
+\end{figure}
+
+\begin{itemize}
+  \item \textbf{Topic level.} A hard edge says ``to start \emph{B}, know \emph{A} up to level \emph{L}''. When a goal is chosen, the engine adds every topic the goal's topics depend on, through these edges, and orders the modules so nothing comes before what it builds on. Soft order links only break ties. A cycle stops the api at startup (\code{PREREQ\_CYCLE}).
+  \item \textbf{What counts as known.} Topic mastery comes from counted answers to that topic's questions (Bayesian knowledge tracing). A passed college course vouches for the topics it teaches (\code{course\_topics.csv}) up to its level, capped by the grade: level 2 for B or better, level 1 for B$-$ to D (\code{policy.grade\_levels}). Where the bank can check the topic, a short test confirms it.
+  \item \textbf{The verifier.} Every roadmap is checked by code that re-derives the rules from these files: no module is placed before its prerequisite is finished, and none is kept when its prerequisite was dropped.
+  \item \textbf{Course level.} When the student looks at a course, each prerequisite in \code{course\_links.json} is checked against the academic record and comes back true, false or unknown.
+\end{itemize}
+
+\subsection{Eligibility}
+Every academic rule returns one of three values: \textbf{met}, \textbf{not met} or \textbf{unknown} (Fig.~\ref{fig:elig}). Unknown means the data to decide is missing (no CGPA yet, a course with no grade, a rule the institute's documents don't give) and is never treated as approval. A set of rules passes only when every rule is met; otherwise the page names the unknown rule and tells the student to confirm it with the academic office.
+
+\begin{figure}[H]\centering
+\begin{fitfig}
+\begin{tikzpicture}[x=1mm,y=1mm]
+\tikzset{q/.style={det,text width=19mm,minimum height=10mm}}
+\node[store,text width=25mm,minimum height=10mm] (RULE) at (0,0) {rule from a\\knowledge base file};
+\node[q] (FR)   at (38,0)  {source\\current?};
+\node[q] (DATA) at (74,0)  {student data\\there?};
+\node[q] (EV)   at (110,0) {rule\\holds?};
+\node[ok,text width=17mm,minimum height=7mm]  (MET) at (148,7.5)  {met};
+\node[bad,text width=17mm,minimum height=7mm] (NOT) at (148,-7.5) {not met};
+\node[warn,text width=19mm,minimum height=7mm] (UNK) at (74,-21) {unknown};
+\draw[arr] (RULE) -- (FR);
+\draw[arr] (FR) -- node[lbl,above=0.6mm]{yes} (DATA);
+\draw[arr] (DATA) -- node[lbl,above=0.6mm]{yes} (EV);
+\draw[arr] (EV.east) -- (129,0) |- node[lbl,above,pos=0.72]{yes} (MET.west);
+\draw[arr] (129,0) |- node[lbl,above,pos=0.72]{no} (NOT.west);
+\fill[arrowc] (129,0) circle (0.55mm);
+\draw[arr] (FR.south) |- node[lbl,above,pos=0.72]{stale or disputed} (UNK.west);
+\draw[arr] (DATA) -- node[lbl,right=0.6mm]{no} (UNK);
+\end{tikzpicture}
+\end{fitfig}
+\caption{Three-valued evaluation of one rule. A rule whose source is stale or disputed, or that lacks the student data it needs, is \emph{unknown}, never approved.}\label{fig:elig}
+\end{figure}
+
+Rules combine as \code{all\_of} (met only if every rule is met) and \code{any\_of} (for a group where one course will do). The buddy states a rule as fact only when its source is verified and valid for the term; otherwise it gives the rule together with its status (Table~\ref{tab:checks}).
+
+\begin{table}[H]\tablestyle
+\caption{Eligibility checks and the data each uses.}\label{tab:checks}
+\begin{tabularx}{\linewidth}{|L{2.9cm}|L{4.6cm}|Y|}
+\hline\hrow \hd{Check} & \hd{Data it uses} & \hd{Rule}\\\hline
+\textbf{Credit load} & \code{rules.json}\dotsep\code{courses.csv} credits & At most 75 credits in a semester, including backlogs taken again.\\\hline
+\textbf{Elective choice} & \code{courses.csv} slots and options\dotsep\code{open\_electives.json} & A slot is filled only by a course listed for it, in that semester.\\\hline
+\textbf{Course prerequisites} & \code{course\_links.json}\dotsep the record & Each listed course is checked against the record and shown as passed, not passed or not taken yet.\\\hline
+\textbf{Minor or double major} & \code{minors.json}\dotsep CGPA from the record and \code{rules.json} grade points\dotsep\code{calendar.json} & CGPA of 8.0 or higher (cut to two decimals, never rounded up); applied for between the end of semester 4's exams and the start of semester 5.\\\hline
+\textbf{Backlog as overload} & The record\dotsep credit limit\dotsep calendar & A precheck only: whether a failed course may be taken again this term within the credit limit.\\\hline
+\textbf{Timetable clash} & \code{timetable.json} & Which chosen courses meet at the same time, and for how many minutes a week.\\\hline
+\textbf{Only real courses} & The whole catalogue & Recommendations, the roadmap and the buddy cite only course codes in the catalogue; an unknown code fails the verifier.\\\hline
+\end{tabularx}
+\end{table}
+
+\needlines{0.36\textheight}\subsection{Skill coverage}
+Coverage answers three questions: what a goal needs, what the student's courses already teach, and what the student has shown (Fig.~\ref{fig:cov}).
+
+\begin{figure}[H]\centering
+\begin{fitfig}
+\begin{tikzpicture}[x=1mm,y=1mm]
+\tikzset{q/.style={det,text width=25mm,minimum height=10mm}}
+\node[store,text width=27mm,minimum height=9mm] (G)  at (0,7)  {\textbf{goal topics}\\MUST\textperiodcentered{}SHOULD\textperiodcentered{}COULD};
+\node[store,text width=27mm,minimum height=7mm] (TR) at (0,-7) {\textbf{tracks}};
+\node[store,text width=33mm,minimum height=12mm] (NEED) at (43,0) {\textbf{topics needed}, each to a level\\{\color{muted}goal + tracks + their prerequisites}};
+\node[q] (OWN) at (89,0) {a course teaches it\\before the goal date?};
+\node[bridge,text width=25mm,minimum height=7mm] (CT) at (89,20) {\code{course\_topics.csv}};
+\node[store,text width=25mm,minimum height=8mm] (BYC) at (89,-21) {studied once,\\in the course};
+\node[q,text width=22mm] (GAP) at (127,0) {already shown\\on its questions?};
+\node[ok,text width=18mm,minimum height=7mm]   (DONE) at (161,7.5)  {skipped};
+\node[warn,text width=18mm,minimum height=7mm] (PLAN) at (161,-7.5) {in the roadmap};
+\draw[arr] (G.east) -- ([yshift=2.5mm]NEED.west);
+\draw[arr] (TR.east) -- ([yshift=-2.5mm]NEED.west);
+\draw[arr] (NEED) -- (OWN);
+\draw[arr] (CT) -- (OWN);
+\draw[arr] (OWN) -- node[lbl,right=0.6mm]{yes} (BYC);
+\draw[arr] (OWN) -- node[lbl,above=0.6mm]{no} (GAP);
+\draw[arr] (GAP.east) -- (144,0) |- node[lbl,above,pos=0.72]{yes} (DONE.west);
+\draw[arr] (144,0) |- node[lbl,above,pos=0.72]{no} (PLAN.west);
+\fill[arrowc] (144,0) circle (0.55mm);
+\end{tikzpicture}
+\end{fitfig}
+\caption{Skill coverage for one needed topic: a course that teaches it in time owns it; otherwise it is skipped if already shown, or planned.}\label{fig:cov}
+\end{figure}
+
+\begin{itemize}
+  \item \textbf{What a goal needs.} \code{goals.json} names topics with an importance (MUST, SHOULD, COULD), the reason and a source URL. Prerequisites are added through the graph. When time is short, SHOULD and COULD work can be shortened; MUST work never is.
+  \item \textbf{What courses cover.} A module that a course teaches belongs to that course and is studied once there. \code{course\_topics.csv} gives the level each course reaches, so a goal that needs more keeps only the rest.
+  \item \textbf{What the student has shown.} One mastery estimate per topic, from that topic's questions. A skill is mastered when its needed topics are mastered, re-checks pass and hands-on work passes.
+  \item \textbf{Goal fit of a course.} For an elective, open elective or minor, the share of the student's remaining goal gap the course covers: for each goal skill, its weight $\times$ how much of it the course teaches (level ratio) $\times$ how much the student still lacks.
+\end{itemize}
+
+% ================================================================= V
+\section{How Student Data Joins the Knowledge Base}\label{sec:stu}
+
+Student data is not part of the knowledge base, but every reasoning step above joins it. These Postgres tables are seeded from the seed folder (\code{data/seed/}) and refer to the knowledge base only by id (Table~\ref{tab:stu}).
+
+\begin{table}[H]\tablestyle
+\caption{Student tables and how each joins the knowledge base.}\label{tab:stu}
+\begin{tabularx}{\linewidth}{|L{3.4cm}|Y|L{4.6cm}|}
+\hline\hrow \hd{Table} & \hd{Key columns} & \hd{Joins on}\\\hline
+\code{students} & \code{programme\_id}, \code{admission\_year}, \code{current\_semester}, \code{honours} & \code{courses.csv} programme and semester\\\hline
+\code{student\_courses} & \code{course\_id}, \code{semester}, \code{attempt}, \code{slot\_id}, \code{grade}, \code{source} & Course codes; grades via \code{rules.json} give CGPA and backlogs\\\hline
+\code{learner\_settings} & \code{goal\_variant\_id} (e.g.\ \code{aiml:@data\_scientist}), \code{hard\_date}, \code{weekday\_minutes}, \code{elective\_choices}, \code{learning\_formats}, \code{goals} & Goal and tracks; preferred \code{resources.csv} formats; a guidance goal by its \code{guide:} id (\code{guidance\_goal})\\\hline
+\code{attempts}, \code{learner\_events} & \code{question\_id}, \code{topic\_id}, \code{correct}, \code{score}; started, finished, score events & Questions and topics: the evidence for mastery\\\hline
+\code{courses}, \code{grade\_scale}, \code{questions} & Copies of \code{courses.csv} + \code{open\_electives.json}, the grade scale and the question bank & Loaded from the knowledge base; never edited by hand\\\hline
+\end{tabularx}
+\end{table}
+
+A student's own AI assistant can read the same data over MCP (\code{POST /mcp}) with a token made on the Profile page. The token table, \code{mcp\_tokens}, keeps only a SHA-256 hash of each token and its scope; it joins no knowledge base file, and the assistant reaches the knowledge base only through the chat's own read tools.
+
+% ================================================================= VI
+\section{Conventions and Checks}\label{sec:conv}
+
+\begin{table}[H]\tablestyle
+\caption{Conventions every file follows.}\label{tab:conv}
+\begin{tabularx}{\linewidth}{|L{2.4cm}|Y|}
+\hline\hrow \hd{Convention} & \hd{Rule}\\\hline
+\textbf{Files} & UTF-8. CSV with a header row; list cells separated by \code{;}. JSON objects carry \code{status} (and often \code{source}, \code{checked}, \code{valid\_from}, \code{valid\_to}).\\\hline
+\textbf{Ids} & Skill \code{<domain>\_<area>}; topic \code{<skill\_id>.<slug>}; module \code{<topic\_id>.<slug>}; course codes as the catalogue writes them; goal variants \code{<domain>:@<goal\_id>}; guidance goals \code{guide:<slug>}.\\\hline
+\textbf{Levels} & 1 to 4 for topics, prerequisites and course coverage; questions use 1 to 3.\\\hline
+\textbf{Time} & Minutes everywhere (modules, resources, weekly availability).\\\hline
+\textbf{Status} & \code{verified}, \code{assumed} or \code{placeholder}, read from each file's \code{status} line; freshness decays with the age of its \code{checked} date.\\\hline
+\textbf{Traceability} & Every resource URL, goal's evidence, question source and guidance link has a row in \code{sources.csv} (data type, domain, source id, URL, locator, an \code{as\_of} date and its basis, licence, reuse status, and the publisher's page that states the licence).\\\hline
+\end{tabularx}
+\end{table}
+
+\paragraph{Checked at startup} The api refuses to start, naming the problem, on any of the faults in Table~\ref{tab:startup}.
+
+\begin{table}[H]\tablestyle
+\caption{Startup checks: the api will not start while any of these holds.}\label{tab:startup}
+\begin{tabularx}{\linewidth}{|Y|L{8.2cm}|}
+\hline\hrow \hd{Fault} & \hd{Error code}\\\hline
+Duplicate ids across domains & \code{DUPLICATE\_ID}\\\hline
+An alias that doesn't resolve & \code{BAD\_ALIAS}\\\hline
+A link, track, goal or course mapping that names a missing topic, module, skill or course & \code{UNKNOWN\_TOPIC}, \code{UNKNOWN\_MODULE}, \code{UNKNOWN\_SKILL}, \code{UNKNOWN\_COURSE}\\\hline
+A malformed track or goal & \code{BAD\_TRACKS}, \code{BAD\_GOALS}, \code{BAD\_NECESSITY}, \code{IMPORTANCE\_MISMATCH}\\\hline
+A bad level, duration or course kind & \code{BAD\_LEVEL}, \code{BAD\_MINUTES}, \code{BAD\_COURSE\_KIND}\\\hline
+Bad electives, calendar, holidays, source dates or minor courses & \code{BAD\_ELECTIVE}, \code{BAD\_CALENDAR}, \code{BAD\_HOLIDAY}, \code{BAD\_SOURCE\_DATE}, \code{BAD\_MINOR\_COURSE}\\\hline
+A missing seed folder & \code{NO\_SEED}\\\hline
+A prerequisite cycle & \code{PREREQ\_CYCLE}\\\hline
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]\tablestyle
+\caption{\code{sources.csv}: 7,797 rows, one per source used, by \code{data\_type}.}\label{tab:sources}
+\begin{tabularx}{\linewidth}{|L{3.4cm}|R{1.0cm}|Y|L{4.3cm}|}
+\hline\hrow \hd{\code{data\_type}} & \hd{Rows} & \hd{What it records} & \hd{As of}\\\hline
+\textbf{Learning resource link} & 4,212 & A module's resource: catalogue and exact URLs & 5 Dec 2026 (7 rows 6 Dec), recorded\\\hline
+\textbf{Collected teaching page} & 2,739 & A page whose text the skill graph was built from & 27--29 Nov 2026, collected (1,618); 5 Dec, recorded (1,121)\\\hline
+\textbf{Question source} & 326 & 307 CSES problems, the 18 simulation practicals, and the Ghia benchmark & 5 Dec (CSES), 6 Dec (practicals), recorded\\\hline
+\textbf{Collection reference} & 183 & A link recorded in a collection manifest & 5 Dec 2026, recorded\\\hline
+\textbf{Guidance resource} & 140 & A resource for a guidance goal & 6 Dec 2026, checked\\\hline
+\textbf{Goal evidence} & 124 & The evidence behind a goal's topic (job data, syllabi) & 5 Dec 2026, recorded\\\hline
+\textbf{Book citation} & 67 & A book, cited and not copied & 5 Dec 2026, recorded\\\hline
+\textbf{Exam milestone} & 6 & An outside date for a guidance goal & 6 Dec 2026, checked\\\hline
+\end{tabularx}
+\end{table}
+
+\note{Every row carries an \code{as\_of} date, as the submission guidelines ask of external data, and \code{as\_of\_basis} says what the date means: \textbf{collected}, the day the page was collected (from the collection log); \textbf{checked}, the day the link was checked when it was curated; \textbf{recorded}, the day the row was added to this list, where no earlier collection date was kept. A source is described as it was on that date.}
+
+% ================================================================= VII
+\needlines{0.5\textheight}\section{Coverage of the Required Fields}\label{sec:cov}
+
+Where each item the problem statement asks for lives, and what is not recorded yet (Table~\ref{tab:req}); then the status each file declares (Table~\ref{tab:status}).
+
+\begin{table}[H]\tablestyle
+\caption{Where each required field lives.}\label{tab:req}
+\begin{tabularx}{\linewidth}{|L{4.4cm}|Y|}
+\hline\hrow \hd{Required} & \hd{Where}\\\hline
+\textbf{Course code, title, credits, semester} & \code{courses.csv}: \code{course\_id}, \code{name}, \code{credits}, \code{semester} (plus \code{ltp})\\\hline
+\textbf{Department} & Programme courses: the programme's department (\code{programmes}, \code{departments} in the seed). Open electives and minor courses: their own \code{department} field.\\\hline
+\textbf{Syllabus and learning objectives} & As topics: \code{course\_topics.csv} (topic and level), with each topic's \code{description}; open electives and minor courses also have a \code{description}.\\\hline
+\textbf{Prerequisites} & Course level: \code{course\_links.json}. Topic level: \code{prerequisites.csv}, \code{order\_links.csv}.\\\hline
+\textbf{Skills} & \code{course\_topics.csv} \ra{} \code{topics.csv} \ra{} \code{skills.csv}\\\hline
+\textbf{Course type} & \code{kind} (core, slot, option, honours, activity, conditional, summer); open electives in \code{open\_electives.json}.\\\hline
+\textbf{Mode (offline / online)} & \bgap{not recorded} Catalogue courses are taught on campus; online material appears as learning resources, not credit courses.\\\hline
+\textbf{Credit limit per semester} & \code{rules.json} \code{credits\_per\_semester}\\\hline
+\textbf{CGPA or eligibility for minors} & CGPA 8.0 for every minor and double major (a fixed rule in the app); programmes and courses in \code{minors.json}.\\\hline
+\textbf{Prerequisite rules} & As above; checked three-valued against the record.\\\hline
+\textbf{Credit through online courses (NPTEL / SWAYAM)} & \bgap{not recorded}\\\hline
+\textbf{Learning resources} & \code{resources.csv} (3,005 rows: course pages, lecture notes, videos, books, open courseware), each with a URL; licences in \code{sources.csv}.\\\hline
+\textbf{Exercises and assessment questions} & \code{questions/*.jsonl} (4,150, of them 751 hands-on) and \code{questions/interview/} (101)\\\hline
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]\tablestyle
+\caption{Status of each file.}\label{tab:status}
+\begin{tabularx}{\linewidth}{|L{4.4cm}|L{2.2cm}|Y|}
+\hline\hrow \hd{File} & \hd{Status} & \hd{What the file says}\\\hline
+\code{goals.json} & \bok{verified} & Reviewed by the team; every goal topic cites its evidence.\\\hline
+Skill graph CSVs & \bok{audited} & Built and audited offline; every hard prerequisite has a reason.\\\hline
+Question bank & \bok{verified} & Every hands-on reference scores 100; every written item has a marking guide.\\\hline
+\code{guidance/goals.json} & \bok{curated} & Milestones copied from the cited official sources; courses mapped by hand.\\\hline
+\code{courses.csv} & \bwarn{to be verified} & From the institute's documents; to be checked against the current curriculum.\\\hline
+\code{course\_topics.csv} & \bwarn{to be verified} & Mapped from syllabi and course names; to be checked against each syllabus.\\\hline
+\code{calendar.json} & \bwarn{assumed} & 2026-27 onwards drafted from the institute's 2025-26 calendar; 2027 holidays official.\\\hline
+\code{rules.json} & \bwarn{assumed} & 75-credit limit as given by the project team; grade scale assumed; clause to be recorded.\\\hline
+\code{course\_links.json} & \bwarn{assumed} & Drafted from course names; to be replaced with the curriculum's prerequisite list.\\\hline
+\code{opportunities.json} & \bwarn{mixed} & About half are real programmes linked to official pages; the rest illustrative.\\\hline
+\code{open\_electives.json}, \code{minors.json}, \code{timetable.json}, \code{studio.json} & \bneut{to be replaced} & Team drafts in the catalogue's format so every feature runs; official lists pending.\\\hline
+\end{tabularx}
+\end{table}
+
+\note{Because each file's status is part of the schema, the buddy never states an assumed or placeholder rule as fact: it answers with the status, and an eligibility check that depends on such a rule reports it.}
+\label{LastPage}
+
+\end{document}
