@@ -368,6 +368,8 @@ def _source(data_type: str, sid: str, title: str, url: str, locator: str, lic: t
         "title": title,
         "source_url": url,
         "source_locator": f"{locator}; as of {FETCHED}",
+        "as_of": FETCHED,
+        "as_of_basis": "checked",
         "licence": lic[0],
         "licence_url": lic[1],
         "reuse_status": "Link only",

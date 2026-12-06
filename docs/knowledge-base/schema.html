@@ -567,7 +567,7 @@ only through the chat's own read tools.</p>
 <tr><td>Levels</td><td>1 to 4 for topics, prerequisites and course coverage; questions use 1 to 3.</td></tr>
 <tr><td>Time</td><td>Minutes everywhere (modules, resources, weekly availability).</td></tr>
 <tr><td>Status</td><td><code>verified</code>, <code>assumed</code> or <code>placeholder</code>, read from each file's <code>status</code> line; freshness decays with the age of its <code>checked</code> date.</td></tr>
-<tr><td>Traceability</td><td>Every resource URL, goal's evidence, question source and guidance link has a row in <code>sources.csv</code> (data type, domain, source id, URL, locator, licence, reuse status, and the publisher's page that states the licence).</td></tr>
+<tr><td>Traceability</td><td>Every resource URL, goal's evidence, question source and guidance link has a row in <code>sources.csv</code> (data type, domain, source id, URL, locator, an <code>as_of</code> date and its basis, licence, reuse status, and the publisher's page that states the licence).</td></tr>
 </table>
 <p><b>Checked at startup.</b> The api refuses to start, naming the problem, on: duplicate ids across domains (<code>DUPLICATE_ID</code>), an alias that
 doesn't resolve (<code>BAD_ALIAS</code>), a link, track, goal or course mapping that names a missing topic, module, skill or course (<code>UNKNOWN_TOPIC</code>,
@@ -578,16 +578,17 @@ bad electives, calendar, holidays, source dates or minor courses (<code>BAD_ELEC
 
 <div class="file"><code>sources.csv</code> <span>· 7,797 rows · one per source used</span></div>
 <table class="keep">
-<thead><tr><th><code>data_type</code></th><th class="n">Rows</th><th>What it records</th></tr></thead>
-<tr><td>Learning resource link</td><td class="n">4,212</td><td>A module's resource: catalogue and exact URLs</td></tr>
-<tr><td>Collected teaching page</td><td class="n">2,739</td><td>A page whose text the skill graph was built from</td></tr>
-<tr><td>Question source</td><td class="n">326</td><td>307 CSES problems, the 18 simulation practicals, and the Ghia benchmark</td></tr>
-<tr><td>Collection reference</td><td class="n">183</td><td>A link recorded in a collection manifest</td></tr>
-<tr><td>Guidance resource</td><td class="n">140</td><td>A resource for a guidance goal</td></tr>
-<tr><td>Goal evidence</td><td class="n">124</td><td>The evidence behind a goal's topic (job data, syllabi)</td></tr>
-<tr><td>Book citation</td><td class="n">67</td><td>A book, cited and not copied</td></tr>
-<tr><td>Exam milestone</td><td class="n">6</td><td>An outside date for a guidance goal</td></tr>
+<thead><tr><th><code>data_type</code></th><th class="n">Rows</th><th>What it records</th><th>As of</th></tr></thead>
+<tr><td>Learning resource link</td><td class="n">4,212</td><td>A module's resource: catalogue and exact URLs</td><td>5 Dec 2026 (7 rows 6 Dec), recorded</td></tr>
+<tr><td>Collected teaching page</td><td class="n">2,739</td><td>A page whose text the skill graph was built from</td><td>27–29 Nov 2026, collected (1,618); 5 Dec, recorded (1,121)</td></tr>
+<tr><td>Question source</td><td class="n">326</td><td>307 CSES problems, the 18 simulation practicals, and the Ghia benchmark</td><td>5 Dec (CSES), 6 Dec (practicals), recorded</td></tr>
+<tr><td>Collection reference</td><td class="n">183</td><td>A link recorded in a collection manifest</td><td>5 Dec 2026, recorded</td></tr>
+<tr><td>Guidance resource</td><td class="n">140</td><td>A resource for a guidance goal</td><td>6 Dec 2026, checked</td></tr>
+<tr><td>Goal evidence</td><td class="n">124</td><td>The evidence behind a goal's topic (job data, syllabi)</td><td>5 Dec 2026, recorded</td></tr>
+<tr><td>Book citation</td><td class="n">67</td><td>A book, cited and not copied</td><td>5 Dec 2026, recorded</td></tr>
+<tr><td>Exam milestone</td><td class="n">6</td><td>An outside date for a guidance goal</td><td>6 Dec 2026, checked</td></tr>
 </table>
+<p class="note">Every row carries an <code>as_of</code> date, as the submission guidelines ask of external data, and <code>as_of_basis</code> says what the date means: <b>collected</b>, the day the page was collected (from the collection log); <b>checked</b>, the day the link was checked when it was curated; <b>recorded</b>, the day the row was added to this list, where no earlier collection date was kept. A source is described as it was on that date.</p>
 </section>
 
 <section class="s-cov newpage">

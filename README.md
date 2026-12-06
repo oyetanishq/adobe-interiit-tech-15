@@ -521,7 +521,7 @@ a rejected recommendation, a goal change, impossible requests) are in
 | Seed data | Plain CSV, JSON and JSONL under `data/`, loaded at startup: students and their records in `data/seed/public/`, the buddy's memory in `data/seed/memory/`, the knowledge base in `data/knowledge_base/` |
 | Course catalogue and academic rules | `data/knowledge_base/`: `courses.csv`, `course_topics.csv`, `course_links.json` (prerequisites), `rules.json` (grades, programme rules), `minors.json`, `open_electives.json`, `calendar.json`, `timetable.json`, `policy.json`; read by the api at startup |
 | Skill graph, goals and learning resources | `data/knowledge_base/domains/<domain>/`: skills, topics, modules, prerequisites, tracks, goals and `resources.csv`. Built offline by `goals-to-modules/` and converted by `apps/api/scripts/skill_graph_to_seed.py` and `goals_to_seed.py` |
-| Sources of collected data | `data/sources.csv`: every source with its URL, licence and the publisher's page that states the licence |
+| Sources of collected data | `data/sources.csv`: every source with its URL, an `as_of` date (and whether it is the day the source was collected, checked or recorded), its licence and the publisher's page that states the licence |
 | Guidance goals | `data/knowledge_base/guidance/`: UPSC, startup, MS abroad / PhD and MBA / CAT as skill-area checklists with linked resources and outside milestones; no roadmap or mastery |
 | Question bank | `data/knowledge_base/questions/*.jsonl`, loaded into the `questions` table and unpacked by the grader |
 | Assistant tokens (MCP) | Postgres `mcp_tokens`: a SHA-256 hash of each token, its scope (read, or may suggest changes) and when it was last used; never the token itself |
