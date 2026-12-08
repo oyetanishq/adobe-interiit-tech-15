@@ -44,10 +44,10 @@ export function PlanBuild({ go, back, setError }: ScreenProps) {
 		// eslint-disable-next-line react-hooks/exhaustive-deps -- once, on arrival
 	}, []);
 
-	// One stage at a time, like the template (210 ms each); the last waits for the real build
+	// One stage at a time, with a brief beat so each checkpoint animation reads clearly; the last waits for the real build
 	useEffect(() => {
 		if (failed || phase >= STAGES.length || (phase === STAGES.length - 1 && !built)) return;
-		const t = setTimeout(() => setPhase(phase + 1), matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 210);
+		const t = setTimeout(() => setPhase(phase + 1), matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 380);
 		return () => clearTimeout(t);
 	}, [phase, built, failed]);
 	const ready = built && phase >= STAGES.length;
@@ -72,13 +72,25 @@ export function PlanBuild({ go, back, setError }: ScreenProps) {
 		>
 			<Heading id="plan-build" title="Finding your way forward." intro={ready ? "Your first week is ready to review." : "Your buddy is putting your goals, evidence and available time together."} />
 			<ol className="cw-build-list" aria-label="Plan status">
-				{STAGES.map(([label, icon], i) => (
-					<li key={label} data-stage={i < phase ? "done" : i === phase ? "current" : "next"}>
-						<CalmObject name={icon} />
-						<span>{label}</span>
-						<small>{i < phase ? "Done" : i === phase ? "In progress" : "Next"}</small>
-					</li>
-				))}
+				{STAGES.map(([label, icon], i) => {
+					const stage = i < phase ? "done" : i === phase ? "current" : "next";
+					return (
+						<li key={label} data-stage={stage}>
+							<CalmObject name={icon} />
+							<span>{label}</span>
+							<small className="cw-build-status">
+								<span className="cw-build-badge" aria-hidden="true">
+									{stage === "done" && (
+										<svg viewBox="0 0 14 14" fill="none">
+											<path d="M3.2 7.4 5.8 10l5-5.8" />
+										</svg>
+									)}
+								</span>
+								<span>{stage === "done" ? "Done" : stage === "current" ? "In progress" : "Next"}</span>
+							</small>
+						</li>
+					);
+				})}
 			</ol>
 			{failed && <Note icon="brokenBridge">{failed}</Note>}
 		</Frame>
